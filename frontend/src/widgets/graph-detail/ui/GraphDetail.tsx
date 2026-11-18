@@ -1,5 +1,5 @@
 import {Footprints, Maximize2, MessageCircle, Plus, ScrollText, Search, Settings2, Sparkles} from 'lucide-react'
-import {type ReactNode, useLayoutEffect, useMemo, useRef, useState} from 'react'
+import {type ReactNode, type RefObject, useCallback, useLayoutEffect, useMemo, useRef, useState} from 'react'
 import type {ActionDocumentMode, ActionNode, BranchMode} from '../../../entities/action/model/types'
 import {getActionParentUuids, getAncestors} from '../../../entities/action/lib/graph'
 import {getActionExpressionNodes, sortActionsNewestFirst} from '../../../entities/action/lib/expressions'
@@ -50,7 +50,7 @@ type GraphSelection = { kind: 'node' | 'reference'; id: string }
 type GraphTab = 'expressions' | 'agreements' | 'facts' | 'explore' | 'search' | 'settings'
 
 /** 图详情各列表 Tab 共用的两栏布局：左侧内容，右侧图信息。 */
-const listLayoutClass = 'mt-5 grid grid-cols-[minmax(0,1fr)_220px] items-start gap-7 max-[800px]:grid-cols-1'
+const listLayoutClass = 'mt-5 grid h-[calc(100dvh-44px)] min-h-0 grid-cols-[minmax(0,1fr)_220px] items-start gap-7 max-[800px]:h-auto max-[800px]:grid-cols-1'
 
 type GraphSidebarProps = {
     graph: Graph
@@ -74,13 +74,15 @@ function GraphSidebar({graph, actionCount, lastActionAt, participantUuids, users
     )
 }
 
-type GraphListPanelProps = GraphSidebarProps & { children: ReactNode }
+type GraphListPanelProps = GraphSidebarProps & { children: ReactNode; contentRef?: RefObject<HTMLDivElement | null> }
 
-/** 列表 Tab 的统一容器；右侧图信息不参与列表自身的滚动和加载。 */
-function GraphListPanel({children, ...sidebar}: GraphListPanelProps) {
+/** 列表 Tab 的统一容器；左侧内容独立滚动，右侧图信息保持固定。 */
+function GraphListPanel({children, contentRef, ...sidebar}: GraphListPanelProps) {
     return (
         <div className={listLayoutClass}>
-            {children}
+            <div ref={contentRef} className="h-full min-h-0 overflow-y-auto overscroll-contain pr-2 max-[800px]:h-auto max-[800px]:overflow-visible">
+                {children}
+            </div>
             <GraphSidebar {...sidebar} />
         </div>
     )
@@ -110,6 +112,10 @@ export function GraphDetail({
     const graphBackground = useAppearanceStore((state) => state.graphBackground)
     const handledExternalFocus = useRef<string | undefined>(undefined)
     const workspaceRef = useRef<HTMLDivElement>(null)
+    const expressionsScroll = useRef<HTMLDivElement>(null)
+    const agreementsScroll = useRef<HTMLDivElement>(null)
+    const factsScroll = useRef<HTMLDivElement>(null)
+    const searchScroll = useRef<HTMLDivElement>(null)
     const tabScroll = useRef<Partial<Record<GraphTab, number>>>({})
     const pendingLocate = useRef(false)
     const lastTab = useRef<GraphTab>('expressions')
@@ -161,16 +167,27 @@ export function GraphDetail({
         setDetailsVisible(false)
     }
 
-    // ── Tab 与阅读位置：切换时保存当前滚动位置，离开页面时由 active 再保存一次 ──
+    // ── Tab 与阅读位置：列表在固定面板内滚动，只记录各自内容区的 scrollTop ──
+    const listScroll = useCallback((tab: GraphTab) => {
+        if (tab === 'expressions') return expressionsScroll.current
+        if (tab === 'agreements') return agreementsScroll.current
+        if (tab === 'facts') return factsScroll.current
+        if (tab === 'search') return searchScroll.current
+        return null
+    }, [])
+    const rememberTabScroll = useCallback((tab: GraphTab = activeTab) => {
+        const container = listScroll(tab)
+        if (container) tabScroll.current[tab] = container.scrollTop
+    }, [activeTab, listScroll])
     const switchTab = (tab: GraphTab) => {
         if (tab === activeTab) return
-        tabScroll.current[activeTab] = window.scrollY
+        rememberTabScroll()
         if (tab === 'explore') setVisitedExplore(true)
         setActiveTab(tab)
     }
     useLayoutEffect(() => {
         if (!active) {
-            if (wasActive.current && !leavingPage.current) tabScroll.current[activeTab] = window.scrollY
+            if (wasActive.current && !leavingPage.current) rememberTabScroll()
             wasActive.current = false
             return
         }
@@ -183,15 +200,16 @@ export function GraphDetail({
         pendingLocate.current = false
         // 等 Tab 面板完成显隐后再定位；离开时取消动画帧，避免隐藏页面的回调抢走滚动位置。
         const frame = window.requestAnimationFrame(() => {
-            if (locate) {
+            if (locate || activeTab === 'explore') {
                 workspaceRef.current?.focus({preventScroll: true})
                 workspaceRef.current?.scrollIntoView({block: 'start', behavior: 'instant'})
-            } else {
-                window.scrollTo({top: tabScroll.current[activeTab] ?? 0, behavior: 'instant'})
+                return
             }
+            const container = listScroll(activeTab)
+            if (container) container.scrollTop = tabScroll.current[activeTab] ?? 0
         })
         return () => window.cancelAnimationFrame(frame)
-    }, [activeTab, active])
+    }, [activeTab, active, listScroll, rememberTabScroll])
 
     // ── 事件处理：从列表进入探索、创建、编辑、归档都先记住当前阅读位置 ──
     const openInExplore = (node: ActionNode, mode: ActionDocumentMode) => {
@@ -213,7 +231,7 @@ export function GraphDetail({
         switchTab('explore')
     }
     const rememberPagePosition = () => {
-        tabScroll.current[activeTab] = window.scrollY
+        rememberTabScroll()
         leavingPage.current = true
     }
     useLayoutEffect(() => {
@@ -327,21 +345,21 @@ export function GraphDetail({
                 </TabsList>
                 <TabsContent value="expressions" keepMounted>
                     <GraphListPanel graph={graph} actionCount={actions.length} lastActionAt={facts[0]?.createdAt}
-                                    participantUuids={participantUuids} users={users}>
+                                    participantUuids={participantUuids} users={users} contentRef={expressionsScroll}>
                         <ActionPostList nodes={expressionNodes} actions={actions} users={users} mode="expression" infinite
                                         active={active && activeTab === 'expressions'} onExplore={openInExplore}/>
                     </GraphListPanel>
                 </TabsContent>
                 <TabsContent value="agreements" keepMounted>
                     <GraphListPanel graph={graph} actionCount={actions.length} lastActionAt={facts[0]?.createdAt}
-                                    participantUuids={participantUuids} users={users}>
+                                    participantUuids={participantUuids} users={users} contentRef={agreementsScroll}>
                         <AgreementResponseList references={references} users={users} active={active && activeTab === 'agreements'}
                                                onExplore={openReferenceInExplore}/>
                     </GraphListPanel>
                 </TabsContent>
                 <TabsContent value="facts" keepMounted>
                     <GraphListPanel graph={graph} actionCount={actions.length} lastActionAt={facts[0]?.createdAt}
-                                    participantUuids={participantUuids} users={users}>
+                                    participantUuids={participantUuids} users={users} contentRef={factsScroll}>
                         <ActionPostList nodes={facts} actions={actions} users={users} mode="objective" infinite
                                         active={active && activeTab === 'facts'} onExplore={openInExplore}/>
                     </GraphListPanel>
@@ -382,7 +400,7 @@ export function GraphDetail({
                 </TabsContent>
                 <TabsContent value="search" keepMounted>
                     <GraphListPanel graph={graph} actionCount={actions.length} lastActionAt={facts[0]?.createdAt}
-                                    participantUuids={participantUuids} users={users}>
+                                    participantUuids={participantUuids} users={users} contentRef={searchScroll}>
                         <GraphSearch graphUuid={graph.uuid} actions={actions} users={users} active={active && activeTab === 'search'}
                                      onExplore={openInExplore} onExploreReference={openReferenceInExplore}/>
                     </GraphListPanel>
