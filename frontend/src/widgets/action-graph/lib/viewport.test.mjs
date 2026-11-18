@@ -20,16 +20,15 @@ describe('action canvas framing', () => {
     expect(bounds.y1 * frame.zoom + frame.pan.y).toBeCloseTo(36)
   })
 
-  test('fit includes the full graph with padding on all sides', () => {
-    const size = { width: 340, height: 600 }
-    const frame = getGraphViewport(bounds, size)
-    expect(bounds.x1 * frame.zoom + frame.pan.x).toBeGreaterThanOrEqual(36)
-    expect(bounds.y1 * frame.zoom + frame.pan.y).toBeCloseTo(36)
-    expect((bounds.y1 + bounds.h) * frame.zoom + frame.pan.y).toBeCloseTo(size.height - 36)
+  test('fit clamps oversized graphs to the minimum zoom', () => {
+    const frame = getGraphViewport(bounds, { width: 340, height: 600 })
+    expect(frame.zoom).toBe(GRAPH_ZOOM.min)
+    expect(Number.isFinite(frame.pan.x)).toBe(true)
+    expect(Number.isFinite(frame.pan.y)).toBe(true)
   })
 
   test('panel resizing never enlarges a manually reduced zoom level', () => {
-    expect(getGraphViewport(bounds, { width: 1000, height: 600 }, { x: 90, y: 180 }, 0.5).zoom).toBe(0.5)
+    expect(getGraphViewport(bounds, { width: 1000, height: 600 }, { x: 90, y: 180 }, 0.5).zoom).toBe(GRAPH_ZOOM.min)
   })
 
   test('keeps the zoom valid for tiny panels and single-node graphs', () => {

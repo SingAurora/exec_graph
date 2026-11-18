@@ -1,7 +1,7 @@
 import type { Position } from 'cytoscape'
 
 /** Allowed canvas magnification, shared by gestures and toolbar controls. */
-export const GRAPH_ZOOM = { min: 0.35, max: 2.5, step: 1.25 } as const
+export const GRAPH_ZOOM = { min: 0.85, max: 1.3, step: 1.1 } as const
 const PADDING = 36
 
 type Bounds = { x1: number; y1: number; w: number; h: number }
