@@ -79,7 +79,7 @@ function FitViewportRail({onFit, title}: {onFit: () => void; title: string}) {
     return (
         <aside className="pointer-events-none absolute inset-y-0 -right-7 z-10 w-6">
             <button
-                className="pointer-events-auto absolute left-0 top-1/2 flex w-6 -translate-y-1/2 flex-col items-center gap-2 rounded-full border-0 bg-soft px-1 py-3 text-xs leading-4 text-muted transition hover:bg-signal-soft hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+                className="pointer-events-auto sticky top-[calc(50dvh-64px)] flex w-6 flex-col items-center gap-2 rounded-full border-0 bg-soft px-1 py-3 text-xs leading-4 text-muted transition hover:bg-signal-soft hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
                 type="button"
                 title={title}
                 onClick={onFit}>
