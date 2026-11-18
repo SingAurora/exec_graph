@@ -50,7 +50,7 @@ type GraphSelection = { kind: 'node' | 'reference'; id: string }
 type GraphTab = 'expressions' | 'agreements' | 'facts' | 'explore' | 'search' | 'settings'
 
 /** 图详情各列表 Tab 共用的两栏布局：左侧内容，右侧图信息。 */
-const listLayoutClass = 'mt-5 grid h-[calc(100dvh-44px)] min-h-0 grid-cols-[minmax(0,1fr)_220px] items-start gap-7 max-[800px]:h-auto max-[800px]:grid-cols-1'
+const listLayoutClass = 'grid h-[calc(100dvh-44px)] min-h-0 grid-cols-[minmax(0,1fr)_220px] items-start gap-7 max-[800px]:h-auto max-[800px]:grid-cols-1'
 
 type GraphSidebarProps = {
     graph: Graph
@@ -74,16 +74,36 @@ function GraphSidebar({graph, actionCount, lastActionAt, participantUuids, users
     )
 }
 
+/** 固定高度面板右侧的竖向操作：把当前面板重新对齐到视口。 */
+function FitViewportRail({onFit, title}: {onFit: () => void; title: string}) {
+    return (
+        <aside className="pointer-events-none absolute inset-y-0 -right-7 z-10 w-6">
+            <button
+                className="pointer-events-auto absolute left-0 top-1/2 flex w-6 -translate-y-1/2 flex-col items-center gap-2 rounded-full border-0 bg-soft px-1 py-3 text-xs leading-4 text-muted transition hover:bg-signal-soft hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+                type="button"
+                title={title}
+                onClick={onFit}>
+                <Maximize2 size={14} className="shrink-0"/>
+                <span className="[writing-mode:vertical-rl]">重新铺满</span>
+            </button>
+        </aside>
+    )
+}
+
 type GraphListPanelProps = GraphSidebarProps & { children: ReactNode; contentRef?: RefObject<HTMLDivElement | null> }
 
 /** 列表 Tab 的统一容器；左侧内容独立滚动，右侧图信息保持固定。 */
 function GraphListPanel({children, contentRef, ...sidebar}: GraphListPanelProps) {
+    const panelRef = useRef<HTMLDivElement>(null)
     return (
-        <div className={listLayoutClass}>
-            <div ref={contentRef} className="h-full min-h-0 overflow-y-auto overscroll-contain pr-2 max-[800px]:h-auto max-[800px]:overflow-visible">
-                {children}
+        <div className="relative mt-5">
+            <div ref={panelRef} className={listLayoutClass}>
+                <div ref={contentRef} className="h-full min-h-0 overflow-y-auto overscroll-contain pr-2 max-[800px]:h-auto max-[800px]:overflow-visible">
+                    {children}
+                </div>
+                <GraphSidebar {...sidebar} />
             </div>
-            <GraphSidebar {...sidebar} />
+            <FitViewportRail onFit={() => panelRef.current?.scrollIntoView({block: 'start', behavior: 'instant'})} title="重新铺满：将内容面板对齐当前窗口" />
         </div>
     )
 }
@@ -386,16 +406,7 @@ export function GraphDetail({
                                 {readingPane}
                             </ActionReadingPane>
                         </div>
-                        <aside className="pointer-events-none absolute inset-y-0 -right-7 z-10 w-6">
-                            <button
-                                className="pointer-events-auto absolute left-0 top-1/2 flex w-6 -translate-y-1/2 flex-col items-center gap-2 rounded-full border-0 bg-soft px-1 py-3 text-xs leading-4 text-muted transition hover:bg-signal-soft hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
-                                type="button"
-                                title="重新铺满：将节点图和详情对齐当前窗口"
-                                onClick={() => workspaceRef.current?.scrollIntoView({block: 'start', behavior: 'instant'})}>
-                                <Maximize2 size={14} className="shrink-0"/>
-                                <span className="[writing-mode:vertical-rl]">重新铺满</span>
-                            </button>
-                        </aside>
+                        <FitViewportRail onFit={() => workspaceRef.current?.scrollIntoView({block: 'start', behavior: 'instant'})} title="重新铺满：将节点图和详情对齐当前窗口" />
                     </div>}
                 </TabsContent>
                 <TabsContent value="search" keepMounted>
