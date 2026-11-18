@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState, type FocusEvent, type MouseEvent } from 'react'
 import cytoscape, { type Core } from 'cytoscape'
-import { GitBranch, LocateFixed, Maximize2, Minus, Network, Plus, Scan, X } from 'lucide-react'
+import { GitBranch, LocateFixed, Minus, Network, Plus, Scan, X } from 'lucide-react'
 import type { ActionNode } from '../../../entities/action/model/types'
 import { getActionContextIds, getActionParentUuids } from '../../../entities/action/lib/graph'
 import { ActionGraphLegend } from '../../../entities/action/ui/ActionGraphLegend'
@@ -31,12 +31,11 @@ type Props = {
   detailsVisible?: boolean
   onSelect: (id: string) => void
   onSelectReference: (id: string) => void
-  onFitViewport: () => void
   onClearHighlight: () => void
 }
 
 /** Cytoscape 行动图：实虚线表示作者关系，对勾表示满足约定；React 管理选择和工具栏。 */
-export function ActionGraph({ actions, highlightedPath, users, selectedId, selectedReferenceUuid, showLegend, background, active = true, focusRequest = 0, locateRequest = 0, detailsVisible = true, onSelect, onSelectReference, onFitViewport, onClearHighlight }: Props) {
+export function ActionGraph({ actions, highlightedPath, users, selectedId, selectedReferenceUuid, showLegend, background, active = true, focusRequest = 0, locateRequest = 0, detailsVisible = true, onSelect, onSelectReference, onClearHighlight }: Props) {
   const container = useRef<HTMLDivElement>(null)
   const targets = useRef<HTMLDivElement>(null)
   const graphRef = useRef<Core | null>(null)
@@ -146,10 +145,6 @@ export function ActionGraph({ actions, highlightedPath, users, selectedId, selec
         <p>详情右上角可定位当前节点或隐藏详情。隐藏后点击任意节点或连线重新打开，同一文档恢复阅读位置。</p>
         <p>拖动空白区域平移画布，滚轮或触控板缩放，也可使用缩放按钮。详情展开或隐藏时自动适配画布，让当前节点保持可见；“适应画布”查看全图。</p>
       </HelpPopover></div></div>
-        <div className="action-graph-heading-actions">
-          <button className="action-graph-icon-button" type="button" title="重新铺满" onClick={onFitViewport}><Maximize2 size={16} /></button>
-          {!highlightTip && <button className="action-graph-icon-button" type="button" title={selectedReferenceUuid ? '定位选中关系' : '定位选中节点'} onClick={() => locateNode(selectedReferenceUuid ?? selectedId)}><LocateFixed size={16} /></button>}
-        </div>
       </header>
       <div className="action-graph-toolbar">
       {highlightTip ? <div className="action-graph-highlight">

@@ -1,4 +1,4 @@
-import {ArrowUpDown, Footprints, MessageCircle, Plus, ScrollText, Search, Settings2, Sparkles} from 'lucide-react'
+import {Footprints, Maximize2, MessageCircle, Plus, ScrollText, Search, Settings2, Sparkles} from 'lucide-react'
 import {type ReactNode, useLayoutEffect, useMemo, useRef, useState} from 'react'
 import type {ActionDocumentMode, ActionNode, BranchMode} from '../../../entities/action/model/types'
 import {getActionParentUuids, getAncestors} from '../../../entities/action/lib/graph'
@@ -360,7 +360,7 @@ export function GraphDetail({
                                              setSelection({kind: 'reference', id});
                                              setDetailsVisible(true)
                                          }}
-                                         onFitViewport={() => workspaceRef.current?.scrollIntoView({block: 'start', behavior: 'instant'})}/>
+                                         />
                             <ActionReadingPane
                                 readingKey={selectedReference ? `reference:${selectedReference.uuid}` : `node:${selected?.uuid}:${documentMode}`}
                                 focusRequest={focusRequest} hidden={!detailsVisible}
@@ -369,10 +369,14 @@ export function GraphDetail({
                             </ActionReadingPane>
                         </div>
                         <aside className="absolute inset-y-0 -right-7 w-6">
-                            <p className="sticky top-[calc(50dvh-64px)] flex w-6 flex-col items-center gap-2 rounded-full bg-soft px-1 py-3 text-xs leading-4 text-muted">
-                                <ArrowUpDown size={14} className="shrink-0"/>
-                                <span className="[writing-mode:vertical-rl]">在此滚动页面</span>
-                            </p>
+                            <button
+                                className="sticky top-[calc(50dvh-64px)] flex w-6 flex-col items-center gap-2 rounded-full border-0 bg-soft px-1 py-3 text-xs leading-4 text-muted transition hover:bg-signal-soft hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+                                type="button"
+                                title="重新铺满：将节点图和详情对齐当前窗口"
+                                onClick={() => workspaceRef.current?.scrollIntoView({block: 'start', behavior: 'instant'})}>
+                                <Maximize2 size={14} className="shrink-0"/>
+                                <span className="[writing-mode:vertical-rl]">重新铺满</span>
+                            </button>
                         </aside>
                     </div>}
                 </TabsContent>
