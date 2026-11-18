@@ -108,6 +108,18 @@ function GraphListPanel({children, contentRef, ...sidebar}: GraphListPanelProps)
     )
 }
 
+/** 没有右侧图信息的固定高度面板，例如图设置。 */
+function FixedContentPanel({children, contentRef, title}: {children: ReactNode; contentRef: RefObject<HTMLDivElement | null>; title: string}) {
+    return (
+        <div className="relative mt-5">
+            <div ref={contentRef} className="h-[calc(100dvh-44px)] min-h-0 overflow-y-auto overscroll-contain pr-2 max-[800px]:h-auto max-[800px]:overflow-visible">
+                {children}
+            </div>
+            <FitViewportRail onFit={() => contentRef.current?.scrollIntoView({block: 'start', behavior: 'instant'})} title={title} />
+        </div>
+    )
+}
+
 /** 图详情协调中心：装配表达、约定、行动和探索，管理选择、定位及各栏目阅读状态。 */
 export function GraphDetail({
                                 graph,
@@ -136,6 +148,7 @@ export function GraphDetail({
     const agreementsScroll = useRef<HTMLDivElement>(null)
     const factsScroll = useRef<HTMLDivElement>(null)
     const searchScroll = useRef<HTMLDivElement>(null)
+    const settingsScroll = useRef<HTMLDivElement>(null)
     const tabScroll = useRef<Partial<Record<GraphTab, number>>>({})
     const pendingLocate = useRef(false)
     const lastTab = useRef<GraphTab>('expressions')
@@ -193,6 +206,7 @@ export function GraphDetail({
         if (tab === 'agreements') return agreementsScroll.current
         if (tab === 'facts') return factsScroll.current
         if (tab === 'search') return searchScroll.current
+        if (tab === 'settings') return settingsScroll.current
         return null
     }, [])
     const rememberTabScroll = useCallback((tab: GraphTab = activeTab) => {
@@ -417,13 +431,16 @@ export function GraphDetail({
                     </GraphListPanel>
                 </TabsContent>
                 {canAccessSettings &&
-                    <TabsContent value="settings" keepMounted><GraphSettingsPanel id="graph-settings" graph={graph} canEdit={canEditGraph}
-                                                                                  onSave={(patch) => onUpdateGraph(graph.uuid, patch)}
-                                                                                  deletionAction={isParticipant &&
-                                                                                      <DeleteGraph title={graph.title}
-                                                                                                   nodeCount={actions.length}
-                                                                                                   disabledReason={deletionDisabledReason}
-                                                                                                   onDelete={(count) => onDeleteGraph(graph.uuid, count)}/>}/></TabsContent>}
+                    <TabsContent value="settings" keepMounted>
+                        <FixedContentPanel contentRef={settingsScroll} title="重新铺满：将设置面板对齐当前窗口">
+                            <GraphSettingsPanel id="graph-settings" graph={graph} canEdit={canEditGraph}
+                                                onSave={(patch) => onUpdateGraph(graph.uuid, patch)}
+                                                deletionAction={isParticipant &&
+                                                    <DeleteGraph title={graph.title} nodeCount={actions.length}
+                                                                 disabledReason={deletionDisabledReason}
+                                                                 onDelete={(count) => onDeleteGraph(graph.uuid, count)} />} />
+                        </FixedContentPanel>
+                    </TabsContent>}
             </TabsRoot>
         </section>
     )
