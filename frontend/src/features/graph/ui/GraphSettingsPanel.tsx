@@ -47,6 +47,13 @@ export function GraphSettingsPanel({ id, graph, onSave, canEdit = true, deletion
     return () => { cancelled = true }
   }, [])
 
+  const reset = () => {
+    setTitle(graph.title)
+    setDescription(graph.description)
+    setAvatar(graph.avatar ?? '')
+    setBackgroundImage(graph.backgroundImage ?? '')
+  }
+
   const submit = async () => {
     if (!title.trim() || titleError || descriptionError || saving || imageLoading) return
     setSaving(true)
@@ -82,7 +89,7 @@ export function GraphSettingsPanel({ id, graph, onSave, canEdit = true, deletion
             <span className={`shrink-0 tabular-nums ${descriptionError ? 'text-coral' : 'text-muted'}`}>{descriptionLength}/{GRAPH_DESCRIPTION_LIMIT}</span>
           </div>
         </div>
-        <div className="mt-3 flex justify-end"><button className="primary-button" type="submit" disabled={!title.trim() || Boolean(titleError || descriptionError)}>保存</button></div>
+        <div className="mt-3 flex justify-end gap-2"><button className="quiet-button" type="button" disabled={saving || imageLoading} onClick={reset}>重置</button><button className="primary-button" type="submit" disabled={!title.trim() || Boolean(titleError || descriptionError)}>保存</button></div>
         </fieldset>
       </form>}
       <div className="mt-5 grid gap-3 border-t border-line pt-4">

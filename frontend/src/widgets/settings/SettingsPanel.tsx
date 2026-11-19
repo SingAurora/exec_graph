@@ -43,6 +43,8 @@ export function SettingsPanel({profile, onSave}: SettingsPanelProps) {
     const bioError = validateBiography(draft.bio)
     const bioLength = [...draft.bio.trim()].length
     const update = <K extends keyof UserProfile>(key: K, value: UserProfile[K]) => setDraft((current) => ({...current, [key]: value}))
+    const resetProfile = () => setDraft(profile)
+
     const saveProfile = async (event: SubmitEvent<HTMLFormElement>) => {
         event.preventDefault()
         if (nameError || bioError || backgroundLoading || saving) return
@@ -126,7 +128,10 @@ export function SettingsPanel({profile, onSave}: SettingsPanelProps) {
                                             className={`shrink-0 tabular-nums ${bioError ? 'text-coral' : 'text-muted'}`}>{bioLength}/{PROFILE_BIO_LIMIT}</span>
                                     </div>
                                 </div>
-                                <div className="flex justify-end">
+                                <div className="flex justify-end gap-2">
+                                    <button className="quiet-button" type="button"
+                                            disabled={saving || backgroundLoading} onClick={resetProfile}>重置
+                                    </button>
                                     <button className="primary-button" type="submit"
                                             disabled={Boolean(nameError) || Boolean(bioError) || backgroundLoading}>保存资料
                                     </button>
