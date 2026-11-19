@@ -229,7 +229,7 @@ export function GraphDetail({
         pendingLocate.current = false
         // 等 Tab 面板完成显隐后再定位；离开时取消动画帧，避免隐藏页面的回调抢走滚动位置。
         const frame = window.requestAnimationFrame(() => {
-            if (locate || activeTab === 'explore') {
+            if (locate) {
                 workspaceRef.current?.focus({preventScroll: true})
                 workspaceRef.current?.scrollIntoView({block: 'start', behavior: 'instant'})
                 return
