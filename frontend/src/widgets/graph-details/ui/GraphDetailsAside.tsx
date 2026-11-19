@@ -58,7 +58,7 @@ export function GraphDetailsAside({ description, createdAt, actionCount, lastAct
           </li>}
         </ul>
       </section>}
-      {description && <section className="mt-5 border-t border-line pt-4">
+      {description && <section className="mt-5 pt-4">
         <h4 className="text-xs font-normal leading-5 text-muted">图简介</h4>
         <div className="mt-2">
           <MarkdownContent markdown={description} showImageCaptions={false} allowLinks={false} imageVariant="compact" />
