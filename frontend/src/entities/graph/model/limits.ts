@@ -1,0 +1,3 @@
+/** 图标题和简介按 Unicode 码点计数，与后端 utf8.RuneCountInString 一致。 */
+export const GRAPH_TITLE_LIMIT = 64
+export const GRAPH_DESCRIPTION_LIMIT = 256

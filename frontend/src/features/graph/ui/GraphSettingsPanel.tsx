@@ -7,6 +7,8 @@ import { GraphAvatar } from '../../../entities/graph/ui/GraphAvatar'
 import { defaultGraphBackground } from '../../../entities/graph/lib/appearance'
 import { useToast } from '../../../shared/ui/toast/useToast'
 import { ImageCropDialog, type ImageCropSource } from '../../../shared/ui/image-crop/ImageCropDialog'
+import { validateGraphDescription, validateGraphTitle } from '../../../entities/graph/lib/validation'
+import { GRAPH_DESCRIPTION_LIMIT } from '../../../entities/graph/model/limits'
 
 type GraphSettingsPanelProps = {
   id?: string
@@ -27,6 +29,9 @@ export function GraphSettingsPanel({ id, graph, onSave, canEdit = true, deletion
   const [saving, setSaving] = useState(false)
   const [prompts, setPrompts] = useState<PromptDefaults>()
   const [promptError, setPromptError] = useState('')
+  const titleError = validateGraphTitle(title)
+  const descriptionError = validateGraphDescription(description)
+  const descriptionLength = [...description.trim()].length
 
   useEffect(() => {
     setTitle(graph.title)
@@ -42,7 +47,7 @@ export function GraphSettingsPanel({ id, graph, onSave, canEdit = true, deletion
   }, [])
 
   const submit = async () => {
-    if (!title.trim() || saving || imageLoading) return
+    if (!title.trim() || titleError || descriptionError || saving || imageLoading) return
     setSaving(true)
     try {
       await onSave({ title: title.trim(), description: description.trim(), avatar: avatar.trim() || undefined, backgroundImage: backgroundImage.trim() || undefined })
@@ -57,9 +62,20 @@ export function GraphSettingsPanel({ id, graph, onSave, canEdit = true, deletion
         <fieldset className="contents" disabled={saving || imageLoading}>
         <GraphImageField label="图头像" value={avatar} fallback={title} kind="avatar" onChange={setAvatar} onLoadingChange={setImageLoading} />
         <GraphImageField label="背景图" value={backgroundImage} kind="background" onChange={setBackgroundImage} onLoadingChange={setImageLoading} />
-        <label className="grid gap-1.5 text-xs font-semibold text-ink" htmlFor="graph-title">图标题<input id="graph-title" className="h-10 rounded-md border border-line bg-paper px-3 text-[13px] font-normal outline-none focus:border-signal focus:shadow-[0_0_0_3px_rgb(35_107_89_/_0.1)]" value={title} maxLength={60} onChange={(event) => setTitle(event.target.value)} /></label>
-        <label className="grid gap-1.5 text-xs font-semibold text-ink" htmlFor="graph-description">图简介<textarea id="graph-description" className="min-h-24 resize-y rounded-md border border-line bg-paper px-3 py-2.5 text-[13px] font-normal leading-[1.6] outline-none focus:border-signal focus:shadow-[0_0_0_3px_rgb(35_107_89_/_0.1)]" value={description} maxLength={240} onChange={(event) => setDescription(event.target.value)} /></label>
-        <div className="mt-3 flex justify-end"><button className="primary-button" type="submit" disabled={!title.trim()}>保存</button></div>
+        <div className="grid gap-1.5">
+          <label className="text-xs font-semibold text-ink" htmlFor="graph-title">图标题</label>
+          <input id="graph-title" className="h-10 rounded-md border border-line bg-paper px-3 text-[13px] font-normal outline-none focus:border-signal focus:shadow-[0_0_0_3px_rgb(35_107_89_/_0.1)]" value={title} onChange={(event) => setTitle(event.target.value)} />
+          {titleError && <span className="text-xs text-coral">{titleError}</span>}
+        </div>
+        <div className="grid gap-1.5">
+          <label className="text-xs font-semibold text-ink" htmlFor="graph-description">图简介</label>
+          <textarea id="graph-description" className="min-h-24 resize-y rounded-md border border-line bg-paper px-3 py-2.5 text-[13px] font-normal leading-[1.6] outline-none focus:border-signal focus:shadow-[0_0_0_3px_rgb(35_107_89_/_0.1)]" value={description} onChange={(event) => setDescription(event.target.value)} />
+          <div className="flex items-center justify-between gap-3 text-xs leading-5">
+            <span className="text-coral">{descriptionError}</span>
+            <span className={`shrink-0 tabular-nums ${descriptionError ? 'text-coral' : 'text-muted'}`}>{descriptionLength}/{GRAPH_DESCRIPTION_LIMIT}</span>
+          </div>
+        </div>
+        <div className="mt-3 flex justify-end"><button className="primary-button" type="submit" disabled={!title.trim() || Boolean(titleError || descriptionError)}>保存</button></div>
         </fieldset>
       </form>}
       <div className="mt-5 grid gap-3 border-t border-line pt-4">

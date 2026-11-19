@@ -7,9 +7,9 @@ const (
 	// IdempotencyRetention 是创建命令结果的最短保存时间。
 	IdempotencyRetention = 24 * time.Hour
 	// GraphTitleLimit 限制图名称字符数。
-	GraphTitleLimit = 60
+	GraphTitleLimit = 64
 	// GraphDescriptionLimit 限制图简介字符数。
-	GraphDescriptionLimit = 240
+	GraphDescriptionLimit = 256
 	// GraphEditorContributorLimit 是按行动贡献数量获得图资料编辑资格的人数。
 	GraphEditorContributorLimit = 3
 	// ContextGuideLimit 限制图级整理指引字符数。

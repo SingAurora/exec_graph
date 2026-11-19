@@ -22,7 +22,8 @@ type Service struct{ store Store }
 func New(store Store) *Service { return &Service{store: store} }
 
 func validText(title, description string) bool {
-	return strings.TrimSpace(title) != "" && utf8.RuneCountInString(title) <= constants.GraphTitleLimit && utf8.RuneCountInString(description) <= constants.GraphDescriptionLimit
+	title, description = strings.TrimSpace(title), strings.TrimSpace(description)
+	return title != "" && utf8.RuneCountInString(title) <= constants.GraphTitleLimit && utf8.RuneCountInString(description) <= constants.GraphDescriptionLimit
 }
 
 // Create 创建空图，成功响应快照与图记录在同一事务中提交。
