@@ -30,6 +30,7 @@ export function GraphSettingsPanel({ id, graph, onSave, canEdit = true, deletion
   const [saving, setSaving] = useState(false)
   const [prompts, setPrompts] = useState<PromptDefaults>()
   const [promptDraft, setPromptDraft] = useState<PromptDefaults>()
+  const resetPrompts = () => setPromptDraft(prompts)
   const [promptError, setPromptError] = useState('')
   const titleError = validateGraphTitle(title)
   const descriptionError = validateGraphDescription(description)
@@ -112,7 +113,8 @@ export function GraphSettingsPanel({ id, graph, onSave, canEdit = true, deletion
               <summary className="cursor-pointer text-[11px] font-medium leading-5 text-muted">查看平台输出契约（只读）</summary>
               <textarea className="mt-2 min-h-28 w-full resize-y rounded-md border border-line bg-soft/50 px-3 py-2 text-[12px] font-normal leading-[1.7] text-muted outline-none" value={promptDraft.contract} disabled />
             </details>
-            <div className="flex justify-end pt-1">
+            <div className="flex justify-end gap-2 pt-1">
+              <button className="quiet-button" type="button" disabled={!prompts} onClick={resetPrompts}>重置</button>
               <button className="primary-button opacity-50" type="button" disabled>保存提示词</button>
             </div>
           </>
