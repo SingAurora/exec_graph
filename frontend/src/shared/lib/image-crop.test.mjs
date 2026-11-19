@@ -16,6 +16,13 @@ describe('image crop geometry', () => {
     }
   })
 
+  test('rounds edge offsets so a fractional viewport never exposes a gap', () => {
+    const viewport = { width: 280.5, height: 280.5 }
+    const layout = getCropLayout({ width: 1000, height: 700 }, viewport, 1, { x: 1, y: 1 })
+    expect(layout.offsetX + layout.width).toBeGreaterThanOrEqual(viewport.width)
+    expect(layout.offsetY + layout.height).toBeGreaterThanOrEqual(viewport.height)
+  })
+
   test('bounds dragging and keeps a fitted axis centered', () => {
     const layout = getCropLayout({ width: 1000, height: 1000 }, { width: 640, height: 128 }, 1, { x: .5, y: .5 })
     expect(moveCropPosition(layout, { x: .5, y: .5 }, { x: 9999, y: 9999 })).toEqual({ x: .5, y: 0 })
