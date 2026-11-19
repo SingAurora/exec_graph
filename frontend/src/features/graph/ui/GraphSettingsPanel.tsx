@@ -67,7 +67,7 @@ export function GraphSettingsPanel({ id, graph, onSave, canEdit = true, deletion
 
   return (
     <section id={id} className="mt-5 rounded-lg border border-line bg-surface px-6 py-5 max-[700px]:px-4">
-      <div className="border-b border-line pb-4"><h3 className="text-[16px] font-semibold">图设置</h3></div>
+      <div className="pb-4"><h3 className="text-[16px] font-semibold">图设置</h3></div>
       {canEdit && <form className="mt-5 grid gap-3" onSubmit={(event) => { event.preventDefault(); submit() }}>
         <fieldset className="contents" disabled={saving || imageLoading}>
         <GraphImageField label="图头像" value={avatar} fallback={title} kind="avatar" onChange={setAvatar} onLoadingChange={setImageLoading} />
@@ -95,7 +95,7 @@ export function GraphSettingsPanel({ id, graph, onSave, canEdit = true, deletion
         </fieldset>
       </form>}
       <div className="mt-5 border-t border-line pt-4">
-        <div className="border-b border-line pb-4"><h3 className="text-[16px] font-semibold">提示词设置</h3></div>
+        <div className="pb-4"><h3 className="text-[16px] font-semibold">提示词设置</h3></div>
         <div className="mt-4 grid gap-4">
           <p className="text-[11px] leading-5 text-muted">生成目标和核验规则可编辑；保存能力暂未开放，当前修改不会提交。</p>
           {promptError ? <p className="rounded-md border border-line bg-paper px-3 py-2 text-[11px] leading-5 text-muted">{promptError}</p>
