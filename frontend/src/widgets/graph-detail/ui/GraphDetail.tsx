@@ -91,7 +91,7 @@ type GraphListPanelProps = GraphSidebarProps & { children: ReactNode; contentRef
 /** 列表 Tab 的统一容器；左侧内容独立滚动，右侧图信息保持固定。 */
 function GraphListPanel({children, contentRef, ...sidebar}: GraphListPanelProps) {
     return (
-        <div className="relative mt-5">
+        <div className="relative mb-6 mt-5">
             <div className={listLayoutClass}>
                 <div ref={contentRef} className="h-full min-h-0 overflow-y-auto overscroll-contain pr-2 max-[800px]:h-auto max-[800px]:overflow-visible">
                     {children}
@@ -106,7 +106,7 @@ function GraphListPanel({children, contentRef, ...sidebar}: GraphListPanelProps)
 /** 没有右侧图信息的固定高度面板，例如图设置。 */
 function FixedContentPanel({children, contentRef}: {children: ReactNode; contentRef: RefObject<HTMLDivElement | null>}) {
     return (
-        <div className="relative mt-5">
+        <div className="relative mb-6 mt-5">
             <div ref={contentRef} className="h-[calc(100dvh-44px)] min-h-0 overflow-y-auto overscroll-contain pr-2 max-[800px]:h-auto max-[800px]:overflow-visible">
                 {children}
             </div>
@@ -411,7 +411,7 @@ export function GraphDetail({
                     </GraphListPanel>
                 </TabsContent>
                 <TabsContent value="explore" keepMounted={visitedExplore}>
-                    {!actions.length ? <ListEmptyState/> : <div className="relative mt-5">
+                    {!actions.length ? <ListEmptyState/> : <div className="relative mb-6 mt-5">
                         <div ref={workspaceRef}
                              className={`grid h-[calc(100dvh-44px)] scroll-mt-11 overflow-hidden rounded-lg border border-line bg-surface outline-none ${detailsVisible ? 'grid-cols-[342px_minmax(0,1fr)]' : 'grid-cols-1'}`}
                              tabIndex={-1}>
