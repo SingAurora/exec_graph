@@ -1,4 +1,4 @@
-import {LockKeyhole, Palette, PanelsTopLeft, UserRound} from 'lucide-react'
+import {History, LockKeyhole, Palette, PanelsTopLeft, UserRound} from 'lucide-react'
 import {type SubmitEvent, useState} from 'react'
 import {AvatarEditor} from '../../features/profile/ui/AvatarEditor'
 import {ProfileBackgroundEditor} from '../../features/profile/ui/ProfileBackgroundEditor'
@@ -17,18 +17,20 @@ import {validateBiography} from '../../entities/profile/lib/bio-validation'
 import {PROFILE_BIO_LIMIT} from '../../entities/profile/model/limits'
 import {ComponentShowcase} from './components/ComponentShowcase'
 import {AppearanceSettings} from './AppearanceSettings'
+import {VersionUpdates} from './VersionUpdates'
 
 type SettingsPanelProps = {
     profile: UserProfile
     onSave: (profile: UserProfile) => void | Promise<void>
 }
 
-type SettingsTab = 'profile' | 'account' | 'preferences' | 'components'
+type SettingsTab = 'profile' | 'account' | 'preferences' | 'components' | 'updates'
 const categories = [
     {id: 'profile', label: '个人资料', icon: UserRound},
     {id: 'account', label: '账户安全', icon: LockKeyhole},
     {id: 'preferences', label: '界面外观', icon: Palette},
     {id: 'components', label: '组件演示', icon: PanelsTopLeft},
+    {id: 'updates', label: '版本更新', icon: History},
 ] as const
 
 /** Global preferences with consistent forms and retained tab drafts. */
@@ -38,7 +40,7 @@ export function SettingsPanel({profile, onSave}: SettingsPanelProps) {
     const [saving, setSaving] = useState(false)
     const [activeTab, setActiveTab] = useState<SettingsTab>('profile')
     const {showToast} = useToast()
-    const visibleCategories = categories.filter((category) => category.id !== 'components' || profile.isTestAccount)
+    const visibleCategories = categories.filter((category) => (category.id !== 'components' && category.id !== 'updates') || profile.isTestAccount)
     const nameError = validateNickname(draft.name)
     const bioError = validateBiography(draft.bio)
     const bioLength = [...draft.bio.trim()].length
@@ -147,6 +149,7 @@ export function SettingsPanel({profile, onSave}: SettingsPanelProps) {
                     <AppearanceSettings/>
                 </TabsContent>
                 <TabsContent value="components" keepMounted><ComponentShowcase/></TabsContent>
+                {profile.isTestAccount && <TabsContent value="updates" keepMounted><VersionUpdates/></TabsContent>}
             </TabsRoot>
         </section>
     )
