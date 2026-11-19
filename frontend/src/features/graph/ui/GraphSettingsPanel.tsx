@@ -7,6 +7,7 @@ import { GraphAvatar } from '../../../entities/graph/ui/GraphAvatar'
 import { defaultGraphBackground } from '../../../entities/graph/lib/appearance'
 import { useToast } from '../../../shared/ui/toast/useToast'
 import { ImageCropDialog, type ImageCropSource } from '../../../shared/ui/image-crop/ImageCropDialog'
+import { HelpPopover } from '../../../shared/ui/help/HelpPopover'
 import { validateGraphDescription, validateGraphTitle } from '../../../entities/graph/lib/validation'
 import { GRAPH_DESCRIPTION_LIMIT } from '../../../entities/graph/model/limits'
 
@@ -68,7 +69,13 @@ export function GraphSettingsPanel({ id, graph, onSave, canEdit = true, deletion
           {titleError && <span className="text-xs text-coral">{titleError}</span>}
         </div>
         <div className="grid gap-1.5">
-          <label className="text-xs font-semibold text-ink" htmlFor="graph-description">图简介</label>
+          <div className="flex items-center gap-1">
+            <label className="text-xs font-semibold text-ink" htmlFor="graph-description">图简介</label>
+            <HelpPopover title="图简介">
+              <p>支持 Markdown 加粗、列表、表情符号和图片链接。普通链接只显示文字，不能点击。</p>
+              <p>最多 {GRAPH_DESCRIPTION_LIMIT} 个字符，包含 Markdown 标记和图片网址；首尾空白不计入。</p>
+            </HelpPopover>
+          </div>
           <textarea id="graph-description" className="min-h-24 resize-y rounded-md border border-line bg-paper px-3 py-2.5 text-[13px] font-normal leading-[1.6] outline-none focus:border-signal focus:shadow-[0_0_0_3px_rgb(35_107_89_/_0.1)]" value={description} onChange={(event) => setDescription(event.target.value)} />
           <div className="flex items-center justify-between gap-3 text-xs leading-5">
             <span className="text-coral">{descriptionError}</span>

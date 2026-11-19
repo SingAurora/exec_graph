@@ -39,7 +39,7 @@ export function CreateGraphDialog({ onClose, onCreate, returnFocusRef }: CreateG
         </div>
         <div className="mt-1 grid gap-1.5">
           <label className="flex items-center justify-between text-sm font-medium" htmlFor="graph-description">图简介<span className="text-xs font-normal text-muted">可选</span></label>
-          <textarea className="form-input min-h-28 resize-y leading-6" id="graph-description" value={description} rows={4} onChange={(event) => setDescription(event.target.value)} placeholder="介绍这张图" />
+          <textarea className="form-input min-h-28 resize-y leading-6" id="graph-description" value={description} rows={4} onChange={(event) => setDescription(event.target.value)} placeholder="支持 Markdown，介绍这张图" />
           <div className="flex items-center justify-between gap-3 text-xs leading-5">
             <span className="text-coral">{descriptionError}</span>
             <span className={`shrink-0 tabular-nums ${descriptionError ? 'text-coral' : 'text-muted'}`}>{descriptionLength}/{GRAPH_DESCRIPTION_LIMIT}</span>

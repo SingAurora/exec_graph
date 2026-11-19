@@ -7,9 +7,9 @@ const (
 	// IdempotencyRetention 是创建命令结果的最短保存时间。
 	IdempotencyRetention = 24 * time.Hour
 	// GraphTitleLimit 限制图名称字符数。
-	GraphTitleLimit = 64
+	GraphTitleLimit = 32
 	// GraphDescriptionLimit 限制图简介字符数。
-	GraphDescriptionLimit = 256
+	GraphDescriptionLimit = 512
 	// GraphEditorContributorLimit 是按行动贡献数量获得图资料编辑资格的人数。
 	GraphEditorContributorLimit = 3
 	// ContextGuideLimit 限制图级整理指引字符数。
@@ -45,5 +45,5 @@ const (
 	// MaxJSONBytes 限制单次 JSON 请求容量。
 	MaxJSONBytes = 1 << 20
 	// LatestSchemaVersion 是当前应用要求的迁移版本。
-	LatestSchemaVersion uint64 = 13
+	LatestSchemaVersion uint64 = 14
 )

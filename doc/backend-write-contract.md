@@ -20,7 +20,7 @@
 | `/graphs/update` | `graphUuid`、`expectedVersion`、`title`、`description`、`avatarAssetUuid`、`backgroundAssetUuid` | 更新后的 `GraphView` |
 | `/graphs/delete` | `graphUuid`、`expectedVersion`、`expectedNodeCount` | `null` |
 
-- 名称最多 60 个字符，简介最多 240 个字符。
+- 名称最多 32 个字符；简介最多 512 个字符，按 Markdown 原文保存并渲染。
 - 创建者和行动贡献数量前三位用户可以修改图资料；没有权限返回 403。
 - 头像和背景只能使用当前用户拥有的 ready 资产 UUID；不能传 data URL、第三方 URL 或新引用他人资产。`null` 或省略表示移除图片。
 - 图级提示词不开放编辑；`contextGuide` 仅作为历史数据保留，不再通过图设置写入或注入生成提示词。

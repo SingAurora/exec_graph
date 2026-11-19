@@ -171,6 +171,24 @@ func Migrate(ctx context.Context, db *gorm.DB) error {
 				return fmt.Errorf("记录云端草稿迁移版本: %w", err)
 			}
 		}
+		if applied < 14 {
+			// 旧数据可能超过新上限；MySQL 严格模式下必须先截断才能缩小列。
+			if err := conn.Exec(fmt.Sprintf("UPDATE graphs SET title = LEFT(title, %d) WHERE CHAR_LENGTH(title) > %d", constants.GraphTitleLimit, constants.GraphTitleLimit)).Error; err != nil {
+				return fmt.Errorf("截断旧图标题: %w", err)
+			}
+			if err := conn.Exec(fmt.Sprintf("UPDATE graphs SET description = LEFT(description, %d) WHERE CHAR_LENGTH(description) > %d", constants.GraphDescriptionLimit, constants.GraphDescriptionLimit)).Error; err != nil {
+				return fmt.Errorf("截断旧图简介: %w", err)
+			}
+			if err := conn.Migrator().AlterColumn(&model.Graph{}, "Title"); err != nil {
+				return fmt.Errorf("调整图标题长度: %w", err)
+			}
+			if err := conn.Migrator().AlterColumn(&model.Graph{}, "Description"); err != nil {
+				return fmt.Errorf("调整图简介长度: %w", err)
+			}
+			if err := conn.Create(&model.SchemaVersion{Version: 14, AppliedAt: time.Now().UTC()}).Error; err != nil {
+				return fmt.Errorf("记录图资料长度迁移版本: %w", err)
+			}
+		}
 		if applied < 12 {
 			statements := []string{
 				"UPDATE media_assets a JOIN users u ON u.avatar_asset_uuid = a.uuid OR u.cover_asset_uuid = a.uuid SET a.attached_type = 'profile', a.attached_uuid = u.uuid WHERE a.attached_uuid IS NULL AND a.status <> 'deleted'",

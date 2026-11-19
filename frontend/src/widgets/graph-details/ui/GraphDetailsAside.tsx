@@ -2,6 +2,7 @@ import type { UserProfile } from '../../../entities/profile/model/types'
 import { formatFullPublicationTime, formatPublicationTime } from '../../../shared/lib/date'
 import { Avatar } from '../../../shared/ui/Avatar'
 import { ProfilePreview } from '../../../entities/profile/ui/ProfilePreview'
+import { MarkdownContent } from '../../../shared/ui/MarkdownContent'
 
 type GraphDetailsAsideProps = {
   description: string
@@ -22,8 +23,7 @@ export function GraphDetailsAside({ description, createdAt, actionCount, lastAct
   const remainingParticipantCount = Math.max(0, participantUuids.length - participantPreviewLimit)
   return (
     <aside className="min-w-0 rounded-lg bg-soft p-4">
-      {description && <p className="whitespace-pre-line break-words text-sm leading-[1.7] text-copy">{description}</p>}
-      <dl className={`grid gap-3 text-[13px] leading-5 ${description ? 'mt-5' : ''}`}>
+      <dl className="grid gap-3 text-[13px] leading-5">
         <div className="flex items-baseline justify-between gap-4">
           <dt className="shrink-0 text-muted">创建时间</dt>
           <dd className="text-right text-copy"><time dateTime={createdAt} title={formatFullPublicationTime(createdAt)}>{creationDateLabel}</time></dd>
@@ -57,6 +57,12 @@ export function GraphDetailsAside({ description, createdAt, actionCount, lastAct
             +{remainingParticipantCount}
           </li>}
         </ul>
+      </section>}
+      {description && <section className="mt-5 border-t border-line pt-4">
+        <h4 className="text-xs font-normal leading-5 text-muted">图简介</h4>
+        <div className="mt-2">
+          <MarkdownContent markdown={description} showImageCaptions={false} allowLinks={false} imageVariant="compact" />
+        </div>
       </section>}
     </aside>
   )

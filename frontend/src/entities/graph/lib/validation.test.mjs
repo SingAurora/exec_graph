@@ -4,14 +4,14 @@ import { validateGraphDescription, validateGraphTitle } from './validation.ts'
 describe('graph text validation', () => {
   test('requires a non-empty title and counts trimmed Unicode code points', () => {
     expect(validateGraphTitle('   ')).toBe('请输入图标题')
-    expect(validateGraphTitle('a'.repeat(64))).toBeUndefined()
-    expect(validateGraphTitle('a'.repeat(65))).toBe('图标题最多 64 个字符')
-    expect(validateGraphTitle('  ' + 'a'.repeat(64) + '  ')).toBeUndefined()
+    expect(validateGraphTitle('a'.repeat(32))).toBeUndefined()
+    expect(validateGraphTitle('a'.repeat(33))).toBe('图标题最多 32 个字符')
+    expect(validateGraphTitle('  ' + 'a'.repeat(32) + '  ')).toBeUndefined()
   })
 
-  test('allows an empty description but rejects more than 256 code points', () => {
+  test('allows an empty description but rejects more than 512 code points', () => {
     expect(validateGraphDescription('')).toBeUndefined()
-    expect(validateGraphDescription('a'.repeat(256))).toBeUndefined()
-    expect(validateGraphDescription('a'.repeat(257))).toBe('图简介最多 256 个字符')
+    expect(validateGraphDescription('a'.repeat(512))).toBeUndefined()
+    expect(validateGraphDescription('a'.repeat(513))).toBe('图简介最多 512 个字符')
   })
 })

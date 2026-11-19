@@ -8,8 +8,8 @@ type Graph struct {
 	ID              uint64     `gorm:"column:id;type:bigint unsigned;primaryKey;autoIncrement;not null;index:ix_graphs_owner,priority:4;index:ix_graphs_directory,priority:3;check:ck_graphs,(CHAR_LENGTH(TRIM(title)) > 0) AND (version > 0) AND (next_node_number > 0)"`
 	UUID            string     `gorm:"column:uuid;type:char(36) CHARACTER SET ascii COLLATE ascii_bin;not null;uniqueIndex:uq_graphs_uuid,priority:1"`
 	OwnerUUID       string     `gorm:"column:owner_uuid;type:char(36) CHARACTER SET ascii COLLATE ascii_bin;not null;index:ix_graphs_owner,priority:1"`
-	Title           string     `gorm:"column:title;type:varchar(60);not null"`
-	Description     string     `gorm:"column:description;type:varchar(240);not null"`
+	Title           string     `gorm:"column:title;type:varchar(32);not null"`
+	Description     string     `gorm:"column:description;type:varchar(512);not null"`
 	AvatarAssetUUID *string    `gorm:"column:avatar_asset_uuid;type:char(36) CHARACTER SET ascii COLLATE ascii_bin;index:ix_graphs_avatar,priority:1"`
 	CoverAssetUUID  *string    `gorm:"column:cover_asset_uuid;type:char(36) CHARACTER SET ascii COLLATE ascii_bin;index:ix_graphs_cover,priority:1"`
 	ContextGuide    string     `gorm:"column:context_guide;type:text;not null;comment:当前 AI 整理指引，发布时另存当时版本"`
