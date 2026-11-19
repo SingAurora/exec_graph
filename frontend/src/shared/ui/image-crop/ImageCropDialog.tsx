@@ -50,11 +50,20 @@ function ImageCropEditor({ image, format, onCancel, onConfirm }: {
   useLayoutEffect(() => {
     const node = viewportRef.current
     if (!node) return
-    const updateWidth = () => setViewportWidth(node.getBoundingClientRect().width)
+    const updateWidth = () => {
+      const width = node.getBoundingClientRect().width
+      if (width > 0) setViewportWidth(Math.ceil(width))
+    }
     updateWidth()
-    const observer = new ResizeObserver(updateWidth)
-    observer.observe(node)
-    return () => observer.disconnect()
+    // 弹窗出现滚动条或完成入场布局后宽度会变化，补两次测量。
+    const frame = window.requestAnimationFrame(updateWidth)
+    const timer = window.setTimeout(updateWidth, 120)
+    window.addEventListener('resize', updateWidth)
+    return () => {
+      window.cancelAnimationFrame(frame)
+      window.clearTimeout(timer)
+      window.removeEventListener('resize', updateWidth)
+    }
   }, [])
 
   const changeZoom = (value: number) => {
@@ -105,7 +114,13 @@ function ImageCropEditor({ image, format, onCancel, onConfirm }: {
         }}
         onPointerDown={startDrag} onPointerMove={drag} onPointerUp={finishDrag} onPointerCancel={finishDrag} onLostPointerCapture={finishDrag}>
         <img ref={imageRef} className="absolute max-w-none select-none" src={image.url} alt="裁剪预览" draggable={false}
-          onLoad={(event) => setNaturalSize({ width: event.currentTarget.naturalWidth, height: event.currentTarget.naturalHeight })}
+          onLoad={(event) => {
+            setNaturalSize({ width: event.currentTarget.naturalWidth, height: event.currentTarget.naturalHeight })
+            window.requestAnimationFrame(() => {
+              const node = viewportRef.current
+              if (node) setViewportWidth(Math.ceil(node.getBoundingClientRect().width))
+            })
+          }}
           onError={() => { setNaturalSize(undefined); setError('图片无法读取，请选择其他图片') }}
           style={{ width: layout.width, height: layout.height, left: layout.offsetX, top: layout.offsetY }} />
         <span className="pointer-events-none absolute inset-0 rounded-lg border-2 border-white/70" />
