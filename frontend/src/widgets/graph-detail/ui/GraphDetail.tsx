@@ -1,4 +1,4 @@
-import {Footprints, Maximize2, MessageCircle, Plus, ScrollText, Search, Settings2, Sparkles} from 'lucide-react'
+import {ArrowUpDown, Footprints, Maximize2, MessageCircle, Plus, ScrollText, Search, Settings2, Sparkles} from 'lucide-react'
 import {type ReactNode, type RefObject, useCallback, useLayoutEffect, useMemo, useRef, useState} from 'react'
 import type {ActionDocumentMode, ActionNode, BranchMode} from '../../../entities/action/model/types'
 import {getActionParentUuids, getAncestors} from '../../../entities/action/lib/graph'
@@ -74,18 +74,14 @@ function GraphSidebar({graph, actionCount, lastActionAt, participantUuids, users
     )
 }
 
-/** 固定高度面板右侧的竖向操作：把当前面板重新对齐到视口。 */
-function FitViewportRail({onFit, title}: {onFit: () => void; title: string}) {
+/** 固定高度面板右侧的滚动提示，只说明页面仍可上下滚动。 */
+function ScrollHintRail() {
     return (
         <aside className="pointer-events-none absolute inset-y-0 -right-7 z-10 w-6">
-            <button
-                className="pointer-events-auto sticky top-[calc(50dvh-64px)] flex w-6 flex-col items-center gap-2 rounded-full border-0 bg-soft px-1 py-3 text-xs leading-4 text-muted transition hover:bg-signal-soft hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
-                type="button"
-                title={title}
-                onClick={onFit}>
-                <Maximize2 size={14} className="shrink-0"/>
-                <span className="[writing-mode:vertical-rl]">重新铺满</span>
-            </button>
+            <p className="sticky top-[calc(50dvh-64px)] flex w-6 flex-col items-center gap-2 rounded-full bg-soft px-1 py-3 text-xs leading-4 text-muted">
+                <ArrowUpDown size={14} className="shrink-0"/>
+                <span className="[writing-mode:vertical-rl]">在此滚动页面</span>
+            </p>
         </aside>
     )
 }
@@ -94,28 +90,27 @@ type GraphListPanelProps = GraphSidebarProps & { children: ReactNode; contentRef
 
 /** 列表 Tab 的统一容器；左侧内容独立滚动，右侧图信息保持固定。 */
 function GraphListPanel({children, contentRef, ...sidebar}: GraphListPanelProps) {
-    const panelRef = useRef<HTMLDivElement>(null)
     return (
         <div className="relative mt-5">
-            <div ref={panelRef} className={listLayoutClass}>
+            <div className={listLayoutClass}>
                 <div ref={contentRef} className="h-full min-h-0 overflow-y-auto overscroll-contain pr-2 max-[800px]:h-auto max-[800px]:overflow-visible">
                     {children}
                 </div>
                 <GraphSidebar {...sidebar} />
             </div>
-            <FitViewportRail onFit={() => panelRef.current?.scrollIntoView({block: 'start', behavior: 'instant'})} title="重新铺满：将内容面板对齐当前窗口" />
+            <ScrollHintRail />
         </div>
     )
 }
 
 /** 没有右侧图信息的固定高度面板，例如图设置。 */
-function FixedContentPanel({children, contentRef, title}: {children: ReactNode; contentRef: RefObject<HTMLDivElement | null>; title: string}) {
+function FixedContentPanel({children, contentRef}: {children: ReactNode; contentRef: RefObject<HTMLDivElement | null>}) {
     return (
         <div className="relative mt-5">
             <div ref={contentRef} className="h-[calc(100dvh-44px)] min-h-0 overflow-y-auto overscroll-contain pr-2 max-[800px]:h-auto max-[800px]:overflow-visible">
                 {children}
             </div>
-            <FitViewportRail onFit={() => contentRef.current?.scrollIntoView({block: 'start', behavior: 'instant'})} title={title} />
+            <ScrollHintRail />
         </div>
     )
 }
@@ -346,6 +341,12 @@ export function GraphDetail({
                 : <p className="p-6 text-sm text-muted">暂无行动</p>
     )
 
+    // 顶部“重新铺满”只把当前面板对齐到视口，不改变各 Tab 内部阅读位置。
+    const fitActivePanel = () => {
+        const container = activeTab === 'explore' ? workspaceRef.current : listScroll(activeTab)
+        container?.scrollIntoView({block: 'start', behavior: 'instant'})
+    }
+
     // ── 渲染：顶部图信息、Tab 列表和各 Tab 内容 ──
     return (
         <section className="max-w-[1000px] pt-0 max-[700px]:pt-7" onClickCapture={(event) => {
@@ -363,20 +364,31 @@ export function GraphDetail({
                                  </button>}
                          </div>}/>
             <TabsRoot value={activeTab} onValueChange={(value) => switchTab(value as GraphTab)}>
-                <TabsList sticky showDivider={false}>
-                    <TabsTrigger value="expressions"><span className="inline-flex items-center gap-1.5"><MessageCircle
-                        size={16}/>表达</span></TabsTrigger>
-                    <TabsTrigger value="agreements"><span className="inline-flex items-center gap-1.5"><ScrollText
-                        size={16}/>约定</span></TabsTrigger>
-                    <TabsTrigger value="facts"><span className="inline-flex items-center gap-1.5"><Footprints
-                        size={16}/>行动</span></TabsTrigger>
-                    <TabsTrigger value="explore"><span className="inline-flex items-center gap-1.5"><Sparkles
-                        size={16}/>探索</span></TabsTrigger>
-                    <TabsTrigger value="search" disabled={!actions.length}><span className="inline-flex items-center gap-1.5"><Search
-                        size={16}/>搜索</span></TabsTrigger>
-                    {canAccessSettings && <TabsTrigger value="settings"><span className="inline-flex items-center gap-1.5"><Settings2
-                        size={16}/>设置</span></TabsTrigger>}
-                </TabsList>
+                <div className="sticky top-0 z-20 mt-[23px] flex items-center gap-3 bg-paper">
+                    <div className="min-w-0 flex-1">
+                        <TabsList flush showDivider={false}>
+                            <TabsTrigger value="expressions"><span className="inline-flex items-center gap-1.5"><MessageCircle
+                                size={16}/>表达</span></TabsTrigger>
+                            <TabsTrigger value="agreements"><span className="inline-flex items-center gap-1.5"><ScrollText
+                                size={16}/>约定</span></TabsTrigger>
+                            <TabsTrigger value="facts"><span className="inline-flex items-center gap-1.5"><Footprints
+                                size={16}/>行动</span></TabsTrigger>
+                            <TabsTrigger value="explore"><span className="inline-flex items-center gap-1.5"><Sparkles
+                                size={16}/>探索</span></TabsTrigger>
+                            <TabsTrigger value="search" disabled={!actions.length}><span className="inline-flex items-center gap-1.5"><Search
+                                size={16}/>搜索</span></TabsTrigger>
+                            {canAccessSettings && <TabsTrigger value="settings"><span className="inline-flex items-center gap-1.5"><Settings2
+                                size={16}/>设置</span></TabsTrigger>}
+                        </TabsList>
+                    </div>
+                    <button
+                        className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-line bg-surface px-2.5 py-1.5 text-xs font-medium text-muted transition hover:border-signal hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+                        type="button"
+                        title="重新铺满：将当前面板对齐当前窗口"
+                        onClick={fitActivePanel}>
+                        <Maximize2 size={14}/>重新铺满
+                    </button>
+                </div>
                 <TabsContent value="expressions" keepMounted>
                     <GraphListPanel graph={graph} actionCount={actions.length} lastActionAt={facts[0]?.createdAt}
                                     participantUuids={participantUuids} users={users} contentRef={expressionsScroll}>
@@ -420,7 +432,7 @@ export function GraphDetail({
                                 {readingPane}
                             </ActionReadingPane>
                         </div>
-                        <FitViewportRail onFit={() => workspaceRef.current?.scrollIntoView({block: 'start', behavior: 'instant'})} title="重新铺满：将节点图和详情对齐当前窗口" />
+                        <ScrollHintRail />
                     </div>}
                 </TabsContent>
                 <TabsContent value="search" keepMounted>
@@ -432,7 +444,7 @@ export function GraphDetail({
                 </TabsContent>
                 {canAccessSettings &&
                     <TabsContent value="settings" keepMounted>
-                        <FixedContentPanel contentRef={settingsScroll} title="重新铺满：将设置面板对齐当前窗口">
+                        <FixedContentPanel contentRef={settingsScroll}>
                             <GraphSettingsPanel id="graph-settings" graph={graph} canEdit={canEditGraph}
                                                 onSave={(patch) => onUpdateGraph(graph.uuid, patch)}
                                                 deletionAction={isParticipant &&
