@@ -29,6 +29,7 @@ export function GraphSettingsPanel({ id, graph, onSave, canEdit = true, deletion
   const [imageLoading, setImageLoading] = useState(false)
   const [saving, setSaving] = useState(false)
   const [prompts, setPrompts] = useState<PromptDefaults>()
+  const [promptDraft, setPromptDraft] = useState<PromptDefaults>()
   const [promptError, setPromptError] = useState('')
   const titleError = validateGraphTitle(title)
   const descriptionError = validateGraphDescription(description)
@@ -43,7 +44,7 @@ export function GraphSettingsPanel({ id, graph, onSave, canEdit = true, deletion
 
   useEffect(() => {
     let cancelled = false
-    getPromptDefaults().then((next) => { if (!cancelled) setPrompts(next) }).catch(() => { if (!cancelled) setPromptError('暂时无法读取默认提示词') })
+    getPromptDefaults().then((next) => { if (!cancelled) { setPrompts(next); setPromptDraft(next) } }).catch(() => { if (!cancelled) setPromptError('暂时无法读取默认提示词') })
     return () => { cancelled = true }
   }, [])
 
@@ -93,24 +94,27 @@ export function GraphSettingsPanel({ id, graph, onSave, canEdit = true, deletion
         </fieldset>
       </form>}
       <div className="mt-5 grid gap-3 border-t border-line pt-4">
-        <div><p className="text-xs font-semibold text-ink">平台默认提示词</p><p className="mt-1 text-[11px] leading-5 text-muted">包含生成目标与核验规则，暂不开放图级编辑；所有用户只读。</p></div>
+        <div><p className="text-xs font-semibold text-ink">提示词</p><p className="mt-1 text-[11px] leading-5 text-muted">生成目标和核验规则可编辑；保存能力暂未开放，当前修改不会提交。</p></div>
         {promptError ? <p className="rounded-md border border-line bg-paper px-3 py-2 text-[11px] leading-5 text-muted">{promptError}</p>
-          : prompts ? <>
-            <DefaultPromptField label="生成目标 · 行动" value={prompts.action} />
-            <DefaultPromptField label="生成目标 · 表达" value={prompts.expression} />
-            <DefaultPromptField label="生成目标 · 约定" value={prompts.agreement} />
+          : prompts && promptDraft ? <>
+            <DefaultPromptField label="生成目标 · 行动" value={promptDraft.action} onChange={(value) => setPromptDraft((current) => current ? { ...current, action: value } : current)} />
+            <DefaultPromptField label="生成目标 · 表达" value={promptDraft.expression} onChange={(value) => setPromptDraft((current) => current ? { ...current, expression: value } : current)} />
+            <DefaultPromptField label="生成目标 · 约定" value={promptDraft.agreement} onChange={(value) => setPromptDraft((current) => current ? { ...current, agreement: value } : current)} />
             <details className="rounded-md border border-line bg-paper px-3 py-2">
-              <summary className="cursor-pointer text-[11px] font-medium leading-5 text-muted">查看三种核验规则（只读）</summary>
+              <summary className="cursor-pointer text-[11px] font-medium leading-5 text-muted">核验规则</summary>
               <div className="mt-3 grid gap-3">
-                <DefaultPromptField label="核验规则 · 行动" value={prompts.verificationAction} />
-                <DefaultPromptField label="核验规则 · 表达" value={prompts.verificationExpression} />
-                <DefaultPromptField label="核验规则 · 约定" value={prompts.verificationAgreement} />
+                <DefaultPromptField label="核验规则 · 行动" value={promptDraft.verificationAction} onChange={(value) => setPromptDraft((current) => current ? { ...current, verificationAction: value } : current)} />
+                <DefaultPromptField label="核验规则 · 表达" value={promptDraft.verificationExpression} onChange={(value) => setPromptDraft((current) => current ? { ...current, verificationExpression: value } : current)} />
+                <DefaultPromptField label="核验规则 · 约定" value={promptDraft.verificationAgreement} onChange={(value) => setPromptDraft((current) => current ? { ...current, verificationAgreement: value } : current)} />
               </div>
             </details>
             <details className="rounded-md border border-line bg-paper px-3 py-2">
               <summary className="cursor-pointer text-[11px] font-medium leading-5 text-muted">查看平台输出契约（只读）</summary>
-              <textarea className="mt-2 min-h-28 w-full resize-y rounded-md border border-line bg-soft/50 px-3 py-2 text-[12px] font-normal leading-[1.7] text-muted outline-none" value={prompts.contract} disabled />
+              <textarea className="mt-2 min-h-28 w-full resize-y rounded-md border border-line bg-soft/50 px-3 py-2 text-[12px] font-normal leading-[1.7] text-muted outline-none" value={promptDraft.contract} disabled />
             </details>
+            <div className="flex justify-end pt-1">
+              <button className="primary-button opacity-50" type="button" disabled>保存提示词</button>
+            </div>
           </>
             : <p className="text-[11px] leading-5 text-muted">正在读取默认提示词…</p>}
       </div>
@@ -170,11 +174,18 @@ function GraphImageField({ label, value, fallback, kind, onChange, onLoadingChan
   )
 }
 
-function DefaultPromptField({ label, value }: { label: string; value: string }) {
+function DefaultPromptField({ label, value, onChange }: { label: string; value: string; onChange?: (value: string) => void }) {
   return (
     <label className="grid gap-1.5 text-xs font-semibold text-ink">
       <span>{label}</span>
-      <textarea className="min-h-40 resize-y rounded-md border border-line bg-soft/50 px-3 py-2.5 text-[12px] font-normal leading-[1.7] text-muted outline-none" value={value} readOnly />
+      <textarea
+        className={onChange
+          ? 'min-h-40 resize-y rounded-md border border-line bg-paper px-3 py-2.5 text-[12px] font-normal leading-[1.7] text-ink outline-none focus:border-signal focus:shadow-[0_0_0_3px_rgb(35_107_89_/_0.1)]'
+          : 'min-h-40 resize-y rounded-md border border-line bg-soft/50 px-3 py-2.5 text-[12px] font-normal leading-[1.7] text-muted outline-none'}
+        value={value}
+        readOnly={!onChange}
+        onChange={onChange ? (event) => onChange(event.target.value) : undefined}
+      />
     </label>
   )
 }
