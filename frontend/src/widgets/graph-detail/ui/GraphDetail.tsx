@@ -86,15 +86,14 @@ function ScrollHintRail() {
     )
 }
 
-type GraphListPanelProps = GraphSidebarProps & { children: ReactNode; contentRef?: RefObject<HTMLDivElement | null>; search?: ReactNode }
+type GraphListPanelProps = GraphSidebarProps & { children: ReactNode; contentRef?: RefObject<HTMLDivElement | null> }
 
 /** 列表 Tab 的统一容器；左侧内容独立滚动，右侧图信息保持固定。 */
-function GraphListPanel({children, contentRef, search, ...sidebar}: GraphListPanelProps) {
+function GraphListPanel({children, contentRef, ...sidebar}: GraphListPanelProps) {
     return (
         <div className="relative mt-5">
             <div className={listLayoutClass}>
                 <div ref={contentRef} className="h-full min-h-0 overflow-y-auto overscroll-contain pr-2 max-[800px]:h-auto max-[800px]:overflow-visible">
-                    {search && <div className="sticky top-0 z-10 -mx-1 bg-paper px-1 pb-3">{search}</div>}
                     {children}
                 </div>
                 <GraphSidebar {...sidebar} />
@@ -345,15 +344,6 @@ export function GraphDetail({
                 : <p className="p-6 text-sm text-muted">暂无行动</p>
     )
 
-    // 搜索只占列表列，不覆盖右侧图资料卡。
-    const listSearch = (placeholder: string) => (
-        <label className="flex h-10 min-w-0 items-center gap-2 rounded-md border border-line bg-surface px-3 text-muted focus-within:border-signal">
-            <Search size={16}/>
-            <input className="min-w-0 flex-1 border-0 bg-transparent text-sm text-ink outline-none" type="search"
-                   title="搜索当前栏目" placeholder={placeholder}
-                   value={listQuery} onChange={(event) => setListQuery(event.target.value)}/>
-        </label>
-    )
 
     // 顶部“重新铺满”只把当前面板对齐到视口，不改变各 Tab 内部阅读位置。
     const fitActivePanel = () => {
@@ -378,7 +368,8 @@ export function GraphDetail({
                                  </button>}
                          </div>}/>
             <TabsRoot value={activeTab} onValueChange={(value) => switchTab(value as GraphTab)}>
-                <div className="sticky top-0 z-20 mt-[23px] flex items-center gap-3 bg-paper">
+                <div className="sticky top-0 z-20 mt-[23px] bg-paper">
+                    <div className="flex items-center gap-3">
                     <div className="min-w-0 flex-1">
                         <TabsList flush showDivider={false}>
                             <TabsTrigger value="expressions"><span className="inline-flex items-center gap-1.5"><MessageCircle
@@ -400,27 +391,35 @@ export function GraphDetail({
                         onClick={fitActivePanel}>
                         <Maximize2 size={14}/>重新铺满
                     </button>
+                    </div>
+                    {(activeTab === 'expressions' || activeTab === 'agreements' || activeTab === 'facts') &&
+                        <div className="mt-3 grid grid-cols-[minmax(0,1fr)_220px] gap-7 max-[800px]:grid-cols-1">
+                            <label className="flex h-10 min-w-0 items-center gap-2 rounded-md border border-line bg-surface px-3 text-muted focus-within:border-signal">
+                                <Search size={16}/>
+                                <input className="min-w-0 flex-1 border-0 bg-transparent text-sm text-ink outline-none" type="search"
+                                       title="搜索当前栏目"
+                                       placeholder={activeTab === 'agreements' ? '搜索约定' : activeTab === 'facts' ? '搜索行动标题、正文或作者' : '搜索表达标题、正文或作者'}
+                                       value={listQuery} onChange={(event) => setListQuery(event.target.value)}/>
+                            </label>
+                        </div>}
                 </div>
                 <TabsContent value="expressions" keepMounted>
                     <GraphListPanel graph={graph} actionCount={actions.length} lastActionAt={facts[0]?.createdAt}
-                                    participantUuids={participantUuids} users={users} contentRef={expressionsScroll}
-                                    search={listSearch('搜索表达标题、正文或作者')}>
+                                    participantUuids={participantUuids} users={users} contentRef={expressionsScroll}>
                         <ActionPostList nodes={visibleExpressions} actions={actions} users={users} mode="expression" infinite searchQuery={listQuery}
                                         active={active && activeTab === 'expressions'} onExplore={openInExplore}/>
                     </GraphListPanel>
                 </TabsContent>
                 <TabsContent value="agreements" keepMounted>
                     <GraphListPanel graph={graph} actionCount={actions.length} lastActionAt={facts[0]?.createdAt}
-                                    participantUuids={participantUuids} users={users} contentRef={agreementsScroll}
-                                    search={listSearch('搜索约定')}>
+                                    participantUuids={participantUuids} users={users} contentRef={agreementsScroll}>
                         <AgreementResponseList references={visibleReferences} users={users} active={active && activeTab === 'agreements'}
                                                searchQuery={listQuery} onExplore={openReferenceInExplore}/>
                     </GraphListPanel>
                 </TabsContent>
                 <TabsContent value="facts" keepMounted>
                     <GraphListPanel graph={graph} actionCount={actions.length} lastActionAt={facts[0]?.createdAt}
-                                    participantUuids={participantUuids} users={users} contentRef={factsScroll}
-                                    search={listSearch('搜索行动标题、正文或作者')}>
+                                    participantUuids={participantUuids} users={users} contentRef={factsScroll}>
                         <ActionPostList nodes={visibleFacts} actions={actions} users={users} mode="objective" infinite searchQuery={listQuery}
                                         active={active && activeTab === 'facts'} onExplore={openInExplore}/>
                     </GraphListPanel>
