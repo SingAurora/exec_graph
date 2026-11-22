@@ -62,6 +62,7 @@ type AIGeneration struct {
 	ObjectiveMarkdown              *string    `gorm:"column:objective_markdown;type:mediumtext;comment:只有 action 生成提供行动文稿"`
 	ExpressionMode                 *string    `gorm:"column:expression_mode;type:varchar(8) CHARACTER SET ascii COLLATE ascii_bin"`
 	ExpressionMarkdown             *string    `gorm:"column:expression_markdown;type:mediumtext"`
+	ExpressionTitle                *string    `gorm:"column:expression_title;type:varchar(32)"`
 	AgreementMode                  *string    `gorm:"column:agreement_mode;type:varchar(8) CHARACTER SET ascii COLLATE ascii_bin"`
 	AgreementMarkdown              *string    `gorm:"column:agreement_markdown;type:mediumtext"`
 	InputTokens                    *uint32    `gorm:"column:input_tokens;type:int unsigned"`

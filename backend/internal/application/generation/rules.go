@@ -29,7 +29,9 @@ title 不超过 30 字；objective 不超过 2000 字。objective 以“我做�
 例：报告“先攻下小城，再与友军打掉英军，最后攻下波士顿；我觉得这关比较简单，容易拿三星” → objective 保留经过，“容易拿三星”写成“我觉得…”，不能写成“这次拿到了三星”。未报告的“我很自律”“提前出门就能避开拥堵”不能写成事实或普遍结论。`
 
 const expressionRules = `【本轮任务】expression：只修改当前表达。只输出：
-{"reply":"","expression":{"mode":"update|clear","markdown":""}}
+{"reply":"","expression":{"mode":"update|clear","title":"","markdown":""}}
+
+title：不超过 32 字，概括这条表达唯一在意的点；不要写行动编号、不要重复正文首句、不要空泛。clear 时 title 留空。
 
 【目标效果】一条能吸引人继续看的表达：让人看出你认真对待什么、持什么态度，而不是行动摘要或流水账。
 支链：snapshot.branch 从根到当前节点排列，current=true；表达要体现整条支链累积取舍、变化或持续关注，不能只复述当前节点。

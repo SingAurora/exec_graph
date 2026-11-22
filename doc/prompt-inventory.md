@@ -30,7 +30,7 @@
 | --- | --- |
 | `generationCommonRules` | 数据边界、来源边界、事实/主观边界、行动回顾语义、reply |
 | `actionRules` | 行动目标、回顾语义、正文、来源 reviews、图片 |
-| `expressionRules` | 表达目标、兴趣/态度、行动依据 |
+| `expressionRules` | 表达目标、兴趣/态度、行动依据、标题（最多 32 字） |
 | `agreementRules` | 约定目标、向后约定、条件可判断 |
 
 ## 4. 服务端快照字段

@@ -15,6 +15,7 @@ import (
 // DocumentUpdate 显式区分继承、非空更新及主动清空。
 type DocumentUpdate struct {
 	Mode     string  `json:"mode"`
+	Title    string  `json:"title,omitempty"`
 	Markdown *string `json:"markdown,omitempty"`
 }
 

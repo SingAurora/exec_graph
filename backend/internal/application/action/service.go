@@ -212,7 +212,11 @@ func (s *Service) UpdateExpression(ctx context.Context, actor identity.Actor, in
 		if err := ValidateDocument(generation.Expression, false); err != nil {
 			return err
 		}
-		if err := revise(tx, actor, graph.ID, node, "expression", node.Expression, generation.Expression, generation.ID, input.ExpressionTitle); err != nil {
+		titleOverride := input.ExpressionTitle
+		if titleOverride == "" {
+			titleOverride = generation.Expression.Title
+		}
+		if err := revise(tx, actor, graph.ID, node, "expression", node.Expression, generation.Expression, generation.ID, titleOverride); err != nil {
 			return err
 		}
 		if err := tx.Confirm(generation.ID, node.ID, false); err != nil {

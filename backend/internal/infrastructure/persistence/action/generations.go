@@ -36,6 +36,9 @@ func (t *actionTransaction) Generation(uuid string) (app.Generation, error) {
 	if row.ExpressionMode != nil {
 		result.Expression.Mode = *row.ExpressionMode
 	}
+	if row.ExpressionTitle != nil {
+		result.Expression.Title = *row.ExpressionTitle
+	}
 	if row.InheritedExpressionVersionUUID != nil {
 		result.InheritedExpressionID = *row.InheritedExpressionVersionUUID
 	}

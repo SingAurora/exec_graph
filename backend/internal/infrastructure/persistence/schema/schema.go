@@ -171,6 +171,14 @@ func Migrate(ctx context.Context, db *gorm.DB) error {
 				return fmt.Errorf("记录云端草稿迁移版本: %w", err)
 			}
 		}
+		if applied < 17 {
+			if err := conn.Migrator().AddColumn(&model.AIGeneration{}, "ExpressionTitle"); err != nil {
+				return fmt.Errorf("增加生成表达标题列: %w", err)
+			}
+			if err := conn.Create(&model.SchemaVersion{Version: 17, AppliedAt: time.Now().UTC()}).Error; err != nil {
+				return fmt.Errorf("记录生成表达标题迁移版本: %w", err)
+			}
+		}
 		if applied < 16 {
 			if err := conn.Migrator().AlterColumn(&model.UserCredential{}, "Password"); err != nil {
 				return fmt.Errorf("扩展测试账号密码列: %w", err)

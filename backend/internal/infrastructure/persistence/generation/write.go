@@ -92,6 +92,10 @@ func (t *generationTransaction) Complete(uuid string, draft app.Draft, inputToke
 	}
 	update := model.AIGeneration{Status: "succeeded", OutputMessageUUID: &output.UUID, ExpressionMode: &draft.Expression.Mode, ExpressionMarkdown: &text, CompletedAt: &now, InputTokens: &inputTokens, OutputTokens: &outputTokens}
 	columns := []string{"Status", "OutputMessageUUID", "ExpressionMode", "ExpressionMarkdown", "CompletedAt", "InputTokens", "OutputTokens"}
+	if draft.Expression.Title != "" {
+		update.ExpressionTitle = &draft.Expression.Title
+		columns = append(columns, "ExpressionTitle")
+	}
 	if row.Mode == "agreement" {
 		agreementText := ""
 		if draft.Agreement != nil && draft.Agreement.Markdown != nil {

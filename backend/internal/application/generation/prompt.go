@@ -149,6 +149,7 @@ func prompt(snapshot contextSnapshot, p Pending) ([]Message, error) {
 
 type modelDocument struct {
 	Mode     string `json:"mode"`
+	Title    string `json:"title,omitempty"`
 	Markdown string `json:"markdown"`
 }
 type modelDraft struct {
@@ -211,9 +212,13 @@ func parse(content, mode string, hasParent bool, sources []action.GenerationSour
 	if raw.Expression != nil {
 		doc = action.DocumentUpdate{Mode: raw.Expression.Mode}
 		if doc.Mode == "update" {
+			doc.Title = strings.TrimSpace(raw.Expression.Title)
 			doc.Markdown = &raw.Expression.Markdown
 		} else if raw.Expression.Markdown != "" {
 			return Draft{}, fault.New(fault.Invalid, "继承或清空不能携带文稿")
+		}
+		if doc.Mode == "update" && len([]rune(doc.Title)) > constants.ExpressionTitleLimit {
+			return Draft{}, fault.New(fault.Invalid, "表达标题超过 32 字")
 		}
 		if err := action.ValidateDocument(doc, mode == "action" && hasParent); err != nil {
 			return Draft{}, err

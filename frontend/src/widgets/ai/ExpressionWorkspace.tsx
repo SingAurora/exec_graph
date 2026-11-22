@@ -92,6 +92,7 @@ export function ExpressionWorkspace({ node, draftScope, actions, profileName, pr
     if (result.status !== 'succeeded' || !result.draft || !result.updateExpression) throw new Error(result.status === 'pending' ? '仍在整理，请稍后重试读取结果' : '整理失败，请重新发送')
     const draft = result.draft
     if (draft.expression.mode === 'inherit') throw new Error('表达没有变化，请说明想调整的内容')
+    if (draft.expression.mode === 'update' && draft.expression.title?.trim()) setExpressionTitle(draft.expression.title.trim())
     local.update((current) => ({ ...current, generation: result, draftDocument: draft.expression.mode === 'update' ? draft.expression.markdown : '', generated: true, contextSignature,
       messages: [...current.messages, { id: 'expression-ai-' + result.generationUuid, speaker: 'ai', body: draft.reply, model: result.model }] }))
   }

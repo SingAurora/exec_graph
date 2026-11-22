@@ -153,6 +153,9 @@ func (t *generationTransaction) view(row model.AIGeneration) (app.View, error) {
 	if draft.Expression.Mode == "update" {
 		draft.Expression.Markdown = row.ExpressionMarkdown
 	}
+	if row.ExpressionTitle != nil {
+		draft.Expression.Title = *row.ExpressionTitle
+	}
 	if row.GeneratedTitle != nil {
 		draft.Title = *row.GeneratedTitle
 	}
