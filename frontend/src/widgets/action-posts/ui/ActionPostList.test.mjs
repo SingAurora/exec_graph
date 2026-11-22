@@ -35,8 +35,8 @@ describe('shared feed document presentation', () => {
     expect(html).not.toContain('最近行动：')
     expect(html).toContain('3 次行动支撑')
     expect(html).not.toContain('<h3')
-    expect(html).not.toContain('第2层')
-    expect(html).not.toContain('继承自')
+    expect(html).toContain('第3层')
+    expect(html).toContain('继承自')
   })
 
   test('credits another author when the endpoint inherits their expression', () => {
@@ -45,11 +45,11 @@ describe('shared feed document presentation', () => {
     expect(html).toContain('沿用林岚的表达')
   })
 
-  test('keeps graph list provenance and depth unchanged in the default presentation', () => {
+  test('uses the same compact presentation in graph lists', () => {
     const html = render({ nodes: [last], actions, mode: 'expression' })
     expect(html).not.toContain('<h3')
     expect(html).toContain('第3层')
     expect(html).toContain('继承自')
-    expect(html).not.toContain('次行动支撑')
+    expect(html).toContain('3 次行动支撑')
   })
 })
