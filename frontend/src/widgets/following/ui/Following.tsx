@@ -53,6 +53,16 @@ export function Following({ scope, active, initialTab = 'expressions', sources: 
     const selected = new Set((agreements.data?.items ?? []).map((item) => item.uuid))
     return getSatisfiedAgreementResponses(getActionReferences(agreementActions)).filter((reference) => selected.has(reference.target.uuid))
   }, [agreementActions, agreements.data?.items])
+  // 回应者不一定是我关注的人；行动和引用自带的 author 资料必须合并进显示用户表。
+  const displayUsers = useMemo(() => {
+    const byId = new Map(followedUsers.map((user) => [user.uuid, user]))
+    const remember = (node?: ActionNode) => {
+      if (node?.author && !byId.has(node.author.uuid)) byId.set(node.author.uuid, node.author)
+    }
+    for (const node of expressionActions) remember(node)
+    for (const reference of agreementReferences) { remember(reference.source); remember(reference.target) }
+    return [...byId.values()]
+  }, [agreementReferences, expressionActions, followedUsers])
 
   const activeGraphs = useMemo<Graph[]>(() => tab === 'graphs' ? graphsQuery.data?.items ?? [] : tab === 'agreements' ? agreements.data?.graphs ?? [] : expressions.data?.graphs ?? [], [tab, graphsQuery.data?.items, expressions.data?.graphs, agreements.data?.graphs])
   const graphsById = useMemo(() => new Map(activeGraphs.map((graph) => [graph.uuid, graph])), [activeGraphs])
@@ -74,7 +84,7 @@ export function Following({ scope, active, initialTab = 'expressions', sources: 
   const context = (node: ActionNode) => <GraphContextLink id={node.graphUuid} title={graphsById.get(node.graphUuid)?.title} onOpen={onOpenGraph} />
   const agreementContext = (reference: ActionReference) => {
     const recipientUuid = getFollowedAgreementRecipient(reference, source)
-    const recipient = followedUsers.find((user) => user.uuid === recipientUuid)
+    const recipient = displayUsers.find((user) => user.uuid === recipientUuid)
     if (!recipientUuid) return context(reference.target)
     return (
       <div className="grid gap-1.5">{context(reference.target)}<p className="text-xs leading-5 text-muted">回应了你关注的 <ProfilePreview profile={recipient} userUuid={recipientUuid} className="rounded-sm text-xs hover:text-signal">{recipient?.name ?? recipientUuid}</ProfilePreview></p></div>
@@ -95,8 +105,8 @@ export function Following({ scope, active, initialTab = 'expressions', sources: 
           <TabsTrigger value="users"><span className="inline-flex items-center gap-1.5"><UsersRound size={16} />用户<span className="ml-0.5 text-xs tabular-nums text-muted">{source.userUuids.length}</span></span></TabsTrigger>
         </TabsList>
       </div>
-      <TabsContent value="expressions" keepMounted className="pt-2">{loading(expressions) ?? <ActionPostList nodes={expressionNodes} actions={expressionActions} users={followedUsers} mode="expression" presentation="feed" infinite active={active && tab === 'expressions'} onExplore={onOpenNode} renderContext={context} />}</TabsContent>
-      <TabsContent value="agreements" keepMounted className="pt-2">{loading(agreements) ?? <AgreementResponseList references={agreementReferences} users={followedUsers} presentation="feed" active={active && tab === 'agreements'} onExplore={onOpenReference} renderContext={agreementContext} />}</TabsContent>
+      <TabsContent value="expressions" keepMounted className="pt-2">{loading(expressions) ?? <ActionPostList nodes={expressionNodes} actions={expressionActions} users={displayUsers} mode="expression" presentation="feed" infinite active={active && tab === 'expressions'} onExplore={onOpenNode} renderContext={context} />}</TabsContent>
+      <TabsContent value="agreements" keepMounted className="pt-2">{loading(agreements) ?? <AgreementResponseList references={agreementReferences} users={displayUsers} presentation="feed" active={active && tab === 'agreements'} onExplore={onOpenReference} renderContext={agreementContext} />}</TabsContent>
       <TabsContent value="graphs" keepMounted>{loading(graphsQuery) ?? <FollowedDirectory kind="graphs" graphs={graphsQuery.data?.items ?? []} users={followedUsers} actions={expressionActions} onOpenGraph={onOpenGraph} onSetGraphFollow={onSetGraphFollow} onSetUserFollow={onSetUserFollow} />}</TabsContent>
       <TabsContent value="users" keepMounted>{loading(usersQuery) ?? <FollowedDirectory kind="users" graphs={graphsQuery.data?.items ?? []} users={followedUsers} actions={expressionActions} onOpenGraph={onOpenGraph} onSetGraphFollow={onSetGraphFollow} onSetUserFollow={onSetUserFollow} />}</TabsContent>
     </TabsRoot>
