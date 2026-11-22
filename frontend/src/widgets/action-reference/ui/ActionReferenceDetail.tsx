@@ -1,7 +1,7 @@
 import { ArrowUpRight, GitMerge, Link2, MessageCircle } from 'lucide-react'
 import type { ActionNode } from '../../../entities/action/model/types'
 import type { ActionReference } from '../../../entities/action/lib/references'
-import { getActionContextIds } from '../../../entities/action/lib/graph'
+import { getAgreementThread } from '../../../entities/action/lib/agreement-thread'
 import { getActionLevels } from '../../../entities/action/lib/levels'
 import { getActionAgreementOrigin } from '../../../entities/action/lib/agreements'
 import { getMarkdownSummary } from '../../../shared/lib/markdownSummary'
@@ -33,7 +33,7 @@ export function ActionReferenceDetail({ reference, actions, users, onSelectNode,
   const { source, target, incorporated, agreementStatus } = reference
   const levels = getActionLevels(actions)
   const userById = new Map(users.map((user) => [user.uuid, user]))
-  const historyCount = getActionContextIds(actions, source.uuid).size
+  const thread = getAgreementThread(actions, target.uuid)
   const exception = agreementStatus === 'exception'
 
   return (
@@ -79,8 +79,20 @@ export function ActionReferenceDetail({ reference, actions, users, onSelectNode,
       </section>
 
       <section className="px-6 pb-6 pt-4">
-        <h4 className="text-sm font-medium">引用历史</h4>
-        <p className="mt-2 text-sm text-muted">共 {historyCount} 个节点</p>
+        <h4 className="text-sm font-medium">回复串</h4>
+        <p className="mt-2 text-xs leading-5 text-muted">共 {thread.length} 个节点，从话题起点展开</p>
+        <div className="mt-3 grid gap-1">
+          {thread.map(({ node, depth }) => (
+            <button key={node.uuid} className={`group flex w-full min-w-0 items-start gap-2 rounded-md border-0 bg-transparent py-2 pr-2 text-left transition hover:bg-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal ${node.uuid === target.uuid ? 'bg-soft' : ''}`}
+              style={{ paddingLeft: 8 + depth * 16 }} type="button" onClick={() => onSelectNode(node.uuid)}>
+              <span className="w-7 shrink-0 pt-0.5 text-[11px] tabular-nums text-muted">#{node.number}</span>
+              <span className="min-w-0 flex-1">
+                <strong className="block truncate text-xs font-medium leading-5 text-ink group-hover:text-signal">{node.expressionTitle || `行动 #${node.number}`}</strong>
+                <span className="mt-0.5 block line-clamp-2 text-xs leading-5 text-muted">{getMarkdownSummary(node.objectiveMarkdown ?? node.markdown)}</span>
+              </span>
+            </button>
+          ))}
+        </div>
       </section>
     </article>
   )
