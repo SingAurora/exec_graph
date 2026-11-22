@@ -85,7 +85,7 @@ export function GraphSettingsPanel({ id, graph, onSave, canEdit = true, deletion
               <p>最多 {GRAPH_DESCRIPTION_LIMIT} 个字符，包含 Markdown 标记和图片网址；首尾空白不计入。</p>
             </HelpPopover>
           </div>
-          <textarea id="graph-description" className="min-h-24 resize-y rounded-md border border-line bg-paper px-3 py-2.5 text-[13px] font-normal leading-[1.6] outline-none focus:border-signal focus:shadow-[0_0_0_3px_rgb(35_107_89_/_0.1)]" value={description} onChange={(event) => setDescription(event.target.value)} />
+          <textarea id="graph-description" className="min-h-24 max-h-72 resize-y overflow-y-auto rounded-md border border-line bg-paper px-3 py-2.5 text-[13px] font-normal leading-[1.6] outline-none focus:border-signal focus:shadow-[0_0_0_3px_rgb(35_107_89_/_0.1)]" value={description} onChange={(event) => setDescription(event.target.value)} />
           <div className="flex items-center justify-between gap-3 text-xs leading-5">
             <span className="text-coral">{descriptionError}</span>
             <span className={`shrink-0 tabular-nums ${descriptionError ? 'text-coral' : 'text-muted'}`}>{descriptionLength}/{GRAPH_DESCRIPTION_LIMIT}</span>
@@ -95,12 +95,11 @@ export function GraphSettingsPanel({ id, graph, onSave, canEdit = true, deletion
         </fieldset>
       </form>}
       <div className="mt-5 border-t border-line pt-4">
-        <div className="pb-4"><h3 className="text-[16px] font-semibold">内容方向</h3></div>
+        <div className="pb-4"><h3 className="text-[16px] font-semibold">提示词</h3></div>
         <div className="mt-4 grid gap-4">
           {promptError ? <p className="rounded-md border border-line bg-paper px-3 py-2 text-[11px] leading-5 text-muted">{promptError}</p>
             : prompts && promptDraft ? <>
               <section className="grid gap-3">
-                <h4 className="text-[13px] font-semibold text-ink">生成目标</h4>
                 <DefaultPromptField label="行动" value={promptDraft.action} onChange={(value) => setPromptDraft((current) => current ? { ...current, action: value } : current)} />
                 <DefaultPromptField label="表达" value={promptDraft.expression} onChange={(value) => setPromptDraft((current) => current ? { ...current, expression: value } : current)} />
                 <DefaultPromptField label="约定" value={promptDraft.agreement} onChange={(value) => setPromptDraft((current) => current ? { ...current, agreement: value } : current)} />
