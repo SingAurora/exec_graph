@@ -1,5 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { MessageCircle, Reply, Trash2 } from 'lucide-react'
 import { createExpressionComment, deleteExpressionComment, readExpressionComments, type ExpressionComment } from '../../../entities/comment/api/comments'
 import { Avatar } from '../../../shared/ui/Avatar'
@@ -12,11 +12,11 @@ const COMMENT_LIMIT = 500
 export function ExpressionComments({ nodeUuid }: { nodeUuid: string }) {
   const client = useQueryClient()
   const { showToast } = useToast()
-  const [page, setPage] = useState(1)
   const [body, setBody] = useState('')
   const [replyTo, setReplyTo] = useState<ExpressionComment>()
-  const query = useQuery({ queryKey: ['comments', nodeUuid, page], queryFn: ({ signal }) => readExpressionComments(nodeUuid, page, signal), enabled: Boolean(nodeUuid) })
-  const comments = useMemo(() => query.data?.items ?? [], [query.data?.items])
+  const query = useInfiniteQuery({ queryKey: ['comments', nodeUuid], queryFn: ({ pageParam, signal }) => readExpressionComments(nodeUuid, pageParam, signal), initialPageParam: 1, getNextPageParam: (last) => last.page * last.pageSize < last.total ? last.page + 1 : undefined, enabled: Boolean(nodeUuid) })
+  const comments = useMemo(() => query.data?.pages.flatMap((page) => page.items) ?? [], [query.data?.pages])
+  const total = query.data?.pages[0]?.total ?? 0
   const create = useMutation({
     mutationFn: createExpressionComment,
     onSuccess: () => { setBody(''); setReplyTo(undefined); void client.invalidateQueries({ queryKey: ['comments', nodeUuid] }) },
@@ -40,7 +40,7 @@ export function ExpressionComments({ nodeUuid }: { nodeUuid: string }) {
 
   return (
     <section className="mt-8 border-t border-line pt-5">
-      <div className="flex items-center gap-2"><MessageCircle size={16} className="text-muted"/><h3 className="text-sm font-semibold">评论</h3><span className="text-xs tabular-nums text-muted">{query.data?.total ?? 0}</span></div>
+      <div className="flex items-center gap-2"><MessageCircle size={16} className="text-muted"/><h3 className="text-sm font-semibold">评论</h3><span className="text-xs tabular-nums text-muted">{total}</span></div>
       <form className="mt-3" onSubmit={submit}>
         {replyTo && <div className="mb-2 flex items-center gap-2 text-xs text-muted"><Reply size={13} />回复 {replyTo.author?.name ?? '评论'}<button className="text-button text-xs" type="button" onClick={() => setReplyTo(undefined)}>取消</button></div>}
         <textarea className="min-h-20 w-full resize-y rounded-md border border-line bg-paper px-3 py-2 text-sm leading-6 text-ink outline-none focus:border-signal" maxLength={COMMENT_LIMIT} rows={3} placeholder={replyTo ? '写下回复…' : '写下你的看法…'} value={body} onChange={(event) => setBody(event.target.value)} />
@@ -52,7 +52,7 @@ export function ExpressionComments({ nodeUuid }: { nodeUuid: string }) {
             : <div className="mt-5 grid gap-4">
               {topLevel.map((comment) => <CommentItem key={comment.uuid} comment={comment} replies={replies.get(comment.uuid) ?? []} onReply={setReplyTo} onDelete={(item) => remove.mutate(item.uuid)} deleting={remove.isPending} />)}
             </div>}
-      {(query.data?.total ?? 0) > comments.length && <button className="quiet-button mt-4" type="button" disabled={query.isFetching} onClick={() => setPage((value) => value + 1)}>{query.isFetching ? '加载中…' : '加载更多评论'}</button>}
+      {query.hasNextPage && <button className="quiet-button mt-4" type="button" disabled={query.isFetchingNextPage} onClick={() => query.fetchNextPage()}>{query.isFetchingNextPage ? '加载中…' : '加载更多评论'}</button>}
     </section>
   )
 }
