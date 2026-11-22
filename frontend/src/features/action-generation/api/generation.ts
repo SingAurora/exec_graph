@@ -20,7 +20,7 @@ export type GenerationView = {
   generationUuid: string; conversationUuid: string; status: 'pending' | 'succeeded' | 'failed'; model?: string; errorCode?: string
   draft?: { reply: string; title: string; objective: string; expression: DocumentUpdate; agreement?: DocumentUpdate; reviews: SourceAssessment[]; images?: GeneratedImage[]; invalidImages?: { ref: string; reason: string }[] }
   createAction?: CreateActionInput
-  updateExpression?: { nodeUuid: string; expectedVersion: number; generationUuid: string }
+  updateExpression?: { nodeUuid: string; expectedVersion: number; generationUuid: string; expressionTitle?: string }
   updateAgreement?: { nodeUuid: string; expectedVersion: number; generationUuid: string }
 }
 

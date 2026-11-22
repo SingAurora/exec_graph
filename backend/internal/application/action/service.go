@@ -158,7 +158,7 @@ func (s *Service) UpdateAgreement(ctx context.Context, actor identity.Actor, inp
 			}
 			document, generationID = generation.GeneratedAgreement, generation.ID
 		}
-		if err := revise(tx, actor, graph.ID, node, "agreement", node.Agreement, document, generationID); err != nil {
+		if err := revise(tx, actor, graph.ID, node, "agreement", node.Agreement, document, generationID, ""); err != nil {
 			return err
 		}
 		if generationID != "" {
@@ -212,7 +212,7 @@ func (s *Service) UpdateExpression(ctx context.Context, actor identity.Actor, in
 		if err := ValidateDocument(generation.Expression, false); err != nil {
 			return err
 		}
-		if err := revise(tx, actor, graph.ID, node, "expression", node.Expression, generation.Expression, generation.ID); err != nil {
+		if err := revise(tx, actor, graph.ID, node, "expression", node.Expression, generation.Expression, generation.ID, input.ExpressionTitle); err != nil {
 			return err
 		}
 		if err := tx.Confirm(generation.ID, node.ID, false); err != nil {
@@ -240,7 +240,7 @@ func expressionTitle(markdown string) string {
 	return string(runes)
 }
 
-func revise(tx Transaction, actor identity.Actor, graphID string, node Node, kind string, previous Document, doc DocumentUpdate, generationID string) error {
+func revise(tx Transaction, actor identity.Actor, graphID string, node Node, kind string, previous Document, doc DocumentUpdate, generationID, titleOverride string) error {
 	text := ""
 	if doc.Markdown != nil {
 		text = *doc.Markdown
@@ -260,7 +260,12 @@ func revise(tx Transaction, actor identity.Actor, graphID string, node Node, kin
 	}
 	title := ""
 	if kind == "expression" && doc.Mode != "clear" {
-		title = expressionTitle(text)
+		title = strings.TrimSpace(titleOverride)
+		if title == "" {
+			title = expressionTitle(text)
+		} else if runes := []rune(title); len(runes) > constants.ExpressionTitleLimit {
+			title = string(runes[:constants.ExpressionTitleLimit])
+		}
 	}
 	return tx.Revise(Revision{NodeID: node.ID, Title: title, GraphID: graphID, Kind: kind, Previous: previous, Document: doc, GenerationID: generationID, ActorID: actor.UserID, ExpectedVersion: node.Version, Number: number, ChangeKind: change})
 }
@@ -301,7 +306,7 @@ func (s *Service) PublishNodeDocument(ctx context.Context, actor identity.Actor,
 			previous = node.Agreement
 		}
 		markdown := draft
-		if err := revise(tx, actor, graph.ID, node, input.Kind, previous, DocumentUpdate{Mode: "update", Markdown: &markdown}, ""); err != nil {
+		if err := revise(tx, actor, graph.ID, node, input.Kind, previous, DocumentUpdate{Mode: "update", Markdown: &markdown}, "", ""); err != nil {
 			return err
 		}
 		out, err = tx.View(node.ID)

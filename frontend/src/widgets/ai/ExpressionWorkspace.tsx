@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState, type SubmitEvent } from 'react'
 import type { ActionExpressionMessage, ActionNode } from '../../entities/action/model/types'
 import type { ChatMessage } from '../../shared/model/content'
 import type { UserProfile } from '../../entities/profile/model/types'
-import { canEditActionExpression } from '../../entities/action/lib/expressions'
+import { canEditActionExpression, getActionExpression } from '../../entities/action/lib/expressions'
 import { getActionExpressionContext } from '../../entities/action/lib/expression-context'
 import { getActionSourceAgreements } from '../../entities/action/lib/references'
 import { useGeneration } from '../../features/action-generation/model/useGeneration'
@@ -46,7 +46,10 @@ export function ExpressionWorkspace({ node, draftScope, actions, profileName, pr
     }).catch(() => undefined)
     return () => { active = false }
   }, [node.uuid, node.authorUuid, profileUuid])
+  const effectiveExpression = getActionExpression(actions, node.uuid)
   const expression = { markdown: initialDraft || node.expressionMarkdown || '' }
+  const currentTitle = effectiveExpression.sourceNode?.expressionTitle || node.expressionTitle || ''
+  const [expressionTitle, setExpressionTitle] = useState(currentTitle)
   const context = useMemo(() => getActionExpressionContext(actions, node.uuid), [actions, node.uuid])
   // 当前事实、文档或对话变化都会让旧生成结果失效；草稿保留，但需再对话才能保存。
   const contextSignature = JSON.stringify({ context, version: node.version, guide: contextGuide, expression: node.expressionMarkdown ?? '',
@@ -70,7 +73,8 @@ export function ExpressionWorkspace({ node, draftScope, actions, profileName, pr
   const { showToast } = useToast()
   const canEdit = canEditActionExpression(actions, node.uuid)
   const canPublishExistingDraft = local.ready && canEdit && Boolean(initialDraft) && Boolean(onPublishDraft) && !sending && !saving && document.trim() === expression.markdown.trim()
-  const canSave = canPublishExistingDraft || (local.ready && canEdit && generated && Boolean(generation?.updateExpression) && local.value.contextSignature === contextSignature && !sending && !saving && document.trim() !== expression.markdown.trim())
+  const titleChanged = expressionTitle.trim() !== currentTitle.trim()
+  const canSave = canPublishExistingDraft || (local.ready && canEdit && generated && Boolean(generation?.updateExpression) && local.value.contextSignature === contextSignature && !sending && !saving && (document.trim() !== expression.markdown.trim() || titleChanged))
   const expressionStatus = !document.trim() ? '尚未发布表达' : draftDocument !== undefined ? '本次对话更新' : undefined
   const workspaceStatus: { text: string; tone: 'muted' | 'signal' | 'warning' | 'coral' } = !canEdit ? { text: '不可修改', tone: 'coral' }
     : sending ? { text: '正在整理…', tone: 'muted' }
@@ -152,7 +156,10 @@ export function ExpressionWorkspace({ node, draftScope, actions, profileName, pr
       expression={{ markdown: document, images: [], status: expressionStatus, empty: '暂无表达' }}
       guide={<DefaultEffectGuide workspace="expression" onUse={fillPhrase} />}
       agreement={<ExpressionAgreements node={node} actions={actions} />}
-      footer={viewingDocument ? <div className="ml-auto">
+      footer={viewingDocument ? <div className="flex w-full items-center gap-3">
+        <label className="flex min-w-0 flex-1 items-center gap-2 text-xs text-muted">表达标题
+          <input className="min-w-0 flex-1 rounded-md border border-line bg-paper px-2 py-1.5 text-xs text-ink outline-none focus:border-signal" maxLength={32} value={expressionTitle} onChange={(event) => setExpressionTitle(event.target.value)} placeholder="不填则按首行生成" title="表达标题，最多 32 字" />
+        </label>
         <button className="primary-button" type="button" disabled={!canSave} onClick={async () => {
               if (!canSave) return
               setSaving(true)
@@ -162,7 +169,7 @@ export function ExpressionWorkspace({ node, draftScope, actions, profileName, pr
                   local.remove()
                   return
                 }
-                if (!generation?.updateExpression || !await onConfirm(generation.updateExpression)) { showToast({ kind: 'error', message: '节点状态已变化，无法发布表达' }); return }
+                if (!generation?.updateExpression || !await onConfirm({ ...generation.updateExpression, expressionTitle: expressionTitle.trim() })) { showToast({ kind: 'error', message: '节点状态已变化，无法发布表达' }); return }
                 local.remove()
               } catch (error) { showToast({ kind: 'error', message: error instanceof Error ? error.message : '发布失败，请重试' }) }
               finally { setSaving(false) }

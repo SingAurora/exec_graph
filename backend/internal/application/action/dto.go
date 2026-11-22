@@ -75,6 +75,7 @@ type UpdateExpressionInput struct {
 	NodeID          string `json:"nodeUuid"`
 	ExpectedVersion uint32 `json:"expectedVersion"`
 	GenerationID    string `json:"generationUuid"`
+	ExpressionTitle string `json:"expressionTitle,omitempty"`
 }
 
 // UpdateAgreementInput 修改向后传递的约定，不改变原有引用核对。
