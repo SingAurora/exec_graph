@@ -191,7 +191,6 @@ type ChatInput struct {
 
 // ChatView 是对话路由结果：要么生成草稿，要么核验当前草稿。
 type ChatView struct {
-	Kind         string      `json:"kind"`
-	Generation   *View       `json:"generation,omitempty"`
-	Verification *VerifyView `json:"verification,omitempty"`
+	Kind       string `json:"kind"`
+	Generation *View  `json:"generation,omitempty"`
 }

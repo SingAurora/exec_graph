@@ -12,8 +12,6 @@ export type GenerateInput = {
   mergedParentUuids: string[]; sourceVersions: { nodeUuid: string; version: number }[]; agreement: DocumentUpdate
   /** 作者正在调整的私有表达/约定草案；仅 expression/agreement 模式。 */
   currentDocument?: string
-  /** 上一轮核验失败的具体原因，帮助模型定向改写。 */
-  feedback?: string
 }
 /** 保留提交身份以便响应丢失后重试，不重复调用平台模型。 */
 export type GenerationRequest = { key: string; input: GenerateInput }
@@ -65,20 +63,10 @@ export async function generateDraft(request: GenerationRequest, signal: AbortSig
   return view
 }
 
-/** 服务端显式核验结果；核验只读，不生成新草稿。 */
-export type VerifyResult = {
-  generationUuid: string
-  status: 'passed' | 'failed'
-  message: string
-  sourceReviews: SourceAssessment[]
-}
+/** 对话结果：每次对话都继续生成或修订草稿，没有独立核验结果。 */
+export type ChatResult = { kind: 'generation'; generation: GenerationView }
 
-/** 对话结果：模型决定继续生成，或核验当前草稿。 */
-export type ChatResult =
-  | { kind: 'generation'; generation: GenerationView }
-  | { kind: 'verification'; verification: VerifyResult }
-
-/** 让服务端模型判断本轮是继续整理还是核验，避免前端关键词猜测。 */
+/** 继续对话并生成下一版草稿。 */
 export function chatDraft(request: GenerationRequest, generationUuid: string | undefined, signal: AbortSignal): Promise<ChatResult> {
   return postAPI('/api/commands/ai/chat', { ...request.input, generationUuid }, { idempotencyKey: request.key, timeoutMs: 110_000, signal })
 }

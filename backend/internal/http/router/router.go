@@ -81,8 +81,6 @@ func New(auth *identity.Handler, read *catalogue.Handler, drafts *draft.Handler,
 	group.POST("/ai/generate", ai.Generate)
 	// 在对话中判断继续整理或核验当前草稿，不依赖前端关键词。
 	group.POST("/ai/chat", ai.Chat)
-	// 对已生成草稿执行一次显式核验，由用户主动触发。
-	group.POST("/ai/verify", ai.Verify)
 	// 为已发布的节点生成独立的表达/约定草案。
 	group.POST("/ai/node-documents", actions.NodeDocuments)
 	// 删除作者尚未被接续的终端节点。

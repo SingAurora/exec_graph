@@ -22,29 +22,18 @@ func TestFirstActionGenerationDoesNotRunAutomaticVerification(t *testing.T) {
 	jo.publish(t, *accepted.CreateAction)
 }
 
-func TestExplicitVerifyUsesStoredDraftWithoutRegenerating(t *testing.T) {
-	provider := &recordedProvider{}
-	s := writeFixtureDependencies(t, nil, provider)
-	jo := s.as(t, id.Demo("user", "jo"))
-	accepted := decode[app.View](t, jo.call(t, "POST", "ai/generate", generationInput(jo.graph(t).ID), 200, id.New()))
-	verified := decode[app.VerifyView](t, jo.call(t, "POST", "ai/verify", app.VerifyInput{GenerationID: accepted.GenerationID}, 200, ""))
-	if verified.Status != "passed" || verified.Message == "" || len(provider.requests) != 2 {
-		t.Fatalf("显式核验未使用已存草稿: result=%+v calls=%d", verified, len(provider.requests))
-	}
-}
-
-func TestChatRoutesVerificationWithoutFrontendKeyword(t *testing.T) {
+func TestChatAlwaysGeneratesWithoutVerification(t *testing.T) {
 	provider := &recordedProvider{}
 	s := writeFixtureDependencies(t, nil, provider)
 	jo := s.as(t, id.Demo("user", "jo"))
 	accepted := decode[app.View](t, jo.call(t, "POST", "ai/generate", generationInput(jo.graph(t).ID), 200, id.New()))
 	input := app.ChatInput{GenerateInput: generationInput(jo.graph(t).ID), GenerationID: accepted.GenerationID}
-	input.Messages = []string{"看看这版能不能发布"}
+	input.Messages = []string{"补充一点过程"}
 	result := decode[app.ChatView](t, jo.call(t, "POST", "ai/chat", input, 200, id.New()))
-	if result.Kind != "verification" || result.Verification == nil || result.Verification.Status != "passed" {
-		t.Fatalf("对话没有路由到核验: %+v", result)
+	if result.Kind != "generation" || result.Generation == nil {
+		t.Fatalf("对话应继续生成草稿，而不是核验: %+v", result)
 	}
-	if len(provider.requests) != 3 {
-		t.Fatalf("期望生成、意图路由、核验各一次，实际 %d", len(provider.requests))
+	if len(provider.requests) != 2 {
+		t.Fatalf("期望首次生成和对话生成各一次，实际 %d", len(provider.requests))
 	}
 }

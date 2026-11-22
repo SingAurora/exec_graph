@@ -59,10 +59,6 @@ describe('local workspace drafts', () => {
     expect(restored.agreementReviews[0].complies).toBe(false)
   })
   test('persists only the three verification states', () => {
-    expect(isActionWorkspaceDraft({ ...draft(), verificationStatus: 'unverified' })).toBe(true)
-    expect(isActionWorkspaceDraft({ ...draft(), verificationStatus: 'passed' })).toBe(true)
-    expect(isActionWorkspaceDraft({ ...draft(), verificationStatus: 'failed' })).toBe(true)
-    expect(isActionWorkspaceDraft({ ...draft(), verificationStatus: 'approved' })).toBe(false)
   })
 
   test('damaged storage cannot create a publishable action draft', () => {

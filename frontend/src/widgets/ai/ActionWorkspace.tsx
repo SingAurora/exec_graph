@@ -59,12 +59,12 @@ export function ActionWorkspace({ graphUuid, profileName, profile, draftScope, h
       const generationRequest = normalizeGenerationRequest(saved.generationRequest)
       const normalized = { ...saved, generationRequest, pendingReports: [], input: saved.input || pendingReportsForRestore(saved).join('\n\n'), mergedParentUuids: [] }
       const restored = reconcileWorkspaceDraft(normalized, signatureFor(normalized.mergedParentUuids))
-      return restored === normalized ? normalized : { ...restored, sourcesChanged: true, agreementReviews: [], verificationStatus: 'unverified' }
+      return restored === normalized ? normalized : { ...restored, sourcesChanged: true, agreementReviews: [] }
     },
     hasContent: (value) => Boolean(value.input || value.document || value.messages.some(isSavedMessage)
       || value.agreementMode !== 'inherit' || value.agreementDraft !== inheritedAgreement || value.images?.length),
   })
-  const { messages, input, document, images = [], imagePlacementPending = false, generated, verificationStatus = 'unverified', agreementReviews, mergedParentUuids, sourcesChanged, generation, generationRequest } = local.value
+  const { messages, input, document, images = [], imagePlacementPending = false, generated, agreementReviews, mergedParentUuids, sourcesChanged, generation, generationRequest } = local.value
   const update = (patch: Partial<ActionWorkspaceDraft>) => local.update((current) => ({ ...current, ...patch }))
   const fillPhrase = (phrase: string) => update({ input: phrase, view: { ...local.value.view, tab: 'conversation' } })
   const signatureForRef = useRef(signatureFor)
@@ -77,7 +77,7 @@ export function ActionWorkspace({ graphUuid, profileName, profile, draftScope, h
   const [uploading, setUploading] = useState(false)
   const [composerMode, setComposerMode] = useState<'conversation' | 'image'>('conversation')
   const [publishError, setPublishError] = useState('')
-  const changeImages = (next: PostImage[]) => { update({ images: next, imagePlacementPending: next.length > 0 || Boolean(generation?.draft?.images?.length), verificationStatus: 'unverified' }); setPublishError('') }
+  const changeImages = (next: PostImage[]) => { update({ images: next, imagePlacementPending: next.length > 0 || Boolean(generation?.draft?.images?.length) }); setPublishError('') }
   const continuation = actions && sourceNodeUuid ? getActionContinuationContext(actions, sourceNodeUuid, mergedParentUuids) : undefined
   const knownFacts = continuation?.facts ?? historyFacts
   const parentNode = actions?.find((node) => node.uuid === sourceNodeUuid)
@@ -92,9 +92,8 @@ export function ActionWorkspace({ graphUuid, profileName, profile, draftScope, h
     return image ? [{ ...image, alt }] : []
   })
   const contextValid = !actions || !hasParent || Boolean(continuation)
-  // 发布要求本轮生成完整、用户已核验且背景未变；来源约定明确不满足时核验失败，未知仍可发布并保留详情。
-  // 发布资格以服务端确认参数和显式核验为准；来源版本仍由发布接口做最终校验。
-  const canPublish = local.ready && Boolean(document.trim()) && generated && verificationStatus === 'passed' && Boolean(generation?.createAction) && !input.trim() && !sending && !publishing && !uploading && contextValid && !imagePlacementPending
+  // 发布只要求本轮生成了完整草稿；AI 的编辑意见不构成发布门槛。
+  const canPublish = local.ready && Boolean(document.trim()) && generated && Boolean(generation?.createAction) && !input.trim() && !sending && !publishing && !uploading && contextValid && !imagePlacementPending
   const agreementSources = directSources.filter((source) => source.authorUuid !== undefined && source.authorUuid !== profile?.uuid && source.markdown.trim())
   const agreementStats = agreementSources.reduce((stats, source) => {
     const review = agreementReviews.find((item) => item.nodeNumber === source.nodeNumber)
@@ -105,11 +104,6 @@ export function ActionWorkspace({ graphUuid, profileName, profile, draftScope, h
   }, { passed: 0, failed: 0, unknown: 0 })
   // 发布按钮只属于“行动”栏目；AI 对话下方只保留状态和切栏提示。
   const viewingAction = local.value.view.tab === 'objective'
-  const workspaceStatus = verificationStatus === 'passed'
-    ? { text: '核验成功', tone: 'signal' as const }
-    : verificationStatus === 'failed'
-      ? { text: '核验失败', tone: 'coral' as const }
-      : { text: '未核验', tone: 'muted' as const }
 
   const agreementIndicator = agreementSources.length > 0
     ? <button className="text-button gap-1 text-[11px] leading-4" type="button" onClick={() => update({ view: { ...local.value.view, tab: 'agreement' } })} title="查看约定核对详情">约定 {agreementStats.passed}/{agreementSources.length} 满足{agreementStats.failed > 0 ? ` · ${agreementStats.failed} 不满足` : agreementStats.unknown > 0 ? ` · ${agreementStats.unknown} 未知` : ''}</button>
@@ -118,10 +112,10 @@ export function ActionWorkspace({ graphUuid, profileName, profile, draftScope, h
   useEffect(() => {
     if (!local.ready) return
     const current = signatureForRef.current(mergedParentUuids)
-    if (local.value.contextSignature !== current && (generated || verificationStatus !== 'unverified' || !sourcesChanged)) {
-      updateRef.current({ generated: false, verificationStatus: 'unverified', sourcesChanged: true, agreementReviews: [] })
+    if (local.value.contextSignature !== current && (generated || !sourcesChanged)) {
+      updateRef.current({ generated: false, sourcesChanged: true, agreementReviews: [] })
     }
-  }, [actions, contextGuide, generated, inheritedAgreement, inheritedExpression, mergedParentUuids, sourcesChanged, verificationStatus, local.ready, local.value.contextSignature])
+  }, [actions, contextGuide, generated, inheritedAgreement, inheritedExpression, mergedParentUuids, sourcesChanged, local.ready, local.value.contextSignature])
 
   const publish = async () => {
     if (!canPublish) return
@@ -133,7 +127,6 @@ export function ActionWorkspace({ graphUuid, profileName, profile, draftScope, h
     } catch (error) {
       const message = error instanceof Error ? error.message : '发布失败，请重试'
       setPublishError(message)
-      if (/变化|更新|不连续|过期/.test(message)) update({ verificationStatus: 'unverified' })
     }
     finally { setPublishing(false) }
   }
@@ -144,7 +137,7 @@ export function ActionWorkspace({ graphUuid, profileName, profile, draftScope, h
       const message = result.errorCode === 'content_unverified'
         ? '这次整理中有内容无法对应到你的报告。请检查行动、结果和想法后重新整理。'
         : result.errorCode === 'content_invalid' ? 'AI 返回的行动草稿格式不完整，请重新整理。' : 'AI 整理失败，请重新整理。'
-      local.update((current) => ({ ...current, generation: result, generated: false, verificationStatus: result.errorCode === 'content_unverified' || result.errorCode === 'content_invalid' ? 'failed' : 'unverified', input: fallbackInput, messages: appendWorkspaceNotice(current.messages, message) }))
+      local.update((current) => ({ ...current, generation: result, generated: false, input: fallbackInput, messages: appendWorkspaceNotice(current.messages, message) }))
       return
     }
     const draft = result.draft
@@ -152,7 +145,7 @@ export function ActionWorkspace({ graphUuid, profileName, profile, draftScope, h
       const messages = [...current.messages, { id: 'ai-' + result.generationUuid, speaker: 'ai' as const, body: draft.reply, model: result.model }]
       return { ...current, generation: result, document: draft.objective, details: { title: draft.title, description: '', points: [], note: '' }, expression: { mode: hasParent ? 'inherit' : 'clear', markdown: '' }, agreementMode: hasParent ? 'inherit' : 'clear', agreementDraft: selectedAgreement,
         agreementReviews: draft.reviews.map((review) => ({ nodeNumber: actions?.find((node) => node.uuid === review.sourceUuid)?.number ?? 0, complies: review.complies, reason: review.exceptionReason ?? '' })), messages,
-        generated: true, verificationStatus: 'unverified', sourcesChanged: false, imagePlacementPending: images.length > 0, contextSignature: signatureFor(mergedParentUuids) }
+        generated: true, sourcesChanged: false, imagePlacementPending: images.length > 0, contextSignature: signatureFor(mergedParentUuids) }
     })
   }
   const applyGenerationRef = useRef(applyGeneration)
@@ -172,7 +165,7 @@ export function ActionWorkspace({ graphUuid, profileName, profile, draftScope, h
       const business = error instanceof BusinessRequestError && error.kind === 'business'
       const prefix = business && error.code === 10001 ? '' : '暂时无法更新记录：'
       const append = business ? appendWorkspaceNotice : appendWorkspaceError
-      localUpdateRef.current((current) => ({ ...current, generationRequest: business ? undefined : current.generationRequest, verificationStatus: 'unverified', messages: append(current.messages, prefix + (error instanceof Error ? error.message : '请求失败，请稍后重试。')) }))
+      localUpdateRef.current((current) => ({ ...current, generationRequest: business ? undefined : current.generationRequest, messages: append(current.messages, prefix + (error instanceof Error ? error.message : '请求失败，请稍后重试。')) }))
     }).finally(() => { setSending(false) })
   }, [contextValid, generated, generation?.status, generationRequest, local.ready, publishing, sending])
   const send = async (event: SubmitEvent<HTMLFormElement>) => {
@@ -180,32 +173,22 @@ export function ActionWorkspace({ graphUuid, profileName, profile, draftScope, h
     const clean = input.trim()
     if (!local.ready || !clean || sending || publishing || uploading || !contextValid) return
     const next = [...messages.filter((message) => !message.id.startsWith('error-')), { id: 'user-' + Date.now(), speaker: 'user' as const, body: clean }]
-    const requestInput: GenerateInput = { mode: 'action', graphUuid, messages: [clean], conversationUuid: generation?.conversationUuid, feedback: local.value.verificationFeedback,
+    const requestInput: GenerateInput = { mode: 'action', graphUuid, messages: [clean], conversationUuid: generation?.conversationUuid,
       parentUuid: sourceNodeUuid, mergedParentUuids: [], sourceVersions: directSources.map(({ sourceUuid }) => ({ nodeUuid: sourceUuid, version: actions?.find((node) => node.uuid === sourceUuid)?.version ?? 0 })), agreement: agreementIntent }
     const request: GenerationRequest = !generated && generationRequest && generation?.status !== 'failed' && JSON.stringify(generationRequest.input) === JSON.stringify(requestInput)
       ? generationRequest : { key: crypto.randomUUID(), input: requestInput }
-    update({ messages: next, input: '', generated: false, verificationStatus: 'unverified', agreementReviews: [], generationRequest: request })
+    update({ messages: next, input: '', generated: false, agreementReviews: [], generationRequest: request })
     setSending(true); setPublishError('')
     try {
       const result = await chat(request, generation?.generationUuid)
-      if (result.kind === 'verification') {
-        const verification = result.verification
-        const reviews = verification.sourceReviews.map((review) => ({ nodeNumber: actions?.find((node) => node.uuid === review.sourceUuid)?.number ?? 0, complies: review.complies, reason: review.exceptionReason ?? '' }))
-        const feedback = verification.status === 'failed' ? verification.message : undefined
-        update({ verificationStatus: verification.status, agreementReviews: reviews, verificationFeedback: feedback, generated: true })
-        local.update((current) => ({ ...current, generated: true, verificationStatus: verification.status, agreementReviews: reviews, verificationFeedback: feedback,
-          ...(verification.status === 'passed' ? { view: { ...current.view, tab: 'objective' as const } } : {}),
-          messages: appendWorkspaceNotice(current.messages, verification.message, generation?.model) }))
-      } else {
-        applyGeneration(result.generation, clean)
-      }
+      applyGeneration(result.generation, clean)
     } catch (error) {
       const message = error instanceof Error ? error.message : '请求失败，请稍后重试。'
       const business = error instanceof BusinessRequestError && error.kind === 'business'
       const prefix = error instanceof BusinessRequestError && error.kind === 'business' && error.code === 10001 ? '' : '暂时无法更新记录：'
       const append = business ? appendWorkspaceNotice : appendWorkspaceError
       local.update((current) => ({ ...current, generationRequest: business ? undefined : current.generationRequest,
-        verificationStatus: 'unverified', messages: append(current.messages, prefix + message), input: clean }))
+        messages: append(current.messages, prefix + message), input: clean }))
     } finally { setSending(false) }
   }
 
@@ -217,7 +200,7 @@ export function ActionWorkspace({ graphUuid, profileName, profile, draftScope, h
       if (result.status !== 'succeeded' || !result.draft) throw new Error('图片放置没有完成，请重试')
       local.update((current) => ({
         ...current, generation: result, document: result.draft!.objective,
-        details: { ...current.details, title: result.draft!.title || current.details.title }, imagePlacementPending: false, verificationStatus: 'unverified',
+        details: { ...current.details, title: result.draft!.title || current.details.title }, imagePlacementPending: false,
         messages: [...current.messages, { id: 'ai-placement-' + Date.now(), speaker: 'ai', body: result.draft!.reply, model: result.model }],
       }))
       setPublishError('')
@@ -233,13 +216,12 @@ export function ActionWorkspace({ graphUuid, profileName, profile, draftScope, h
       tabs={['conversation', 'objective', 'guide']}
       view={local.value.view} onViewChange={(view) => update({ view })} restoring={!local.ready}
       draftControls={<LocalDraftControls status={local.status} hasDraft={local.hasDraft} disabled={sending || publishing || uploading || !local.ready} onDiscard={() => { local.discard(); setPublishError('') }} />}
-      help={<HelpPopover title="行动"><p>这里仅记录本次实际行动，并核对你引用的来源节点约定。整理出草稿后说“核验一下”，确认通过才能发布。发布后，表达和约定默认继承当前节点，缺少时才自动生成，之后可独立调整。</p><p>{hasParent ? '新节点默认沿用承接节点的表达与约定。' : '首次行动暂时没有可继承的表达或约定。'}行动不需要合入背景；自己的节点不会产生来源约定核对，但约定文档仍沿承接链继承。</p></HelpPopover>}
+      help={<HelpPopover title="行动"><p>这里记录本次实际行动。AI 会按图的内容方向帮你整理，删除或改写它认为不符合方向的内容；你可以继续对话解释并调整。发布前由你确认最终草稿。</p><p>{hasParent ? '新节点默认沿用承接节点的表达与约定。' : '首次行动暂时没有可继承的表达或约定。'}行动不需要合入背景；自己的节点不会产生来源约定核对，但约定文档仍沿承接链继承。</p></HelpPopover>}
       context={hasParent ? { label: sourceNodeNumber !== undefined ? `承接 #${sourceNodeNumber}` : '承接', facts: knownFacts } : undefined}
       tabActions={agreementIndicator ? <div className="flex items-center gap-2">{agreementIndicator}</div> : undefined}
       starterHint="先说说这次实际做了什么。" messages={messages.filter((message) => message.id !== 'welcome')} profileName={profileName} profile={profile} input={input} placeholder="说说这次实际做了什么"
       sending={sending} sendingLabel={directSources.length ? '正在整理行动并核对来源约定' : '正在整理行动'} fallbackAIName={generation?.model} disabled={publishing || uploading || !local.ready || !contextValid} onInputChange={(input) => update({ input })} onSend={send} onBack={onBack}
-      composerMode={composerMode} onComposerModeChange={setComposerMode} imageModeBadge={images.length} status={workspaceStatus}
-      imageComposer={<div className="grid gap-3">
+      composerMode={composerMode} onComposerModeChange={setComposerMode} imageModeBadge={images.length}       imageComposer={<div className="grid gap-3">
         <div className="max-h-[min(38vh,320px)] overflow-y-auto overscroll-contain pr-1">
           <DraftImages images={images} ready={local.ready} disabled={sending || publishing || placing} onChange={changeImages} onBusyChange={setUploading} />
         </div>
@@ -269,9 +251,7 @@ export function ActionWorkspace({ graphUuid, profileName, profile, draftScope, h
           })}</div>
         </section>}
       </div>}
-      footer={viewingAction ? <div className="ml-auto flex items-center gap-3">{publishError && <p className="max-w-[320px] text-[11px] leading-4 text-coral">{publishError} <button className="text-button ml-1 text-[11px]" type="button" onClick={() => window.location.reload()}>刷新页面</button></p>}{verificationStatus === 'passed'
-        ? <button className="primary-button" type="button" onClick={publish} disabled={!canPublish}>{publishing ? '发布中…' : <><Check size={15} />发布行动</>}</button>
-        : <span className="text-[11px] leading-4 text-muted">在对话中说出“核验一下”或“看看能不能发布”，AI 会核验当前草稿。</span>}</div> : undefined} />
+      footer={viewingAction ? <div className="ml-auto flex items-center gap-3">{publishError && <p className="max-w-[320px] text-[11px] leading-4 text-coral">{publishError} <button className="text-button ml-1 text-[11px]" type="button" onClick={() => window.location.reload()}>刷新页面</button></p>}<button className="primary-button" type="button" onClick={publish} disabled={!canPublish}>{publishing ? '发布中…' : <><Check size={15} />发布行动</>}</button></div> : undefined} />
   )
 }
 

@@ -23,7 +23,7 @@ describe('action workspace', () => {
     expect(html).not.toContain('>发布行动</button>')
     expect(html).not.toContain('之后发生的行动')
     expect(html).toContain('默认效果')
-    expect(html).toContain('核验一下')
+    expect(html).toContain('帮我整理成可发布的行动')
   })
 
   test('switches between the conversation composer and the image composer', () => {
@@ -34,12 +34,11 @@ describe('action workspace', () => {
     expect(html).not.toContain('添加图片')
   })
 
-  test('shows the three verification states in the tab strip, not a technical draft state', () => {
+  test('does not show a pass/fail verification state', () => {
     const html = render({ hasParent: false })
-    expect(html).toContain('>未核验</span>')
-    expect(html).not.toContain('切换到「行动」')
-    expect(html).not.toContain('本轮未完成')
-    expect(html).not.toContain('草稿已生成')
+    expect(html).not.toContain('未核验')
+    expect(html).not.toContain('核验成功')
+    expect(html).not.toContain('核验失败')
   })
 
   test('renders a retained AI clarification from a saved conversation', () => {

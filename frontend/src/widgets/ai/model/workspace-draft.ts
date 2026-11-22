@@ -8,9 +8,6 @@ export type AIDocumentDetails = { title: string; description: string; points: st
 /** 来源约定核对：null 表示尚未核对。 */
 export type AIActionAgreementReview = { nodeNumber: number; complies: boolean | null; reason: string }
 
-/** 用户主动确认的核验状态；草稿或引用变化后回到未核验。 */
-export type VerificationStatus = 'unverified' | 'passed' | 'failed'
-
 /** 编辑器阅读状态：当前预览栏目，以及每个面板独立的滚动位置。 */
 export type WorkspaceView = {
   tab: 'conversation' | 'objective' | 'expression' | 'agreement' | 'guide'
@@ -29,8 +26,6 @@ export type ActionWorkspaceDraft = {
   document: string
   details: AIDocumentDetails
   generated: boolean
-  verificationStatus?: VerificationStatus
-  verificationFeedback?: string
   expression: { mode: ActionDocumentUpdateMode; markdown: string }
   agreementMode: ActionDocumentUpdateMode
   agreementDraft: string
@@ -134,7 +129,6 @@ export function isActionWorkspaceDraft(value: unknown): value is ActionWorkspace
     && typeof details.title === 'string' && typeof details.description === 'string' && typeof details.note === 'string'
     && Array.isArray(details.points) && details.points.every((point) => typeof point === 'string')
     && typeof value.generated === 'boolean'
-    && (value.verificationStatus === undefined || value.verificationStatus === 'unverified' || value.verificationStatus === 'passed' || value.verificationStatus === 'failed')
     && (value.verificationFeedback === undefined || typeof value.verificationFeedback === 'string')
     && isMode(expression.mode) && typeof expression.markdown === 'string'
     && isMode(value.agreementMode) && typeof value.agreementDraft === 'string'

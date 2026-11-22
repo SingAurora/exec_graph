@@ -3,7 +3,7 @@ import { ArrowRight, BookOpen, CheckCircle2, MessageCircle, ScrollText, Sparkles
 type GuideWorkspace = 'action' | 'expression' | 'agreement'
 
 const phrases: Record<GuideWorkspace, { phrase: string; title: string; effect: string; icon: typeof Sparkles }> = {
-  action: { phrase: '核验一下', title: '核验当前草稿', effect: '只返回核验结果，不自动改写草稿；通过后才会出现发布按钮。', icon: CheckCircle2 },
+  action: { phrase: '帮我整理成可发布的行动', title: '整理行动草稿', effect: '按图的内容方向整理事实，删除或改写 AI 认为不符合方向的内容；你可以在对话里继续解释。', icon: CheckCircle2 },
   expression: { phrase: '给我一个默认效果的表达', title: '生成默认表达', effect: '2～4 句，只讲一个在意点，用 1～3 个支链行动作例子；不列问题、不写小作文。', icon: MessageCircle },
   agreement: { phrase: '给我一个默认效果的约定', title: '生成默认约定', effect: '两句话：请对方说明一件相关事情的实际做法，以及他认真对待的是哪一点。', icon: ScrollText },
 }
