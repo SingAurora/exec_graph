@@ -25,7 +25,7 @@ type Props = {
 const agreementLabels: Record<ActionReference['agreementStatus'], string> = {
   unrestricted: '来源未设置约定',
   satisfied: '满足来源约定',
-  exception: '不满足原约定',
+  exception: '不满足来源约定',
   unreviewed: '尚未记录约定核对结果',
 }
 
