@@ -13,7 +13,7 @@ import { HighlightedText } from '../../../shared/ui/HighlightedText'
 import { Avatar } from '../../../shared/ui/Avatar'
 import { ProfilePreview } from '../../../entities/profile/ui/ProfilePreview'
 import { RecordThumbnails } from '../../../shared/ui/RecordThumbnails'
-import { ListEmptyState } from '../../../shared/ui/empty-state/EmptyState'
+import { EmptyState, ListEmptyState } from '../../../shared/ui/empty-state/EmptyState'
 import { ListEnd } from '../../../shared/ui/ListEnd'
 
 type ActionPostListProps = {
@@ -38,7 +38,9 @@ export function ActionPostList({ nodes, actions, users, mode, searchQuery, infin
     : new Map<string, number>(), [actions, nodes, mode, presentation])
   const { visibleCount, endRef, hasMore } = useInfiniteList({ itemCount: nodes.length, infinite, active })
 
-  if (!nodes.length) return <ListEmptyState />
+  if (!nodes.length) return searchQuery?.trim()
+    ? <EmptyState compact title={mode === 'expression' ? '没有找到匹配的表达' : '没有找到匹配的行动'} description="换个关键词试试" />
+    : <ListEmptyState />
   return (
     <div className="min-w-0">
       <section>

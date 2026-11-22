@@ -11,7 +11,7 @@ import { HighlightedText } from '../../../shared/ui/HighlightedText'
 import { Avatar } from '../../../shared/ui/Avatar'
 import { ProfilePreview } from '../../../entities/profile/ui/ProfilePreview'
 import { RecordThumbnails } from '../../../shared/ui/RecordThumbnails'
-import { ListEmptyState } from '../../../shared/ui/empty-state/EmptyState'
+import { EmptyState, ListEmptyState } from '../../../shared/ui/empty-state/EmptyState'
 import { ListEnd } from '../../../shared/ui/ListEnd'
 
 type Props = {
@@ -35,7 +35,9 @@ export function AgreementResponseList({ references, users, active, infinite = tr
   const usersById = useMemo(() => new Map(users.map((user) => [user.uuid, user])), [users])
   const { visibleCount, endRef, hasMore } = useInfiniteList({ itemCount: responses.length, infinite, active })
 
-  if (!responses.length) return <ListEmptyState />
+  if (!responses.length) return searchQuery?.trim()
+    ? <EmptyState compact title="没有找到匹配的约定" description="换个关键词试试" />
+    : <ListEmptyState />
   return (
     <div className="min-w-0">
       <section>
