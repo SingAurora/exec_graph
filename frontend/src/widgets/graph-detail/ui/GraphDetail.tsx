@@ -412,7 +412,7 @@ export function GraphDetail({
                 <TabsContent value="agreements" keepMounted>
                     <GraphListPanel graph={graph} actionCount={actions.length} lastActionAt={facts[0]?.createdAt}
                                     participantUuids={participantUuids} users={users} contentRef={agreementsScroll}
-                                    search={listSearch('搜索约定、引用行动或参与者')}>
+                                    search={listSearch('搜索约定')}>
                         <AgreementResponseList references={visibleReferences} users={users} active={active && activeTab === 'agreements'}
                                                searchQuery={listQuery} onExplore={openReferenceInExplore}/>
                     </GraphListPanel>
