@@ -1,4 +1,4 @@
-import { ArrowRight, ChevronDown, Ellipsis, LoaderCircle, MessageCircle, Route, Trash2 } from 'lucide-react'
+import { ArrowRight, ChevronDown, Ellipsis, LoaderCircle, MessageCircle, Pin, Trash2 } from 'lucide-react'
 import { AlertDialog, DropdownMenu, Popover } from 'radix-ui'
 import { useMemo, useState } from 'react'
 import type { ActionDocumentMode, ActionNode } from '../../../entities/action/model/types'
@@ -155,7 +155,7 @@ export function ActionDetail({ node, actions, users, author, isHighlightTip, onH
             <ActionSources node={node} actions={actions} users={users} onSelect={onSelect} />
           </div>
           <div className="flex shrink-0 items-center gap-1">
-            <button type="button" className={`icon-button ${isHighlightTip ? 'border-signal bg-signal-soft text-signal' : ''}`} title="高亮链路" onClick={onHighlight}><Route size={16} /></button>
+            <button type="button" className={`icon-button ${isHighlightTip ? 'border-signal bg-signal-soft text-signal' : ''}`} title="高亮链路" onClick={onHighlight}><Pin size={16} /></button>
             <DetailPanelControls onHide={onHide} onLocate={onLocate} locateLabel="定位此节点" />
           </div>
         </div>
