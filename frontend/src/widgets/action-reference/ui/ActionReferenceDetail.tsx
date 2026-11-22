@@ -130,11 +130,11 @@ function ReferenceNode({ label, node, actions, author, level, onSelect }: {
       <div className="mb-2 flex items-center justify-between gap-3 text-xs text-muted">
         <span>{label}</span><span>第 {level} 层 · 节点 #{node.number}</span>
       </div>
-      <div className="flex w-full items-center gap-3 rounded-md bg-soft p-3">
-        <ProfilePreview profile={author} userUuid={node.authorUuid} className="inline-flex shrink-0 rounded-lg focus-visible:outline-2 focus-visible:outline-signal"><Avatar profile={author} label={author?.name ?? node.authorUuid} size="small" /></ProfilePreview>
-        <button className="group flex min-w-0 flex-1 items-center gap-3 rounded-sm border-0 bg-transparent p-0 text-left hover:text-signal" type="button" onClick={() => onSelect(node.uuid)}>
+      <div className="flex w-full items-start gap-3 rounded-md bg-soft p-3">
+        <ProfilePreview profile={author} userUuid={node.authorUuid} className="mt-0.5 inline-flex shrink-0 rounded-lg focus-visible:outline-2 focus-visible:outline-signal"><Avatar profile={author} label={author?.name ?? node.authorUuid} size="small" /></ProfilePreview>
+        <button className="group flex min-w-0 flex-1 items-start gap-3 rounded-sm border-0 bg-transparent p-0 text-left hover:text-signal" type="button" onClick={() => onSelect(node.uuid)}>
           <span className="min-w-0 flex-1"><span className="block truncate text-[11px] leading-4 text-muted">{author?.name ?? node.authorUuid} · #{node.number}</span><strong className="mt-0.5 block truncate text-sm font-medium leading-[1.7] group-hover:text-signal">{expression.title}</strong><span className="mt-1 line-clamp-2 text-[11px] leading-4 text-muted">{expression.summary}</span></span>
-          <ArrowUpRight size={15} className="shrink-0 text-muted group-hover:text-signal" />
+          <ArrowUpRight size={15} className="mt-1 shrink-0 text-muted group-hover:text-signal" />
         </button>
       </div>
     </div>
