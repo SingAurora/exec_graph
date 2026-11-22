@@ -18,7 +18,7 @@ export function searchExpressions(candidates: ActionNode[], actions: ActionNode[
     const context = actions.filter((action) => action.graphUuid === node.graphUuid)
     const expression = getActionExpression(context, node.uuid)
     const sourceAuthor = expression.sourceNode?.expressionSupplement?.authorUuid ?? expression.sourceNode?.authorUuid
-    return matches(query, node.title, getMarkdownSummary(expression.markdown), node.agreementMarkdown ?? '', names.get(node.authorUuid) ?? '', names.get(sourceAuthor ?? '') ?? '')
+    return matches(query, node.expressionTitle ?? '', getMarkdownSummary(expression.markdown), node.agreementMarkdown ?? '', names.get(node.authorUuid) ?? '', names.get(sourceAuthor ?? '') ?? '')
   })
 }
 

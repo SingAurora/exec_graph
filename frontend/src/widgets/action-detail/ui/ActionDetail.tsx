@@ -172,6 +172,7 @@ export function ActionDetail({ node, actions, users, author, isHighlightTip, onH
         <HelpPopover title="行动、表达与约定"><p>三个文档属于同一个节点：行动是事实，表达是面向他人的兴趣和态度，约定是未来什么行动会引起作者兴趣。</p><p>表达和约定由 AI 生成草稿，作者分别发布；两者都发布后节点才能被接续。被接续后不可再修改。</p></HelpPopover>
       </div>
       <div className="action-reading-document px-6 py-5">
+        {recordMode === 'expression' && node.expressionTitle && <h2 className="mb-4 break-words text-xl font-semibold leading-[1.5] tracking-[-.02em] text-ink">{node.expressionTitle}</h2>}
         {recordMode === 'objective' ? <MarkdownContent markdown={objectiveMarkdown} images={node.images} showImageCaptions={false} /> : renderDocument(recordMode)}
         {recordMode === 'agreement' && <div className="mt-8 border-t border-line pt-4"><ActionSourceAgreements node={node} actions={actions} users={users} onSelect={onSelect} /></div>}
       </div>

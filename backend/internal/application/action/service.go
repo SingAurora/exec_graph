@@ -224,6 +224,22 @@ func (s *Service) UpdateExpression(ctx context.Context, actor identity.Actor, in
 	return out, err
 }
 
+func expressionTitle(markdown string) string {
+	line := ""
+	for _, candidate := range strings.Split(markdown, "\n") {
+		line = strings.TrimSpace(strings.TrimLeft(candidate, "#"))
+		line = strings.Trim(line, "*_` ")
+		if line != "" {
+			break
+		}
+	}
+	runes := []rune(line)
+	if len(runes) > constants.ExpressionTitleLimit {
+		runes = runes[:constants.ExpressionTitleLimit]
+	}
+	return string(runes)
+}
+
 func revise(tx Transaction, actor identity.Actor, graphID string, node Node, kind string, previous Document, doc DocumentUpdate, generationID string) error {
 	text := ""
 	if doc.Markdown != nil {
@@ -242,7 +258,11 @@ func revise(tx Transaction, actor identity.Actor, graphID string, node Node, kin
 	if previous.NodeID == node.ID {
 		number = previous.Revision + 1
 	}
-	return tx.Revise(Revision{NodeID: node.ID, GraphID: graphID, Kind: kind, Previous: previous, Document: doc, GenerationID: generationID, ActorID: actor.UserID, ExpectedVersion: node.Version, Number: number, ChangeKind: change})
+	title := ""
+	if kind == "expression" && doc.Mode != "clear" {
+		title = expressionTitle(text)
+	}
+	return tx.Revise(Revision{NodeID: node.ID, Title: title, GraphID: graphID, Kind: kind, Previous: previous, Document: doc, GenerationID: generationID, ActorID: actor.UserID, ExpectedVersion: node.Version, Number: number, ChangeKind: change})
 }
 
 // PublishNodeDocument 将终端节点的 AI 草案发布为当前版本；被接续后不可再发布。

@@ -32,6 +32,8 @@ const (
 	ImageIssueReasonLimit = 500
 	// ActionTitleLimit 限制生成的行动标题字符数。
 	ActionTitleLimit = 30
+	// ExpressionTitleLimit 限制表达标题的 Unicode 码点数。
+	ExpressionTitleLimit = 32
 	// ActionContentLimit 限制生成的行动正文（objective）字符数。
 	ActionContentLimit = 2000
 	// DependencyTimeout 限制启动探测和数据库连接等待。
@@ -45,5 +47,5 @@ const (
 	// MaxJSONBytes 限制单次 JSON 请求容量。
 	MaxJSONBytes = 1 << 20
 	// LatestSchemaVersion 是当前应用要求的迁移版本。
-	LatestSchemaVersion uint64 = 14
+	LatestSchemaVersion uint64 = 15
 )

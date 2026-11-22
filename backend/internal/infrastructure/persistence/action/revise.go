@@ -26,7 +26,11 @@ func (t *actionTransaction) Revise(r app.Revision) error {
 	}).FirstOrCreate(&state).Error; err != nil {
 		return err
 	}
-	if err := t.DB.Model(&model.ActionNode{}).Where("uuid = ?", r.NodeID).Updates(model.ActionNode{Version: r.ExpectedVersion + 1, UpdatedAt: now}).Error; err != nil {
+	updates := map[string]any{"version": r.ExpectedVersion + 1, "updated_at": now}
+	if r.Kind == "expression" {
+		updates["expression_title"] = r.Title
+	}
+	if err := t.DB.Model(&model.ActionNode{}).Where("uuid = ?", r.NodeID).Updates(updates).Error; err != nil {
 		return err
 	}
 	// 使用 map 更新，确保 draft_markdown 被真正清空；GORM 的结构体更新会跳过 nil 字段。

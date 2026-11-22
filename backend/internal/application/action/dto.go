@@ -238,6 +238,7 @@ type Publication struct {
 // Revision 描述不可变文档新版本及被替换的有效版本。
 type Revision struct {
 	NodeID          string
+	Title           string
 	GraphID         string
 	Kind            string
 	Previous        Document

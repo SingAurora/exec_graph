@@ -32,7 +32,8 @@ type ActionNode struct {
 	IsRoot               uint8     `gorm:"column:is_root;type:tinyint unsigned;not null;comment:首次行动为 1；引用是否完整由发布事务检查"`
 	RootGraphUUID        *string   `gorm:"column:root_graph_uuid;type:char(36) CHARACTER SET ascii COLLATE ascii_bin GENERATED ALWAYS AS (CASE WHEN is_root = 1 THEN graph_uuid ELSE NULL END) STORED;->;uniqueIndex:uq_action_nodes_root,priority:1"`
 	AuthorUUID           string    `gorm:"column:author_uuid;type:char(36) CHARACTER SET ascii COLLATE ascii_bin;not null;index:ix_action_nodes_author_time,priority:1;index:ix_action_nodes_graph_author,priority:2;comment:实际行动者，不随表达整理改变"`
-	Title                string    `gorm:"column:title;type:varchar(200);not null;comment:首版建议上限，接入时同步前端校验"`
+	Title                string    `gorm:"column:title;type:varchar(200);not null;comment:内部行动标题，不直接作为用户标题"`
+	ExpressionTitle      string    `gorm:"column:expression_title;type:varchar(32);not null;default:''"`
 	ObjectiveMarkdown    string    `gorm:"column:objective_markdown;type:mediumtext;not null;comment:已发布行动事实；V1 不提供通用正文编辑接口"`
 	ContextGuideSnapshot string    `gorm:"column:context_guide_snapshot;type:text;not null;comment:发布整理时采用的图级指引"`
 	HistoryNodeCount     uint32    `gorm:"column:history_node_count;type:int unsigned;not null;comment:全部直接来源的历史并集数量，不含本节点"`

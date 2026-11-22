@@ -171,6 +171,17 @@ func Migrate(ctx context.Context, db *gorm.DB) error {
 				return fmt.Errorf("记录云端草稿迁移版本: %w", err)
 			}
 		}
+		if applied < 15 {
+			if err := conn.Migrator().AddColumn(&model.ActionNode{}, "ExpressionTitle"); err != nil {
+				return fmt.Errorf("增加表达标题列: %w", err)
+			}
+			if err := conn.Exec("UPDATE action_nodes SET expression_title = LEFT(title, 32) WHERE expression_title = ''").Error; err != nil {
+				return fmt.Errorf("回填表达标题: %w", err)
+			}
+			if err := conn.Create(&model.SchemaVersion{Version: 15, AppliedAt: time.Now().UTC()}).Error; err != nil {
+				return fmt.Errorf("记录表达标题迁移版本: %w", err)
+			}
+		}
 		if applied < 14 {
 			// 旧数据可能超过新上限；MySQL 严格模式下必须先截断才能缩小列。
 			if err := conn.Exec(fmt.Sprintf("UPDATE graphs SET title = LEFT(title, %d) WHERE CHAR_LENGTH(title) > %d", constants.GraphTitleLimit, constants.GraphTitleLimit)).Error; err != nil {

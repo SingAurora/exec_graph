@@ -49,6 +49,8 @@ export type ActionNode = {
   /** 服务端随行动返回的作者公开资料，列表不再依赖全局用户查询。 */
   author?: UserProfile
   title: string
+  /** 表达自己的标题，和内部行动标题分开；旧数据由迁移补齐。 */
+  expressionTitle?: string
   markdown: string
   /** 只记本次实际发生的事实；旧记录缺少此字段时才回退读取 markdown。 */
   objectiveMarkdown?: string
@@ -124,6 +126,8 @@ export type ActionDocumentUpdateMode = 'inherit' | 'update' | 'clear'
 /** 尚未发布的行动文稿及其整理对话，不属于已发布的业务事实。 */
 export type ActionDraft = {
   title: string
+  /** 表达自己的标题，和内部行动标题分开；旧数据由迁移补齐。 */
+  expressionTitle?: string
   markdown: string
   conversation: ChatMessage[]
 }

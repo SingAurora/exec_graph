@@ -68,6 +68,7 @@ function ActionPostItem({ node, level, contextCount, actions, users, mode, searc
       <button className="absolute inset-0 z-0 w-full cursor-pointer rounded-lg border-0 bg-transparent p-0 text-left transition hover:bg-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal" type="button" title={`阅读全文：${documentLabel}`} onClick={openDocument} />
       <div className="pointer-events-none relative">
         {!feed && renderContext && <div className="pointer-events-auto relative z-10 mb-2 w-fit">{renderContext(node)}</div>}
+        {mode === 'expression' && node.expressionTitle && <h3 className="truncate text-base font-semibold leading-[1.6] tracking-[-.02em] group-hover:text-signal" title={node.expressionTitle}><HighlightedText text={node.expressionTitle} query={searchQuery} /></h3>}
         <div className={`${feed ? '' : 'mt-2'} flex flex-wrap items-center gap-x-3 gap-y-2 text-xs leading-5 text-muted`}>
           <ProfilePreview profile={author} userUuid={node.authorUuid} className="pointer-events-auto relative z-10 inline-flex items-center gap-2 rounded-sm text-ink hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal">
             <Avatar profile={author} label={(author?.name ?? node.authorUuid).slice(0, 1)} size="compact" /><strong className="text-sm font-medium">{author?.name ?? node.authorUuid}</strong>

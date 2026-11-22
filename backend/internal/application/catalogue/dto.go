@@ -104,6 +104,7 @@ type ActionView struct {
 	AuthorID               string           `json:"authorUuid"`
 	Author                 *ProfileView     `json:"author,omitempty"`
 	Title                  string           `json:"title"`
+	ExpressionTitle        string           `json:"expressionTitle,omitempty"`
 	Markdown               string           `json:"markdown"`
 	ObjectiveMarkdown      string           `json:"objectiveMarkdown"`
 	ExpressionMarkdown     *string          `json:"expressionMarkdown,omitempty"`
