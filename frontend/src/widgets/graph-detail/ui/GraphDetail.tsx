@@ -5,6 +5,7 @@ import {getActionParentUuids, getAncestors} from '../../../entities/action/lib/g
 import {getActionExpressionNodes, sortActionsNewestFirst} from '../../../entities/action/lib/expressions'
 import {getPublishedExpressions} from '../../../entities/action/lib/published'
 import {type ActionReference, getActionReferences} from '../../../entities/action/lib/references'
+import {groupExpressionsByAgreement} from '../../../entities/action/lib/agreement-groups'
 import {ActionGraph} from '../../action-graph/ui/ActionGraph'
 import {ActionDetail} from '../../action-detail/ui/ActionDetail'
 import {useNodeDocuments} from '../../../features/action-generation/model/useNodeDocuments'
@@ -17,7 +18,7 @@ import {GraphSettingsPanel} from '../../../features/graph/ui/GraphSettingsPanel'
 import {DeleteGraph} from '../../../features/graph/ui/DeleteGraph'
 import {getGraphDeletionDisabledReason, isGraphParticipant} from '../../../entities/graph/lib/permissions'
 import {ActionPostList} from '../../action-posts/ui/ActionPostList'
-import {AgreementResponseList} from '../../agreement-responses/ui/AgreementResponseList'
+import {AgreementGroups} from '../../agreement-groups/ui/AgreementGroups'
 import {GraphHeader} from '../../../entities/graph/ui/GraphHeader'
 import {GraphDetailsAside} from '../../graph-details/ui/GraphDetailsAside'
 import {GraphSearch} from '../../graph-search/ui/GraphSearch'
@@ -156,10 +157,11 @@ export function GraphDetail({
     const [detailsVisible, setDetailsVisible] = useState(true)
     const [documentMode, setDocumentMode] = useState<ActionDocumentMode>('objective')
     // ── 页面数据：三类列表语义不同，不能互相合并 ──
-    // 表达展示路线终点的有效看法，行动展示全部记录，约定展示真实引用回应。
+    // 表达展示路线终点的有效看法，行动展示全部记录，约定按相同约定文本聚合表达。
     const endpoints = useMemo(() => getActionExpressionNodes(actions), [actions])
     const expressionNodes = useMemo(() => getPublishedExpressions(actions), [actions])
     const facts = useMemo(() => sortActionsNewestFirst(actions), [actions])
+    const agreementGroups = useMemo(() => groupExpressionsByAgreement(expressionNodes), [expressionNodes])
     const [highlightTipId, setHighlightTipId] = useState<string>()
     const defaultNode = endpoints[0] ?? facts[0]
     const highlightedPath = useMemo(() => highlightTipId ? getAncestors(actions, highlightTipId) : [], [actions, highlightTipId])
@@ -399,8 +401,9 @@ export function GraphDetail({
                 <TabsContent value="agreements" keepMounted>
                     <GraphListPanel graph={graph} actionCount={actions.length} lastActionAt={facts[0]?.createdAt}
                                     participantUuids={participantUuids} users={users} contentRef={agreementsScroll}>
-                        <AgreementResponseList references={references} users={users} active={active && activeTab === 'agreements'}
-                                               onExplore={openReferenceInExplore}/>
+                        <AgreementGroups groups={agreementGroups} actions={actions} users={users}
+                                         active={active && activeTab === 'agreements'}
+                                         onExplore={openInExplore}/>
                     </GraphListPanel>
                 </TabsContent>
                 <TabsContent value="facts" keepMounted>
