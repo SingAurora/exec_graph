@@ -7,7 +7,7 @@ import { getMarkdownSummary } from '../../shared/lib/markdownSummary'
 export function ProfileTimelineItem({ node, last = false, onOpenNode }: {
   node: ActionNode; last?: boolean; onOpenNode: (node: ActionNode, mode: ActionDocumentMode) => void
 }) {
-  const summary = getMarkdownSummary(node.objectiveMarkdown ?? node.markdown, node.title)
+  const summary = getMarkdownSummary(node.objectiveMarkdown ?? node.markdown)
   return (
     <article className="relative min-w-0 pb-7 pl-10 last:pb-1" data-timeline-node={node.uuid}>
       {!last && <span className="absolute bottom-0 left-[11px] top-6 w-px bg-line" />}

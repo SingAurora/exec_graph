@@ -108,7 +108,7 @@ export function ActionWorkspace({ graphUuid, profileName, profile, draftScope, h
   const agreementIndicator = agreementSources.length > 0
     ? <button className="text-button gap-1 text-[11px] leading-4" type="button" onClick={() => update({ view: { ...local.value.view, tab: 'agreement' } })} title="查看约定核对详情">约定 {agreementStats.passed}/{agreementSources.length} 满足{agreementStats.failed > 0 ? ` · ${agreementStats.failed} 不满足` : agreementStats.unknown > 0 ? ` · ${agreementStats.unknown} 未知` : ''}</button>
     : null
-  // 来源或引用版本变化时，旧核验结果不再有效；保留草稿供阅读，但要求重新核验。
+  // 来源或引用版本变化时，保留草稿供阅读，但需要重新生成。
   useEffect(() => {
     if (!local.ready) return
     const current = signatureForRef.current(mergedParentUuids)

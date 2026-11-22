@@ -54,7 +54,7 @@ export function ChooseProfileHighlights({ userUuid, highlights, candidates, grap
   })
   const describe = ({ node, markdown, agreement }: ProfileHighlightEntry, keyword = '') => <div className="min-w-0 flex-1">
     <p className="text-xs text-muted"><HighlightedText text={graphs.find((graph) => graph.uuid === node.graphUuid)?.title ?? node.graphUuid} query={keyword} /> · #{node.number}</p>
-    <p className="mt-1 break-words text-sm font-medium leading-6"><HighlightedText text={node.title} query={keyword} /></p>
+    <p className="mt-1 break-words text-sm font-medium leading-6"><HighlightedText text={node.expressionTitle || `行动 #${node.number}`} query={keyword} /></p>
     <p className="mt-1 line-clamp-2 break-words text-sm leading-6 text-copy"><HighlightedText text={getSearchExcerpt(getMarkdownSummary(markdown), keyword)} query={keyword} /></p>
     {agreement.markdown.trim() && <p className="mt-1 line-clamp-2 break-words text-xs leading-5 text-muted">分支约定：<HighlightedText text={getSearchExcerpt(getMarkdownSummary(agreement.markdown), keyword)} query={keyword} /></p>}
   </div>

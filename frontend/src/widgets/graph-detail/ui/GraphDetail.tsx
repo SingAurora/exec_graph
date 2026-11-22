@@ -398,7 +398,7 @@ export function GraphDetail({
                                 <Search size={16}/>
                                 <input className="min-w-0 flex-1 border-0 bg-transparent text-sm text-ink outline-none" type="search"
                                        title="搜索当前栏目"
-                                       placeholder={activeTab === 'agreements' ? '搜索约定' : activeTab === 'facts' ? '搜索行动标题、正文或作者' : '搜索表达标题、正文或作者'}
+                                       placeholder={activeTab === 'agreements' ? '搜索约定' : activeTab === 'facts' ? '搜索行动正文或作者' : '搜索表达标题、正文或作者'}
                                        value={listQuery} onChange={(event) => setListQuery(event.target.value)}/>
                             </label>
                         </div>}

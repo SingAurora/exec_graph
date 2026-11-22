@@ -29,8 +29,6 @@ export function GraphSettingsPanel({ id, graph, onSave, canEdit = true, deletion
   const [imageLoading, setImageLoading] = useState(false)
   const [saving, setSaving] = useState(false)
   const [prompts, setPrompts] = useState<PromptDefaults>()
-  const [promptDraft, setPromptDraft] = useState<PromptDefaults>()
-  const resetPrompts = () => setPromptDraft(prompts)
   const [promptError, setPromptError] = useState('')
   const titleError = validateGraphTitle(title)
   const descriptionError = validateGraphDescription(description)
@@ -45,7 +43,7 @@ export function GraphSettingsPanel({ id, graph, onSave, canEdit = true, deletion
 
   useEffect(() => {
     let cancelled = false
-    getPromptDefaults().then((next) => { if (!cancelled) { setPrompts(next); setPromptDraft(next) } }).catch(() => { if (!cancelled) setPromptError('暂时无法读取默认提示词') })
+    getPromptDefaults().then((next) => { if (!cancelled) setPrompts(next) }).catch(() => { if (!cancelled) setPromptError('暂时无法读取默认提示词') })
     return () => { cancelled = true }
   }, [])
 
@@ -95,19 +93,16 @@ export function GraphSettingsPanel({ id, graph, onSave, canEdit = true, deletion
         </fieldset>
       </form>}
       <div className="mt-5 border-t border-line pt-4">
-        <div className="pb-4"><h3 className="text-[16px] font-semibold">提示词</h3></div>
+        <div className="pb-4"><h3 className="text-[16px] font-semibold">内容方向</h3></div>
         <div className="mt-4 grid gap-4">
           {promptError ? <p className="rounded-md border border-line bg-paper px-3 py-2 text-[11px] leading-5 text-muted">{promptError}</p>
-            : prompts && promptDraft ? <>
+            : prompts ? <>
               <section className="grid gap-3">
-                <DefaultPromptField label="行动" value={promptDraft.action} onChange={(value) => setPromptDraft((current) => current ? { ...current, action: value } : current)} />
-                <DefaultPromptField label="表达" value={promptDraft.expression} onChange={(value) => setPromptDraft((current) => current ? { ...current, expression: value } : current)} />
-                <DefaultPromptField label="约定" value={promptDraft.agreement} onChange={(value) => setPromptDraft((current) => current ? { ...current, agreement: value } : current)} />
+                <DefaultPromptField label="行动" value={prompts.action} />
+                <DefaultPromptField label="表达" value={prompts.expression} />
+                <DefaultPromptField label="约定" value={prompts.agreement} />
               </section>
-              <div className="flex justify-end gap-2 pt-1">
-                <button className="quiet-button" type="button" disabled={!prompts} onClick={resetPrompts}>重置</button>
-                <button className="primary-button opacity-50" type="button" disabled>保存</button>
-              </div>
+              <p className="text-[11px] leading-5 text-muted">图级内容方向暂未开放保存。</p>
             </>
               : <p className="text-[11px] leading-5 text-muted">正在读取默认提示词…</p>}
         </div>

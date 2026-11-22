@@ -36,7 +36,7 @@ export function ArchiveBackground({ node, actions, onSelectSource }: { node: Act
           {references.map((reference) => <section className="py-4" key={reference.uuid}>
             <div className="flex items-baseline gap-2 text-sm">
               <span className="shrink-0 text-xs text-muted">{reference.incorporated ? '合入' : '承接'}</span>
-              <button className="border-0 bg-transparent p-0 text-left text-sm text-signal hover:underline" type="button" onClick={() => onSelectSource(reference.source.uuid)} title={`查看来源节点 #${reference.source.number}的形成过程`}>#{reference.source.number} · {reference.source.title}</button>
+              <button className="border-0 bg-transparent p-0 text-left text-sm text-signal hover:underline" type="button" onClick={() => onSelectSource(reference.source.uuid)} title={`查看来源节点 #${reference.source.number}的形成过程`}>#{reference.source.number}</button>
             </div>
             <p className={`mt-2 text-xs ${reference.agreementStatus === 'exception' ? 'text-coral' : 'text-muted'}`}>{agreementLabels[reference.agreementStatus]}</p>
             {reference.agreementStatus === 'exception' && <div className="mt-2 space-y-1 text-xs leading-6 text-muted">
@@ -51,7 +51,7 @@ export function ArchiveBackground({ node, actions, onSelectSource }: { node: Act
         {history.length > 0 && <details className="mt-1">
           <summary className="cursor-pointer text-xs leading-6 text-muted hover:text-signal">查看历史节点（{history.length}）</summary>
           <div className="mt-2 grid max-h-60 gap-2 overflow-y-auto overscroll-contain rounded-md bg-surface/70 p-3">
-            {history.map((source) => <button className="border-0 bg-transparent p-0 text-left text-xs leading-6 text-muted hover:text-signal" type="button" key={source.uuid} onClick={() => onSelectSource(source.uuid)}>#{source.number} · {source.title}</button>)}
+            {history.map((source) => <button className="border-0 bg-transparent p-0 text-left text-xs leading-6 text-muted hover:text-signal" type="button" key={source.uuid} onClick={() => onSelectSource(source.uuid)}>#{source.number}</button>)}
           </div>
         </details>}
         {node.contextSnapshot?.guide && <details className="mt-3">

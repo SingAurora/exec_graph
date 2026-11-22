@@ -13,7 +13,7 @@ export function getPublishedExpressions(actions: ActionNode[], authorUuids?: str
   return sortActionsNewestFirst(endpoints)
 }
 
-/** 表达列表展示所有节点的有效表达，不再只取每条支线的终点。 */
+/** 图详情表达 Tab 展示所有节点的有效表达，不再只取支线终点。 */
 export function getAllPublishedExpressions(actions: ActionNode[], authorUuids?: string[]): ActionNode[] {
   const graphs = new Map<string, ActionNode[]>()
   for (const node of actions) {

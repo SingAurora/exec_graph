@@ -13,15 +13,14 @@ const render = (action) => renderToStaticMarkup(createElement(WorkspaceFrame, {
 }))
 
 describe('workspace document preview', () => {
-  test('shows the generated action title above its Markdown', () => {
+  test('does not show the internal action title above its Markdown', () => {
     const html = render({ title: '解放波士顿', markdown: '先攻下小城。', empty: '在 AI 对话中描述这次行动' })
-    expect(html).toContain('解放波士顿')
-    expect(html.indexOf('解放波士顿')).toBeLessThan(html.indexOf('先攻下小城'))
-    expect(html).toContain('标题 5/30')
+    expect(html).not.toContain('解放波士顿')
+    expect(html).not.toContain('标题 5/30')
     expect(html).toContain('正文 6/2000')
   })
 
-  test('does not repeat a title already used as the first Markdown heading', () => {
+  test('keeps the Markdown heading as the only visible title', () => {
     const html = render({ title: '解放波士顿', markdown: '# 解放波士顿\n\n先攻下小城。', empty: '' })
     expect(html.match(/解放波士顿/g)).toHaveLength(1)
   })

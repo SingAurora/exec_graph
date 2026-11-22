@@ -61,7 +61,7 @@ export function ActionArchive({ graph, node, actions, users, onBack, onSelectSou
             <p>表达更新会接续原有对话，并保留后续整理记录；发布后的约定编辑单独标注。没有记录的过程不作推断。</p>
           </HelpPopover>
         </div>
-        <h2 className="mt-3 text-2xl font-semibold leading-[1.5] tracking-[-.03em]">{node.title}</h2>
+        <h2 className="mt-3 text-2xl font-semibold leading-[1.5] tracking-[-.03em]">{node.expressionTitle || `行动 #${node.number}`}</h2>
         <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs leading-5 text-muted">
           <ProfilePreview profile={author} userUuid={node.authorUuid} className="inline-flex items-center gap-2 text-ink hover:text-signal" href={profileLink}>
             <Avatar profile={author} label={authorName} size="small" /><span className="text-sm font-medium">{authorName}</span>

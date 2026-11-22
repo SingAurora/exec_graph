@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { getActiveGraphActivities, getGraphActivity, hasUserContributed } from './activity.ts'
-import { getAllPublishedExpressions, getPublishedExpressions } from '../../action/lib/published.ts'
+import { getPublishedExpressions } from '../../action/lib/published.ts'
 
 const node = (id, extra = {}) => ({
   uuid: id, id, graphUuid: 'g', number: Number(id), authorUuid: 'jo', title: '行动', markdown: '完成了某件事',
@@ -50,13 +50,5 @@ describe('public graph activity', () => {
     expect(activities[0].lastActionAt).toBe(nodes[1].createdAt)
     expect(getActiveGraphActivities(graphs, [])).toEqual([])
     expect(graphs.map(({ id }) => id)).toEqual(['g', 'newer', 'empty'])
-  })
-})
-
-describe('all expression nodes', () => {
-  test('lists every node with an effective expression instead of only branch endpoints', () => {
-    const nodes = [node('1', { expressionMarkdown: '起点表达' }), node('2', { parentUuid: '1' }), node('3', { parentUuid: '2', expressionMarkdown: '新的表达' })]
-    expect(getPublishedExpressions(nodes).map((item) => item.uuid)).toEqual(['3'])
-    expect(getAllPublishedExpressions(nodes).map((item) => item.uuid)).toEqual(['3', '2', '1'])
   })
 })

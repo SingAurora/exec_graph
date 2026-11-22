@@ -59,7 +59,7 @@ function ActionPostItem({ node, level, contextCount, actions, users, mode, searc
   const sourceAuthor = users.find((user) => user.uuid === sourceAuthorUuid)
   const previewImages = expression ? (expression.markdown.trim() ? expression.sourceNode?.images ?? [] : []) : node.images
   const markdown = expression?.markdown ?? node.objectiveMarkdown ?? node.markdown
-  const summary = getMarkdownSummary(markdown, node.title)
+  const summary = getMarkdownSummary(markdown)
   const excerpt = searchQuery ? getSearchExcerpt(summary, searchQuery) : summary
   const openDocument = () => onExplore(node, mode)
   const documentLabel = mode === 'expression' ? '表达' : '行动'

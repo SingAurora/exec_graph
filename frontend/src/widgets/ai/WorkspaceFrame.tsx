@@ -1,7 +1,7 @@
 import { ArrowLeft, BookOpen, ChevronDown, Footprints, LoaderCircle, MessageCircle, ScrollText, SendHorizontal, Sparkles } from 'lucide-react'
 import { useLayoutEffect, useRef, useState, type ReactNode, type SubmitEvent, type UIEvent } from 'react'
 import type { ActionExpressionContext, ActionExpressionMessage } from '../../entities/action/model/types'
-import { ACTION_CONTENT_LIMIT, ACTION_TITLE_LIMIT } from '../../entities/action/model/limits'
+import { ACTION_CONTENT_LIMIT } from '../../entities/action/model/limits'
 import type { PostImage } from '../../shared/model/content'
 import type { UserProfile } from '../../entities/profile/model/types'
 import { MarkdownContent } from '../../shared/ui/MarkdownContent'
@@ -15,14 +15,6 @@ import { CHAT_INPUT_LIMIT, resizeChatInput, shouldSendChatOnEnter } from './mode
 
 type WorkspaceTab = 'conversation' | 'objective' | 'expression' | 'agreement' | 'guide'
 type DocumentPreview = { title?: string; markdown: string; images?: PostImage[]; status?: string; empty: string }
-
-/** 正文已经用同名标题开头时，不再重复显示文档标题。 */
-function visiblePreviewTitle(preview: DocumentPreview): string | undefined {
-  const title = preview.title?.trim()
-  if (!title) return undefined
-  const firstLine = preview.markdown.trimStart().split('\n', 1)[0]?.replace(/^#{1,6}\s+/, '').trim()
-  return firstLine === title ? undefined : title
-}
 
 /** 按 Unicode 码点计数，与服务端 utf8.RuneCountInString 的口径一致。 */
 function characterCount(value: string): number {
@@ -198,15 +190,11 @@ export function WorkspaceFrame({ title, tabs = ['conversation', 'objective', 'ex
           </TabsContent>
           {(['objective', 'expression'] as const).filter((value) => tabs.includes(value)).map((value) => {
             const preview = value === 'objective' ? action : expression
-            const title = visiblePreviewTitle(preview)
-            const titleCount = value === 'objective' && preview.title ? characterCount(preview.title) : 0
             const contentCount = value === 'objective' ? characterCount(preview.markdown) : 0
             return (
               <TabsContent value={value} keepMounted className="min-h-0 flex-1" key={value}>
                 <div ref={(element) => { panels.current[value] = element }} onScroll={(event) => rememberScroll(value, event)} className="h-full overflow-y-auto overscroll-contain bg-paper px-6 py-5">
-                  {title && <h2 className={`${value === 'objective' ? 'mb-2' : 'mb-4'} break-words text-xl font-semibold leading-[1.5] tracking-[-.02em] text-ink`}>{title}</h2>}
                   {value === 'objective' && <p className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] leading-4 tabular-nums text-muted">
-                    {preview.title && <span className={titleCount > ACTION_TITLE_LIMIT ? 'text-coral' : undefined}>标题 {titleCount}/{ACTION_TITLE_LIMIT}</span>}
                     <span className={contentCount > ACTION_CONTENT_LIMIT ? 'text-coral' : undefined}>正文 {contentCount}/{ACTION_CONTENT_LIMIT}</span>
                   </p>}
                   {value === 'objective' && actionControls}
@@ -227,7 +215,7 @@ export function WorkspaceFrame({ title, tabs = ['conversation', 'objective', 'ex
       </div>
       <Dialog open={nodeInfoOpen} onOpenChange={setNodeInfoOpen} title="节点信息" description="当前节点的详细信息和可执行操作">
         <div className="mt-4 grid gap-4 text-sm">
-          <div><p className="text-xs text-muted">{context?.label ?? '当前行动'}</p><p className="mt-1 font-medium leading-6">{context?.title ?? '尚未发布节点'}</p></div>
+          <div><p className="text-xs text-muted">{context?.label ?? '当前行动'}</p><p className="mt-1 font-medium leading-6">{context?.label ?? '当前上下文'}</p></div>
           <div><p className="mb-2 text-xs font-medium text-muted">历史节点</p>{context?.facts.length ? context.facts.map((fact) => <p className="py-1 text-xs leading-5" key={fact.number}><span className="mr-2 tabular-nums text-muted">#{fact.number}</span>{fact.title}</p>) : <p className="text-xs text-muted">暂无历史节点</p>}</div>
           <div className="mt-2 flex justify-end gap-3">
             <button className="quiet-button" type="button" onClick={() => { setNodeInfoOpen(false); onBack() }}>返回行动图</button>
