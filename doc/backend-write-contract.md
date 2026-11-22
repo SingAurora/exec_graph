@@ -79,7 +79,7 @@ type DocumentUpdate =
 
 | 路径 | 请求 | 成功 data |
 | --- | --- | --- |
-| `/expressions/update` | `nodeUuid`、`expectedVersion`、`generationUuid` | 更新后的 `ActionView` |
+| `/expressions/update` | `nodeUuid`、`expectedVersion`、`generationUuid`、可选 `expressionTitle`（最多 32 字） | 更新后的 `ActionView` |
 | `/agreements/update` | `nodeUuid`、`expectedVersion`、`document`，或 `generationUuid` | 更新后的 `ActionView` |
 
 ## 资料、精选与关注
