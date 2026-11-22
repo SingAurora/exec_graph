@@ -1,4 +1,5 @@
 import { useMemo, type ReactNode } from 'react'
+import { Mail } from 'lucide-react'
 import { useInfiniteList } from '../../../shared/lib/useInfiniteList'
 import { getReferenceAgreementAuthorUuid, getSatisfiedAgreementResponses } from '../../../entities/action/lib/agreement-responses'
 import type { ActionReference } from '../../../entities/action/lib/references'
@@ -73,12 +74,16 @@ export function AgreementResponseList({ references, actions, users, active, infi
                   <p className="post-summary-clamp text-sm leading-[1.85] text-copy"><HighlightedText text={searchQuery ? getSearchExcerpt(summary, searchQuery) : summary} query={searchQuery} /></p>
                 </blockquote>
                 <RecordThumbnails images={agreementImages.get(reference.uuid) ?? []} />
-                <p className="pointer-events-auto relative z-10 mt-2 text-xs leading-5 text-muted">当前回复串 · {expressionCounts.get(reference.uuid) ?? 0} 条表达</p>
                 {!feed && inherited && <p className="pointer-events-auto relative z-10 mt-2 cursor-text text-xs leading-5 text-muted">经由{viaAuthor?.name ?? reference.source.authorUuid}的节点 #{reference.source.number} · 约定来源 #{origin.number}</p>}
                 <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs leading-5 text-muted">
                   <time className="pointer-events-auto relative z-10 cursor-text" dateTime={reference.target.createdAt} title={formatFullPublicationTime(reference.target.createdAt)}>{formatPublicationTime(reference.target.createdAt)}</time>
                   {!feed && <span className="pointer-events-auto relative z-10 cursor-text">节点 #{reference.target.number}</span>}
                   {feed && renderContext && <div className="pointer-events-auto relative z-10 min-w-0 max-w-full">{renderContext(reference)}</div>}
+                </div>
+                <div className="pointer-events-auto relative z-10 mt-1 flex justify-end">
+                  <span className="inline-flex items-center gap-1 text-xs leading-5 text-muted" title={`当前回复串包含 ${expressionCounts.get(reference.uuid) ?? 0} 条表达`}>
+                    <Mail size={13} />{expressionCounts.get(reference.uuid) ?? 0}
+                  </span>
                 </div>
               </div>
             </article>
