@@ -31,7 +31,7 @@ describe('workspace document preview', () => {
     expect(html).toMatch(/maxlength="1000"/i)
     expect(html).toContain('0/1000')
     expect(html).toContain('workspace-chat-input')
-    expect(html).toContain('标题 0/30')
+    expect(html).not.toContain('标题 0/30')
     expect(html).toContain('正文 0/2000')
   })
 

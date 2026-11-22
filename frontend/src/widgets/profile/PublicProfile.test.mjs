@@ -78,11 +78,10 @@ describe('profile header images', () => {
     const actions = [{ uuid: 'own', id: 'own', authorUuid: 'jo', graphUuid: 'cooking', number: 1, title: '实际行动标题', expressionMarkdown: '来自行动的表达', agreementMarkdown: '请记录用时\n\n![约定配图](/agreement.jpg)', createdAt: '2026-10-01', markdown: '', images: [{ url: '/expression.jpg', alt: '表达配图' }], conversation: [] }]
     const html = render({ highlights: { expressionNodeUuids: ['own'] } }, { actions, currentUserUuid: 'visitor' })
     const selected = highlights(html)
-    expect(selected).toContain('最近行动：')
+    expect(selected).not.toContain('最近行动：')
     expect(selected).toContain('1 次行动支撑')
     expect(selected).toContain('title="查看图片：表达配图"')
     expect(selected).toContain('title="查看图片：约定配图"')
-    expect(selected).toContain('title="查看分支约定的行动背景：实际行动标题"')
     expect(selected).not.toContain('展开表达全文')
   })
 

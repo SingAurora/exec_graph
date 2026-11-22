@@ -65,10 +65,9 @@ function ActionPostItem({ node, level, contextCount, actions, users, mode, searc
   const documentLabel = mode === 'expression' ? '表达' : '行动'
   return (
     <article className={`group relative isolate min-w-0 px-1 ${feed ? 'py-4' : 'py-5'}`} data-node-id={node.uuid}>
-      <button className="absolute inset-0 z-0 w-full cursor-pointer rounded-lg border-0 bg-transparent p-0 text-left transition hover:bg-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal" type="button" title={`阅读全文：${documentLabel} · ${node.title}`} onClick={openDocument} />
+      <button className="absolute inset-0 z-0 w-full cursor-pointer rounded-lg border-0 bg-transparent p-0 text-left transition hover:bg-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal" type="button" title={`阅读全文：${documentLabel}`} onClick={openDocument} />
       <div className="pointer-events-none relative">
         {!feed && renderContext && <div className="pointer-events-auto relative z-10 mb-2 w-fit">{renderContext(node)}</div>}
-        {!feed && <h3 className="truncate text-base font-semibold leading-[1.6] tracking-[-.02em] group-hover:text-signal" title={node.title}><HighlightedText text={node.title} query={searchQuery} /></h3>}
         <div className={`${feed ? '' : 'mt-2'} flex flex-wrap items-center gap-x-3 gap-y-2 text-xs leading-5 text-muted`}>
           <ProfilePreview profile={author} userUuid={node.authorUuid} className="pointer-events-auto relative z-10 inline-flex items-center gap-2 rounded-sm text-ink hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal">
             <Avatar profile={author} label={(author?.name ?? node.authorUuid).slice(0, 1)} size="compact" /><strong className="text-sm font-medium">{author?.name ?? node.authorUuid}</strong>
@@ -76,13 +75,11 @@ function ActionPostItem({ node, level, contextCount, actions, users, mode, searc
           <time className="pointer-events-auto relative z-10 cursor-text" dateTime={node.createdAt} title={formatFullPublicationTime(node.createdAt)}>{formatPublicationTime(node.createdAt)}</time>{!feed && level !== undefined && <span className="pointer-events-auto relative z-10 cursor-text">第{level}层</span>}
         </div>
         <div className="mt-3">
-          {feed && mode === 'objective' && <h3 className="mb-1.5 truncate text-base font-semibold leading-[1.6] group-hover:text-signal" title={node.title}><HighlightedText text={node.title} query={searchQuery} /></h3>}
           {!feed && expression && <ExpressionSource origin={getActionExpressionOrigin(actions, node.uuid)} />}
           <p className={`post-summary-clamp leading-[1.85] ${feed && expression ? 'text-base font-medium text-ink group-hover:text-signal' : `text-sm ${summary ? 'text-copy' : 'text-muted'}`}`}><HighlightedText text={excerpt || `暂无${documentLabel}`} query={searchQuery} /></p>
           <RecordThumbnails images={previewImages} />
         </div>
         {feed && <>
-          {expression && <p className="mt-2.5 truncate text-xs leading-5 text-muted" title={node.title}>最近行动：<HighlightedText text={node.title} query={searchQuery} /></p>}
           {expression && sourceAuthorUuid && sourceAuthorUuid !== node.authorUuid && <p className="text-xs leading-5 text-muted">沿用{sourceAuthor?.name ?? sourceAuthorUuid}的表达</p>}
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs leading-5 text-muted">
             {renderContext && <div className="pointer-events-auto relative z-10 min-w-0 max-w-full">{renderContext(node)}</div>}

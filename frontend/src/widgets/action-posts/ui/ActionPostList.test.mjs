@@ -31,7 +31,8 @@ describe('shared feed document presentation', () => {
 
   test('prioritizes effective expression over action title and counts distinct context actions including merges', () => {
     const html = render({ nodes: [last], actions, mode: 'expression', presentation: 'feed' })
-    expect(html.indexOf('先照顾食材的状态')).toBeLessThan(html.indexOf('最近行动：'))
+    expect(html.indexOf('先照顾食材的状态')).toBeGreaterThanOrEqual(0)
+    expect(html).not.toContain('最近行动：')
     expect(html).toContain('3 次行动支撑')
     expect(html).not.toContain('<h3')
     expect(html).not.toContain('第2层')
@@ -46,7 +47,7 @@ describe('shared feed document presentation', () => {
 
   test('keeps graph list provenance and depth unchanged in the default presentation', () => {
     const html = render({ nodes: [last], actions, mode: 'expression' })
-    expect(html).toContain('<h3')
+    expect(html).not.toContain('<h3')
     expect(html).toContain('第3层')
     expect(html).toContain('继承自')
     expect(html).not.toContain('次行动支撑')

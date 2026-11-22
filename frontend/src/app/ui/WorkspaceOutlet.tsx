@@ -77,7 +77,7 @@ export function WorkspaceOutlet({ mode, graph, parent, parentUuid, node, actions
       key={getActionDraftKey(profile.uuid, graph.uuid, 'action', parent?.uuid)}
       draftScope={{ type: 'action', graphUuid: graph.uuid, parentUuid: parent?.uuid } satisfies DraftScope}
       profileName={profile.name} profile={profile} hasParent={Boolean(parent)}
-      contextTitle={parent?.title} sourceNodeUuid={parent?.uuid}
+      sourceNodeUuid={parent?.uuid}
       sourceNodeNumber={parent?.number}
       actions={graphActions}
       inheritedExpression={parent ? getActionExpression(actions, parent.uuid).markdown : ''}

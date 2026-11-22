@@ -25,11 +25,11 @@ export function ProfileHighlightItem({ entry: { node, agreement }, actions, grap
   return (
     <>
       <ActionPostList nodes={[node]} actions={actions} users={users} mode="expression" presentation="feed" onExplore={onOpenNode}
-        renderContext={() => <button type="button" className="max-w-full truncate border-0 bg-transparent p-0 text-left text-xs text-muted hover:text-signal" onClick={() => onOpenNode(node, 'expression')} title={`查看表达的行动背景：${node.title}`}>
-          {graphs.find((graph) => graph.uuid === node.graphUuid)?.title ?? node.title} · #{node.number}
+        renderContext={() => <button type="button" className="max-w-full truncate border-0 bg-transparent p-0 text-left text-xs text-muted hover:text-signal" onClick={() => onOpenNode(node, 'expression')} title="查看表达的行动背景">
+          {graphs.find((graph) => graph.uuid === node.graphUuid) ? `${graphs.find((graph) => graph.uuid === node.graphUuid)?.title} · #${node.number}` : `行动 #${node.number}`}
         </button>} />
       {agreement.markdown.trim() && <section className="group relative isolate min-w-0 px-1 pb-4">
-        <button type="button" className="absolute inset-0 z-0 w-full rounded-lg border-0 bg-transparent p-0 text-left transition hover:bg-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal" title={`查看分支约定的行动背景：${node.title}`} onClick={() => onOpenNode(node, 'objective')} />
+        <button type="button" className="absolute inset-0 z-0 w-full rounded-lg border-0 bg-transparent p-0 text-left transition hover:bg-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal" title="查看分支约定的行动背景" onClick={() => onOpenNode(node, 'objective')} />
         <div className="pointer-events-none relative">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm leading-6">
             {authorUuid && <ProfilePreview profile={author} userUuid={authorUuid} className="pointer-events-auto relative z-10 inline-flex min-w-0 items-center gap-2 rounded-sm text-ink hover:text-signal focus-visible:outline-2 focus-visible:outline-signal">

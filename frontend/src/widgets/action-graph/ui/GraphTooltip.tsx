@@ -30,9 +30,9 @@ export function GraphTooltip({ id, hover, node, reference, users, levels }: Prop
     }}>
       {node && <>
         <div className="action-graph-tooltip-kicker">节点 #{node.number} · 第{levels.get(node.uuid)}层</div>
-        <h4>{node.title}</h4>
+        <h4>行动 #{node.number}</h4>
         <div className="action-graph-tooltip-author"><Avatar profile={author} label={author?.name.slice(0, 1) ?? node.authorUuid.slice(0, 1)} size="small" /><strong>{author?.name ?? node.authorUuid}</strong><time dateTime={node.createdAt} title={formatFullPublicationTime(node.createdAt)}>{formatPublicationTime(node.createdAt)}</time></div>
-        <div className="action-graph-tooltip-preview"><p className="post-summary-clamp">{getMarkdownSummary(node.objectiveMarkdown ?? node.markdown, node.title)}</p>{node.images[0] && <img src={node.images[0].url} alt={node.images[0].alt} />}</div>
+        <div className="action-graph-tooltip-preview"><p className="post-summary-clamp">{getMarkdownSummary(node.objectiveMarkdown ?? node.markdown)}</p>{node.images[0] && <img src={node.images[0].url} alt={node.images[0].alt} />}</div>
       </>}
       {reference && <>
         <div className="action-graph-tooltip-kicker">{reference.incorporated ? '合入背景' : '承接行动'} · {reference.sameAuthor ? '同一作者引用' : '跨作者引用'}</div>

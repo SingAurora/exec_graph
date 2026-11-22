@@ -199,14 +199,14 @@ export function WorkspaceFrame({ title, tabs = ['conversation', 'objective', 'ex
           {(['objective', 'expression'] as const).filter((value) => tabs.includes(value)).map((value) => {
             const preview = value === 'objective' ? action : expression
             const title = visiblePreviewTitle(preview)
-            const titleCount = value === 'objective' ? characterCount(preview.title ?? '') : 0
+            const titleCount = value === 'objective' && preview.title ? characterCount(preview.title) : 0
             const contentCount = value === 'objective' ? characterCount(preview.markdown) : 0
             return (
               <TabsContent value={value} keepMounted className="min-h-0 flex-1" key={value}>
                 <div ref={(element) => { panels.current[value] = element }} onScroll={(event) => rememberScroll(value, event)} className="h-full overflow-y-auto overscroll-contain bg-paper px-6 py-5">
                   {title && <h2 className={`${value === 'objective' ? 'mb-2' : 'mb-4'} break-words text-xl font-semibold leading-[1.5] tracking-[-.02em] text-ink`}>{title}</h2>}
                   {value === 'objective' && <p className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] leading-4 tabular-nums text-muted">
-                    <span className={titleCount > ACTION_TITLE_LIMIT ? 'text-coral' : undefined}>标题 {titleCount}/{ACTION_TITLE_LIMIT}</span>
+                    {preview.title && <span className={titleCount > ACTION_TITLE_LIMIT ? 'text-coral' : undefined}>标题 {titleCount}/{ACTION_TITLE_LIMIT}</span>}
                     <span className={contentCount > ACTION_CONTENT_LIMIT ? 'text-coral' : undefined}>正文 {contentCount}/{ACTION_CONTENT_LIMIT}</span>
                   </p>}
                   {value === 'objective' && actionControls}

@@ -20,7 +20,7 @@ function ActionSources({ node, actions, users, onSelect }: { node: ActionNode; a
   const continuation = parents.find((parent) => parent.uuid === node.parentUuid)
   const merged = parents.filter((parent) => parent.uuid !== node.parentUuid)
   if (!parents.length) return null
-  const sourceButton = (parent: ActionNode, relation: string) => <button key={parent.uuid} className="group inline-flex min-h-6 items-center gap-1 whitespace-nowrap rounded-sm border-0 bg-transparent p-0 text-xs" type="button" title={parent.title} onClick={() => onSelect(parent.uuid)}>
+  const sourceButton = (parent: ActionNode, relation: string) => <button key={parent.uuid} className="group inline-flex min-h-6 items-center gap-1 whitespace-nowrap rounded-sm border-0 bg-transparent p-0 text-xs" type="button" title={`行动 #${parent.number}`} onClick={() => onSelect(parent.uuid)}>
     <span className="text-muted group-hover:text-ink">{relation}</span>
     <span className="font-medium tabular-nums text-signal group-hover:underline">#{parent.number}</span>
   </button>
@@ -41,10 +41,10 @@ function ActionSources({ node, actions, users, onSelect }: { node: ActionNode; a
               const authorName = users.find((user) => user.uuid === parent.authorUuid)?.name ?? parent.authorUuid
               return (
                 <Popover.Close asChild key={parent.uuid}>
-                  <button className="group block w-full rounded border-0 bg-transparent px-2 py-2 text-left hover:bg-soft focus-visible:outline-2 focus-visible:outline-signal" type="button" title={`查看合入节点 #${parent.number}：${parent.title}`} onClick={() => onSelect(parent.uuid)}>
+                  <button className="group block w-full rounded border-0 bg-transparent px-2 py-2 text-left hover:bg-soft focus-visible:outline-2 focus-visible:outline-signal" type="button" title={`查看合入节点 #${parent.number}`} onClick={() => onSelect(parent.uuid)}>
                     <span className="flex items-baseline gap-2 text-sm leading-5">
                       <span className="shrink-0 font-medium tabular-nums text-signal">#{parent.number}</span>
-                      <span className="min-w-0 truncate group-hover:text-signal" title={parent.title}>{parent.title}</span>
+                      <span className="min-w-0 truncate group-hover:text-signal">行动 #{parent.number}</span>
                     </span>
                     <span className="mt-1 block truncate text-xs leading-5 text-muted">{authorName}</span>
                   </button>
@@ -159,7 +159,6 @@ export function ActionDetail({ node, actions, users, author, isHighlightTip, onH
             <DetailPanelControls onHide={onHide} onLocate={onLocate} locateLabel="定位此节点" />
           </div>
         </div>
-        <h3 className="mt-2 text-xl font-semibold leading-[1.55] tracking-[-.02em] text-ink">{node.title}</h3>
         <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs leading-5 text-muted">
           <ProfilePreview profile={author} userUuid={node.authorUuid} className="inline-flex min-w-0 items-center gap-2 rounded-sm text-ink hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal" href={`#profile?userUuid=${encodeURIComponent(node.authorUuid)}&fromGraph=${encodeURIComponent(node.graphUuid)}&fromTab=explore`}><Avatar profile={author} label={authorName.slice(0, 1)} size="small" /><span className="max-w-[180px] truncate text-sm font-medium">{authorName}</span></ProfilePreview>
           <time dateTime={node.createdAt} title={formatFullPublicationTime(node.createdAt)}>{formatPublicationTime(node.createdAt)}</time>
@@ -182,7 +181,7 @@ export function ActionDetail({ node, actions, users, author, isHighlightTip, onH
           <AlertDialog.Overlay className="fixed inset-0 z-50 bg-black/35 backdrop-blur-[2px]" />
           <AlertDialog.Content className="fixed left-1/2 top-1/2 z-50 w-[420px] max-w-[calc(100vw-32px)] -translate-x-1/2 -translate-y-1/2 rounded-xl border border-line bg-surface p-6 text-ink shadow-app outline-none">
             <AlertDialog.Title className="text-base font-semibold">删除这个行动节点？</AlertDialog.Title>
-            <AlertDialog.Description className="mt-3 break-words text-sm leading-[1.8] text-muted">将删除「{node.title}」及其表达和约定。该节点必须尚未被接续；删除后无法恢复。</AlertDialog.Description>
+            <AlertDialog.Description className="mt-3 break-words text-sm leading-[1.8] text-muted">将删除这个行动节点及其表达和约定。该节点必须尚未被接续；删除后无法恢复。</AlertDialog.Description>
             <div className="mt-6 flex justify-end gap-2"><AlertDialog.Cancel asChild><button className="quiet-button" type="button">取消</button></AlertDialog.Cancel><AlertDialog.Action asChild><button className="primary-button !bg-coral !text-white" type="button" onClick={onDelete}>确认删除</button></AlertDialog.Action></div>
           </AlertDialog.Content>
         </AlertDialog.Portal>

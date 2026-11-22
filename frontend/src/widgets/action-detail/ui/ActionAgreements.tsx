@@ -31,7 +31,7 @@ export function ActionSourceAgreements({ node, actions, users, onSelect }: { nod
           return (
             <section className="py-3" key={reference.uuid}>
               <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-xs leading-5">
-                <button className="border-0 bg-transparent p-0 text-xs text-signal hover:underline" type="button" title={reference.source.title} onClick={() => onSelect(reference.source.uuid)}>{reference.incorporated ? '合入' : '承接'} #{reference.source.number}</button>
+                <button className="border-0 bg-transparent p-0 text-xs text-signal hover:underline" type="button" title={`行动 #${reference.source.number}`} onClick={() => onSelect(reference.source.uuid)}>{reference.incorporated ? '合入' : '承接'} #{reference.source.number}</button>
                 <span className="text-muted">{sourceAuthor}</span>
               </div>
               <p className={`mt-1.5 text-xs leading-5 ${exception ? 'text-coral' : reference.agreementStatus === 'satisfied' ? 'text-signal' : 'text-muted'}`}>

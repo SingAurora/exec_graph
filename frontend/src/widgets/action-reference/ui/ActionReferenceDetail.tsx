@@ -4,6 +4,7 @@ import type { ActionReference } from '../../../entities/action/lib/references'
 import { getActionContextIds } from '../../../entities/action/lib/graph'
 import { getActionLevels } from '../../../entities/action/lib/levels'
 import { getActionAgreementOrigin } from '../../../entities/action/lib/agreements'
+import { getMarkdownSummary } from '../../../shared/lib/markdownSummary'
 import { AgreementContent } from '../../../entities/action/ui/AgreementContent'
 import type { UserProfile } from '../../../entities/profile/model/types'
 import { Avatar } from '../../../shared/ui/Avatar'
@@ -100,7 +101,7 @@ function ReferenceNode({ label, node, author, level, onSelect }: {
       <div className="flex w-full items-center gap-3 rounded-md bg-soft p-3">
         <ProfilePreview profile={author} userUuid={node.authorUuid} className="inline-flex shrink-0 rounded-lg focus-visible:outline-2 focus-visible:outline-signal"><Avatar profile={author} label={author?.name ?? node.authorUuid} size="small" /></ProfilePreview>
         <button className="group flex min-w-0 flex-1 items-center gap-3 rounded-sm border-0 bg-transparent p-0 text-left hover:text-signal" type="button" onClick={() => onSelect(node.uuid)}>
-          <span className="min-w-0 flex-1"><strong className="block text-sm font-medium leading-[1.7] group-hover:text-signal">{node.title}</strong><span className="mt-1 block text-sm text-muted">{author?.name ?? node.authorUuid}</span></span>
+          <span className="min-w-0 flex-1"><strong className="block text-sm font-medium leading-[1.7] group-hover:text-signal">行动 #{node.number}</strong><span className="mt-1 block text-sm text-muted">{getMarkdownSummary(node.objectiveMarkdown ?? node.markdown)}</span><span className="mt-1 block text-xs text-muted">{author?.name ?? node.authorUuid}</span></span>
           <ArrowUpRight size={15} className="shrink-0 text-muted group-hover:text-signal" />
         </button>
       </div>

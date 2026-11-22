@@ -31,7 +31,7 @@ describe('node agreement overview', () => {
     expect(getActionSourceAgreements(actions, '5').map((reference) => reference.source.uuid)).toEqual(['3'])
     expect(getActionSourceAgreements(actions, '2').map((reference) => reference.source.uuid)).toEqual(['1'])
     const html = render(actions, '5')
-    expect(html).toMatch(/<button[^>]*title="行动 3"[^>]*>合入 #3<\/button>/)
+    expect(html).toMatch(/<button[^>]*title="行动 #3"[^>]*>合入 #3<\/button>/)
     expect(html).toContain('直接约定')
     expect(html).not.toContain('祖先约定')
     expect(html).not.toMatch(/<button[^>]*>承接 #1<\/button>/)
