@@ -24,11 +24,15 @@ func run() error {
 	command := os.Args[1]
 	flags := flag.NewFlagSet(command, flag.ContinueOnError)
 	create := flags.Bool("create-database", false, "显式创建目标数据库，仅用于 migrate")
+	forceDemo := flags.Bool("force", false, "清空测试账号并重建演示数据，仅用于 seed-demo")
 	if err := flags.Parse(os.Args[2:]); err != nil {
 		return err
 	}
 	if flags.NArg() != 0 {
 		return fmt.Errorf("不支持额外位置参数")
+	}
+	if *forceDemo && command != "seed-demo" {
+		return fmt.Errorf("只有 seed-demo 可以使用 --force")
 	}
 	if command != "check" && command != "migrate" && command != "verify" && command != "seed-demo" && command != "clear-demo" && command != "prune-media" {
 		return fmt.Errorf("未知管理命令")
@@ -56,7 +60,7 @@ func run() error {
 		fmt.Printf("图片清理：扫描 %d，删除 %d，失败 %d\n", report.Scanned, report.Deleted, report.Failed)
 		return err
 	case "seed-demo":
-		message, err := bootstrap.SeedDemo(ctx, deps, os.Getenv("EXEC_GRAPH_DEMO_PASSWORD"))
+		message, err := bootstrap.SeedDemo(ctx, deps, os.Getenv("EXEC_GRAPH_DEMO_PASSWORD"), *forceDemo)
 		if err != nil {
 			return err
 		}

@@ -10,12 +10,21 @@ import (
 )
 
 // SeedDemo 仅由管理命令显式调用，密码只用于写入演示凭据，不写入日志或文件。
-func SeedDemo(ctx context.Context, deps *Dependencies, password string) (string, error) {
+func SeedDemo(ctx context.Context, deps *Dependencies, password string, force ...bool) (string, error) {
 	if deps.Config.App.Environment == "production" {
 		return "", fmt.Errorf("生产环境禁止导入演示账号")
 	}
 	if err := schema.Check(ctx, deps.DB); err != nil {
 		return "", err
+	}
+	repository := demoseed.New(deps.DB)
+	if len(force) > 0 && force[0] {
+		if _, err := repository.Cleanup(ctx, "frontend-demo-v1"); err != nil {
+			return "", err
+		}
+		if err := repository.PurgeTestAccounts(ctx); err != nil {
+			return "", err
+		}
 	}
 	source, digest, err := demoseed.Load()
 	if err != nil {
@@ -25,7 +34,7 @@ func SeedDemo(ctx context.Context, deps *Dependencies, password string) (string,
 	if err != nil {
 		return "", err
 	}
-	changed, err := demoseed.New(deps.DB).Import(ctx, data)
+	changed, err := repository.Import(ctx, data)
 	if err != nil {
 		return "", err
 	}

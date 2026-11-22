@@ -53,7 +53,7 @@ func (r *Repository) Cleanup(ctx context.Context, dataset string) (CleanupReport
 	var report CleanupReport
 	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var users []model.User
-		if err := tx.Where("is_test_account = ? AND test_dataset = ?", true, dataset).Find(&users).Error; err != nil {
+		if err := tx.Where("is_test_account = ?", true).Find(&users).Error; err != nil {
 			return fmt.Errorf("读取演示账号: %w", err)
 		}
 		if len(users) == 0 {

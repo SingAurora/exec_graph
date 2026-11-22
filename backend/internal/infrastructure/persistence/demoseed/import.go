@@ -172,3 +172,23 @@ func (r *Repository) graphs(tx *gorm.DB, data app.Prepared) error {
 	}
 	return nil
 }
+
+// PurgeTestAccounts 删除数据库标记的测试账号及其凭据；只允许显式重建演示数据时调用。
+func (r *Repository) PurgeTestAccounts(ctx context.Context) error {
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		var ids []string
+		if err := tx.Model(&model.User{}).Where("is_test_account = ?", true).Pluck("uuid", &ids).Error; err != nil {
+			return err
+		}
+		if len(ids) == 0 {
+			return nil
+		}
+		if err := tx.Where("user_uuid IN ?", ids).Delete(&model.UserCredential{}).Error; err != nil {
+			return err
+		}
+		if err := tx.Where("uuid IN ?", ids).Delete(&model.User{}).Error; err != nil {
+			return err
+		}
+		return tx.Where("dataset = ?", "frontend-demo-v1").Delete(&model.SeedImport{}).Error
+	})
+}
