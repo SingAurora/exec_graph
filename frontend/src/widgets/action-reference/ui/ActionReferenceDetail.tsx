@@ -56,6 +56,17 @@ export function ActionReferenceDetail({ reference, actions, users, onSelectNode,
       </header>
 
       <section className="px-6 py-4">
+        <h4 className="text-sm font-medium">约定核对</h4>
+        <p className={`mt-3 text-sm ${exception ? 'text-coral' : agreementStatus === 'satisfied' ? 'text-signal' : 'text-muted'}`}>
+          {exception && <span>× </span>}{agreementLabels[agreementStatus]}
+        </p>
+        {exception && <>
+          <h5 className="mt-4 text-xs font-semibold text-muted">不符合原因</h5>
+          <p className="mt-1.5 whitespace-pre-wrap text-sm leading-[1.85] text-copy">{reference.exceptionReason?.trim() || '尚未填写不符合原因。'}</p>
+        </>}
+      </section>
+
+      <section className="px-6 py-4">
         <ReferenceNode label="来源表达" node={source} actions={actions} author={userById.get(source.authorUuid)} level={levels.get(source.uuid)} onSelect={onSelectNode} />
         <div className="my-2 ml-4 h-5 border-l border-line" />
         <ReferenceNode label="回应表达" node={target} actions={actions} author={userById.get(target.authorUuid)} level={levels.get(target.uuid)} onSelect={onSelectNode} />
@@ -66,17 +77,6 @@ export function ActionReferenceDetail({ reference, actions, users, onSelectNode,
         <div className="mt-3">
           <AgreementContent agreement={reference.agreement} origin={getActionAgreementOrigin(actions, source.uuid)} onSelectSource={onSelectNode} />
         </div>
-      </section>
-
-      <section className="px-6 py-4">
-        <h4 className="text-sm font-medium">约定核对</h4>
-        <p className={`mt-3 text-sm ${exception ? 'text-coral' : agreementStatus === 'satisfied' ? 'text-signal' : 'text-muted'}`}>
-          {exception && <span>× </span>}{agreementLabels[agreementStatus]}
-        </p>
-        {exception && <>
-          <h5 className="mt-4 text-xs font-semibold text-muted">不符合原因</h5>
-          <p className="mt-1.5 whitespace-pre-wrap text-sm leading-[1.85] text-copy">{reference.exceptionReason?.trim() || '尚未填写不符合原因。'}</p>
-        </>}
       </section>
 
       <section className="px-6 pb-6 pt-4">
