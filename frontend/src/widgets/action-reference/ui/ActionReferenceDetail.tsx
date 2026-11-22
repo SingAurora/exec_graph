@@ -126,7 +126,7 @@ function ReferenceNode({ label, node, actions, author, level, onSelect }: {
       <div className="flex w-full items-center gap-3 rounded-md bg-soft p-3">
         <ProfilePreview profile={author} userUuid={node.authorUuid} className="inline-flex shrink-0 rounded-lg focus-visible:outline-2 focus-visible:outline-signal"><Avatar profile={author} label={author?.name ?? node.authorUuid} size="small" /></ProfilePreview>
         <button className="group flex min-w-0 flex-1 items-center gap-3 rounded-sm border-0 bg-transparent p-0 text-left hover:text-signal" type="button" onClick={() => onSelect(node.uuid)}>
-          <span className="min-w-0 flex-1"><strong className="block truncate text-sm font-medium leading-[1.7] group-hover:text-signal">{expression.title}</strong><span className="mt-1 block line-clamp-2 text-xs leading-5 text-muted">{expression.summary}</span><span className="mt-1 block text-[11px] text-muted">{author?.name ?? node.authorUuid} · #{node.number}</span></span>
+          <span className="min-w-0 flex-1"><strong className="block truncate text-sm font-medium leading-[1.7] group-hover:text-signal">{expression.title}</strong><span className="mt-1 block truncate text-[11px] leading-5 text-muted">{author?.name ?? node.authorUuid} · #{node.number}</span></span>
           <ArrowUpRight size={15} className="shrink-0 text-muted group-hover:text-signal" />
         </button>
       </div>
