@@ -368,7 +368,7 @@ export function GraphDetail({
                                  </button>}
                          </div>}/>
             <TabsRoot value={activeTab} onValueChange={(value) => switchTab(value as GraphTab)}>
-                <div className="sticky top-0 z-20 mt-[23px] bg-paper">
+                <div className="mt-[23px] bg-paper">
                     <div className="flex items-center gap-3">
                     <div className="min-w-0 flex-1">
                         <TabsList flush showDivider={false}>
