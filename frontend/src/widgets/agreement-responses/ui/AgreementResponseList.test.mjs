@@ -35,7 +35,7 @@ describe('agreement preview provenance', () => {
       { ...inherited, expressionMarkdown: '第一次回复' },
       { ...response, expressionMarkdown: '第二次回复' },
     ])
-    expect(html).toContain('title="当前行动回复串包含 3 条表达"')
+    expect(html).toContain('title="当前表达回复串包含 3 条表达"')
   })
 
   test('does not use action attachments when the source agreement has no embedded images', () => {
