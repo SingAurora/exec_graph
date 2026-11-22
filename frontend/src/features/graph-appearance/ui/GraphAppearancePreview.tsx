@@ -19,8 +19,8 @@ export function GraphAppearancePreview({ preferences, showLegend, onShowLegendCh
             <path d="M100 102 V56" fill="none" stroke="var(--graph-blue)" strokeWidth="1.6" markerEnd={`url(#${id}-arrow)`} />
             <path d="M112 192 C112 164 210 174 210 134" fill="none" stroke="var(--graph-blue)" strokeWidth="1.6" strokeDasharray="5 4" markerEnd={`url(#${id}-arrow)`} />
             <g transform="translate(174 160)" fill="none" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M-5 0 L-1 4 L6 -5" stroke="var(--surface)" strokeWidth="5" />
-              <path d="M-5 0 L-1 4 L6 -5" stroke="var(--signal)" strokeWidth="2.5" />
+              <circle r="8" fill="var(--surface)" stroke="var(--signal)" strokeWidth="1.5" />
+              <path d="M-4 0 L-1 3 L5 -4" stroke="var(--signal)" strokeWidth="2" />
             </g>
             {[{ x: 100, y: 40, level: 3 }, { x: 100, y: 118, level: 2 }, { x: 210, y: 118, level: 2 }, { x: 100, y: 196, level: 1 }].map(({ x, y, level }) => <g key={`${x}-${y}`}>
               {level === 3 && <circle cx={x} cy={y} r="22" fill="var(--signal)" opacity="0.1" />}
