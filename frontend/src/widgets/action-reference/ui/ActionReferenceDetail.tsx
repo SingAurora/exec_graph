@@ -1,4 +1,4 @@
-import { ArrowUpRight, GitMerge, Link2 } from 'lucide-react'
+import { ArrowUpRight, GitMerge, Link2, MessageCircle } from 'lucide-react'
 import type { ActionNode } from '../../../entities/action/model/types'
 import type { ActionReference } from '../../../entities/action/lib/references'
 import { getActionContextIds } from '../../../entities/action/lib/graph'
@@ -17,6 +17,7 @@ type Props = {
   users: UserProfile[]
   onSelectNode: (id: string) => void
   onHide: () => void
+  onViewExpressions?: () => void
 }
 
 const agreementLabels: Record<ActionReference['agreementStatus'], string> = {
@@ -27,7 +28,7 @@ const agreementLabels: Record<ActionReference['agreementStatus'], string> = {
 }
 
 /** 选中箭头的详情：展示引用双方、来源有效约定、核对状态和不满足原因，不设审批流程。 */
-export function ActionReferenceDetail({ reference, actions, users, onSelectNode, onHide }: Props) {
+export function ActionReferenceDetail({ reference, actions, users, onSelectNode, onHide, onViewExpressions }: Props) {
   const { source, target, incorporated, agreementStatus } = reference
   const levels = getActionLevels(actions)
   const userById = new Map(users.map((user) => [user.uuid, user]))
@@ -44,7 +45,7 @@ export function ActionReferenceDetail({ reference, actions, users, onSelectNode,
             <p>未记录约定核对结果时，不能据此判断是否满足约定。</p>
             <p>引用历史包含来源节点本身及其全部上游引用节点，追溯至起点并去重，不包含当前引用行动。未被引用的其他分支不属于当前已知的执行事实。</p>
           </HelpPopover></div>
-          <div className="flex items-center gap-3"><span className="text-xs text-muted">节点 #{source.number} → #{target.number}</span><DetailPanelControls onHide={onHide} /></div>
+          <div className="flex items-center gap-2"><span className="text-xs text-muted">节点 #{source.number} → #{target.number}</span>{onViewExpressions && <button className="text-button text-xs" type="button" onClick={onViewExpressions}><MessageCircle size={14}/>查看表达</button>}<DetailPanelControls onHide={onHide} /></div>
         </div>
         <h3 className="mt-2 flex items-center gap-2 text-xl font-semibold leading-[1.55] tracking-[-.02em]">
           {incorporated ? <GitMerge size={20} className="text-signal" /> : <Link2 size={20} className="text-signal" />}

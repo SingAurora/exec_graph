@@ -5,7 +5,7 @@ import {getActionParentUuids, getAncestors} from '../../../entities/action/lib/g
 import {getActionExpressionNodes, sortActionsNewestFirst} from '../../../entities/action/lib/expressions'
 import {getPublishedExpressions} from '../../../entities/action/lib/published'
 import {type ActionReference, getActionReferences} from '../../../entities/action/lib/references'
-import {groupExpressionsByAgreement} from '../../../entities/action/lib/agreement-groups'
+import {searchActions, searchAgreementResponses, searchExpressions} from '../../../entities/action/lib/search'
 import {ActionGraph} from '../../action-graph/ui/ActionGraph'
 import {ActionDetail} from '../../action-detail/ui/ActionDetail'
 import {useNodeDocuments} from '../../../features/action-generation/model/useNodeDocuments'
@@ -18,10 +18,9 @@ import {GraphSettingsPanel} from '../../../features/graph/ui/GraphSettingsPanel'
 import {DeleteGraph} from '../../../features/graph/ui/DeleteGraph'
 import {getGraphDeletionDisabledReason, isGraphParticipant} from '../../../entities/graph/lib/permissions'
 import {ActionPostList} from '../../action-posts/ui/ActionPostList'
-import {AgreementGroups} from '../../agreement-groups/ui/AgreementGroups'
+import {AgreementResponseList} from '../../agreement-responses/ui/AgreementResponseList'
 import {GraphHeader} from '../../../entities/graph/ui/GraphHeader'
 import {GraphDetailsAside} from '../../graph-details/ui/GraphDetailsAside'
-import {GraphSearch} from '../../graph-search/ui/GraphSearch'
 import {FollowButton} from '../../../features/follow/ui/FollowButton'
 import {ListEmptyState} from '../../../shared/ui/empty-state/EmptyState'
 import {useAppearanceStore} from '../../../features/appearance/model/appearance-store'
@@ -48,7 +47,7 @@ export type GraphDetailProps = {
 }
 
 type GraphSelection = { kind: 'node' | 'reference'; id: string }
-type GraphTab = 'expressions' | 'agreements' | 'facts' | 'explore' | 'search' | 'settings'
+type GraphTab = 'expressions' | 'agreements' | 'facts' | 'explore' | 'settings'
 
 /** 图详情各列表 Tab 共用的两栏布局：左侧内容，右侧图信息。 */
 const listLayoutClass = 'grid h-[calc(100dvh-44px)] min-h-0 grid-cols-[minmax(0,1fr)_220px] items-start gap-7 max-[800px]:h-auto max-[800px]:grid-cols-1'
@@ -143,7 +142,6 @@ export function GraphDetail({
     const expressionsScroll = useRef<HTMLDivElement>(null)
     const agreementsScroll = useRef<HTMLDivElement>(null)
     const factsScroll = useRef<HTMLDivElement>(null)
-    const searchScroll = useRef<HTMLDivElement>(null)
     const settingsScroll = useRef<HTMLDivElement>(null)
     const tabScroll = useRef<Partial<Record<GraphTab, number>>>({})
     const pendingLocate = useRef(false)
@@ -156,16 +154,19 @@ export function GraphDetail({
     const [nodeLocateRequest, setNodeLocateRequest] = useState(0)
     const [detailsVisible, setDetailsVisible] = useState(true)
     const [documentMode, setDocumentMode] = useState<ActionDocumentMode>('objective')
+    const [listQuery, setListQuery] = useState('')
     // ── 页面数据：三类列表语义不同，不能互相合并 ──
     // 表达展示路线终点的有效看法，行动展示全部记录，约定按相同约定文本聚合表达。
     const endpoints = useMemo(() => getActionExpressionNodes(actions), [actions])
     const expressionNodes = useMemo(() => getPublishedExpressions(actions), [actions])
     const facts = useMemo(() => sortActionsNewestFirst(actions), [actions])
-    const agreementGroups = useMemo(() => groupExpressionsByAgreement(expressionNodes), [expressionNodes])
     const [highlightTipId, setHighlightTipId] = useState<string>()
     const defaultNode = endpoints[0] ?? facts[0]
     const highlightedPath = useMemo(() => highlightTipId ? getAncestors(actions, highlightTipId) : [], [actions, highlightTipId])
     const references = useMemo(() => getActionReferences(actions), [actions])
+    const visibleExpressions = useMemo(() => searchExpressions(expressionNodes, actions, users, listQuery), [expressionNodes, actions, users, listQuery])
+    const visibleReferences = useMemo(() => searchAgreementResponses(references, users, listQuery), [references, users, listQuery])
+    const visibleFacts = useMemo(() => searchActions(facts, users, listQuery), [facts, users, listQuery])
     const participantUuids = [...new Set(actions.map((action) => action.authorUuid))]
     const contributorIds = useMemo(() => {
         const counts = new Map<string, number>()
@@ -202,7 +203,6 @@ export function GraphDetail({
         if (tab === 'expressions') return expressionsScroll.current
         if (tab === 'agreements') return agreementsScroll.current
         if (tab === 'facts') return factsScroll.current
-        if (tab === 'search') return searchScroll.current
         if (tab === 'settings') return settingsScroll.current
         return null
     }, [])
@@ -210,9 +210,10 @@ export function GraphDetail({
         const container = listScroll(tab)
         if (container) tabScroll.current[tab] = container.scrollTop
     }, [activeTab, listScroll])
-    const switchTab = (tab: GraphTab) => {
+    const switchTab = (tab: GraphTab, query = '') => {
         if (tab === activeTab) return
         rememberTabScroll()
+        setListQuery(query)
         if (tab === 'explore') setVisitedExplore(true)
         setActiveTab(tab)
     }
@@ -377,8 +378,6 @@ export function GraphDetail({
                                 size={16}/>行动</span></TabsTrigger>
                             <TabsTrigger value="explore"><span className="inline-flex items-center gap-1.5"><Sparkles
                                 size={16}/>探索</span></TabsTrigger>
-                            <TabsTrigger value="search" disabled={!actions.length}><span className="inline-flex items-center gap-1.5"><Search
-                                size={16}/>搜索</span></TabsTrigger>
                             {canAccessSettings && <TabsTrigger value="settings"><span className="inline-flex items-center gap-1.5"><Settings2
                                 size={16}/>设置</span></TabsTrigger>}
                         </TabsList>
@@ -391,25 +390,32 @@ export function GraphDetail({
                         <Maximize2 size={14}/>重新铺满
                     </button>
                 </div>
+                {(activeTab === 'expressions' || activeTab === 'agreements' || activeTab === 'facts') &&
+                    <label className="mt-3 flex h-10 min-w-0 items-center gap-2 rounded-md border border-line bg-surface px-3 text-muted focus-within:border-signal">
+                        <Search size={16}/>
+                        <input className="min-w-0 flex-1 border-0 bg-transparent text-sm text-ink outline-none" type="search"
+                               title="搜索当前栏目"
+                               placeholder={activeTab === 'agreements' ? '搜索约定、引用行动或参与者' : activeTab === 'facts' ? '搜索行动标题、正文或作者' : '搜索表达标题、正文或作者'}
+                               value={listQuery} onChange={(event) => setListQuery(event.target.value)}/>
+                    </label>}
                 <TabsContent value="expressions" keepMounted>
                     <GraphListPanel graph={graph} actionCount={actions.length} lastActionAt={facts[0]?.createdAt}
                                     participantUuids={participantUuids} users={users} contentRef={expressionsScroll}>
-                        <ActionPostList nodes={expressionNodes} actions={actions} users={users} mode="expression" infinite
+                        <ActionPostList nodes={visibleExpressions} actions={actions} users={users} mode="expression" infinite searchQuery={listQuery}
                                         active={active && activeTab === 'expressions'} onExplore={openInExplore}/>
                     </GraphListPanel>
                 </TabsContent>
                 <TabsContent value="agreements" keepMounted>
                     <GraphListPanel graph={graph} actionCount={actions.length} lastActionAt={facts[0]?.createdAt}
                                     participantUuids={participantUuids} users={users} contentRef={agreementsScroll}>
-                        <AgreementGroups groups={agreementGroups} actions={actions} users={users}
-                                         active={active && activeTab === 'agreements'}
-                                         onExplore={openInExplore}/>
+                        <AgreementResponseList references={visibleReferences} users={users} active={active && activeTab === 'agreements'}
+                                               searchQuery={listQuery} onExplore={openReferenceInExplore}/>
                     </GraphListPanel>
                 </TabsContent>
                 <TabsContent value="facts" keepMounted>
                     <GraphListPanel graph={graph} actionCount={actions.length} lastActionAt={facts[0]?.createdAt}
                                     participantUuids={participantUuids} users={users} contentRef={factsScroll}>
-                        <ActionPostList nodes={facts} actions={actions} users={users} mode="objective" infinite
+                        <ActionPostList nodes={visibleFacts} actions={actions} users={users} mode="objective" infinite searchQuery={listQuery}
                                         active={active && activeTab === 'facts'} onExplore={openInExplore}/>
                     </GraphListPanel>
                 </TabsContent>
@@ -437,13 +443,6 @@ export function GraphDetail({
                         </div>
                         <ScrollHintRail />
                     </div>}
-                </TabsContent>
-                <TabsContent value="search" keepMounted>
-                    <GraphListPanel graph={graph} actionCount={actions.length} lastActionAt={facts[0]?.createdAt}
-                                    participantUuids={participantUuids} users={users} contentRef={searchScroll}>
-                        <GraphSearch graphUuid={graph.uuid} actions={actions} users={users} active={active && activeTab === 'search'}
-                                     onExplore={openInExplore} onExploreReference={openReferenceInExplore}/>
-                    </GraphListPanel>
                 </TabsContent>
                 {canAccessSettings &&
                     <TabsContent value="settings" keepMounted>

@@ -17,24 +17,24 @@ const render = (actions, props = {}) => renderToStaticMarkup(createElement(Toolt
 }))))
 
 describe('first action entry', () => {
-  test('an empty graph has one creation entry inside its header and disables search', () => {
+  test('an empty graph has one creation entry inside its header and no separate search tab', () => {
     const html = render([])
     expect(html.match(/记录第一次行动/g)).toHaveLength(1)
     expect(html.match(/<header\b[\s\S]*?<\/header>/)?.[0]).toContain('记录第一次行动')
-    expect(html.match(/<button[^>]*id="[^"]*-trigger-search"[^>]*>/)?.[0]).toMatch(/ disabled(?:=|\s|>)/)
+    expect(html).not.toContain('trigger-search')
     expect(html).toContain('暂无数据')
     const follow = html.match(/<button[^>]*title="关注图：厨艺练习"[^>]*>/)?.[0]
     expect(follow).toBeDefined()
     expect(follow).not.toContain('disabled')
   })
 
-  test('publishing a node removes the first action entry and enables search', () => {
+  test('publishing a node removes the first action entry', () => {
     const html = render([{
       uuid: 'action-1', id: 'action-1', graphUuid: graph.uuid, number: 1, authorUuid: 'jo', title: '做了一盘炒蛋',
       markdown: '鸡蛋边缘偏硬', expressionMarkdown: '', images: [], conversation: [], createdAt: graph.createdAt,
     }])
     expect(html).not.toContain('记录第一次行动')
-    expect(html.match(/<button[^>]*id="[^"]*-trigger-search"[^>]*>/)?.[0]).not.toMatch(/ disabled(?:=|\s|>)/)
+    expect(html).not.toContain('trigger-search')
     const follow = html.match(/<button[^>]*title="关注图：厨艺练习"[^>]*>/)?.[0]
     expect(follow).toBeDefined()
     expect(follow).not.toContain('disabled')
