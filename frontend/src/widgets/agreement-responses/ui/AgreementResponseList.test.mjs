@@ -29,6 +29,15 @@ describe('agreement preview provenance', () => {
     expect(html).not.toContain('src="/downstream.jpg"')
   })
 
+  test('shows how many expressions the reply thread contains', () => {
+    const html = render([
+      { ...source, expressionMarkdown: '起点的表达' },
+      { ...inherited, expressionMarkdown: '第一次回复' },
+      { ...response, expressionMarkdown: '第二次回复' },
+    ])
+    expect(html).toContain('当前回复串 · 3 条表达')
+  })
+
   test('does not use action attachments when the source agreement has no embedded images', () => {
     const html = render([{ ...source, agreementMarkdown: '记录实际用时' }, inherited, response])
     expect(html).not.toContain('<img ')

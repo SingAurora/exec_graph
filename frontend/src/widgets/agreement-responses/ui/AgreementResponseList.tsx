@@ -2,6 +2,9 @@ import { useMemo, type ReactNode } from 'react'
 import { useInfiniteList } from '../../../shared/lib/useInfiniteList'
 import { getReferenceAgreementAuthorUuid, getSatisfiedAgreementResponses } from '../../../entities/action/lib/agreement-responses'
 import type { ActionReference } from '../../../entities/action/lib/references'
+import type { ActionNode } from '../../../entities/action/model/types'
+import { getAgreementThread } from '../../../entities/action/lib/agreement-thread'
+import { getActionExpression } from '../../../entities/action/lib/expressions'
 import type { UserProfile } from '../../../entities/profile/model/types'
 import { formatFullPublicationTime, formatPublicationTime } from '../../../shared/lib/date'
 import { getMarkdownSummary } from '../../../shared/lib/markdownSummary'
@@ -16,6 +19,7 @@ import { ListEnd } from '../../../shared/ui/ListEnd'
 
 type Props = {
   references: ActionReference[]
+  actions?: ActionNode[]
   users: UserProfile[]
   active: boolean
   infinite?: boolean
@@ -27,12 +31,15 @@ type Props = {
 }
 
 /** 展示“谁以行动满足了谁的约定”；正文进入真实引用箭头，人物与图片保留独立交互。 */
-export function AgreementResponseList({ references, users, active, infinite = true, searchQuery, presentation = 'default', showEnd, onExplore, renderContext }: Props) {
+export function AgreementResponseList({ references, actions, users, active, infinite = true, searchQuery, presentation = 'default', showEnd, onExplore, renderContext }: Props) {
   const feed = presentation === 'feed'
   const responses = useMemo(() => getSatisfiedAgreementResponses(references), [references])
   // 配图必须来自被满足的那份约定，不能借用回应行动或新设置的后续约定图片。
   const agreementImages = useMemo(() => new Map(responses.map((reference) => [reference.uuid, getMarkdownImages(reference.agreement.markdown)])), [responses])
   const usersById = useMemo(() => new Map(users.map((user) => [user.uuid, user])), [users])
+  const threadNodes = useMemo(() => actions ?? [...new Map(references.flatMap((reference) => [reference.source, reference.target].map((node) => [node.uuid, node]))).values()], [actions, references])
+  const expressionCounts = useMemo(() => new Map(responses.map((reference) => [reference.uuid,
+    getAgreementThread(threadNodes, reference.target.uuid).filter(({ node }) => getActionExpression(threadNodes, node.uuid).markdown.trim()).length])), [responses, threadNodes])
   const { visibleCount, endRef, hasMore } = useInfiniteList({ itemCount: responses.length, infinite, active })
 
   if (!responses.length) return searchQuery?.trim()
@@ -66,6 +73,7 @@ export function AgreementResponseList({ references, users, active, infinite = tr
                   <p className="post-summary-clamp text-sm leading-[1.85] text-copy"><HighlightedText text={searchQuery ? getSearchExcerpt(summary, searchQuery) : summary} query={searchQuery} /></p>
                 </blockquote>
                 <RecordThumbnails images={agreementImages.get(reference.uuid) ?? []} />
+                <p className="pointer-events-auto relative z-10 mt-2 text-xs leading-5 text-muted">当前回复串 · {expressionCounts.get(reference.uuid) ?? 0} 条表达</p>
                 {!feed && inherited && <p className="pointer-events-auto relative z-10 mt-2 cursor-text text-xs leading-5 text-muted">经由{viaAuthor?.name ?? reference.source.authorUuid}的节点 #{reference.source.number} · 约定来源 #{origin.number}</p>}
                 <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs leading-5 text-muted">
                   <time className="pointer-events-auto relative z-10 cursor-text" dateTime={reference.target.createdAt} title={formatFullPublicationTime(reference.target.createdAt)}>{formatPublicationTime(reference.target.createdAt)}</time>
