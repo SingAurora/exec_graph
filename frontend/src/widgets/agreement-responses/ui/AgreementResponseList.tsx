@@ -77,9 +77,7 @@ export function AgreementResponseList({ references, actions, users, active, infi
                   <time className="pointer-events-auto relative z-10 cursor-text" dateTime={reference.target.createdAt} title={formatFullPublicationTime(reference.target.createdAt)}>{formatPublicationTime(reference.target.createdAt)}</time>
                   <span className="pointer-events-auto relative z-10 cursor-text">节点 #{reference.target.number}</span>
                   {renderContext && <div className="pointer-events-auto relative z-10 min-w-0 max-w-full">{renderContext(reference)}</div>}
-                </div>
-                <div className="pointer-events-auto relative z-10 mt-1 flex justify-end">
-                  <span className="inline-flex items-center gap-1 text-xs leading-5 text-muted" title={`当前表达回复串包含 ${expressionCounts.get(reference.uuid) ?? 0} 条表达`}>
+                  <span className="pointer-events-auto relative z-10 ml-auto inline-flex items-center gap-1 text-xs leading-5 text-muted" title={`当前表达回复串包含 ${expressionCounts.get(reference.uuid) ?? 0} 条表达`}>
                     <Mail size={13} />{expressionCounts.get(reference.uuid) ?? 0}
                   </span>
                 </div>
