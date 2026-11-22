@@ -14,7 +14,7 @@ function render(actions, id) {
 
 describe('node agreement overview', () => {
   test('reference details and formation history read the source node own agreement', () => {
-    const actions = [node('1', { agreementMarkdown: '祖先约定' }), node('2', { parentUuid: '1', agreementMarkdown: '直接约定' }),
+    const actions = [node('1', { authorUuid: 'lin', agreementMarkdown: '祖先约定' }), node('2', { authorUuid: 'lin', parentUuid: '1', agreementMarkdown: '直接约定' }),
       node('3', { parentUuid: '2', agreementMarkdown: '', referenceAgreements: [{ sourceUuid: '2', complies: true }] })]
     const reference = getActionReferences(actions).find((item) => item.target.uuid === '3')
     const line = renderToStaticMarkup(createElement(ActionReferenceDetail, { reference, actions, users, onSelectNode() {}, onHide() {} }))
@@ -25,6 +25,14 @@ describe('node agreement overview', () => {
       expect(html).toContain('满足来源约定')
     }
   })
+  test('self references do not show a source agreement', () => {
+    const actions = [node('1', { agreementMarkdown: '自己的约定' }), node('2', { parentUuid: '1' })]
+    const reference = getActionReferences(actions).find((item) => item.target.uuid === '2')
+    const html = renderToStaticMarkup(createElement(ActionReferenceDetail, { reference, actions, users, onSelectNode() {}, onHide() {} }))
+    expect(html).toContain('自己引用自己，不产生约定关系')
+    expect(html).not.toContain('来源约定')
+  })
+
   test('lists each direct source own agreement and does not add inherited ancestors', () => {
     const actions = [node('1', { authorUuid: 'lin', agreementMarkdown: '祖先约定' }), node('2', { parentUuid: '1' }), node('3', { authorUuid: 'lin', agreementMarkdown: '直接约定' }), node('4', { graphUuid: 'other', agreementMarkdown: '其他图约定' }),
       node('5', { parentUuid: '2', mergedParentUuids: ['3', '3', '4'] })]
