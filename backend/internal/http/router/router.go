@@ -6,6 +6,7 @@ import (
 	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/account"
 	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/action"
 	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/catalogue"
+	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/comment"
 	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/draft"
 	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/following"
 	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/generation"
@@ -19,7 +20,7 @@ import (
 )
 
 // New 注册当前阶段已实现的接口，不为未实现业务返回伪成功。
-func New(auth *identity.Handler, read *catalogue.Handler, drafts *draft.Handler, graphs *graph.Handler, actions *action.Handler, profiles *profile.Handler, follows *following.Handler, images *media.Handler, ai *generation.Handler, accounts *account.Handler, origins []string, logger *slog.Logger, frontend fs.FS) *gin.Engine {
+func New(auth *identity.Handler, read *catalogue.Handler, drafts *draft.Handler, graphs *graph.Handler, actions *action.Handler, profiles *profile.Handler, follows *following.Handler, images *media.Handler, ai *generation.Handler, accounts *account.Handler, comments *comment.Handler, origins []string, logger *slog.Logger, frontend fs.FS) *gin.Engine {
 	gin.SetMode(gin.ReleaseMode)
 	engine := gin.New()
 	_ = engine.SetTrustedProxies(nil)
@@ -71,6 +72,10 @@ func New(auth *identity.Handler, read *catalogue.Handler, drafts *draft.Handler,
 	// 首页内容流。
 	group.GET("/feed/expression/getList", read.FeedExpressionList)
 	group.GET("/feed/agreement/getList", read.FeedAgreementList)
+	// 表达来源节点下的轻量评论区。
+	group.GET("/comments/expression/getList", comments.List)
+	group.POST("/comments/expression/create", comments.Create)
+	group.POST("/comments/expression/delete", comments.Delete)
 	// 读取已公开引用的配图，未保存图片仅允许上传者读取。
 	group.GET("/media/file", images.File)
 	// 上传单张图片并登记一天的未保存保留期。

@@ -22,3 +22,10 @@ const (
 	// AIOutputTokens 限制单轮生成成本。
 	AIOutputTokens = 8192
 )
+
+const (
+	// CommentBodyLimit 限制单条表达评论的 Unicode 码点数。
+	CommentBodyLimit = 500
+	// CommentPageSize 限制评论列表单页数量。
+	CommentPageSize = 20
+)

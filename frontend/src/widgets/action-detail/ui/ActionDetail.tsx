@@ -3,6 +3,7 @@ import { AlertDialog, DropdownMenu, Popover } from 'radix-ui'
 import { useMemo, useState } from 'react'
 import type { ActionDocumentMode, ActionNode } from '../../../entities/action/model/types'
 import { getActionParentUuids } from '../../../entities/action/lib/graph'
+import { getActionExpression } from '../../../entities/action/lib/expressions'
 import { getActionLevels } from '../../../entities/action/lib/levels'
 import type { UserProfile } from '../../../entities/profile/model/types'
 import { formatFullPublicationTime, formatPublicationTime } from '../../../shared/lib/date'
@@ -12,6 +13,7 @@ import { MarkdownContent } from '../../../shared/ui/MarkdownContent'
 import { HelpPopover } from '../../../shared/ui/help/HelpPopover'
 import { DetailPanelControls } from '../../../shared/ui/DetailPanelControls'
 import { ActionSourceAgreements } from './ActionAgreements'
+import { ExpressionComments } from '../../comment/ui/ExpressionComments'
 import type { NodeDocument } from '../../../features/action-generation/api/generation'
 
 /** 头部只显示承接和合入的直接来源；完整祖先背景留在形成过程展示。 */
@@ -146,6 +148,10 @@ export function ActionDetail({ node, actions, users, author, isHighlightTip, onH
     if (document?.status === 'failed' || draft) return <button className="primary-button" type="button" onClick={() => kind === 'expression' ? onEditExpression(node) : onEditAgreement(node)}>编辑{kind === 'expression' ? '表达' : '约定'}</button>
     return <span className="text-xs text-muted">AI 正在生成{kind === 'expression' ? '表达' : '约定'}草稿…</span>
   }
+  const effectiveExpression = getActionExpression(actions, node.uuid)
+  const expressionSourceUuid = effectiveExpression.sourceNode?.uuid ?? node.uuid
+  const expressionTitle = effectiveExpression.sourceNode?.expressionTitle || node.expressionTitle
+
   return (
     <article>
       <header className="px-6 pb-4 pt-5">
@@ -172,8 +178,9 @@ export function ActionDetail({ node, actions, users, author, isHighlightTip, onH
         <HelpPopover title="行动、表达与约定"><p>三个文档属于同一个节点：行动是事实，表达是面向他人的兴趣和态度，约定是未来什么行动会引起作者兴趣。</p><p>表达和约定由 AI 生成草稿，作者分别发布；两者都发布后节点才能被接续。被接续后不可再修改。</p></HelpPopover>
       </div>
       <div className="action-reading-document px-6 py-5">
-        {recordMode === 'expression' && node.expressionTitle && <h2 className="mb-4 break-words text-xl font-semibold leading-[1.5] tracking-[-.02em] text-ink">{node.expressionTitle}</h2>}
+        {recordMode === 'expression' && expressionTitle && <h2 className="mb-4 break-words text-xl font-semibold leading-[1.5] tracking-[-.02em] text-ink">{expressionTitle}</h2>}
         {recordMode === 'objective' ? <MarkdownContent markdown={objectiveMarkdown} images={node.images} showImageCaptions={false} /> : renderDocument(recordMode)}
+        {recordMode === 'expression' && <ExpressionComments nodeUuid={expressionSourceUuid} />}
         {recordMode === 'agreement' && <div className="mt-8 border-t border-line pt-4"><ActionSourceAgreements node={node} actions={actions} users={users} onSelect={onSelect} /></div>}
       </div>
       <footer className="flex flex-wrap items-center gap-x-5 gap-y-3 px-6 pb-6 pt-1">{renderFooter()}</footer>

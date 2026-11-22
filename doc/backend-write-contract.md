@@ -80,6 +80,8 @@ type DocumentUpdate =
 | 路径 | 请求 | 成功 data |
 | --- | --- | --- |
 | `/expressions/update` | `nodeUuid`、`expectedVersion`、`generationUuid`、可选 `expressionTitle`（最多 32 字；不传时使用 AI 生成的表达标题） | 更新后的 `ActionView` |
+| `/comments/expression/create` | `expressionNodeUuid`、`body`（最多 500 字）、可选 `parentUuid` | 新评论 |
+| `/comments/expression/delete` | `commentUuid` | 空结果 |
 | `/agreements/update` | `nodeUuid`、`expectedVersion`、`document`，或 `generationUuid` | 更新后的 `ActionView` |
 
 ## 资料、精选与关注

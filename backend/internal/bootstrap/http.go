@@ -8,6 +8,7 @@ import (
 	appaccount "github.com/singaurora/exec-graph/backend/internal/application/account"
 	appaction "github.com/singaurora/exec-graph/backend/internal/application/action"
 	appcatalogue "github.com/singaurora/exec-graph/backend/internal/application/catalogue"
+	appcomment "github.com/singaurora/exec-graph/backend/internal/application/comment"
 	appdraft "github.com/singaurora/exec-graph/backend/internal/application/draft"
 	appfollowing "github.com/singaurora/exec-graph/backend/internal/application/following"
 	appgeneration "github.com/singaurora/exec-graph/backend/internal/application/generation"
@@ -19,6 +20,7 @@ import (
 	httpaccount "github.com/singaurora/exec-graph/backend/internal/http/endpoint/account"
 	httpaction "github.com/singaurora/exec-graph/backend/internal/http/endpoint/action"
 	httpcatalogue "github.com/singaurora/exec-graph/backend/internal/http/endpoint/catalogue"
+	httpcomment "github.com/singaurora/exec-graph/backend/internal/http/endpoint/comment"
 	httpdraft "github.com/singaurora/exec-graph/backend/internal/http/endpoint/draft"
 	httpfollowing "github.com/singaurora/exec-graph/backend/internal/http/endpoint/following"
 	httpgeneration "github.com/singaurora/exec-graph/backend/internal/http/endpoint/generation"
@@ -32,6 +34,7 @@ import (
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/account"
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/action"
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/catalogue"
+	commentpersist "github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/comment"
 	draftpersist "github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/draft"
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/following"
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/generation"
@@ -101,6 +104,7 @@ func HTTP(deps *Dependencies, logger *slog.Logger) http.Handler {
 		httpmedia.New(appmedia.New(media.New(deps.DB), objects, mediaLimits(deps.Config)), identityService),
 		httpgeneration.New(appgeneration.New(generation.New(deps.DB), draftProvider, analysisProvider, generationLimits(deps.Config)), identityService),
 		httpaccount.New(appaccount.New(account.New(deps.DB, identityRepository), deps.Sessions, sender, security.Passwords{}, identityService, codeTTL), identityService),
+		httpcomment.New(appcomment.New(commentpersist.New(deps.DB)), identityService),
 		deps.Config.App.AllowedOrigins, logger, deps.Frontend,
 	)
 }
