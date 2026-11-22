@@ -57,6 +57,7 @@ function ActionPostItem({ node, level, contextCount, actions, users, mode, searc
   const expression = mode === 'expression' ? getActionExpression(actions, node.uuid) : undefined
   const sourceAuthorUuid = expression?.sourceNode?.expressionSupplement?.authorUuid ?? expression?.sourceNode?.authorUuid
   const sourceAuthor = users.find((user) => user.uuid === sourceAuthorUuid)
+  const expressionTitle = expression?.sourceNode?.expressionTitle || node.expressionTitle
   const previewImages = expression ? (expression.markdown.trim() ? expression.sourceNode?.images ?? [] : []) : node.images
   const markdown = expression?.markdown ?? node.objectiveMarkdown ?? node.markdown
   const summary = getMarkdownSummary(markdown)
@@ -74,8 +75,8 @@ function ActionPostItem({ node, level, contextCount, actions, users, mode, searc
           </ProfilePreview>
           <time className="pointer-events-auto relative z-10 cursor-text" dateTime={node.createdAt} title={formatFullPublicationTime(node.createdAt)}>{formatPublicationTime(node.createdAt)}</time>{!feed && level !== undefined && <span className="pointer-events-auto relative z-10 cursor-text">第{level}层</span>}
         </div>
-        {mode === 'expression' && node.expressionTitle && <h3 className="mt-2 truncate text-base font-semibold leading-[1.6] tracking-[-.02em] group-hover:text-signal" title={node.expressionTitle}><HighlightedText text={node.expressionTitle} query={searchQuery} /></h3>}
-        <div className={`${mode === 'expression' && node.expressionTitle ? 'mt-2' : 'mt-3'}`}>
+        {mode === 'expression' && expressionTitle && <h3 className="mt-2 truncate text-base font-semibold leading-[1.6] tracking-[-.02em] group-hover:text-signal" title={expressionTitle}><HighlightedText text={expressionTitle} query={searchQuery} /></h3>}
+        <div className={`${mode === 'expression' && expressionTitle ? 'mt-2' : 'mt-3'}`}>
           {!feed && expression && <ExpressionSource origin={getActionExpressionOrigin(actions, node.uuid)} />}
           <p className={`post-summary-clamp leading-[1.85] ${feed && expression ? 'text-base font-medium text-ink group-hover:text-signal' : `text-sm ${summary ? 'text-copy' : 'text-muted'}`}`}><HighlightedText text={excerpt || `暂无${documentLabel}`} query={searchQuery} /></p>
           <RecordThumbnails images={previewImages} />
