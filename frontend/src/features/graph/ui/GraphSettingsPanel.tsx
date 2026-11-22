@@ -174,8 +174,8 @@ function DefaultPromptField({ label, value, onChange }: { label: string; value: 
       <span>{label}</span>
       <textarea
         className={onChange
-          ? 'min-h-40 resize-y rounded-md border border-line bg-paper px-3 py-2.5 text-[12px] font-normal leading-[1.7] text-ink outline-none focus:border-signal focus:shadow-[0_0_0_3px_rgb(35_107_89_/_0.1)]'
-          : 'min-h-40 resize-y rounded-md border border-line bg-soft/50 px-3 py-2.5 text-[12px] font-normal leading-[1.7] text-muted outline-none'}
+          ? 'min-h-40 max-h-72 resize-y overflow-y-auto rounded-md border border-line bg-paper px-3 py-2.5 text-[12px] font-normal leading-[1.7] text-ink outline-none focus:border-signal focus:shadow-[0_0_0_3px_rgb(35_107_89_/_0.1)]'
+          : 'min-h-40 max-h-72 resize-y overflow-y-auto rounded-md border border-line bg-soft/50 px-3 py-2.5 text-[12px] font-normal leading-[1.7] text-muted outline-none'}
         value={value}
         readOnly={!onChange}
         onChange={onChange ? (event) => onChange(event.target.value) : undefined}
