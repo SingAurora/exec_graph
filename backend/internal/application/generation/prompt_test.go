@@ -34,7 +34,7 @@ func TestParsePreservesExplicitAssessmentAndDocumentIntent(t *testing.T) {
 	} {
 		draft, err := parse(body, "action", true, sources)
 		if err != nil || len(draft.Reviews) != 1 || draft.Reviews[0].Complies != nil {
-			t.Fatalf("%s 应降级为未知并交给独立核验: %+v %v", name, draft, err)
+			t.Fatalf("%s 应降级为未知: %+v %v", name, draft, err)
 		}
 	}
 	legacyExpression := strings.Replace(base, `"reviews":[`, `"expression":{"mode":"inherit","markdown":""},"reviews":[`, 1)
@@ -61,7 +61,7 @@ func TestParsePreservesExplicitAssessmentAndDocumentIntent(t *testing.T) {
 	}
 	unknownReason := strings.Replace(base, `"complies":null`, `"complies":null,"exceptionReason":"缺少记录用时的信息"`, 1)
 	if draft, err := parse(unknownReason, "action", true, sources); err != nil || draft.Reviews[0].Complies != nil || draft.Reviews[0].ExceptionReason != nil {
-		t.Fatalf("初稿未知状态的多余说明不能变成不符理由或阻止独立核验: %+v %v", draft, err)
+		t.Fatalf("初稿未知状态的多余说明不能变成不符理由: %+v %v", draft, err)
 	}
 }
 

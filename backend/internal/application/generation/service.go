@@ -6,7 +6,6 @@ import (
 	"crypto/sha256"
 	"encoding/json"
 	"errors"
-	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -143,7 +142,7 @@ func (s *Service) process(ctx context.Context, actor identity.Actor, mode string
 	if callError == nil {
 		draft, callError = parse(completion.Content, mode, hasParent, pending.Sources)
 	}
-	// 生成阶段不自动核验；用户点击“核验”或明确输入核验后，前端才对草稿执行核验。
+	// 生成阶段只产出草稿，用户确认后再发布。
 	if callError == nil && mode == "action" {
 		callError = applyImages(&draft, pending.Images)
 	}
@@ -156,8 +155,6 @@ func (s *Service) process(ctx context.Context, actor identity.Actor, mode string
 			var invalid *fault.Error
 			if errors.As(callError, &invalid) && invalid.Code == fault.Invalid {
 				code = "content_invalid"
-			} else if errors.Is(callError, errUnverified) {
-				code = "content_unverified"
 			}
 			if err := tx.Fail(pending.ID, code); err != nil {
 				return err
@@ -179,23 +176,13 @@ func (s *Service) process(ctx context.Context, actor identity.Actor, mode string
 		if errors.As(callError, &invalid) && invalid.Code == fault.Invalid {
 			return View{}, errors.Join(callError, err)
 		}
-		if errors.Is(callError, errUnverified) {
-			message := "这次整理中有内容无法对应到你的报告。请确认行动、结果和想法都属于本次经历后重试"
-			switch mode {
-			case "expression":
-				message = "表达没有通过核验。事实性内容需要有行动依据，兴趣和态度保持主观后重试"
-			case "agreement":
-				message = "约定没有通过核验。请把约定写得更具体、可判断后重试"
-			}
-			return View{}, errors.Join(fault.New(fault.Invalid, message), err)
-		}
 		return View{}, errors.Join(fault.New(fault.Unavailable, "AI 整理失败，请稍后重新发送"), err)
 	}
 	return out, err
 }
 
 func prepare(tx Transaction, actor identity.Actor, key string, input GenerateInput, digest []byte, model string, now time.Time) (Pending, []Message, error) {
-	batch := Pending{ID: id.New(), RequestKey: key, ActorID: actor.UserID, Mode: input.Mode, GraphID: input.GraphID, NodeID: input.NodeID, ExpectedVersion: input.ExpectedVersion, Model: model, Digest: digest, InputMessages: trimMessages(input.Messages), Images: trimImages(input.Images), Agreement: input.Agreement, Feedback: input.Feedback, CreatedAt: now}
+	batch := Pending{ID: id.New(), RequestKey: key, ActorID: actor.UserID, Mode: input.Mode, GraphID: input.GraphID, NodeID: input.NodeID, ExpectedVersion: input.ExpectedVersion, Model: model, Digest: digest, InputMessages: trimMessages(input.Messages), Images: trimImages(input.Images), Agreement: input.Agreement, CreatedAt: now}
 	for _, image := range batch.Images {
 		if err := tx.CheckAssets(&image.AssetID); err != nil {
 			return batch, nil, err
@@ -315,102 +302,7 @@ func sameDocumentUpdate(left, right action.DocumentUpdate) bool {
 	return *left.Markdown == *right.Markdown
 }
 
-// Verify 对已经成功生成的草稿执行一次显式核验，只返回一条结果，不自动改写或发布。
-func (s *Service) Verify(ctx context.Context, actor identity.Actor, input VerifyInput) (VerifyView, error) {
-	if !id.Valid(input.GenerationID) {
-		return VerifyView{}, fault.New(fault.Invalid, "生成标识不合法")
-	}
-	var data VerificationContext
-	err := s.store.Within(ctx, actor, func(tx Transaction) error {
-		var loadErr error
-		data, loadErr = tx.VerifyContext(input.GenerationID)
-		return loadErr
-	})
-	if err != nil {
-		return VerifyView{}, err
-	}
-	snapshot := contextSnapshot{Mode: data.Mode, ActorID: data.ActorID, NodeID: data.NodeID, Guide: data.Guide, HasParent: data.HasParent, Reports: []report{}, Facts: []fact{}, Sources: []source{}}
-	for _, item := range data.Reports {
-		snapshot.Reports = append(snapshot.Reports, report{ID: item.ID, Text: item.Text})
-	}
-	for _, node := range data.Graph.Nodes {
-		snapshot.Facts = append(snapshot.Facts, fact{NodeID: node.ID, Number: node.Number, ActorID: node.AuthorID, Title: node.Title, Objective: node.Objective})
-		if data.Mode != "action" && node.ID == data.NodeID {
-			snapshot.CurrentExpression, snapshot.CurrentAgreement = node.Expression.Markdown, node.Agreement.Markdown
-		}
-	}
-	byNode := map[string]struct{ expression, agreement, author string }{}
-	for _, node := range data.Graph.Nodes {
-		byNode[node.ID] = struct{ expression, agreement, author string }{node.Expression.Markdown, node.Agreement.Markdown, node.AuthorID}
-	}
-	for _, src := range data.Sources {
-		docs := byNode[src.NodeID]
-		if data.Mode == "action" && docs.author == data.ActorID {
-			continue
-		}
-		snapshot.Sources = append(snapshot.Sources, source{NodeID: src.NodeID, Expression: docs.expression, Agreement: docs.agreement})
-	}
-	result := VerifyView{GenerationID: input.GenerationID, SourceReviews: data.Draft.Reviews}
-	checks, promptErr := verificationPrompt(snapshot, data.Draft)
-	if promptErr != nil {
-		result.Status, result.Message = "failed", "当前草稿暂时无法核验，请检查来源后重试。"
-		return result, nil
-	}
-	verifier := s.analysisProvider
-	if data.Mode == "action" {
-		verifier = s.draftProvider
-	}
-	if verifier == nil || verifier.Model() == "" {
-		result.Status, result.Message = "failed", "平台核验暂未启用。"
-		return result, nil
-	}
-	verifyCtx, cancel := context.WithTimeout(ctx, constants.AITimeout)
-	checked, verifyErr := verifier.Complete(verifyCtx, checks)
-	cancel()
-	if verifyErr != nil {
-		result.Status, result.Message = "failed", "核验暂时没有完成，请稍后重试。"
-		return result, nil
-	}
-	verified, verifyErr := verify(checked.Content, snapshot, data.Draft)
-	if verifyErr != nil {
-		result.Status, result.Message = "failed", verificationFailureMessage(data.Mode)
-		var failure *verificationFailure
-		if errors.As(verifyErr, &failure) && strings.TrimSpace(failure.message) != "" {
-			result.Message = failure.message
-		}
-		return result, nil
-	}
-	result.Status, result.SourceReviews = "passed", verified.Reviews
-	unknown, failed := 0, 0
-	for _, review := range verified.Reviews {
-		if review.Complies == nil {
-			unknown++
-		} else if !*review.Complies {
-			failed++
-		}
-	}
-	if failed > 0 {
-		result.Message = "整体表达符合行动记录；来源约定有 " + strconv.Itoa(failed) + " 条不满足，仅作提示。"
-	} else if unknown > 0 {
-		result.Message = "整体表达符合行动记录；" + strconv.Itoa(unknown) + " 条来源约定尚未提及，可在约定栏查看。"
-	} else {
-		result.Message = "整体表达符合行动记录，当前草稿可以发布。"
-	}
-	return result, nil
-}
-
-func verificationFailureMessage(mode string) string {
-	switch mode {
-	case "expression":
-		return "表达没有通过核验。请检查事实依据、主观表达和目标效果后重试。"
-	case "agreement":
-		return "约定没有通过核验。请把约定写得具体、可判断，并与当前行动相关。"
-	default:
-		return "整体表达还不像一条行动记录。请说明你实际做了什么；计划和判断可以作为补充。"
-	}
-}
-
-// Chat 每次都在同一对话中继续生成或修订草稿，不再路由到独立核验。
+// Chat 每次都在同一对话中继续生成或修订草稿，不再路由到独立能力。
 func (s *Service) Chat(ctx context.Context, actor identity.Actor, key string, input ChatInput) (ChatView, error) {
 	view, err := s.Generate(ctx, actor, key, input.GenerateInput)
 	if err != nil {

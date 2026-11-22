@@ -22,7 +22,7 @@ const defaultAgreementRequirement = `目标效果：一条具体、可理解、�
 首次生成必须 update；其他情况只能 update 或 clear，不能 inherit。
 用户明确要求保留时返回原文，明确清空时 clear。`
 
-// PromptDefaults 是设置页展示的三种内容方向；输出契约和核验规则留在服务端内部。
+// PromptDefaults 是设置页展示的三种内容方向；输出契约留在服务端内部。
 type PromptDefaults struct {
 	Action     string `json:"action"`
 	Expression string `json:"expression"`

@@ -36,7 +36,7 @@ func New(c config.AI) (*Client, error) {
 	return NewModel(c, model, false)
 }
 
-// NewAnalysis 创建用于表达、约定和独立核验的深度分析客户端。
+// NewAnalysis 创建用于表达和约定的深度分析客户端。
 func NewAnalysis(c config.AI) (*Client, error) {
 	return NewModel(c, c.AnalysisModel, true)
 }

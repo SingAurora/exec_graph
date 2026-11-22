@@ -1,4 +1,4 @@
-// Package graphguide 读取图设置中的三份核验要求，不依赖具体业务层。
+// Package graphguide 读取图历史配置中的内容方向，不依赖具体业务层。
 package graphguide
 
 import (

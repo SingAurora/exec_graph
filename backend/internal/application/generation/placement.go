@@ -166,7 +166,7 @@ func stripImagePlacements(markdown string) string {
 	return strings.TrimSpace(markdown)
 }
 
-// PlaceImages 对已有行动草稿单独做图片放置，不改写正文，也不重新核验正文事实。
+// PlaceImages 对已有行动草稿单独做图片放置，不改写正文，也不修改正文事实。
 func (s *Service) PlaceImages(ctx context.Context, actor identity.Actor, input PlaceImagesInput) (View, error) {
 	var out View
 	if !id.Valid(input.GenerationID) {

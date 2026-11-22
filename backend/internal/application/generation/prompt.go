@@ -51,7 +51,6 @@ type contextSnapshot struct {
 	CurrentAgreement    string                `json:"currentAgreement"`
 	DownstreamAgreement action.DocumentUpdate `json:"downstreamAgreement"`
 	PreviousDraft       *Draft                `json:"previousDraft,omitempty"`
-	Feedback            string                `json:"feedback,omitempty"`
 	Images              []snapshotImage       `json:"images,omitempty"`
 	Initial             bool                  `json:"initial,omitempty"`
 }
@@ -67,7 +66,7 @@ type report struct {
 }
 
 func snapshotFor(graph action.Graph, history map[string]bool, nodes []catalogue.ActionView, p Pending, hasParent bool) contextSnapshot {
-	snapshot := contextSnapshot{Mode: p.Mode, ActorID: p.ActorID, NodeID: p.NodeID, Reports: []report{}, Guide: "", HasParent: hasParent, Facts: []fact{}, Sources: []source{}, DownstreamAgreement: p.Agreement, PreviousDraft: p.Conversation.PreviousDraft, Feedback: p.Feedback, Images: []snapshotImage{}, Initial: p.Initial}
+	snapshot := contextSnapshot{Mode: p.Mode, ActorID: p.ActorID, NodeID: p.NodeID, Reports: []report{}, Guide: "", HasParent: hasParent, Facts: []fact{}, Sources: []source{}, DownstreamAgreement: p.Agreement, PreviousDraft: p.Conversation.PreviousDraft, Images: []snapshotImage{}, Initial: p.Initial}
 	for i, image := range p.Images {
 		snapshot.Images = append(snapshot.Images, snapshotImage{Ref: "image:" + strconv.Itoa(i+1), Alt: image.Alt})
 	}
@@ -257,7 +256,7 @@ func parse(content, mode string, hasParent bool, sources []action.GenerationSour
 	byID := map[string]action.SourceAssessment{}
 	for _, review := range raw.Reviews {
 		if _, exists := byID[review.SourceID]; exists {
-			// 重复项不信任任一判断，降级为未知，最终仍由独立核验重算。
+			// 重复项不信任任一判断，降级为未知，最终仍降级为未知。
 			byID[review.SourceID] = action.SourceAssessment{SourceID: review.SourceID, Provided: true}
 			continue
 		}

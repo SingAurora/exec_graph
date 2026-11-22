@@ -25,8 +25,6 @@ type GenerateInput struct {
 	Images          []action.ImageInput    `json:"images"`
 	// CurrentDocument 是作者正在调整的私有表达/约定草案；仅 expression/agreement 模式使用。
 	CurrentDocument string `json:"currentDocument,omitempty"`
-	// Feedback 是上一轮显式核验的具体失败原因，仅用于引导下一轮改写。
-	Feedback string `json:"feedback,omitempty"`
 }
 
 // Draft 是平台模型输出的可确认草稿，约定核对必须区分 null 和 false。
@@ -108,7 +106,6 @@ type Pending struct {
 	InheritedExpressionID                                        string
 	Agreement                                                    action.DocumentUpdate
 	Sources                                                      []action.GenerationSource
-	Feedback                                                     string
 	CreatedAt                                                    time.Time
 	snapshot                                                     contextSnapshot
 }
@@ -131,7 +128,6 @@ type Transaction interface {
 	UpdatePlacement(string, string) (View, error)
 	Reserve(Pending) error
 	Get(string) (View, error)
-	VerifyContext(string) (VerificationContext, error)
 	Complete(string, Draft, uint32, uint32) error
 	Fail(string, string) error
 }
@@ -139,31 +135,6 @@ type Transaction interface {
 // Store 在同一事务中校验账号版本、分配消息序号和保存生成结果。
 type Store interface {
 	Within(context.Context, identity.Actor, func(Transaction) error) error
-}
-
-// Report 是显式核验时重建的用户报告。
-type Report struct{ ID, Text string }
-
-// VerificationContext 是显式核验读取的服务端上下文。
-type VerificationContext struct {
-	Mode      string
-	ActorID   string
-	NodeID    string
-	Guide     string
-	HasParent bool
-	Graph     action.Graph
-	Facts     []catalogue.ActionView
-	Sources   []action.GenerationSource
-	Reports   []Report
-	Draft     Draft
-}
-
-// VerifyView 是一次显式核验的公开结果。
-type VerifyView struct {
-	GenerationID  string                    `json:"generationUuid"`
-	Status        string                    `json:"status"`
-	Message       string                    `json:"message"`
-	SourceReviews []action.SourceAssessment `json:"sourceReviews"`
 }
 
 // Completion 是平台客户端返回的内容和用量。
@@ -178,18 +149,13 @@ type Provider interface {
 	Complete(context.Context, []Message) (Completion, error)
 }
 
-// VerifyInput 指定要核验的已生成草稿。
-type VerifyInput struct {
-	GenerationID string `json:"generationUuid"`
-}
-
-// ChatInput 在同一轮对话中携带当前草稿，供服务端判断是继续生成还是核验。
+// ChatInput 携带当前草稿和本轮补充，服务端继续生成或修订。
 type ChatInput struct {
 	GenerateInput
 	GenerationID string `json:"generationUuid,omitempty"`
 }
 
-// ChatView 是对话路由结果：要么生成草稿，要么核验当前草稿。
+// ChatView 返回本轮生成的草稿。
 type ChatView struct {
 	Kind       string `json:"kind"`
 	Generation *View  `json:"generation,omitempty"`

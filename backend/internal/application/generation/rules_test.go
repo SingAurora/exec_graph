@@ -27,29 +27,11 @@ func TestGenerationRulesSelectOnlyCurrentMode(t *testing.T) {
 	}
 }
 
-func TestVerificationRulesSelectOnlyCurrentMode(t *testing.T) {
-	action := verificationRulesFor("action")
-	if !strings.Contains(action, "reviews 只对应 context.sources") || !strings.Contains(action, "action 模式") {
-		t.Fatal("行动核验缺少来源核对规则")
-	}
-	expression := verificationRulesFor("expression")
-	if strings.Contains(expression, "reviews 只对应 context.sources") || !strings.Contains(expression, "expression 模式") {
-		t.Fatal("表达核验混入了来源核对规则或缺少表达核验")
-	}
-	agreement := verificationRulesFor("agreement")
-	if strings.Contains(agreement, "reviews 只对应 context.sources") || !strings.Contains(agreement, "agreement 模式") {
-		t.Fatal("约定核验混入了来源核对规则或缺少约定核验")
-	}
-}
-
 func TestPromptRulesStayCompact(t *testing.T) {
 	limits := map[string]int{
-		"generation:action":       1800,
-		"generation:expression":   1400,
-		"generation:agreement":    1100,
-		"verification:action":     2200,
-		"verification:expression": 1500,
-		"verification:agreement":  1200,
+		"generation:action":     1800,
+		"generation:expression": 1400,
+		"generation:agreement":  1100,
 	}
 	for name, limit := range limits {
 		var text string
@@ -60,12 +42,6 @@ func TestPromptRulesStayCompact(t *testing.T) {
 			text = generationRulesFor("expression")
 		case "generation:agreement":
 			text = generationRulesFor("agreement")
-		case "verification:action":
-			text = verificationRulesFor("action")
-		case "verification:expression":
-			text = verificationRulesFor("expression")
-		case "verification:agreement":
-			text = verificationRulesFor("agreement")
 		}
 		if count := utf8.RuneCountInString(text); count > limit {
 			t.Fatalf("%s 提示词过长: %d > %d", name, count, limit)

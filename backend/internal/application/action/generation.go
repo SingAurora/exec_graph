@@ -10,7 +10,7 @@ func validateGeneration(g Generation, actorID string) error {
 		return fault.New(fault.Forbidden, "不能确认他人的生成结果")
 	}
 	if g.PromptVersion != constants.AIPromptVersion {
-		return fault.New(fault.Conflict, "生成采用的核验规则已更新，请重新生成后确认")
+		return fault.New(fault.Conflict, "生成规则已更新，请重新生成后确认")
 	}
 	if g.Status != "succeeded" || g.Confirmed || !g.Completed || !g.HasExpression || g.Output == nil || g.ConversationGraphID != g.GraphID {
 		return fault.New(fault.Conflict, "生成尚未成功、已确认或数据不完整")

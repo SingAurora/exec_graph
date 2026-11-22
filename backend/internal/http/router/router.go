@@ -79,7 +79,7 @@ func New(auth *identity.Handler, read *catalogue.Handler, drafts *draft.Handler,
 	group.POST("/media/retain", images.Retain)
 	// 从真实引用背景和本人连续对话生成行动或表达草稿。
 	group.POST("/ai/generate", ai.Generate)
-	// 在对话中判断继续整理或核验当前草稿，不依赖前端关键词。
+	// 在当前对话中继续生成或修订草稿。
 	group.POST("/ai/chat", ai.Chat)
 	// 为已发布的节点生成独立的表达/约定草案。
 	group.POST("/ai/node-documents", actions.NodeDocuments)
@@ -91,7 +91,7 @@ func New(auth *identity.Handler, read *catalogue.Handler, drafts *draft.Handler,
 	group.POST("/actions/publish-document", actions.PublishDocument)
 	// 只对当前行动草稿放置图片，不改写正文。
 	group.POST("/ai/place-images", ai.PlaceImages)
-	// 读取图设置只读展示的平台默认核验提示词。
+	// 读取图设置展示的内容方向。
 	group.GET("/ai/prompt-defaults", ai.DefaultPrompts)
 	// 读取本人发起的生成状态、草稿和确认参数。
 	group.GET("/ai/generation", ai.Get)
