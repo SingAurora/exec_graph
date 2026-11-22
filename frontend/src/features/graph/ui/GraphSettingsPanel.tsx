@@ -9,7 +9,7 @@ import { useToast } from '../../../shared/ui/toast/useToast'
 import { ImageCropDialog, type ImageCropSource } from '../../../shared/ui/image-crop/ImageCropDialog'
 import { HelpPopover } from '../../../shared/ui/help/HelpPopover'
 import { validateGraphDescription, validateGraphTitle } from '../../../entities/graph/lib/validation'
-import { GRAPH_DESCRIPTION_LIMIT } from '../../../entities/graph/model/limits'
+import { GRAPH_DESCRIPTION_LIMIT, GRAPH_DIRECTION_LIMIT } from '../../../entities/graph/model/limits'
 
 type GraphSettingsPanelProps = {
   id?: string
@@ -169,14 +169,20 @@ function GraphImageField({ label, value, fallback, kind, onChange, onLoadingChan
 }
 
 function DefaultPromptField({ label, value, onChange }: { label: string; value: string; onChange?: (value: string) => void }) {
+  const length = [...value].length
+  const overLimit = length > GRAPH_DIRECTION_LIMIT
   return (
     <label className="grid gap-1.5 text-xs font-semibold text-ink">
-      <span>{label}</span>
+      <span className="flex items-center justify-between gap-3">
+        {label}
+        <span className={`shrink-0 text-[10px] font-normal tabular-nums ${overLimit ? 'text-coral' : 'text-muted'}`}>{length}/{GRAPH_DIRECTION_LIMIT}</span>
+      </span>
       <textarea
         className={onChange
           ? 'min-h-40 max-h-72 resize-y overflow-y-auto rounded-md border border-line bg-paper px-3 py-2.5 text-[12px] font-normal leading-[1.7] text-ink outline-none focus:border-signal focus:shadow-[0_0_0_3px_rgb(35_107_89_/_0.1)]'
           : 'min-h-40 max-h-72 resize-y overflow-y-auto rounded-md border border-line bg-soft/50 px-3 py-2.5 text-[12px] font-normal leading-[1.7] text-muted outline-none'}
         value={value}
+        maxLength={GRAPH_DIRECTION_LIMIT}
         readOnly={!onChange}
         onChange={onChange ? (event) => onChange(event.target.value) : undefined}
       />
