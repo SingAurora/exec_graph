@@ -139,6 +139,7 @@ export function GraphDetail({
     const graphBackground = useAppearanceStore((state) => state.graphBackground)
     const handledExternalFocus = useRef<string | undefined>(undefined)
     const workspaceRef = useRef<HTMLDivElement>(null)
+    const headerRef = useRef<HTMLDivElement>(null)
     const expressionsScroll = useRef<HTMLDivElement>(null)
     const agreementsScroll = useRef<HTMLDivElement>(null)
     const factsScroll = useRef<HTMLDivElement>(null)
@@ -347,8 +348,7 @@ export function GraphDetail({
 
     // 顶部“重新铺满”只把当前面板对齐到视口，不改变各 Tab 内部阅读位置。
     const fitActivePanel = () => {
-        const container = activeTab === 'explore' ? workspaceRef.current : listScroll(activeTab)
-        container?.scrollIntoView({block: 'start', behavior: 'instant'})
+        headerRef.current?.scrollIntoView({block: 'start', behavior: 'instant'})
     }
 
     // ── 渲染：顶部图信息、Tab 列表和各 Tab 内容 ──
@@ -368,7 +368,7 @@ export function GraphDetail({
                                  </button>}
                          </div>}/>
             <TabsRoot value={activeTab} onValueChange={(value) => switchTab(value as GraphTab)}>
-                <div className="mt-[23px] bg-paper">
+                <div ref={headerRef} className="mt-[23px] scroll-mt-2 bg-paper">
                     <div className="flex items-center gap-3">
                     <div className="min-w-0 flex-1">
                         <TabsList flush showDivider={false}>
