@@ -67,7 +67,7 @@ describe('node agreement overview', () => {
     for (const text of ['待核对 1', '满足约定', '尚未核对', '本人换锅', '只尝热时']) expect(html).toContain(text)
     expect(html).not.toContain('未做静置')
     expect(html).not.toMatch(/授权|申请|同意|待处理/)
-    expect(html.match(/× 不满足约定/g)).toHaveLength(2)
+    expect(html.match(/不满足约定/g)).toHaveLength(2)
     expect(html).not.toMatch(/<details[^>]*\sopen[\s=>]/)
   })
 

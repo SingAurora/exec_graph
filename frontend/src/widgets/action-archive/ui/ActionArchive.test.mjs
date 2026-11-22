@@ -115,7 +115,7 @@ describe('action formation provenance', () => {
     expect(html).toContain('历史 3 个节点')
     expect(html).not.toContain('历史 99 个节点')
     expect(html).not.toContain('无关分支')
-    expect(html).toContain('× 不满足来源约定')
+    expect(html).toContain('不满足来源约定')
     expect(html).toContain('不符合原因：换份量')
     expect(html).not.toMatch(/授权|自动同意|等待来源作者同意/)
     expect(html).toContain('查看表达来源节点 #2的形成过程')

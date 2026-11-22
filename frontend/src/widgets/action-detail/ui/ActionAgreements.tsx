@@ -35,7 +35,7 @@ export function ActionSourceAgreements({ node, actions, users, onSelect }: { nod
                 <span className="text-muted">{sourceAuthor}</span>
               </div>
               <p className={`mt-1.5 text-xs leading-5 ${exception ? 'text-coral' : reference.agreementStatus === 'satisfied' ? 'text-signal' : 'text-muted'}`}>
-                {exception ? '× 不满足约定' : reference.agreementStatus === 'satisfied' ? '满足约定' : '尚未核对'}
+                {exception ? '不满足约定' : reference.agreementStatus === 'satisfied' ? '满足约定' : '尚未核对'}
               </p>
               {exception && <p className="mt-1.5 whitespace-pre-wrap text-xs leading-[1.8] text-muted">不符合原因：{reference.exceptionReason?.trim() || '尚未填写'}</p>}
               <details className="mt-2">

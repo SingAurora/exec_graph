@@ -63,7 +63,7 @@ export function ActionReferenceDetail({ reference, actions, users, onSelectNode,
         : <section className="px-6 py-4">
           <h4 className="text-sm font-medium">约定核对</h4>
           <p className={`mt-3 text-sm ${exception ? 'text-coral' : agreementStatus === 'satisfied' ? 'text-signal' : 'text-muted'}`}>
-            {exception && <span>× </span>}{agreementLabels[agreementStatus]}
+            {agreementLabels[agreementStatus]}
           </p>
           {exception && <>
             <h5 className="mt-4 text-xs font-semibold text-muted">不符合原因</h5>
