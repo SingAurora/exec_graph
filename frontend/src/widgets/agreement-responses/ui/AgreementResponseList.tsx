@@ -65,7 +65,6 @@ export function AgreementResponseList({ references, users, active, infinite = tr
                 </blockquote>
                 <RecordThumbnails images={agreementImages.get(reference.uuid) ?? []} />
                 {!feed && inherited && <p className="pointer-events-auto relative z-10 mt-2 cursor-text text-xs leading-5 text-muted">经由{viaAuthor?.name ?? reference.source.authorUuid}的节点 #{reference.source.number} · 约定来源 #{origin.number}</p>}
-                <h3 className="mt-3 truncate text-sm font-medium leading-[1.7] text-ink group-hover:text-signal" title={reference.target.title}>行动：<HighlightedText text={reference.target.title} query={searchQuery} /></h3>
                 <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs leading-5 text-muted">
                   <time className="pointer-events-auto relative z-10 cursor-text" dateTime={reference.target.createdAt} title={formatFullPublicationTime(reference.target.createdAt)}>{formatPublicationTime(reference.target.createdAt)}</time>
                   {!feed && <span className="pointer-events-auto relative z-10 cursor-text">节点 #{reference.target.number}</span>}
