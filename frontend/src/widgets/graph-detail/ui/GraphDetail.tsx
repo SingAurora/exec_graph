@@ -50,7 +50,7 @@ type GraphSelection = { kind: 'node' | 'reference'; id: string }
 type GraphTab = 'expressions' | 'agreements' | 'facts' | 'explore' | 'settings'
 
 /** 图详情各列表 Tab 共用的两栏布局：左侧内容，右侧图信息。 */
-const listLayoutClass = 'grid h-[calc(100dvh-44px)] min-h-0 grid-cols-[minmax(0,1fr)_220px] items-start gap-7 max-[800px]:h-auto max-[800px]:grid-cols-1'
+const listLayoutClass = 'grid h-[calc(100dvh-124px)] min-h-0 grid-cols-[minmax(0,1fr)_220px] items-start gap-7 max-[800px]:h-auto max-[800px]:grid-cols-1'
 
 type GraphSidebarProps = {
     graph: Graph
@@ -107,7 +107,7 @@ function GraphListPanel({children, contentRef, ...sidebar}: GraphListPanelProps)
 function FixedContentPanel({children, contentRef}: {children: ReactNode; contentRef: RefObject<HTMLDivElement | null>}) {
     return (
         <div className="relative mt-5">
-            <div ref={contentRef} className="h-[calc(100dvh-44px)] min-h-0 overflow-y-auto overscroll-contain pr-2 max-[800px]:h-auto max-[800px]:overflow-visible">
+            <div ref={contentRef} className="h-[calc(100dvh-72px)] min-h-0 overflow-y-auto overscroll-contain pr-2 max-[800px]:h-auto max-[800px]:overflow-visible">
                 {children}
             </div>
             <ScrollHintRail />
@@ -427,7 +427,7 @@ export function GraphDetail({
                 <TabsContent value="explore" keepMounted={visitedExplore}>
                     {!actions.length ? <ListEmptyState/> : <div className="relative mt-5">
                         <div ref={workspaceRef}
-                             className={`grid h-[calc(100dvh-44px)] scroll-mt-11 overflow-hidden rounded-lg border border-line bg-surface outline-none ${detailsVisible ? 'grid-cols-[342px_minmax(0,1fr)]' : 'grid-cols-1'}`}
+                             className={`grid h-[calc(100dvh-72px)] scroll-mt-11 overflow-hidden rounded-lg border border-line bg-surface outline-none ${detailsVisible ? 'grid-cols-[342px_minmax(0,1fr)]' : 'grid-cols-1'}`}
                              tabIndex={-1}>
                             <ActionGraph actions={actions} highlightedPath={highlightedPath} users={users} selectedId={selected?.uuid}
                                          selectedReferenceUuid={selectedReference?.uuid} showLegend={showActionGraphLegend}
