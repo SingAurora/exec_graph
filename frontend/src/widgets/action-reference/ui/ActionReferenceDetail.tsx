@@ -85,7 +85,7 @@ export function ActionReferenceDetail({ reference, actions, users, onSelectNode,
         </div>
       </section>}
 
-      <section className="px-6 pb-6 pt-4">
+      {agreementStatus !== 'exception' && <section className="px-6 pb-6 pt-4">
         <h4 className="text-sm font-medium">回复串</h4>
         <p className="mt-2 text-xs leading-5 text-muted">共 {thread.length} 个节点，从话题起点展开</p>
         <div className="mt-3 grid gap-1">
@@ -103,7 +103,7 @@ export function ActionReferenceDetail({ reference, actions, users, onSelectNode,
             </button>
           ))}
         </div>
-      </section>
+      </section>}
       </>}
     </article>
   )

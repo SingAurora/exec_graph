@@ -82,6 +82,7 @@ describe('node agreement overview', () => {
     const detail = renderToStaticMarkup(createElement(ActionReferenceDetail, { reference, actions: [source, target], users, onSelectNode() {}, onHide() {} }))
     expect(detail).toContain('不符合原因')
     expect(detail).toContain('只放五分钟')
+    expect(detail).not.toContain('回复串')
     expect(detail).not.toMatch(/授权|申请|同意/)
   })
 
