@@ -1,5 +1,5 @@
 import {ArrowUpDown, Footprints, Maximize2, MessageCircle, Plus, ScrollText, Search, Settings2, Sparkles} from 'lucide-react'
-import {type ReactNode, type RefObject, useCallback, useLayoutEffect, useMemo, useRef, useState} from 'react'
+import {type CSSProperties, type ReactNode, type RefObject, useCallback, useLayoutEffect, useMemo, useRef, useState} from 'react'
 import type {ActionDocumentMode, ActionNode, BranchMode} from '../../../entities/action/model/types'
 import {getActionParentUuids, getAncestors} from '../../../entities/action/lib/graph'
 import {getActionExpressionNodes, sortActionsNewestFirst} from '../../../entities/action/lib/expressions'
@@ -50,7 +50,7 @@ type GraphSelection = { kind: 'node' | 'reference'; id: string }
 type GraphTab = 'expressions' | 'agreements' | 'facts' | 'explore' | 'settings'
 
 /** 图详情各列表 Tab 共用的两栏布局：左侧内容，右侧图信息。 */
-const listLayoutClass = 'grid h-[calc(100dvh-124px)] min-h-0 grid-cols-[minmax(0,1fr)_220px] items-start gap-7 max-[800px]:h-auto max-[800px]:grid-cols-1'
+const listLayoutClass = 'grid h-[var(--graph-panel-height)] min-h-0 grid-cols-[minmax(0,1fr)_220px] items-start gap-7 max-[800px]:h-auto max-[800px]:grid-cols-1'
 
 type GraphSidebarProps = {
     graph: Graph
@@ -107,7 +107,7 @@ function GraphListPanel({children, contentRef, ...sidebar}: GraphListPanelProps)
 function FixedContentPanel({children, contentRef}: {children: ReactNode; contentRef: RefObject<HTMLDivElement | null>}) {
     return (
         <div className="relative mt-5">
-            <div ref={contentRef} className="h-[calc(100dvh-72px)] min-h-0 overflow-y-auto overscroll-contain pr-2 max-[800px]:h-auto max-[800px]:overflow-visible">
+            <div ref={contentRef} className="h-[var(--graph-panel-height)] min-h-0 overflow-y-auto overscroll-contain pr-2 max-[800px]:h-auto max-[800px]:overflow-visible">
                 {children}
             </div>
             <ScrollHintRail />
@@ -140,6 +140,7 @@ export function GraphDetail({
     const handledExternalFocus = useRef<string | undefined>(undefined)
     const workspaceRef = useRef<HTMLDivElement>(null)
     const headerRef = useRef<HTMLDivElement>(null)
+    const [headerHeight, setHeaderHeight] = useState(44)
     const expressionsScroll = useRef<HTMLDivElement>(null)
     const agreementsScroll = useRef<HTMLDivElement>(null)
     const factsScroll = useRef<HTMLDivElement>(null)
@@ -346,14 +347,27 @@ export function GraphDetail({
     )
 
 
-    // 顶部“重新铺满”只把当前面板对齐到视口，不改变各 Tab 内部阅读位置。
+    // 头部高度包含搜索栏；面板高度由实际高度计算，避免依赖固定 dvh 偏移。
+    useLayoutEffect(() => {
+        const element = headerRef.current
+        if (!element) return
+        const update = () => setHeaderHeight(element.getBoundingClientRect().height)
+        update()
+        const observer = new ResizeObserver(update)
+        observer.observe(element)
+        window.addEventListener('resize', update)
+        return () => { observer.disconnect(); window.removeEventListener('resize', update) }
+    }, [activeTab])
+
+    // 顶部“重新铺满”只把当前头部对齐到视口；面板高度已按头部计算。
     const fitActivePanel = () => {
-        headerRef.current?.scrollIntoView({block: 'start', behavior: 'instant'})
+        const top = headerRef.current?.getBoundingClientRect().top ?? 0
+        window.scrollBy({top, behavior: 'instant'})
     }
 
     // ── 渲染：顶部图信息、Tab 列表和各 Tab 内容 ──
     return (
-        <section className="max-w-[1000px] pt-0 max-[700px]:pt-7" onClickCapture={(event) => {
+        <section className="max-w-[1000px] pt-0 max-[700px]:pt-7" style={{'--graph-panel-height': `calc(100dvh - ${headerHeight + 20}px)`} as CSSProperties} onClickCapture={(event) => {
             const link = event.target instanceof Element ? event.target.closest('a') : null
             if (link?.getAttribute('href')?.startsWith('#profile?')) {
                 rememberPagePosition()
@@ -368,7 +382,7 @@ export function GraphDetail({
                                  </button>}
                          </div>}/>
             <TabsRoot value={activeTab} onValueChange={(value) => switchTab(value as GraphTab)}>
-                <div ref={headerRef} className="mt-[23px] scroll-mt-2 bg-paper">
+                <div ref={headerRef} className="sticky top-0 z-20 mt-[23px] bg-paper">
                     <div className="flex items-center gap-3">
                     <div className="min-w-0 flex-1">
                         <TabsList flush showDivider={false}>
@@ -427,7 +441,7 @@ export function GraphDetail({
                 <TabsContent value="explore" keepMounted={visitedExplore}>
                     {!actions.length ? <ListEmptyState/> : <div className="relative mt-5">
                         <div ref={workspaceRef}
-                             className={`grid h-[calc(100dvh-72px)] scroll-mt-11 overflow-hidden rounded-lg border border-line bg-surface outline-none ${detailsVisible ? 'grid-cols-[342px_minmax(0,1fr)]' : 'grid-cols-1'}`}
+                             className={`grid h-[var(--graph-panel-height)] overflow-hidden rounded-lg border border-line bg-surface outline-none ${detailsVisible ? 'grid-cols-[342px_minmax(0,1fr)]' : 'grid-cols-1'}`}
                              tabIndex={-1}>
                             <ActionGraph actions={actions} highlightedPath={highlightedPath} users={users} selectedId={selected?.uuid}
                                          selectedReferenceUuid={selectedReference?.uuid} showLegend={showActionGraphLegend}
