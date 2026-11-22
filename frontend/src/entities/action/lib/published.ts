@@ -12,3 +12,16 @@ export function getPublishedExpressions(actions: ActionNode[], authorUuids?: str
   const endpoints = [...graphs.values()].flatMap((nodes) => getActionExpressionNodes(nodes).filter((node) => (!authorUuids || authorUuids.includes(node.authorUuid)) && Boolean(getActionExpression(nodes, node.uuid).markdown.trim())))
   return sortActionsNewestFirst(endpoints)
 }
+
+/** 表达列表展示所有节点的有效表达，不再只取每条支线的终点。 */
+export function getAllPublishedExpressions(actions: ActionNode[], authorUuids?: string[]): ActionNode[] {
+  const graphs = new Map<string, ActionNode[]>()
+  for (const node of actions) {
+    const nodes = graphs.get(node.graphUuid) ?? []
+    nodes.push(node)
+    graphs.set(node.graphUuid, nodes)
+  }
+  const expressions = [...graphs.values()].flatMap((nodes) => nodes.filter((node) =>
+    (!authorUuids || authorUuids.includes(node.authorUuid)) && Boolean(getActionExpression(nodes, node.uuid).markdown.trim())))
+  return sortActionsNewestFirst(expressions)
+}
