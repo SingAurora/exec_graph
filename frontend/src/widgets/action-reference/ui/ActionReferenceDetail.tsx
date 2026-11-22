@@ -4,7 +4,6 @@ import type { ActionReference } from '../../../entities/action/lib/references'
 import { getAgreementThread } from '../../../entities/action/lib/agreement-thread'
 import { getActionLevels } from '../../../entities/action/lib/levels'
 import { getActionAgreementOrigin } from '../../../entities/action/lib/agreements'
-import { getMarkdownSummary } from '../../../shared/lib/markdownSummary'
 import { AgreementContent } from '../../../entities/action/ui/AgreementContent'
 import type { UserProfile } from '../../../entities/profile/model/types'
 import { Avatar } from '../../../shared/ui/Avatar'
@@ -44,7 +43,7 @@ export function ActionReferenceDetail({ reference, actions, users, onSelectNode,
             <p>实线表示同一作者的引用，虚线表示不同作者的引用。承接延续当前路线，合入将另一来源纳入行动背景。</p>
             <p>来源约定适用于这条引用。满足约定时，连线上显示 ✓；不满足时仍可引用并记录原因。</p>
             <p>未记录约定核对结果时，不能据此判断是否满足约定。</p>
-            <p>引用历史包含来源节点本身及其全部上游引用节点，追溯至起点并去重，不包含当前引用行动。未被引用的其他分支不属于当前已知的执行事实。</p>
+            <p>回复串从话题根节点展开，包含承接与合入分支。这里只列索引，具体行动和表达请点击节点查看。</p>
           </HelpPopover></div>
           <div className="flex items-center gap-2"><span className="text-xs text-muted">节点 #{source.number} → #{target.number}</span>{onViewExpressions && <button className="text-button text-xs" type="button" onClick={onViewExpressions}><MessageCircle size={14}/>查看表达</button>}<DetailPanelControls onHide={onHide} /></div>
         </div>
@@ -86,9 +85,8 @@ export function ActionReferenceDetail({ reference, actions, users, onSelectNode,
             <button key={node.uuid} className={`group flex w-full min-w-0 items-start gap-2 rounded-md border-0 bg-transparent py-2 pr-2 text-left transition hover:bg-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal ${node.uuid === target.uuid ? 'bg-soft' : ''}`}
               style={{ paddingLeft: 8 + depth * 16 }} type="button" onClick={() => onSelectNode(node.uuid)}>
               <span className="w-7 shrink-0 pt-0.5 text-[11px] tabular-nums text-muted">#{node.number}</span>
-              <span className="min-w-0 flex-1">
-                <strong className="block truncate text-xs font-medium leading-5 text-ink group-hover:text-signal">{node.expressionTitle || `行动 #${node.number}`}</strong>
-                <span className="mt-0.5 block line-clamp-2 text-xs leading-5 text-muted">{getMarkdownSummary(node.objectiveMarkdown ?? node.markdown)}</span>
+              <span className="min-w-0 flex-1 truncate text-xs leading-5 text-ink">
+                <strong className="font-medium group-hover:text-signal">{userById.get(node.authorUuid)?.name ?? node.authorUuid}</strong>
               </span>
             </button>
           ))}
@@ -113,7 +111,7 @@ function ReferenceNode({ label, node, author, level, onSelect }: {
       <div className="flex w-full items-center gap-3 rounded-md bg-soft p-3">
         <ProfilePreview profile={author} userUuid={node.authorUuid} className="inline-flex shrink-0 rounded-lg focus-visible:outline-2 focus-visible:outline-signal"><Avatar profile={author} label={author?.name ?? node.authorUuid} size="small" /></ProfilePreview>
         <button className="group flex min-w-0 flex-1 items-center gap-3 rounded-sm border-0 bg-transparent p-0 text-left hover:text-signal" type="button" onClick={() => onSelect(node.uuid)}>
-          <span className="min-w-0 flex-1"><strong className="block text-sm font-medium leading-[1.7] group-hover:text-signal">行动 #{node.number}</strong><span className="mt-1 block text-sm text-muted">{getMarkdownSummary(node.objectiveMarkdown ?? node.markdown)}</span><span className="mt-1 block text-xs text-muted">{author?.name ?? node.authorUuid}</span></span>
+          <span className="min-w-0 flex-1"><strong className="block text-sm font-medium leading-[1.7] group-hover:text-signal">行动 #{node.number}</strong><span className="mt-1 block text-xs text-muted">{author?.name ?? node.authorUuid}</span></span>
           <ArrowUpRight size={15} className="shrink-0 text-muted group-hover:text-signal" />
         </button>
       </div>
