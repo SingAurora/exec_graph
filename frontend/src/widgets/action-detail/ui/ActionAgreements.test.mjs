@@ -31,6 +31,9 @@ describe('node agreement overview', () => {
     const html = renderToStaticMarkup(createElement(ActionReferenceDetail, { reference, actions, users, onSelectNode() {}, onHide() {} }))
     expect(html).toContain('自己引用自己，不产生约定关系')
     expect(html).not.toContain('来源约定')
+    expect(html).not.toContain('来源表达')
+    expect(html).not.toContain('回应表达')
+    expect(html).not.toContain('回复串')
   })
 
   test('lists each direct source own agreement and does not add inherited ancestors', () => {

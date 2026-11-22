@@ -71,6 +71,7 @@ export function ActionReferenceDetail({ reference, actions, users, onSelectNode,
           </>}
         </section>}
 
+      {!reference.sameAuthor && <>
       <section className="px-6 py-4">
         <ReferenceNode label="来源表达" node={source} actions={actions} author={userById.get(source.authorUuid)} level={levels.get(source.uuid)} onSelect={onSelectNode} />
         <div className="my-2 ml-4 h-5 border-l border-line" />
@@ -103,6 +104,7 @@ export function ActionReferenceDetail({ reference, actions, users, onSelectNode,
           ))}
         </div>
       </section>
+      </>}
     </article>
   )
 }
