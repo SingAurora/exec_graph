@@ -3,7 +3,7 @@ import {type ReactNode, type RefObject, useCallback, useLayoutEffect, useMemo, u
 import type {ActionDocumentMode, ActionNode, BranchMode} from '../../../entities/action/model/types'
 import {getActionParentUuids, getAncestors} from '../../../entities/action/lib/graph'
 import {getActionExpressionNodes, sortActionsNewestFirst} from '../../../entities/action/lib/expressions'
-import {getAllPublishedExpressions} from '../../../entities/action/lib/published'
+import {getPublishedExpressions} from '../../../entities/action/lib/published'
 import {type ActionReference, getActionReferences} from '../../../entities/action/lib/references'
 import {searchActions, searchAgreementResponses, searchExpressions} from '../../../entities/action/lib/search'
 import {ActionGraph} from '../../action-graph/ui/ActionGraph'
@@ -159,7 +159,7 @@ export function GraphDetail({
     // ── 页面数据：三类列表语义不同，不能互相合并 ──
     // 表达展示所有节点的有效看法，行动展示全部记录，约定按相同约定文本聚合表达。
     const endpoints = useMemo(() => getActionExpressionNodes(actions), [actions])
-    const expressionNodes = useMemo(() => getAllPublishedExpressions(actions), [actions])
+    const expressionNodes = useMemo(() => getPublishedExpressions(actions), [actions])
     const facts = useMemo(() => sortActionsNewestFirst(actions), [actions])
     const [highlightTipId, setHighlightTipId] = useState<string>()
     const defaultNode = endpoints[0] ?? facts[0]

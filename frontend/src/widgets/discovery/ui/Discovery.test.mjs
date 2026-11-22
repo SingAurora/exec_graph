@@ -33,7 +33,7 @@ describe('public discovery', () => {
     expect(html).not.toContain('不可见表达')
     const expressionPanel = html.match(/id="[^"]*-content-expressions"[\s\S]*?(?=<div[^>]*id="[^"]*-content-agreements")/)?.[0] ?? ''
     expect(expressionPanel).toContain('目前的表达')
-    expect(expressionPanel).not.toContain('原来的表达')
+    expect(expressionPanel).toContain('原来的表达')
   })
 
   test('side directory shows only three recent graphs', () => {

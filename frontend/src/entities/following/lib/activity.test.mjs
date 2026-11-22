@@ -20,10 +20,10 @@ describe('followed graphs and users', () => {
     expect(getFollowedActivity(actions, { graphUuids: [], userUuids: ['lin'] }).actions.map(({ uuid }) => uuid)).toEqual(['3', '1'])
   })
 
-  test('a followed author’s old node does not become an expression endpoint when another author continues it', () => {
+  test('a followed author’s old node remains visible after another author continues it', () => {
     const actions = [node(1, { expressionMarkdown: '保留实际结果' }), node(2, { authorUuid: 'miao', parentUuid: '1' })]
-    expect(getFollowedActivity(actions, { graphUuids: [], userUuids: ['lin'] }).expressions).toEqual([])
-    expect(getFollowedActivity(actions, { graphUuids: ['cooking'], userUuids: ['lin'] }).expressions.map(({ uuid }) => uuid)).toEqual(['2'])
+    expect(getFollowedActivity(actions, { graphUuids: [], userUuids: ['lin'] }).expressions.map(({ uuid }) => uuid)).toEqual(['1'])
+    expect(getFollowedActivity(actions, { graphUuids: ['cooking'], userUuids: ['lin'] }).expressions.map(({ uuid }) => uuid)).toEqual(['2', '1'])
   })
 
   test('agreement updates include responders or original authors, never merely the inheriting intermediary, without duplicates', () => {
@@ -37,15 +37,15 @@ describe('followed graphs and users', () => {
     expect(responses({ graphUuids: ['cooking'], userUuids: ['jo', 'miao'] })).toEqual(['2:3'])
   })
 
-  test('expression lists retain current endpoints only, omit cleared or empty branches, and use the latest revision time', () => {
+  test('expression lists include every effective expression and use the latest revision time', () => {
     const actions = [node(1, { expressionMarkdown: '第一条链的表达' }), node(2, { parentUuid: '1' }),
       node(3, { expressionMarkdown: '已清空的链' }), node(4, { parentUuid: '3', expressionMarkdown: '' }),
       node(5), node(6, { expressionMarkdown: '较新的表达' }),
       node(7, { expressionMarkdown: '另一条表达', authorUuid: 'jo', graphUuid: 'reading' })]
     const sources = { graphUuids: ['cooking'], userUuids: ['lin'] }
-    expect(getFollowedActivity(actions, sources).expressions.map(({ uuid }) => uuid)).toEqual(['6', '2'])
+    expect(getFollowedActivity(actions, sources).expressions.map(({ uuid }) => uuid)).toEqual(['6', '3', '2', '1'])
     const revised = actions.map((item) => item.uuid === '2' ? { ...item, expressionSupplement: { authorUuid: 'lin', createdAt: '2026-10-21T12:00:00+08:00' } } : item)
-    expect(getFollowedActivity(revised, sources).expressions.map(({ uuid }) => uuid)).toEqual(['2', '6'])
+    expect(getFollowedActivity(revised, sources).expressions.map(({ uuid }) => uuid)).toEqual(['2', '6', '3', '1'])
     expect(getFollowedActivity(revised, sources).actions.map(({ uuid }) => uuid)).toEqual(['6', '5', '4', '3', '2', '1'])
     expect(actions[1].expressionSupplement).toBeUndefined()
   })

@@ -17,8 +17,8 @@ const ids = (items) => items.map((item) => item.uuid)
 describe('discovery keyword filters', () => {
   test('searches current effective expressions, including inherited authors, excluding cleared and superseded documents', () => {
     const candidates = getPublishedExpressions(actions)
-    expect(ids(searchDiscoveryExpressions(candidates, actions, users, ' 分开加热 '))).toEqual(['last'])
-    expect(ids(searchDiscoveryExpressions(candidates, actions, users, '林岚'))).toEqual(['last'])
+    expect(ids(searchDiscoveryExpressions(candidates, actions, users, ' 分开加热 '))).toEqual(['last', 'middle', 'first'])
+    expect(ids(searchDiscoveryExpressions(candidates, actions, users, '林岚'))).toEqual(['last', 'middle', 'first'])
     expect(searchDiscoveryExpressions(candidates, actions, users, '实际尝试')).toEqual([])
     expect(searchDiscoveryExpressions(candidates, actions, users, '   ')).toBe(candidates)
   })

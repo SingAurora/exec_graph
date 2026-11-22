@@ -9,10 +9,10 @@ function node(id, extra = {}) {
 describe('graph-local document search', () => {
   test('searches inherited effective expression at the endpoint, without borrowing action facts', () => {
     const actions = [node('1', { expressionMarkdown: '慢慢练习才有改变' }), node('2', { parentUuid: '1', objectiveMarkdown: '放了葱' })]
-    expect(searchGraphDocuments(actions, 'graph', '练习', 'expression').map((item) => item.uuid)).toEqual(['2'])
+    expect(searchGraphDocuments(actions, 'graph', '练习', 'expression').map((item) => item.uuid)).toEqual(['2', '1'])
     expect(searchGraphDocuments(actions, 'graph', '葱', 'expression')).toEqual([])
     expect(searchGraphDocuments(actions, 'graph', '葱', 'objective').map((item) => item.uuid)).toEqual(['2'])
-    expect(searchGraphDocuments([...actions, node('3', { parentUuid: '2', expressionMarkdown: '' })], 'graph', '练习', 'expression')).toEqual([])
+    expect(searchGraphDocuments([...actions, node('3', { parentUuid: '2', expressionMarkdown: '' })], 'graph', '练习', 'expression').map((item) => item.uuid)).toEqual(['2', '1'])
   })
 
   test('ranks title matches before body matches, then keeps newest publication order', () => {
@@ -37,7 +37,7 @@ describe('graph-local document search', () => {
     const actions = [node('1', { authorUuid: 'jo', expressionMarkdown: '慢慢练习才有改变' }),
       node('2', { authorUuid: 'lin', parentUuid: '1' }), node('3', { authorUuid: 'jo', graphUuid: 'other' })]
     expect(searchGraphDocuments(actions, 'graph', '', 'expression', 'lin').map((item) => item.uuid)).toEqual(['2'])
-    expect(searchGraphDocuments(actions, 'graph', '', 'expression', 'jo')).toEqual([])
+    expect(searchGraphDocuments(actions, 'graph', '', 'expression', 'jo').map((item) => item.uuid)).toEqual(['1'])
     expect(searchGraphDocuments(actions, 'graph', '', 'objective', 'jo').map((item) => item.uuid)).toEqual(['1'])
     expect(searchGraphDocuments(actions, 'graph', '练习', 'expression', 'lin').map((item) => item.uuid)).toEqual(['2'])
     expect(searchGraphDocuments(actions, 'graph', '没有这个词', 'expression', 'lin')).toEqual([])
