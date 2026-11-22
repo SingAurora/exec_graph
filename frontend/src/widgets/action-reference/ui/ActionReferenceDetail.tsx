@@ -90,15 +90,15 @@ export function ActionReferenceDetail({ reference, actions, users, onSelectNode,
         <p className="mt-2 text-xs leading-5 text-muted">共 {thread.length} 个节点，从话题起点展开</p>
         <div className="mt-3 grid gap-1">
           {thread.map(({ node, depth }) => (
-            <button key={node.uuid} className={`group flex w-full min-w-0 items-start gap-2 rounded-md border-0 bg-transparent py-2 pr-2 text-left transition hover:bg-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal ${node.uuid === target.uuid ? 'bg-soft' : ''}`}
+            <button key={node.uuid} className={`group flex w-full min-w-0 items-start gap-2 rounded-md border-0 bg-transparent px-2 py-2 text-left transition hover:bg-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal ${node.uuid === target.uuid ? 'bg-soft' : ''}`}
               type="button" onClick={() => onSelectNode(node.uuid)}>
-              <span className="w-7 shrink-0 pt-0.5 text-[11px] tabular-nums text-muted">#{node.number}</span>
+              <Avatar profile={userById.get(node.authorUuid)} label={userById.get(node.authorUuid)?.name ?? node.authorUuid} size="small" />
               <span className="min-w-0 flex-1">
                 <span className="flex min-w-0 items-baseline gap-2">
                   <strong className="shrink-0 text-xs font-medium text-ink group-hover:text-signal">{userById.get(node.authorUuid)?.name ?? node.authorUuid}</strong>
-                  <span className="truncate text-[11px] text-muted">{depth === 0 ? '话题起点' : `回复 #${actions.find((item) => item.uuid === node.parentUuid)?.number ?? '—'}`}</span>
+                  <span className="truncate text-[11px] text-muted">#{node.number} · {depth === 0 ? '话题起点' : `回复 #${actions.find((item) => item.uuid === node.parentUuid)?.number ?? '—'}`}</span>
                 </span>
-                <span className="mt-0.5 block truncate text-xs leading-5 text-muted">{threadExpression(actions, node).summary}</span>
+                <span className="mt-0.5 line-clamp-2 text-xs leading-5 text-muted">{threadExpression(actions, node).summary}</span>
               </span>
             </button>
           ))}
