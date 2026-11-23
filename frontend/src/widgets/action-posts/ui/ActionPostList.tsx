@@ -81,10 +81,10 @@ function ActionPostItem({ node, level, contextCount, actions, users, mode, searc
           <RecordThumbnails images={previewImages} />
         </div>
         <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs leading-5 text-muted">
-          {expression && sourceAuthorUuid && sourceAuthorUuid !== node.authorUuid && <span>沿用{sourceAuthor?.name ?? sourceAuthorUuid}的表达</span>}
-          {renderContext && <div className="pointer-events-auto relative z-10 min-w-0 max-w-full">{renderContext(node)}</div>}
-          {contextCount !== undefined && <span>{contextCount} 次行动支撑</span>}
-          {mode === 'expression' && ((node.likeCount ?? 0) > 0 || (node.commentCount ?? 0) > 0) && <span className="ml-auto inline-flex items-center gap-3">
+          {expression && sourceAuthorUuid && sourceAuthorUuid !== node.authorUuid && <span className="inline-flex items-center leading-5">沿用{sourceAuthor?.name ?? sourceAuthorUuid}的表达</span>}
+          {renderContext && <div className="pointer-events-auto relative z-10 inline-flex min-w-0 max-w-full items-center leading-5">{renderContext(node)}</div>}
+          {contextCount !== undefined && <span className="inline-flex items-center whitespace-nowrap leading-5">{contextCount} 次行动支撑</span>}
+          {mode === 'expression' && ((node.likeCount ?? 0) > 0 || (node.commentCount ?? 0) > 0) && <span className="ml-auto inline-flex items-center gap-3 leading-5">
             <span className="inline-flex items-center gap-1"><Heart size={12} />{node.likeCount ?? 0}</span>
             <span className="inline-flex items-center gap-1"><MessageCircle size={12} />{node.commentCount ?? 0}</span>
           </span>}
