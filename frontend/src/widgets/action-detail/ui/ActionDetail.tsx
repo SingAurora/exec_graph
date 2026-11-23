@@ -157,8 +157,9 @@ export function ActionDetail({ node, actions, users, author, isHighlightTip, onH
       <header className="px-6 pb-4 pt-5">
         <div className="flex items-start justify-between gap-4 text-xs leading-5 text-muted">
           <div className="flex min-h-8 min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
-            <span className="inline-flex items-center gap-2 whitespace-nowrap"><span className="text-[13px] font-medium tabular-nums text-ink">节点 #{node.number}</span>{level !== undefined && <span>第 {level} 层</span>}</span>
+            <span className="inline-flex items-center gap-2 whitespace-nowrap"><span className="text-[13px] font-medium tabular-nums text-ink">节点 #{node.number}</span></span>
             <ActionSources node={node} actions={actions} users={users} onSelect={onSelect} />
+            {level !== undefined && <span className="whitespace-nowrap">第 {level} 层</span>}
           </div>
           <div className="flex shrink-0 items-center gap-1">
             <button type="button" className={`icon-button ${isHighlightTip ? 'border-signal bg-signal-soft text-signal' : ''}`} title="高亮链路" onClick={onHighlight}><Pin size={16} /></button>
