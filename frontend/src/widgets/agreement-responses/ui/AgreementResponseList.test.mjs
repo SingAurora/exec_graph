@@ -38,6 +38,13 @@ describe('agreement preview provenance', () => {
     expect(html).toContain('title="当前表达回复串包含 3 条表达"')
   })
 
+  test('only lists responses that satisfy the source agreement', () => {
+    const unsatisfied = { ...response, uuid: 'unsatisfied', referenceAgreements: [{ sourceUuid: 'inherited', complies: false, exceptionReason: '没有做到' }] }
+    const html = render([source, inherited, unsatisfied])
+    expect(html).toContain('暂无数据')
+    expect(html).not.toContain('后续约定')
+  })
+
   test('does not use action attachments when the source agreement has no embedded images', () => {
     const html = render([{ ...source, agreementMarkdown: '记录实际用时' }, inherited, response])
     expect(html).not.toContain('<img ')
