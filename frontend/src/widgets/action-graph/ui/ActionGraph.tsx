@@ -199,7 +199,7 @@ export function ActionGraph({ actions, highlightedPath, users, selectedId, selec
             const position = layout.positions.get(node.uuid)!
             return (
               <button key={node.uuid} className="action-graph-node-target" style={{ left: position.x, top: position.y }} type="button"
-                title={`第 ${layout.levels.get(node.uuid)} 层，节点 #${node.number}`}
+                title={`节点 #${node.number}，深度 ${layout.levels.get(node.uuid)}`}
                 data-action-id={node.uuid}
                 onClick={() => selectNode(node.uuid)} onMouseEnter={(event) => showHover('node', node.uuid, event)} onMouseLeave={() => setHover(null)}
                 onFocus={(event) => showHover('node', node.uuid, event)} onBlur={() => setHover(null)} />

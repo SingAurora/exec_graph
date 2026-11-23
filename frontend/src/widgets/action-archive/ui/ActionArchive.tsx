@@ -4,7 +4,6 @@ import type { ActionNode } from '../../../entities/action/model/types'
 import { getActionExpression, getActionExpressionOrigin } from '../../../entities/action/lib/expressions'
 import { getActionExpressionChange } from '../../../entities/action/lib/formation'
 import { getDocumentRevisionLabel } from '../../../entities/action/lib/document-revision'
-import { getActionLevels } from '../../../entities/action/lib/levels'
 import { ExpressionContent } from '../../../entities/action/ui/ExpressionContent'
 import type { Graph } from '../../../entities/graph/model/types'
 import type { UserProfile } from '../../../entities/profile/model/types'
@@ -67,7 +66,7 @@ export function ActionArchive({ graph, node, actions, users, onBack, onSelectSou
             <Avatar profile={author} label={authorName} size="small" /><span className="text-sm font-medium">{authorName}</span>
           </ProfilePreview>
           <time dateTime={node.createdAt} title={formatFullPublicationTime(node.createdAt)}>{formatPublicationTime(node.createdAt)}</time>
-          <div className="ml-auto flex items-center gap-2 tabular-nums"><span>节点 #{node.number}</span><span className="text-muted/40">·</span><span>第 {getActionLevels(actions).get(node.uuid)} 层</span></div>
+          <div className="ml-auto flex items-center gap-2 tabular-nums"><span>节点 #{node.number}</span></div>
         </div>
       </header>
 

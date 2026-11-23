@@ -35,7 +35,7 @@ describe('shared feed document presentation', () => {
     expect(html).not.toContain('最近行动：')
     expect(html).toContain('3 次行动支撑')
     expect(html).not.toContain('<h3')
-    expect(html).toContain('第3层')
+    expect(html).not.toContain('第3层')
     expect(html).toContain('继承自')
   })
 
@@ -48,7 +48,7 @@ describe('shared feed document presentation', () => {
   test('uses the same compact presentation in graph lists', () => {
     const html = render({ nodes: [last], actions, mode: 'expression' })
     expect(html).not.toContain('<h3')
-    expect(html).toContain('第3层')
+    expect(html).not.toContain('第3层')
     expect(html).toContain('继承自')
     expect(html).toContain('3 次行动支撑')
   })

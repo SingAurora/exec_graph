@@ -4,7 +4,6 @@ import type { ActionReference } from '../../../entities/action/lib/references'
 import { getAgreementThread } from '../../../entities/action/lib/agreement-thread'
 import { getActionExpression } from '../../../entities/action/lib/expressions'
 import { getMarkdownSummary } from '../../../shared/lib/markdownSummary'
-import { getActionLevels } from '../../../entities/action/lib/levels'
 import { getActionAgreementOrigin } from '../../../entities/action/lib/agreements'
 import { AgreementContent } from '../../../entities/action/ui/AgreementContent'
 import type { UserProfile } from '../../../entities/profile/model/types'
@@ -32,7 +31,6 @@ const agreementLabels: Record<ActionReference['agreementStatus'], string> = {
 /** 选中箭头的详情：展示引用双方、来源有效约定、核对状态和不满足原因，不设审批流程。 */
 export function ActionReferenceDetail({ reference, actions, users, onSelectNode, onHide, onViewExpressions }: Props) {
   const { source, target, incorporated, agreementStatus } = reference
-  const levels = getActionLevels(actions)
   const userById = new Map(users.map((user) => [user.uuid, user]))
   const thread = getAgreementThread(actions, target.uuid)
   const exception = agreementStatus === 'exception'
@@ -73,9 +71,9 @@ export function ActionReferenceDetail({ reference, actions, users, onSelectNode,
 
       {!reference.sameAuthor && <>
       <section className="px-6 py-4">
-        <ReferenceNode label="来源表达" node={source} actions={actions} author={userById.get(source.authorUuid)} level={levels.get(source.uuid)} onSelect={onSelectNode} />
+        <ReferenceNode label="来源表达" node={source} actions={actions} author={userById.get(source.authorUuid)} onSelect={onSelectNode} />
         <div className="my-2 ml-4 h-5 border-l border-line" />
-        <ReferenceNode label="回应表达" node={target} actions={actions} author={userById.get(target.authorUuid)} level={levels.get(target.uuid)} onSelect={onSelectNode} />
+        <ReferenceNode label="回应表达" node={target} actions={actions} author={userById.get(target.authorUuid)} onSelect={onSelectNode} />
       </section>
 
       {!reference.sameAuthor && <section className="action-reading-document px-6 py-4">
@@ -116,19 +114,18 @@ function threadExpression(actions: ActionNode[], node: ActionNode) {
   return { title: title || `表达 #${node.number}`, summary: getMarkdownSummary(expression.markdown) || '暂无表达' }
 }
 
-function ReferenceNode({ label, node, actions, author, level, onSelect }: {
+function ReferenceNode({ label, node, actions, author, onSelect }: {
   label: string
   node: ActionNode
   actions: ActionNode[]
   author?: UserProfile
-  level?: number
   onSelect: (id: string) => void
 }) {
   const expression = threadExpression(actions, node)
   return (
     <div>
       <div className="mb-2 flex items-center justify-between gap-3 text-xs text-muted">
-        <span>{label}</span><span>第 {level} 层 · 节点 #{node.number}</span>
+        <span>{label}</span><span>节点 #{node.number}</span>
       </div>
       <div className="flex w-full items-start gap-3 rounded-md bg-soft p-3">
         <ProfilePreview profile={author} userUuid={node.authorUuid} className="mt-0.5 inline-flex shrink-0 rounded-lg focus-visible:outline-2 focus-visible:outline-signal"><Avatar profile={author} label={author?.name ?? node.authorUuid} size="small" /></ProfilePreview>

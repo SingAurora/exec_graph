@@ -1,10 +1,9 @@
 import { ArrowRight, ChevronDown, Ellipsis, LoaderCircle, MessageCircle, Pin, Trash2 } from 'lucide-react'
 import { AlertDialog, DropdownMenu, Popover } from 'radix-ui'
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import type { ActionDocumentMode, ActionNode } from '../../../entities/action/model/types'
 import { getActionParentUuids } from '../../../entities/action/lib/graph'
 import { getActionExpression } from '../../../entities/action/lib/expressions'
-import { getActionLevels } from '../../../entities/action/lib/levels'
 import type { UserProfile } from '../../../entities/profile/model/types'
 import { formatFullPublicationTime, formatPublicationTime } from '../../../shared/lib/date'
 import { Avatar } from '../../../shared/ui/Avatar'
@@ -89,8 +88,6 @@ export function ActionDetail({ node, actions, users, author, isHighlightTip, onH
   isAuthor?: boolean
 }) {
   const objectiveMarkdown = node.objectiveMarkdown ?? node.markdown
-  const levels = useMemo(() => getActionLevels(actions), [actions])
-  const level = levels.get(node.uuid)
   const authorName = author?.name ?? node.authorUuid
   const [deleteOpen, setDeleteOpen] = useState(false)
   const nodeReady = node.nodeReady !== false
@@ -158,7 +155,7 @@ export function ActionDetail({ node, actions, users, author, isHighlightTip, onH
       <header className="px-6 pb-4 pt-5">
         <div className="flex items-start justify-between gap-4 text-xs leading-5 text-muted">
           <div className="flex min-h-8 min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
-            <span className="inline-flex items-center gap-2 whitespace-nowrap"><span className="text-[13px] font-medium tabular-nums text-ink">节点 #{node.number}</span>{level !== undefined && <span>第 {level} 层</span>}</span>
+            <span className="inline-flex items-center gap-2 whitespace-nowrap"><span className="text-[13px] font-medium tabular-nums text-ink">节点 #{node.number}</span></span>
             <ActionSources node={node} actions={actions} users={users} onSelect={onSelect} />
           </div>
           <div className="flex shrink-0 items-center gap-1">
