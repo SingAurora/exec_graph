@@ -14,6 +14,7 @@ import { HelpPopover } from '../../../shared/ui/help/HelpPopover'
 import { DetailPanelControls } from '../../../shared/ui/DetailPanelControls'
 import { ActionSourceAgreements } from './ActionAgreements'
 import { ExpressionComments } from '../../comment/ui/ExpressionComments'
+import { ExpressionLikeButton } from '../../like/ui/ExpressionLikeButton'
 import type { NodeDocument } from '../../../features/action-generation/api/generation'
 
 /** 头部只显示承接和合入的直接来源；完整祖先背景留在形成过程展示。 */
@@ -180,6 +181,7 @@ export function ActionDetail({ node, actions, users, author, isHighlightTip, onH
       <div className="action-reading-document px-6 py-5">
         {recordMode === 'expression' && expressionTitle && <h2 className="mb-4 break-words text-xl font-semibold leading-[1.5] tracking-[-.02em] text-ink">{expressionTitle}</h2>}
         {recordMode === 'objective' ? <MarkdownContent markdown={objectiveMarkdown} images={node.images} showImageCaptions={false} /> : renderDocument(recordMode)}
+        {recordMode === 'expression' && <div className="mt-6 flex items-center"><ExpressionLikeButton nodeUuid={expressionSourceUuid} /></div>}
         {recordMode === 'expression' && <ExpressionComments nodeUuid={expressionSourceUuid} />}
         {recordMode === 'agreement' && <div className="mt-8 border-t border-line pt-4"><ActionSourceAgreements node={node} actions={actions} users={users} onSelect={onSelect} /></div>}
       </div>

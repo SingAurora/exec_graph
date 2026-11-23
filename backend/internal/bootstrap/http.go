@@ -14,6 +14,7 @@ import (
 	appgeneration "github.com/singaurora/exec-graph/backend/internal/application/generation"
 	appgraph "github.com/singaurora/exec-graph/backend/internal/application/graph"
 	appidentity "github.com/singaurora/exec-graph/backend/internal/application/identity"
+	applike "github.com/singaurora/exec-graph/backend/internal/application/like"
 	appmedia "github.com/singaurora/exec-graph/backend/internal/application/media"
 	nodedoc "github.com/singaurora/exec-graph/backend/internal/application/nodedoc"
 	appprofile "github.com/singaurora/exec-graph/backend/internal/application/profile"
@@ -26,6 +27,7 @@ import (
 	httpgeneration "github.com/singaurora/exec-graph/backend/internal/http/endpoint/generation"
 	httpgraph "github.com/singaurora/exec-graph/backend/internal/http/endpoint/graph"
 	httpidentity "github.com/singaurora/exec-graph/backend/internal/http/endpoint/identity"
+	httplike "github.com/singaurora/exec-graph/backend/internal/http/endpoint/like"
 	httpmedia "github.com/singaurora/exec-graph/backend/internal/http/endpoint/media"
 	httpprofile "github.com/singaurora/exec-graph/backend/internal/http/endpoint/profile"
 	"github.com/singaurora/exec-graph/backend/internal/http/router"
@@ -40,6 +42,7 @@ import (
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/generation"
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/graph"
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/identity"
+	likepersist "github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/like"
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/media"
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/profile"
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/security"
@@ -105,6 +108,7 @@ func HTTP(deps *Dependencies, logger *slog.Logger) http.Handler {
 		httpgeneration.New(appgeneration.New(generation.New(deps.DB), draftProvider, analysisProvider, generationLimits(deps.Config)), identityService),
 		httpaccount.New(appaccount.New(account.New(deps.DB, identityRepository), deps.Sessions, sender, security.Passwords{}, identityService, codeTTL), identityService),
 		httpcomment.New(appcomment.New(commentpersist.New(deps.DB)), identityService),
+		httplike.New(applike.New(likepersist.New(deps.DB)), identityService),
 		deps.Config.App.AllowedOrigins, logger, deps.Frontend,
 	)
 }
