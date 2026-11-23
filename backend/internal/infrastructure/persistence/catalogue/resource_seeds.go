@@ -65,8 +65,7 @@ func (r *Repository) ProfileResourceNodeIDs(ctx context.Context, userUUID, resou
 			Joins("JOIN graphs g ON g.uuid = n.graph_uuid AND g.deleted_at IS NULL").
 			Joins("JOIN action_document_states s ON s.node_uuid = n.uuid AND s.kind = 'expression'").
 			Joins("JOIN action_document_versions v ON v.uuid = s.effective_version_uuid").
-			Where("n.author_uuid = ? AND TRIM(v.markdown) <> ''", userUUID).
-			Where("NOT EXISTS (SELECT 1 FROM action_references r WHERE r.graph_uuid = n.graph_uuid AND r.source_node_uuid = n.uuid)")
+			Where("n.author_uuid = ? AND TRIM(v.markdown) <> ''", userUUID)
 		return resourceRows(q, offset, limit)
 	case "agreement":
 		q := db.Table("action_references AS r").
@@ -95,8 +94,7 @@ func (r *Repository) FollowingResourceNodeIDs(ctx context.Context, userUUID, res
 			Joins("JOIN graphs g ON g.uuid = n.graph_uuid AND g.deleted_at IS NULL").
 			Joins("JOIN action_document_states s ON s.node_uuid = n.uuid AND s.kind = 'expression'").
 			Joins("JOIN action_document_versions v ON v.uuid = s.effective_version_uuid").
-			Where("TRIM(v.markdown) <> ''").
-			Where("NOT EXISTS (SELECT 1 FROM action_references r WHERE r.graph_uuid = n.graph_uuid AND r.source_node_uuid = n.uuid)")
+			Where("TRIM(v.markdown) <> ''")
 		q = scope(q)
 		return resourceRows(q, offset, limit)
 	case "agreement":
@@ -107,7 +105,7 @@ func (r *Repository) FollowingResourceNodeIDs(ctx context.Context, userUUID, res
 			Joins("JOIN action_document_states s ON s.node_uuid = source.uuid AND s.kind = 'agreement'").
 			Joins("JOIN action_document_versions v ON v.uuid = s.effective_version_uuid").
 			Where("r.agreement_status = 'satisfied' AND source.author_uuid <> target.author_uuid AND TRIM(v.markdown) <> ''").
-			Where("(target.graph_uuid IN (SELECT graph_uuid FROM graph_follows WHERE user_uuid = ?) OR target.author_uuid IN (SELECT followed_user_uuid FROM user_follows WHERE follower_uuid = ?) OR source.author_uuid IN (SELECT followed_user_uuid FROM user_follows WHERE follower_uuid = ?))", userUUID, userUUID, userUUID)
+			Where("(target.graph_uuid IN (SELECT graph_uuid FROM graph_follows WHERE user_uuid = ?) OR target.author_uuid IN (SELECT followed_user_uuid FROM user_follows WHERE follower_uuid = ?) OR source.author_uuid IN (SELECT followed_user_uuid FROM user_follows WHERE follower_uuid = ?) OR source.author_uuid = ?)", userUUID, userUUID, userUUID, userUUID)
 		return agreementRows(q, offset, limit)
 	default:
 		return nil, 0, fault.New(fault.Invalid, "关注资源类型不合法")
