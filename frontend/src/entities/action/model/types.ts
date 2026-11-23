@@ -51,6 +51,9 @@ export type ActionNode = {
   title: string
   /** 表达自己的标题，和内部行动标题分开；旧数据由迁移补齐。 */
   expressionTitle?: string
+  expressionSourceNodeUuid?: string
+  likeCount?: number
+  commentCount?: number
   markdown: string
   /** 只记本次实际发生的事实；旧记录缺少此字段时才回退读取 markdown。 */
   objectiveMarkdown?: string
@@ -128,6 +131,9 @@ export type ActionDraft = {
   title: string
   /** 表达自己的标题，和内部行动标题分开；旧数据由迁移补齐。 */
   expressionTitle?: string
+  expressionSourceNodeUuid?: string
+  likeCount?: number
+  commentCount?: number
   markdown: string
   conversation: ChatMessage[]
 }

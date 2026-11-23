@@ -1,6 +1,5 @@
-import { useContext, useMemo, type ReactNode } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { Heart, MessageCircle } from 'lucide-react'
-import { QueryClientContext, useQuery } from '@tanstack/react-query'
 import { useInfiniteList } from '../../../shared/lib/useInfiniteList'
 import { getActionExpression, getActionExpressionOrigin } from '../../../entities/action/lib/expressions'
 import { getActionLevels } from '../../../entities/action/lib/levels'
@@ -17,7 +16,6 @@ import { ProfilePreview } from '../../../entities/profile/ui/ProfilePreview'
 import { RecordThumbnails } from '../../../shared/ui/RecordThumbnails'
 import { EmptyState, ListEmptyState } from '../../../shared/ui/empty-state/EmptyState'
 import { ListEnd } from '../../../shared/ui/ListEnd'
-import { readExpressionEngagement, type ExpressionEngagement } from '../../../entities/engagement/api/engagement'
 
 type ActionPostListProps = {
   nodes: ActionNode[]
@@ -33,25 +31,8 @@ type ActionPostListProps = {
   renderContext?: (node: ActionNode) => ReactNode
 }
 
-const emptyEngagement = new Map<string, ExpressionEngagement>()
-
 /** 表达／行动共用内容条目；文档、用户资料和图片各有独立入口，不互相触发跳转。 */
-export function ActionPostList(props: ActionPostListProps) {
-  const client = useContext(QueryClientContext)
-  if (!client) return <ActionPostListView {...props} engagementById={emptyEngagement} />
-  return <ActionPostListWithStats {...props} />
-}
-
-function ActionPostListWithStats(props: ActionPostListProps) {
-  const sourceIds = useMemo(() => props.mode === 'expression'
-    ? [...new Set(props.nodes.map((node) => getActionExpression(props.actions, node.uuid).sourceNode?.uuid ?? node.uuid))]
-    : [], [props.actions, props.mode, props.nodes])
-  const engagement = useQuery({ queryKey: ['expression-engagement', sourceIds], queryFn: ({ signal }) => readExpressionEngagement(sourceIds, signal), enabled: sourceIds.length > 0 })
-  const engagementById = useMemo<Map<string, ExpressionEngagement>>(() => new Map((engagement.data ?? []).map((item) => [item.expressionNodeUuid, item])), [engagement.data])
-  return <ActionPostListView {...props} engagementById={engagementById} />
-}
-
-function ActionPostListView({ nodes, actions, users, mode, searchQuery, infinite = false, active = true, showEnd, onExplore, renderContext, engagementById }: ActionPostListProps & { engagementById: Map<string, ExpressionEngagement> }) {
+export function ActionPostList({ nodes, actions, users, mode, searchQuery, infinite = false, active = true, showEnd, onExplore, renderContext }: ActionPostListProps) {
   const levels = useMemo(() => getActionLevels(actions), [actions])
   const contextCounts = useMemo(() => mode === 'expression'
     ? new Map(nodes.map((node) => [node.uuid, getActionContextIds(actions.filter((action) => action.graphUuid === node.graphUuid), node.uuid).size]))
@@ -64,14 +45,14 @@ function ActionPostListView({ nodes, actions, users, mode, searchQuery, infinite
   return (
     <div className="min-w-0">
       <section>
-        {(infinite ? nodes.slice(0, visibleCount) : nodes).map((node) => <ActionPostItem key={node.uuid} node={node} level={levels.get(node.uuid)} contextCount={contextCounts.get(node.uuid)} engagement={mode === 'expression' ? engagementById.get(getActionExpression(actions, node.uuid).sourceNode?.uuid ?? node.uuid) : undefined} actions={actions} users={users} mode={mode} searchQuery={searchQuery} onExplore={onExplore} renderContext={renderContext} />)}
+        {(infinite ? nodes.slice(0, visibleCount) : nodes).map((node) => <ActionPostItem key={node.uuid} node={node} level={levels.get(node.uuid)} contextCount={contextCounts.get(node.uuid)} actions={actions} users={users} mode={mode} searchQuery={searchQuery} onExplore={onExplore} renderContext={renderContext} />)}
       </section>
       {(showEnd ?? infinite) && <ListEnd ref={endRef} hasMore={infinite && hasMore} className="py-8" />}
     </div>
   )
 }
 
-function ActionPostItem({ node, level, contextCount, engagement, actions, users, mode, searchQuery, onExplore, renderContext }: Omit<ActionPostListProps, 'nodes' | 'infinite' | 'active'> & { node: ActionNode; level: number | undefined; contextCount?: number; engagement?: { likeCount: number; commentCount: number } }) {
+function ActionPostItem({ node, level, contextCount, actions, users, mode, searchQuery, onExplore, renderContext }: Omit<ActionPostListProps, 'nodes' | 'infinite' | 'active'> & { node: ActionNode; level: number | undefined; contextCount?: number; engagement?: { likeCount: number; commentCount: number } }) {
   const author = users.find((user) => user.uuid === node.authorUuid)
   const expression = mode === 'expression' ? getActionExpression(actions, node.uuid) : undefined
   const sourceAuthorUuid = expression?.sourceNode?.expressionSupplement?.authorUuid ?? expression?.sourceNode?.authorUuid
@@ -104,9 +85,9 @@ function ActionPostItem({ node, level, contextCount, engagement, actions, users,
           {renderContext && <div className="pointer-events-auto relative z-10 min-w-0 max-w-full">{renderContext(node)}</div>}
           {contextCount !== undefined && <span>{contextCount} 次行动支撑</span>}
         </div>
-        {mode === 'expression' && engagement && (engagement.likeCount > 0 || engagement.commentCount > 0) && <div className="mt-1 flex items-center gap-3 text-xs leading-5 text-muted">
-          <span className="inline-flex items-center gap-1"><Heart size={12} />{engagement.likeCount}</span>
-          <span className="inline-flex items-center gap-1"><MessageCircle size={12} />{engagement.commentCount}</span>
+        {mode === 'expression' && ((node.likeCount ?? 0) > 0 || (node.commentCount ?? 0) > 0) && <div className="mt-1 flex items-center gap-3 text-xs leading-5 text-muted">
+          <span className="inline-flex items-center gap-1"><Heart size={12} />{node.likeCount ?? 0}</span>
+          <span className="inline-flex items-center gap-1"><MessageCircle size={12} />{node.commentCount ?? 0}</span>
         </div>}
       </div>
     </article>

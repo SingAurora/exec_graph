@@ -96,32 +96,35 @@ type ContextSnapshot struct {
 
 // ActionView 与前端 ActionContextNode 对应，nil 文档表示继承，空字符串表示清空。
 type ActionView struct {
-	ID                     string           `json:"uuid"`
-	GraphID                string           `json:"graphUuid"`
-	Number                 uint32           `json:"number"`
-	ParentID               string           `json:"parentUuid,omitempty"`
-	MergedParentIDs        []string         `json:"mergedParentUuids,omitempty"`
-	AuthorID               string           `json:"authorUuid"`
-	Author                 *ProfileView     `json:"author,omitempty"`
-	Title                  string           `json:"title"`
-	ExpressionTitle        string           `json:"expressionTitle,omitempty"`
-	Markdown               string           `json:"markdown"`
-	ObjectiveMarkdown      string           `json:"objectiveMarkdown"`
-	ExpressionMarkdown     *string          `json:"expressionMarkdown,omitempty"`
-	AgreementMarkdown      *string          `json:"agreementMarkdown,omitempty"`
-	ExpressionStatus       string           `json:"expressionStatus,omitempty"`
-	AgreementStatus        string           `json:"agreementStatus,omitempty"`
-	NodeReady              bool             `json:"nodeReady"`
-	ExpressionSupplement   *Revision        `json:"expressionSupplement,omitempty"`
-	AgreementSupplement    *Revision        `json:"agreementSupplement,omitempty"`
-	ReferenceAgreements    []Assessment     `json:"referenceAgreements"`
-	ContextSnapshot        *ContextSnapshot `json:"contextSnapshot,omitempty"`
-	Images                 []Image          `json:"images"`
-	Conversation           []Message        `json:"conversation"`
-	ExpressionConversation []Message        `json:"expressionConversation,omitempty"`
-	AgreementConversation  []Message        `json:"agreementConversation,omitempty"`
-	Version                uint32           `json:"version"`
-	CreatedAt              time.Time        `json:"createdAt"`
+	ID                       string           `json:"uuid"`
+	GraphID                  string           `json:"graphUuid"`
+	Number                   uint32           `json:"number"`
+	ParentID                 string           `json:"parentUuid,omitempty"`
+	MergedParentIDs          []string         `json:"mergedParentUuids,omitempty"`
+	AuthorID                 string           `json:"authorUuid"`
+	Author                   *ProfileView     `json:"author,omitempty"`
+	Title                    string           `json:"title"`
+	ExpressionTitle          string           `json:"expressionTitle,omitempty"`
+	ExpressionSourceNodeUUID string           `json:"expressionSourceNodeUuid,omitempty"`
+	LikeCount                int64            `json:"likeCount"`
+	CommentCount             int64            `json:"commentCount"`
+	Markdown                 string           `json:"markdown"`
+	ObjectiveMarkdown        string           `json:"objectiveMarkdown"`
+	ExpressionMarkdown       *string          `json:"expressionMarkdown,omitempty"`
+	AgreementMarkdown        *string          `json:"agreementMarkdown,omitempty"`
+	ExpressionStatus         string           `json:"expressionStatus,omitempty"`
+	AgreementStatus          string           `json:"agreementStatus,omitempty"`
+	NodeReady                bool             `json:"nodeReady"`
+	ExpressionSupplement     *Revision        `json:"expressionSupplement,omitempty"`
+	AgreementSupplement      *Revision        `json:"agreementSupplement,omitempty"`
+	ReferenceAgreements      []Assessment     `json:"referenceAgreements"`
+	ContextSnapshot          *ContextSnapshot `json:"contextSnapshot,omitempty"`
+	Images                   []Image          `json:"images"`
+	Conversation             []Message        `json:"conversation"`
+	ExpressionConversation   []Message        `json:"expressionConversation,omitempty"`
+	AgreementConversation    []Message        `json:"agreementConversation,omitempty"`
+	Version                  uint32           `json:"version"`
+	CreatedAt                time.Time        `json:"createdAt"`
 }
 
 // ProfileStatsView 是侧栏需要的当前账号统计。
