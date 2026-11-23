@@ -90,7 +90,7 @@ export function GraphSettingsPanel({ id, graph, onSave, canEdit = true, deletion
         </fieldset>
       </form>}
       <div className="mt-5 border-t border-line pt-4">
-        <div className="pb-4"><h3 className="text-[16px] font-semibold">内容方向</h3></div>
+        <div className="flex items-center gap-1 pb-4"><h3 className="text-[16px] font-semibold">内容方向</h3><HelpPopover name="graph-directions" /></div>
         <div className="mt-4 grid gap-4">
           {promptError ? <p className="rounded-md border border-line bg-paper px-3 py-2 text-[11px] leading-5 text-muted">{promptError}</p>
             : prompts ? <>

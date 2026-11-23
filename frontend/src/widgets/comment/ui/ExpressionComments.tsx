@@ -5,6 +5,7 @@ import { createExpressionComment, deleteExpressionComment, readExpressionComment
 import { Avatar } from '../../../shared/ui/Avatar'
 import { formatFullPublicationTime, formatPublicationTime } from '../../../shared/lib/date'
 import { useToast } from '../../../shared/ui/toast/useToast'
+import { HelpPopover } from '../../../shared/ui/help/HelpPopover'
 
 const COMMENT_LIMIT = 500
 
@@ -40,7 +41,7 @@ export function ExpressionComments({ nodeUuid }: { nodeUuid: string }) {
 
   return (
     <section className="mt-8 border-t border-line pt-5">
-      <div className="flex items-center gap-2"><MessageCircle size={16} className="text-muted"/><h3 className="text-sm font-semibold">评论</h3><span className="text-xs tabular-nums text-muted">{total}</span></div>
+      <div className="flex items-center gap-2"><MessageCircle size={16} className="text-muted"/><h3 className="text-sm font-semibold">评论</h3><span className="text-xs tabular-nums text-muted">{total}</span><HelpPopover name="expression-comments" /></div>
       <form className="mt-3" onSubmit={submit}>
         {replyTo && <div className="mb-2 flex items-center gap-2 text-xs text-muted"><Reply size={13} />回复 {replyTo.author?.name ?? '评论'}<button className="text-button text-xs" type="button" onClick={() => setReplyTo(undefined)}>取消</button></div>}
         <textarea className="min-h-20 w-full resize-y rounded-md border border-line bg-paper px-3 py-2 text-sm leading-6 text-ink outline-none focus:border-signal" maxLength={COMMENT_LIMIT} rows={3} placeholder={replyTo ? '写下回复…' : '写下你的看法…'} value={body} onChange={(event) => setBody(event.target.value)} />
