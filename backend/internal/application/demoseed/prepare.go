@@ -120,9 +120,14 @@ func Prepare(source Dataset, digest, mainPassword string, passwords Passwords) (
 		out.Graphs = append(out.Graphs, g)
 		graphByID[g.ID] = g
 	}
-	source.Actions = append([]catalogue.ActionView{}, source.Actions...)
-	sort.Slice(source.Actions, func(i, j int) bool {
-		a, b := source.Actions[i], source.Actions[j]
+	actions := make([]catalogue.ActionView, 0, len(source.Actions))
+	for _, item := range source.Actions {
+		view := item.ActionView
+		view.Title = item.Title
+		actions = append(actions, view)
+	}
+	sort.Slice(actions, func(i, j int) bool {
+		a, b := actions[i], actions[j]
 		if a.GraphID != b.GraphID {
 			return a.GraphID < b.GraphID
 		}
@@ -131,7 +136,7 @@ func Prepare(source Dataset, digest, mainPassword string, passwords Passwords) (
 	prepared := map[string]Node{}
 	histories := map[string]map[string]bool{}
 	numbers := map[string]map[uint32]bool{}
-	for _, view := range source.Actions {
+	for _, view := range actions {
 		view.MergedParentIDs = append([]string{}, view.MergedParentIDs...)
 		view.Conversation = append([]catalogue.Message{}, view.Conversation...)
 		view.Images = append([]catalogue.Image{}, view.Images...)

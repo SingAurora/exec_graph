@@ -29,6 +29,6 @@ export function getActionContinuationContext(nodes: ActionNode[], parentUuid: st
   // AI 背景和来源计数使用同一集合；图里存在但未被引用的其他分支不属于已知事实。
   const known = new Set(direct.flatMap((node) => [...getActionContextIds(graph, node.uuid)]))
   const facts = graph.filter((node) => known.has(node.uuid)).sort((a, b) => a.number - b.number)
-    .map((node) => ({ number: node.number, authorUuid: node.authorUuid, title: node.title, markdown: node.objectiveMarkdown ?? node.markdown }))
+    .map((node) => ({ number: node.number, authorUuid: node.authorUuid, title: node.expressionTitle ?? '', markdown: node.objectiveMarkdown ?? node.markdown }))
   return { sources, facts }
 }

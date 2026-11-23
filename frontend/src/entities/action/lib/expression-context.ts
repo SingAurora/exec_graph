@@ -10,6 +10,6 @@ export function getActionExpressionContext(nodes: ActionNode[], nodeUuid: string
   return {
     nodeNumber: node.number,
     facts: graph.filter((item) => ids.has(item.uuid)).sort((a, b) => a.number - b.number)
-      .map((item) => ({ number: item.number, authorUuid: item.authorUuid, title: item.title, markdown: item.objectiveMarkdown ?? item.markdown })),
+      .map((item) => ({ number: item.number, authorUuid: item.authorUuid, title: item.expressionTitle ?? '', markdown: item.objectiveMarkdown ?? item.markdown })),
   }
 }

@@ -28,6 +28,8 @@ const (
 	CommentBodyLimit = 500
 	// CommentPageSize 限制评论列表单页数量。
 	CommentPageSize = 20
+	// CommentRateLimit 是单用户一分钟内最多评论数。
+	CommentRateLimit = 5
 )
 
 const (

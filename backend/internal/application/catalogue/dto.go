@@ -103,7 +103,7 @@ type ActionView struct {
 	MergedParentIDs          []string         `json:"mergedParentUuids,omitempty"`
 	AuthorID                 string           `json:"authorUuid"`
 	Author                   *ProfileView     `json:"author,omitempty"`
-	Title                    string           `json:"title"`
+	Title                    string           `json:"-"`
 	ExpressionTitle          string           `json:"expressionTitle,omitempty"`
 	ExpressionSourceNodeUUID string           `json:"expressionSourceNodeUuid,omitempty"`
 	LikeCount                int64            `json:"likeCount"`

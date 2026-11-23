@@ -15,9 +15,9 @@ describe('graph-local document search', () => {
     expect(searchGraphDocuments([...actions, node('3', { parentUuid: '2', expressionMarkdown: '' })], 'graph', '练习', 'expression').map((item) => item.uuid)).toEqual(['2', '1'])
   })
 
-  test('ranks title matches before body matches, then keeps newest publication order', () => {
+  test('searches objective body and ignores hidden action titles', () => {
     const actions = [node('1', { title: '少油' }), node('2', { title: '少油练习' }), node('3', { markdown: '这次少油' }), node('4', { title: '少油记录' })]
-    expect(searchGraphDocuments(actions, 'graph', '少油', 'objective').map((item) => item.uuid)).toEqual(['1', '4', '2', '3'])
+    expect(searchGraphDocuments(actions, 'graph', '少油', 'objective').map((item) => item.uuid)).toEqual(['3'])
     expect(actions.map((item) => item.uuid)).toEqual(['1', '2', '3', '4'])
   })
 
@@ -75,7 +75,7 @@ describe('agreement response search', () => {
 
   test('matches agreement text or response title, excluding unrelated facts, images and other graphs', () => {
     expect(searchGraphAgreementResponses(sources, 'graph', { keyword: '用时' }).map((item) => item.uuid)).toEqual(['2:3', '1:2'])
-    expect(searchGraphAgreementResponses(sources, 'graph', { keyword: '盛蛋' }).map((item) => item.uuid)).toEqual(['1:2'])
+    expect(searchGraphAgreementResponses(sources, 'graph', { keyword: '盛蛋' })).toEqual([])
     expect(searchGraphAgreementResponses(sources, 'graph', { keyword: '本次行动' })).toEqual([])
     expect(searchGraphAgreementResponses(sources, 'graph', { keyword: 'only-photo' })).toEqual([])
     expect(searchGraphAgreementResponses(sources, 'graph', { keyword: ' ' })).toEqual([])

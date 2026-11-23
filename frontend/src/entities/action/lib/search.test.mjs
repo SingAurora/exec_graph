@@ -24,7 +24,7 @@ describe('profile content search', () => {
   test('actions use current objective records, support literal queries and keep input order', () => {
     const candidates = [mine, source]
     expect(ids(searchActions(candidates, users, '三分钟'))).toEqual(['mine'])
-    expect(ids(searchActions(candidates, users, '尝试'))).toEqual(['mine', 'source'])
+    expect(searchActions(candidates, users, '尝试')).toEqual([])
     expect(ids(searchActions(candidates, users, ' JO '))).toEqual(['mine'])
     for (const query of ['旧记录', '火候', '对话私有词', 'image-only', '[.*]']) {
       expect(searchActions(candidates, users, query)).toEqual([])
@@ -39,7 +39,7 @@ describe('profile content search', () => {
   test('profile agreement exchanges search both participants and preserve reference identity for navigation', () => {
     const candidates = getProfileAgreementResponses(getActionReferences(actions), 'jo')
     expect(ids(searchAgreementResponses(candidates, users, '记录用时'))).toEqual(['source:mine'])
-    for (const query of ['林岚', 'JO', '第二次']) {
+    for (const query of ['林岚', 'JO']) {
       expect(searchAgreementResponses(candidates, users, query)[0]).toBe(candidates[0])
     }
     expect(searchAgreementResponses(candidates, users, 'image-only')).toEqual([])

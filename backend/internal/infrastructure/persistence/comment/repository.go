@@ -10,6 +10,7 @@ import (
 	"github.com/singaurora/exec-graph/backend/internal/application/identity"
 	mediacatalogue "github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/catalogue"
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/model"
+	"github.com/singaurora/exec-graph/backend/internal/shared/constants"
 	"github.com/singaurora/exec-graph/backend/internal/shared/fault"
 	"github.com/singaurora/exec-graph/backend/internal/shared/id"
 	"github.com/singaurora/exec-graph/backend/internal/shared/timezone"
@@ -58,6 +59,14 @@ func (r *Repository) List(ctx context.Context, nodeID string, page, size int, ac
 func (r *Repository) Create(ctx context.Context, actor identity.Actor, input app.CreateInput) (app.CommentView, error) {
 	out := app.CommentView{}
 	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		now := time.Now().UTC()
+		var recent int64
+		if err := tx.Model(&model.ExpressionComment{}).Where("author_uuid = ? AND created_at > ?", actor.UserID, now.Add(-time.Minute)).Count(&recent).Error; err != nil {
+			return err
+		}
+		if recent >= constants.CommentRateLimit {
+			return fault.New(fault.TooMany, "评论过于频繁，请稍后再试")
+		}
 		var node model.ActionNode
 		if err := tx.Select("uuid", "graph_uuid").Where("uuid = ?", input.ExpressionNodeUUID).Take(&node).Error; err != nil {
 			if err == gorm.ErrRecordNotFound {
@@ -81,7 +90,6 @@ func (r *Repository) Create(ctx context.Context, actor identity.Actor, input app
 			}
 			parent = &parentRow.UUID
 		}
-		now := time.Now().UTC()
 		row := model.ExpressionComment{UUID: id.New(), GraphUUID: node.GraphUUID, ExpressionNodeUUID: node.UUID, ExpressionVersionUUID: state.EffectiveVersionUUID, ParentUUID: parent, AuthorUUID: actor.UserID, Body: input.Body, CreatedAt: now, UpdatedAt: now}
 		if err := tx.Create(&row).Error; err != nil {
 			return err

@@ -26,7 +26,7 @@ export function searchExpressions(candidates: ActionNode[], actions: ActionNode[
 export function searchAgreementResponses(candidates: ActionReference[], users: UserProfile[], query: string): ActionReference[] {
   if (!query.trim()) return candidates
   const names = new Map(users.map((user) => [user.uuid, user.name]))
-  return candidates.filter((reference) => matches(query, getMarkdownSummary(reference.agreement.markdown), reference.target.title,
+  return candidates.filter((reference) => matches(query, getMarkdownSummary(reference.agreement.markdown),
     names.get(reference.target.authorUuid) ?? '', names.get(getReferenceAgreementAuthorUuid(reference)) ?? ''))
 }
 
@@ -34,5 +34,5 @@ export function searchAgreementResponses(candidates: ActionReference[], users: U
 export function searchActions(candidates: ActionNode[], users: UserProfile[], query: string): ActionNode[] {
   if (!query.trim()) return candidates
   const names = new Map(users.map((user) => [user.uuid, user.name]))
-  return candidates.filter((node) => matches(query, node.title, getMarkdownSummary(node.objectiveMarkdown ?? node.markdown), names.get(node.authorUuid) ?? ''))
+  return candidates.filter((node) => matches(query, getMarkdownSummary(node.objectiveMarkdown ?? node.markdown), names.get(node.authorUuid) ?? ''))
 }

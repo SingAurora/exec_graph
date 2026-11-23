@@ -15,14 +15,14 @@ describe('profile highlight candidate search', () => {
     expect(searchHighlightCandidates(entries, graphs, '  ')).toBe(entries)
   })
 
-  test('matches visible expression text, action titles, inherited agreements, graph names and node numbers', () => {
+  test('matches visible expression text, inherited agreements, graph names and node numbers', () => {
     const entries = [
       entry('expression', { markdown: '**先看食材状态**' }),
       entry('action', { node: { uuid: 'action', id: 'action', title: '记录桌游体验', graphUuid: 'cooking', number: 12 } }),
       entry('agreement', { agreement: { markdown: '请留下真实用时', sourceNode: { authorUuid: 'other' } } }),
       entry('graph', { node: { uuid: 'graph', id: 'graph', title: '一次出发', graphUuid: 'cycling', number: 3 } }),
     ]
-    for (const [query, id] of [['食材状态', 'expression'], ['桌游', 'action'], ['真实用时', 'agreement'], ['周末骑行', 'graph'], ['#12', 'action']]) {
+    for (const [query, id] of [['食材状态', 'expression'], ['真实用时', 'agreement'], ['周末骑行', 'graph'], ['#12', 'action']]) {
       expect(searchHighlightCandidates(entries, graphs, query).map(({ node }) => node.uuid)).toEqual([id])
     }
   })

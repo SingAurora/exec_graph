@@ -18,12 +18,18 @@ type Asset struct {
 	Key string `json:"key"`
 }
 
+// SeedAction 是演示行动，title 只用于内部导入，不进入公开 ActionView。
+type SeedAction struct {
+	catalogue.ActionView
+	Title string `json:"title"`
+}
+
 // Dataset 是当前前端演示数据的稳定导出格式。
 type Dataset struct {
 	Dataset   string                  `json:"dataset"`
 	Users     []User                  `json:"users"`
 	Graphs    []catalogue.GraphView   `json:"graphs"`
-	Actions   []catalogue.ActionView  `json:"actions"`
+	Actions   []SeedAction            `json:"actions"`
 	Following catalogue.FollowingView `json:"following"`
 	Assets    []Asset                 `json:"assets"`
 }

@@ -15,10 +15,10 @@ func text(value string) *string                     { return &value }
 
 func example() Dataset {
 	conversation := []catalogue.Message{{ID: "user", Speaker: "user", Body: "真实行动"}, {ID: "ai", Speaker: "ai", Body: "整理结果"}}
-	return Dataset{Dataset: "frontend-demo-v1", Users: []User{{ProfileView: catalogue.ProfileView{ID: "jo", Name: "乔", Gender: "unknown", Highlights: catalogue.Highlights{ExpressionNodeIDs: []string{"c"}}}, Email: "qiao@example.com"}}, Graphs: []catalogue.GraphView{{ID: "graph", OwnerID: "jo", Title: "图", CreatedAt: time.Now(), UpdatedAt: time.Now()}}, Actions: []catalogue.ActionView{
-		{ID: "a", GraphID: "graph", Number: 1, AuthorID: "jo", Title: "起点", ObjectiveMarkdown: "已发生的事", ExpressionMarkdown: text("E1"), AgreementMarkdown: text("G1"), Conversation: conversation},
-		{ID: "b", GraphID: "graph", Number: 2, ParentID: "a", AuthorID: "jo", Title: "清空后续约定", ObjectiveMarkdown: "第二次行动", AgreementMarkdown: text(""), Conversation: conversation},
-		{ID: "c", GraphID: "graph", Number: 3, ParentID: "b", AuthorID: "jo", Title: "继承清空", ObjectiveMarkdown: "第三次行动", Conversation: conversation},
+	return Dataset{Dataset: "frontend-demo-v1", Users: []User{{ProfileView: catalogue.ProfileView{ID: "jo", Name: "乔", Gender: "unknown", Highlights: catalogue.Highlights{ExpressionNodeIDs: []string{"c"}}}, Email: "qiao@example.com"}}, Graphs: []catalogue.GraphView{{ID: "graph", OwnerID: "jo", Title: "图", CreatedAt: time.Now(), UpdatedAt: time.Now()}}, Actions: []SeedAction{
+		{ActionView: catalogue.ActionView{ID: "a", GraphID: "graph", Number: 1, AuthorID: "jo", ObjectiveMarkdown: "已发生的事", ExpressionMarkdown: text("E1"), AgreementMarkdown: text("G1"), Conversation: conversation}, Title: "起点"},
+		{ActionView: catalogue.ActionView{ID: "b", GraphID: "graph", Number: 2, ParentID: "a", AuthorID: "jo", ObjectiveMarkdown: "第二次行动", AgreementMarkdown: text(""), Conversation: conversation}, Title: "清空后续约定"},
+		{ActionView: catalogue.ActionView{ID: "c", GraphID: "graph", Number: 3, ParentID: "b", AuthorID: "jo", ObjectiveMarkdown: "第三次行动", Conversation: conversation}, Title: "继承清空"},
 	}}
 }
 

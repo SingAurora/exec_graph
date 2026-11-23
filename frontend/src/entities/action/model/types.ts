@@ -48,7 +48,7 @@ export type ActionNode = {
   authorUuid: string
   /** 服务端随行动返回的作者公开资料，列表不再依赖全局用户查询。 */
   author?: UserProfile
-  title: string
+  title?: string
   /** 表达自己的标题，和内部行动标题分开；旧数据由迁移补齐。 */
   expressionTitle?: string
   expressionSourceNodeUuid?: string
@@ -128,7 +128,7 @@ export type ActionDocumentUpdateMode = 'inherit' | 'update' | 'clear'
 
 /** 尚未发布的行动文稿及其整理对话，不属于已发布的业务事实。 */
 export type ActionDraft = {
-  title: string
+  title?: string
   /** 表达自己的标题，和内部行动标题分开；旧数据由迁移补齐。 */
   expressionTitle?: string
   expressionSourceNodeUuid?: string

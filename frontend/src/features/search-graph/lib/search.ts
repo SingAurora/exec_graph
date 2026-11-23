@@ -22,7 +22,7 @@ export function searchGraphDocuments(actions: ActionNode[], graphUuid: string, q
   const candidates = mode === 'expression' ? getPublishedExpressions(graphActions) : sortActionsNewestFirst(graphActions)
   return candidates.filter((node) => !authorUuid || node.authorUuid === authorUuid).map((node) => {
     const markdown = mode === 'expression' ? getActionExpression(graphActions, node.uuid).markdown : node.objectiveMarkdown ?? node.markdown
-    return { node, rank: keyword ? matchRank(node.title, getMarkdownSummary(markdown), keyword) : 0 }
+    return { node, rank: keyword ? matchRank(node.expressionTitle ?? '', getMarkdownSummary(markdown), keyword) : 0 }
   }).filter(({ rank }) => rank !== -1).sort((a, b) => a.rank - b.rank).map(({ node }) => node)
 }
 
@@ -32,7 +32,7 @@ export function searchGraphAgreementResponses(actions: ActionNode[], graphUuid: 
   if (!keyword && !criteria.participantUuid && !criteria.otherParticipantUuid) return []
   const references = getSatisfiedAgreementResponses(getActionReferences(actions.filter((node) => node.graphUuid === graphUuid)))
   return filterAgreementParticipants(references, criteria.participantUuid, criteria.otherParticipantUuid)
-    .filter((reference) => !keyword || matchRank(reference.target.title, getMarkdownSummary(reference.agreement.markdown), keyword) !== -1)
+    .filter((reference) => !keyword || matchRank(reference.target.expressionTitle ?? '', getMarkdownSummary(reference.agreement.markdown), keyword) !== -1)
 }
 
 /** Searches participant nicknames, excluding people without an action in the current graph. */

@@ -33,7 +33,7 @@ describe('discovery keyword filters', () => {
   test('agreement search finds the original author through inheritance without searching image addresses', () => {
     const candidates = getSatisfiedAgreementResponses(getActionReferences(actions))
     expect(ids(searchDiscoveryAgreements(candidates, users, '林岚'))).toEqual(['middle:last', 'first:middle'])
-    expect(ids(searchDiscoveryAgreements(candidates, users, '第三顿'))).toEqual(['middle:last'])
+    expect(searchDiscoveryAgreements(candidates, users, '第三顿')).toEqual([])
     expect(searchDiscoveryAgreements(candidates, users, 'secret-image')).toEqual([])
     expect(searchDiscoveryAgreements(candidates, users, '不存在')).toEqual([])
   })
