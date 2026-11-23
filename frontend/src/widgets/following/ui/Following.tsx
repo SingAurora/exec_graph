@@ -7,6 +7,7 @@ import { getActionReferences } from '../../../entities/action/lib/references'
 import { getSatisfiedAgreementResponses } from '../../../entities/action/lib/agreement-responses'
 import { getActionExpression } from '../../../entities/action/lib/expressions'
 import { getFollowedAgreementRecipient } from '../../../entities/following/lib/activity'
+import { prioritizeUnread } from '../../../entities/following/lib/prioritize'
 import { ProfilePreview } from '../../../entities/profile/ui/ProfilePreview'
 import type { Graph } from '../../../entities/graph/model/types'
 import { GraphContextLink } from '../../../entities/graph/ui/GraphContextLink'
@@ -31,13 +32,6 @@ type Props = {
   onOpenReference: (reference: ActionReference) => void
   onSetGraphFollow: (id: string, following: boolean) => boolean | Promise<boolean>
   onSetUserFollow: (id: string, following: boolean) => boolean | Promise<boolean>
-}
-
-/** 关注列表最多 20 条：未读优先，未读不足时用已读补满。 */
-function prioritizeUnread<T>(items: T[], isUnread: (item: T) => boolean, limit = 20): T[] {
-  const unread = items.filter(isUnread)
-  const read = items.filter((item) => !isUnread(item))
-  return [...unread, ...read].slice(0, limit)
 }
 
 /** 关注页按 Tab 懒加载：每个栏目只在自己激活时请求对应资源。 */
