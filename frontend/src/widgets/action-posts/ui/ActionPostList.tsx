@@ -83,10 +83,10 @@ function ActionPostItem({ node, contextCount, unread, actions, users, mode, sear
         <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs leading-5 text-muted">
           {expression && sourceAuthorUuid && sourceAuthorUuid !== node.authorUuid && <span className="inline-flex items-center leading-5">沿用{sourceAuthor?.name ?? sourceAuthorUuid}的表达</span>}
           {renderContext && <div className="pointer-events-auto relative z-10 inline-flex min-w-0 max-w-full items-center leading-5">{renderContext(node)}</div>}
-          {contextCount !== undefined && <span className="inline-flex items-center gap-1 whitespace-nowrap leading-5" title={`${contextCount} 次行动支撑`}><Footprints size={12} />{contextCount}</span>}
-          {mode === 'expression' && ((node.likeCount ?? 0) > 0 || (node.commentCount ?? 0) > 0) && <span className="ml-auto inline-flex items-center gap-3 leading-5">
-            <span className="inline-flex items-center gap-1"><Heart size={12} />{node.likeCount ?? 0}</span>
-            <span className="inline-flex items-center gap-1"><MessageCircle size={12} />{node.commentCount ?? 0}</span>
+          {mode === 'expression' && <span className="ml-auto inline-flex items-center gap-3 leading-5">
+            <span className="inline-flex items-center gap-1" title={`${node.likeCount ?? 0} 个赞`}><Heart size={12} />{node.likeCount ?? 0}</span>
+            <span className="inline-flex items-center gap-1" title={`${node.commentCount ?? 0} 条评论`}><MessageCircle size={12} />{node.commentCount ?? 0}</span>
+            {contextCount !== undefined && <span className="inline-flex items-center gap-1 whitespace-nowrap" title={`${contextCount} 次行动支撑`}><Footprints size={12} />{contextCount}</span>}
           </span>}
         </div>
       </div>
