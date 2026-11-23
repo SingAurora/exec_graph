@@ -4,7 +4,7 @@ import type { GraphPalette } from './useGraphPalette'
 /** Keeps authorship, satisfied agreements, main route and selection visually independent. */
 export function createGraphStyles(palette: GraphPalette): StylesheetJson {
   return [
-    { selector: 'node', style: { width: 34, height: 34, label: 'data(level)',
+    { selector: 'node', style: { width: 34, height: 34, label: 'data(number)',
       'background-color': palette.surface, 'border-color': palette.blue, 'border-width': 1.5,
       color: palette.muted, 'font-size': 10, 'font-weight': 600, 'font-family': 'sans-serif',
       'text-valign': 'center', 'text-halign': 'center', 'overlay-opacity': 0 } },

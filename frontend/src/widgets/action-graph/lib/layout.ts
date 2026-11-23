@@ -30,7 +30,7 @@ export function createActionLayout(actions: ActionNode[], mainPath: ActionNode[]
   const tip = mainPath.at(-1)
   const contextIds = tip ? getActionContextIds(actions, tip.uuid) : new Set<string>()
   const elements: ElementDefinition[] = [...actions].sort((a, b) => b.number - a.number).map((node) => ({
-    data: { id: node.uuid, level: String(levels.get(node.uuid)) }, classes: mainIds.has(node.uuid) ? 'main' : contextIds.has(node.uuid) ? 'context' : 'branch',
+    data: { id: node.uuid, number: String(node.number), level: String(levels.get(node.uuid)) }, classes: mainIds.has(node.uuid) ? 'main' : contextIds.has(node.uuid) ? 'context' : 'branch',
   }))
   for (const reference of references) {
     elements.push({
