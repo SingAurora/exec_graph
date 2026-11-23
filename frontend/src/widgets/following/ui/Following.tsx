@@ -1,10 +1,11 @@
-import { Bell, Bookmark, MessageCircle, ScrollText, UsersRound } from 'lucide-react'
+import { Bookmark, MessageCircle, ScrollText, UsersRound } from 'lucide-react'
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { ActionNode, ActionDocumentMode } from '../../../entities/action/model/types'
 import type { ActionReference } from '../../../entities/action/lib/references'
 import { getActionReferences } from '../../../entities/action/lib/references'
 import { getSatisfiedAgreementResponses } from '../../../entities/action/lib/agreement-responses'
+import { getActionExpression } from '../../../entities/action/lib/expressions'
 import { getFollowedAgreementRecipient } from '../../../entities/following/lib/activity'
 import { ProfilePreview } from '../../../entities/profile/ui/ProfilePreview'
 import type { Graph } from '../../../entities/graph/model/types'
@@ -14,13 +15,12 @@ import { ActionPostList } from '../../action-posts/ui/ActionPostList'
 import { AgreementResponseList } from '../../agreement-responses/ui/AgreementResponseList'
 import { FollowedDirectory } from './FollowedDirectory'
 import { ListSkeleton } from '../../../shared/ui/ListSkeleton'
-import { NotificationList } from '../../notification/ui/NotificationList'
 import { firstLevelPageCache } from '../../../shared/lib/query-cache'
 import { followingKeys, followingTabKeys, readFollowing, readFollowingAgreements, readFollowingExpressions, readFollowingGraphs, readFollowingUsers } from '../../../entities/following/api/following'
-import { readNotifications } from '../../../entities/notification/api/notifications'
+import { readAllNotifications, readNotifications, setNotificationRead } from '../../../entities/notification/api/notifications'
 import type { FollowedSources } from '../../../entities/following/model/types'
 
-type FollowingTab = 'expressions' | 'agreements' | 'notifications' | 'graphs' | 'users'
+type FollowingTab = 'expressions' | 'agreements' | 'graphs' | 'users'
 type Props = {
   scope: string
   sources?: FollowedSources
@@ -29,13 +29,12 @@ type Props = {
   onOpenGraph: (id: string) => void
   onOpenNode: (node: ActionNode, mode: ActionDocumentMode) => void
   onOpenReference: (reference: ActionReference) => void
-  onOpenNotification: (graphUuid: string, nodeUuid: string) => void
   onSetGraphFollow: (id: string, following: boolean) => boolean | Promise<boolean>
   onSetUserFollow: (id: string, following: boolean) => boolean | Promise<boolean>
 }
 
 /** 关注页按 Tab 懒加载：每个栏目只在自己激活时请求对应资源。 */
-export function Following({ scope, active, initialTab = 'expressions', sources: sourcesProp, onOpenGraph, onOpenNode, onOpenReference, onOpenNotification, onSetGraphFollow, onSetUserFollow }: Props) {
+export function Following({ scope, active, initialTab = 'expressions', sources: sourcesProp, onOpenGraph, onOpenNode, onOpenReference, onSetGraphFollow, onSetUserFollow }: Props) {
   const [tab, setTab] = useState<FollowingTab>(initialTab)
   const scrollPositions = useRef<Partial<Record<FollowingTab, number>>>({})
   const pendingScroll = useRef<number | undefined>(undefined)
@@ -45,7 +44,10 @@ export function Following({ scope, active, initialTab = 'expressions', sources: 
   const agreements = useQuery({ queryKey: followingTabKeys.agreements(scope), queryFn: ({ signal }) => readFollowingAgreements(signal), enabled: active && tab === 'agreements', ...firstLevelPageCache })
   const graphsQuery = useQuery({ queryKey: followingTabKeys.graphs(scope), queryFn: ({ signal }) => readFollowingGraphs(signal), enabled: active && tab === 'graphs', ...firstLevelPageCache })
   const usersQuery = useQuery({ queryKey: followingTabKeys.users(scope), queryFn: ({ signal }) => readFollowingUsers(signal), enabled: active && tab === 'users', ...firstLevelPageCache })
-  const notificationCount = useQuery({ queryKey: ['notifications', 'unread-count'], queryFn: ({ signal }) => readNotifications('unread', 1, signal), enabled: active })
+  const notificationQuery = useQuery({ queryKey: ['notifications', 'unread'], queryFn: ({ signal }) => readNotifications('unread', 1, signal), enabled: active })
+  const notifications = notificationQuery.data?.items ?? []
+  const unreadExpression = notifications.filter((item) => item.type === 'expression_published').length
+  const unreadAgreement = notifications.filter((item) => item.type === 'agreement_reply').length
 
   const source = sourcesProp ?? sources.data ?? { userUuids: [], graphUuids: [], users: [] }
   const followedUsers = useMemo(() => [...new Map([...source.users, ...(usersQuery.data?.items ?? [])].map((user) => [user.uuid, user])).values()], [source.users, usersQuery.data?.items])
@@ -95,24 +97,35 @@ export function Following({ scope, active, initialTab = 'expressions', sources: 
     )
   }
 
+  const client = useQueryClient()
+  const markRead = useMutation({ mutationFn: (uuid: string) => setNotificationRead(uuid, true), onSuccess: () => client.invalidateQueries({ queryKey: ['notifications'] }) })
+  const readAll = useMutation({ mutationFn: readAllNotifications, onSuccess: () => client.invalidateQueries({ queryKey: ['notifications'] }) })
+  const markNodeRead = (node: ActionNode) => {
+    const source = getActionExpression(expressionActions, node.uuid).sourceNode?.uuid ?? node.uuid
+    const item = notifications.find((notification) => notification.type === 'expression_published' && notification.nodeUuid === source)
+    if (item) markRead.mutate(item.uuid)
+  }
+  const markAgreementRead = (reference: ActionReference) => {
+    const item = notifications.find((notification) => notification.type === 'agreement_reply' && notification.nodeUuid === reference.target.uuid)
+    if (item) markRead.mutate(item.uuid)
+  }
   const loading = (state: { isLoading: boolean; isError: boolean; error: unknown }) => state.isLoading
     ? <ListSkeleton rows={4} />
     : state.isError ? <p className="empty-state">{(state.error as Error)?.message ?? '加载失败'}</p> : null
 
   return (
     <TabsRoot value={tab} onValueChange={(value) => switchTab(value as FollowingTab)}>
-      <div className="sticky top-0 z-20 mt-[23px] bg-paper">
+      <div className="sticky top-0 z-20 mt-[23px] flex flex-wrap items-center justify-between gap-2 bg-paper">
         <TabsList showDivider={false} compact>
-          <TabsTrigger value="expressions"><span className="inline-flex items-center gap-1.5"><MessageCircle size={16} />表达</span></TabsTrigger>
-          <TabsTrigger value="agreements"><span className="inline-flex items-center gap-1.5"><ScrollText size={16} />约定</span></TabsTrigger>
-          <TabsTrigger value="notifications"><span className="inline-flex items-center gap-1.5"><Bell size={16} />通知{notificationCount.data?.unreadCount ? <span className="ml-0.5 rounded-full bg-signal-soft px-1.5 text-[10px] tabular-nums text-signal">{notificationCount.data.unreadCount}</span> : null}</span></TabsTrigger>
-          <TabsTrigger value="graphs" className="ml-5"><span className="inline-flex items-center gap-1.5"><Bookmark size={16} />图<span className="ml-0.5 text-xs tabular-nums text-muted">{source.graphUuids.length}</span></span></TabsTrigger>
+          <TabsTrigger value="expressions"><span className="inline-flex items-center gap-1.5"><MessageCircle size={16} />表达{unreadExpression > 0 && <span className="rounded-full bg-signal-soft px-1.5 text-[10px] tabular-nums text-signal">{unreadExpression}</span>}</span></TabsTrigger>
+          <TabsTrigger value="agreements"><span className="inline-flex items-center gap-1.5"><ScrollText size={16} />约定{unreadAgreement > 0 && <span className="rounded-full bg-signal-soft px-1.5 text-[10px] tabular-nums text-signal">{unreadAgreement}</span>}</span></TabsTrigger>
+                    <TabsTrigger value="graphs" className="ml-5"><span className="inline-flex items-center gap-1.5"><Bookmark size={16} />图<span className="ml-0.5 text-xs tabular-nums text-muted">{source.graphUuids.length}</span></span></TabsTrigger>
           <TabsTrigger value="users"><span className="inline-flex items-center gap-1.5"><UsersRound size={16} />用户<span className="ml-0.5 text-xs tabular-nums text-muted">{source.userUuids.length}</span></span></TabsTrigger>
         </TabsList>
+        <button className="text-button text-xs" type="button" disabled={readAll.isPending || (!unreadExpression && !unreadAgreement)} onClick={() => readAll.mutate()}>全部已读</button>
       </div>
-      <TabsContent value="expressions" keepMounted className="pt-2">{loading(expressions) ?? <ActionPostList nodes={expressionNodes} actions={expressionActions} users={displayUsers} mode="expression" presentation="feed" infinite active={active && tab === 'expressions'} onExplore={onOpenNode} renderContext={context} />}</TabsContent>
-      <TabsContent value="agreements" keepMounted className="pt-2">{loading(agreements) ?? <AgreementResponseList references={agreementReferences} users={displayUsers} presentation="feed" active={active && tab === 'agreements'} onExplore={onOpenReference} renderContext={agreementContext} />}</TabsContent>
-      <TabsContent value="notifications" keepMounted><NotificationList active={active && tab === 'notifications'} graphs={activeGraphs} onOpenNotification={onOpenNotification} /></TabsContent>
+      <TabsContent value="expressions" keepMounted className="pt-2">{loading(expressions) ?? <ActionPostList nodes={expressionNodes} actions={expressionActions} users={displayUsers} mode="expression" infinite active={active && tab === 'expressions'} unreadNodeUuids={new Set(notifications.filter((item) => item.type === 'expression_published').map((item) => item.nodeUuid))} onExplore={(node, mode) => { markNodeRead(node); onOpenNode(node, mode) }} renderContext={context} />}</TabsContent>
+      <TabsContent value="agreements" keepMounted className="pt-2">{loading(agreements) ?? <AgreementResponseList references={agreementReferences} users={displayUsers} active={active && tab === 'agreements'} unreadTargetUuids={new Set(notifications.filter((item) => item.type === 'agreement_reply').map((item) => item.nodeUuid))} onExplore={(reference) => { markAgreementRead(reference); onOpenReference(reference) }} renderContext={agreementContext} />}</TabsContent>
       <TabsContent value="graphs" keepMounted>{loading(graphsQuery) ?? <FollowedDirectory kind="graphs" graphs={graphsQuery.data?.items ?? []} users={followedUsers} actions={expressionActions} onOpenGraph={onOpenGraph} onSetGraphFollow={onSetGraphFollow} onSetUserFollow={onSetUserFollow} />}</TabsContent>
       <TabsContent value="users" keepMounted>{loading(usersQuery) ?? <FollowedDirectory kind="users" graphs={graphsQuery.data?.items ?? []} users={followedUsers} actions={expressionActions} onOpenGraph={onOpenGraph} onSetGraphFollow={onSetGraphFollow} onSetUserFollow={onSetUserFollow} />}</TabsContent>
     </TabsRoot>

@@ -25,17 +25,16 @@ const makeClient = ({ sources = { userUuids: [], graphUuids: [], users: [] }, ex
 }
 const render = (data, initialTab) => renderToStaticMarkup(createElement(QueryClientProvider, { client: makeClient(data) },
   createElement(TooltipProvider, null, createElement(ToastContext.Provider, { value: { showToast: noop } }, createElement(Following, {
-    scope, active: true, initialTab, onOpenGraph: noop, onOpenNode: noop, onOpenReference: noop, onOpenNotification: noop, onSetGraphFollow: () => true, onSetUserFollow: () => true,
+    scope, active: true, initialTab, onOpenGraph: noop, onOpenNode: noop, onOpenReference: noop, onSetGraphFollow: () => true, onSetUserFollow: () => true,
   })))))
 
 describe('following navigation and empty states', () => {
   test('one tab bar prioritizes expressions and agreements without a separate action feed', () => {
     const html = render({}, 'expressions')
     expect(html.match(/role="tablist"/g)).toHaveLength(1)
-    expect(html.match(/role="tab"/g)).toHaveLength(5)
+    expect(html.match(/role="tab"/g)).toHaveLength(4)
     expect(html).not.toContain('trigger-actions')
     expect(html).not.toContain('content-actions')
-    expect(html).toContain('通知')
     expect(html.match(/<button[^>]*data-state="active"[^>]*>/)?.[0]).toContain('trigger-expressions')
     expect(html).toContain('暂无数据')
   })

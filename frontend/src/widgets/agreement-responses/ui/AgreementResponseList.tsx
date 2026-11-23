@@ -27,12 +27,13 @@ type Props = {
   searchQuery?: string
   presentation?: 'default' | 'feed'
   showEnd?: boolean
+  unreadTargetUuids?: Set<string>
   onExplore: (reference: ActionReference) => void
   renderContext?: (reference: ActionReference) => ReactNode
 }
 
 /** 展示“谁以行动满足了谁的约定”；正文进入真实引用箭头，人物与图片保留独立交互。 */
-export function AgreementResponseList({ references, actions, users, active, infinite = true, searchQuery, showEnd, onExplore, renderContext }: Props) {
+export function AgreementResponseList({ references, actions, users, active, infinite = true, searchQuery, showEnd, unreadTargetUuids, onExplore, renderContext }: Props) {
   const responses = useMemo(() => getSatisfiedAgreementResponses(references), [references])
   // 配图必须来自被满足的那份约定，不能借用回应行动或新设置的后续约定图片。
   const agreementImages = useMemo(() => new Map(responses.map((reference) => [reference.uuid, getMarkdownImages(reference.agreement.markdown)])), [responses])
@@ -63,6 +64,7 @@ export function AgreementResponseList({ references, actions, users, active, infi
                 title={`查看约定回应：节点 #${reference.source.number} → #${reference.target.number}`} onClick={() => onExplore(reference)} />
               <div className="pointer-events-none relative">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-2 text-sm leading-6">
+                  {unreadTargetUuids?.has(reference.target.uuid) && <span className="size-1.5 shrink-0 rounded-full bg-signal" title="未读通知" />}
                   <ProfileLink id={reference.target.authorUuid} profile={responder} />
                   <span className="text-muted">满足了</span>
                   <ProfileLink id={agreementAuthorUuid} profile={agreementAuthor} />
