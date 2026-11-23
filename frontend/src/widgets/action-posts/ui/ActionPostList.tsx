@@ -1,5 +1,5 @@
 import { useMemo, type ReactNode } from 'react'
-import { Heart, MessageCircle } from 'lucide-react'
+import { Footprints, Heart, MessageCircle } from 'lucide-react'
 import { useInfiniteList } from '../../../shared/lib/useInfiniteList'
 import { getActionExpression, getActionExpressionOrigin } from '../../../entities/action/lib/expressions'
 import { getActionContextIds } from '../../../entities/action/lib/graph'
@@ -83,7 +83,7 @@ function ActionPostItem({ node, contextCount, unread, actions, users, mode, sear
         <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs leading-5 text-muted">
           {expression && sourceAuthorUuid && sourceAuthorUuid !== node.authorUuid && <span className="inline-flex items-center leading-5">沿用{sourceAuthor?.name ?? sourceAuthorUuid}的表达</span>}
           {renderContext && <div className="pointer-events-auto relative z-10 inline-flex min-w-0 max-w-full items-center leading-5">{renderContext(node)}</div>}
-          {contextCount !== undefined && <span className="inline-flex items-center whitespace-nowrap leading-5">{contextCount} 次行动支撑</span>}
+          {contextCount !== undefined && <span className="inline-flex items-center gap-1 whitespace-nowrap leading-5" title={`${contextCount} 次行动支撑`}><Footprints size={12} />{contextCount}</span>}
           {mode === 'expression' && ((node.likeCount ?? 0) > 0 || (node.commentCount ?? 0) > 0) && <span className="ml-auto inline-flex items-center gap-3 leading-5">
             <span className="inline-flex items-center gap-1"><Heart size={12} />{node.likeCount ?? 0}</span>
             <span className="inline-flex items-center gap-1"><MessageCircle size={12} />{node.commentCount ?? 0}</span>
