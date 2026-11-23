@@ -74,9 +74,9 @@ export function AgreementResponseList({ references, actions, users, active, infi
                 <RecordThumbnails images={agreementImages.get(reference.uuid) ?? []} />
                 {inherited && <p className="pointer-events-auto relative z-10 mt-2 cursor-text text-xs leading-5 text-muted">经由{viaAuthor?.name ?? reference.source.authorUuid}的节点 #{reference.source.number} · 约定来源 #{origin.number}</p>}
                 <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs leading-5 text-muted">
+                  {renderContext && <div className="pointer-events-auto relative z-10 inline-flex min-w-0 max-w-full items-center leading-5">{renderContext(reference)}</div>}
                   <time className="pointer-events-auto relative z-10 cursor-text" dateTime={reference.target.createdAt} title={formatFullPublicationTime(reference.target.createdAt)}>{formatPublicationTime(reference.target.createdAt)}</time>
                   <span className="pointer-events-auto relative z-10 cursor-text">节点 #{reference.target.number}</span>
-                  {renderContext && <div className="pointer-events-auto relative z-10 min-w-0 max-w-full">{renderContext(reference)}</div>}
                   <span className="pointer-events-auto relative z-10 ml-auto inline-flex items-center gap-1 text-xs leading-5 text-muted" title={`当前表达回复串包含 ${expressionCounts.get(reference.uuid) ?? 0} 条表达`}>
                     <Mail size={13} />{expressionCounts.get(reference.uuid) ?? 0}
                   </span>
