@@ -127,6 +127,8 @@
   .workspace-chat-input::-webkit-scrollbar-thumb:hover { background: var(--muted); }
   /* 摘要最多显示三行，超出的内容截断；不会改变原始正文。 */
   .post-summary-clamp { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+  /* 个人时间线摘要最多两行，末尾省略号。 */
+  .timeline-summary { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; text-overflow: ellipsis; }
   /* 表达、约定等文档的 Markdown 排版；只影响此类内部的标题、段落和列表。 */
   .record-markdown { color: var(--ink); font-size: 14px; line-height: 1.85; }
   .record-markdown h1 { margin: 0 0 18px; font-size: 24px; line-height: 1.35; letter-spacing: -.03em; }
