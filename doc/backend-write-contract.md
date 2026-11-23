@@ -83,6 +83,8 @@ type DocumentUpdate =
 | `/comments/expression/create` | `expressionNodeUuid`、`body`（最多 500 字）、可选 `parentUuid` | 新评论 |
 | `/comments/expression/delete` | `commentUuid` | 空结果 |
 | `/likes/expression/set` | `expressionNodeUuid`、`liked` 布尔值 | 点赞状态和总数 |
+| `/notifications/set` | `notificationUuid`、`read` 布尔值 | 空结果 |
+| `/notifications/read-all` | 无业务参数 | 空结果 |
 | `/agreements/update` | `nodeUuid`、`expectedVersion`、`document`，或 `generationUuid` | 更新后的 `ActionView` |
 
 ## 资料、精选与关注
