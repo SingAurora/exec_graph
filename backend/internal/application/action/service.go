@@ -86,6 +86,9 @@ func publish(tx Transaction, actor identity.Actor, input CreateActionInput) (cat
 	if err := tx.InitializeNodeDocuments(graph.ID, node.ID, expressionVersionID, agreementVersionID); err != nil {
 		return zero, err
 	}
+	if err := tx.NotifyAgreementReplies(node.ID); err != nil {
+		return zero, err
+	}
 	if err := tx.Confirm(generation.ID, node.ID, true); err != nil {
 		return zero, err
 	}
@@ -219,6 +222,9 @@ func (s *Service) UpdateExpression(ctx context.Context, actor identity.Actor, in
 		if err := revise(tx, actor, graph.ID, node, "expression", node.Expression, generation.Expression, generation.ID, titleOverride); err != nil {
 			return err
 		}
+		if err := tx.NotifyExpressionPublished(node.ID); err != nil {
+			return err
+		}
 		if err := tx.Confirm(generation.ID, node.ID, false); err != nil {
 			return err
 		}
@@ -312,6 +318,11 @@ func (s *Service) PublishNodeDocument(ctx context.Context, actor identity.Actor,
 		markdown := draft
 		if err := revise(tx, actor, graph.ID, node, input.Kind, previous, DocumentUpdate{Mode: "update", Markdown: &markdown}, "", ""); err != nil {
 			return err
+		}
+		if input.Kind == "expression" {
+			if err := tx.NotifyExpressionPublished(node.ID); err != nil {
+				return err
+			}
 		}
 		out, err = tx.View(node.ID)
 		return err

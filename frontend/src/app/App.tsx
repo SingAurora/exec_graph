@@ -203,6 +203,10 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
     setLastGraphUuid(node.graphUuid)
     navigate('graph?graphUuid=' + encodeURIComponent(node.graphUuid) + '&nodeUuid=' + encodeURIComponent(node.uuid) + '&document=' + mode)
   }
+  const openNotification = (graphUuid: string, nodeUuid: string) => {
+    setLastGraphUuid(graphUuid)
+    navigate('graph?graphUuid=' + encodeURIComponent(graphUuid) + '&nodeUuid=' + encodeURIComponent(nodeUuid) + '&document=expression')
+  }
   const openReference = (reference: ActionReference) => {
     setLastGraphUuid(reference.target.graphUuid)
     navigate('graph?graphUuid=' + encodeURIComponent(reference.target.graphUuid) + '&referenceUuid=' + encodeURIComponent(reference.uuid))
@@ -355,7 +359,7 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
       <div hidden={route !== 'following'}>
         <FollowingPage
           scope={profile.uuid} sources={sources} active={route === 'following'}
-          onOpenGraph={openGraph} onOpenNode={openNode} onOpenReference={openReference}
+          onOpenGraph={openGraph} onOpenNode={openNode} onOpenReference={openReference} onOpenNotification={openNotification}
           onSetGraphFollow={setGraphFollow} onSetUserFollow={setUserFollow}
         />
       </div>

@@ -171,6 +171,14 @@ func Migrate(ctx context.Context, db *gorm.DB) error {
 				return fmt.Errorf("记录云端草稿迁移版本: %w", err)
 			}
 		}
+		if applied < 20 {
+			if err := conn.Session(&gorm.Session{NewDB: true}).Set("gorm:table_options", "ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_as_cs").AutoMigrate(&model.Notification{}); err != nil {
+				return fmt.Errorf("创建通知表: %w", err)
+			}
+			if err := conn.Create(&model.SchemaVersion{Version: 20, AppliedAt: time.Now().UTC()}).Error; err != nil {
+				return fmt.Errorf("记录通知迁移版本: %w", err)
+			}
+		}
 		if applied < 19 {
 			if err := conn.Session(&gorm.Session{NewDB: true}).Set("gorm:table_options", "ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_as_cs").AutoMigrate(&model.ExpressionLike{}); err != nil {
 				return fmt.Errorf("创建表达点赞表: %w", err)

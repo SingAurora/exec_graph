@@ -17,6 +17,7 @@ import (
 	applike "github.com/singaurora/exec-graph/backend/internal/application/like"
 	appmedia "github.com/singaurora/exec-graph/backend/internal/application/media"
 	nodedoc "github.com/singaurora/exec-graph/backend/internal/application/nodedoc"
+	appnotification "github.com/singaurora/exec-graph/backend/internal/application/notification"
 	appprofile "github.com/singaurora/exec-graph/backend/internal/application/profile"
 	httpaccount "github.com/singaurora/exec-graph/backend/internal/http/endpoint/account"
 	httpaction "github.com/singaurora/exec-graph/backend/internal/http/endpoint/action"
@@ -29,6 +30,7 @@ import (
 	httpidentity "github.com/singaurora/exec-graph/backend/internal/http/endpoint/identity"
 	httplike "github.com/singaurora/exec-graph/backend/internal/http/endpoint/like"
 	httpmedia "github.com/singaurora/exec-graph/backend/internal/http/endpoint/media"
+	httpnotification "github.com/singaurora/exec-graph/backend/internal/http/endpoint/notification"
 	httpprofile "github.com/singaurora/exec-graph/backend/internal/http/endpoint/profile"
 	"github.com/singaurora/exec-graph/backend/internal/http/router"
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/ai"
@@ -44,6 +46,7 @@ import (
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/identity"
 	likepersist "github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/like"
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/media"
+	notificationpersist "github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/notification"
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/profile"
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/security"
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/storage"
@@ -109,6 +112,7 @@ func HTTP(deps *Dependencies, logger *slog.Logger) http.Handler {
 		httpaccount.New(appaccount.New(account.New(deps.DB, identityRepository), deps.Sessions, sender, security.Passwords{}, identityService, codeTTL), identityService),
 		httpcomment.New(appcomment.New(commentpersist.New(deps.DB)), identityService),
 		httplike.New(applike.New(likepersist.New(deps.DB)), identityService),
+		httpnotification.New(appnotification.New(notificationpersist.New(deps.DB)), identityService),
 		deps.Config.App.AllowedOrigins, logger, deps.Frontend,
 	)
 }

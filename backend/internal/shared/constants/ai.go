@@ -29,3 +29,8 @@ const (
 	// CommentPageSize 限制评论列表单页数量。
 	CommentPageSize = 20
 )
+
+const (
+	// NotificationPageSize 限制通知列表单页数量。
+	NotificationPageSize = 20
+)

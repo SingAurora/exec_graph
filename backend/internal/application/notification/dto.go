@@ -1,0 +1,45 @@
+package notification
+
+import (
+	"context"
+	"time"
+
+	"github.com/singaurora/exec-graph/backend/internal/application/catalogue"
+)
+
+// View 是关注通知的公开结构。
+type View struct {
+	UUID                  string                 `json:"uuid"`
+	Type                  string                 `json:"type"`
+	Read                  bool                   `json:"read"`
+	Actor                 *catalogue.ProfileView `json:"actor,omitempty"`
+	GraphUUID             string                 `json:"graphUuid"`
+	NodeUUID              string                 `json:"nodeUuid"`
+	ExpressionVersionUUID string                 `json:"expressionVersionUuid,omitempty"`
+	SourceNodeUUID        string                 `json:"sourceNodeUuid,omitempty"`
+	Title                 string                 `json:"title"`
+	Excerpt               string                 `json:"excerpt"`
+	CreatedAt             time.Time              `json:"createdAt"`
+}
+
+// Page 是通知列表的一页。
+type Page struct {
+	Items       []View `json:"items"`
+	Total       int64  `json:"total"`
+	UnreadCount int64  `json:"unreadCount"`
+	Page        int    `json:"page"`
+	PageSize    int    `json:"pageSize"`
+}
+
+// SetInput 设置单条通知的已读状态。
+type SetInput struct {
+	NotificationUUID string `json:"notificationUuid"`
+	Read             bool   `json:"read"`
+}
+
+// Store 提供通知读取和已读写入。
+type Store interface {
+	List(context.Context, string, string, int, int) (Page, error)
+	SetRead(context.Context, string, string, bool) error
+	ReadAll(context.Context, string) error
+}
