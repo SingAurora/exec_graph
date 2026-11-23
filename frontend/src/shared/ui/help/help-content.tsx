@@ -19,7 +19,7 @@ export const HELP_CONTENT = {
   },
   'graph-directions': {
     title: '内容方向',
-    content: <><p>内容方向是 AI 整理行动、表达和约定时的写作取向，不是发布核验规则。</p><p>当前只读展示；图级保存还没有开放。</p></>,
+    content: <><p>内容方向是 AI 整理行动、表达和约定时的写作取向，不是发布核验规则。</p><p>当前只读展示；图级保存还没有开放，生成仍使用平台当前规则。</p></>,
   },
   'overlay-demo': {
     title: '气泡浮层示例',

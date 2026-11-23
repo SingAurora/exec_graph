@@ -21,7 +21,7 @@ import { appendWorkspaceError, appendWorkspaceNotice, createWorkspaceView, isExp
 import { BusinessRequestError } from '../../shared/api/errors'
 
 /** 独立整理本节点向后传递的约定，不改写行动、表达或已有来源核对。 */
-export function AgreementWorkspace({ node, draftScope, actions, profileName, profileUuid, profile, users = [], contextGuide, onBack, onConfirm, onPublishDraft }: {
+export function AgreementWorkspace({ node, draftScope, actions, profileName, profileUuid, profile, users = [], onBack, onConfirm, onPublishDraft }: {
   node: ActionNode & { version: number }
   draftScope?: DraftScope
   actions: ActionNode[]
@@ -29,7 +29,6 @@ export function AgreementWorkspace({ node, draftScope, actions, profileName, pro
   profileUuid: string
   profile?: UserProfile
   users?: UserProfile[]
-  contextGuide?: string
   onBack: () => void
   onConfirm: (input: NonNullable<GenerationView['updateAgreement']>) => boolean | Promise<boolean>
   onPublishDraft?: () => Promise<boolean>
@@ -48,7 +47,7 @@ export function AgreementWorkspace({ node, draftScope, actions, profileName, pro
   }, [node.uuid, node.authorUuid, profileUuid])
   const agreement = { markdown: initialDraft || node.agreementMarkdown || '' }
   const expressionContext = useMemo(() => getActionExpressionContext(actions, node.uuid), [actions, node.uuid])
-  const signature = JSON.stringify({ node: node.uuid, version: node.version, guide: contextGuide, agreement: node.agreementMarkdown ?? '',
+  const signature = JSON.stringify({ node: node.uuid, version: node.version, agreement: node.agreementMarkdown ?? '',
     facts: expressionContext?.facts })
   const local = useCloudDraft<ExpressionWorkspaceDraft>({
     scope: draftScope,

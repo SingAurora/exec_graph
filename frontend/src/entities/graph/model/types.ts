@@ -17,7 +17,6 @@ export type Graph = {
   createdAt: string
   updatedAt: string
   /** 旧版图级指引；当前不开放图级提示词编辑，也不注入生成提示词。 */
-  contextGuide?: string
 }
 
 /** 根据已发布节点计算的图统计；资料更新时间不等于最近行动时间。 */

@@ -396,7 +396,6 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
           actions={actions}
           profile={profile}
           users={users}
-          contextGuide={workspaceGraph?.contextGuide}
           onBack={openGraph}
           onConfirmAction={confirmAction}
           onConfirmExpression={confirmExpression}

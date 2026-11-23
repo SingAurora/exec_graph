@@ -24,7 +24,6 @@ type WorkspaceOutletProps = {
   actions: ActionNode[]
   profile: AccountProfile
   users: UserProfile[]
-  contextGuide?: string
   onBack: (graphUuid: string) => void
   onConfirmAction: (input: CreateActionInput) => Promise<boolean>
   onConfirmExpression: (input: NonNullable<GenerationView['updateExpression']>) => Promise<boolean>
@@ -34,7 +33,7 @@ type WorkspaceOutletProps = {
 }
 
 /** 发布页按 URL 中的模式选择三类工作区，避免 App 内继续嵌套三元。 */
-export function WorkspaceOutlet({ mode, graph, parent, parentUuid, node, actions, profile, users, contextGuide, onBack, onConfirmAction, onConfirmExpression, onConfirmAgreement, onPublishExpressionDraft, onPublishAgreementDraft }: WorkspaceOutletProps) {
+export function WorkspaceOutlet({ mode, graph, parent, parentUuid, node, actions, profile, users, onBack, onConfirmAction, onConfirmExpression, onConfirmAgreement, onPublishExpressionDraft, onPublishAgreementDraft }: WorkspaceOutletProps) {
   const graphActions = graph ? actions.filter((item) => item.graphUuid === graph.uuid) : []
 
   if (mode === 'agreement') {
@@ -46,7 +45,6 @@ export function WorkspaceOutlet({ mode, graph, parent, parentUuid, node, actions
         node={node}
         actions={graphActions}
         profileName={profile.name} profileUuid={profile.uuid} profile={profile} users={users}
-        contextGuide={contextGuide}
         onBack={() => onBack(node.graphUuid)} onConfirm={onConfirmAgreement} onPublishDraft={onPublishAgreementDraft}
       />
     )
@@ -61,7 +59,6 @@ export function WorkspaceOutlet({ mode, graph, parent, parentUuid, node, actions
         node={node}
         actions={graphActions}
         profileName={profile.name} profileUuid={profile.uuid} profile={profile} users={users}
-        contextGuide={contextGuide}
         onBack={() => onBack(node.graphUuid)} onConfirm={onConfirmExpression} onPublishDraft={onPublishExpressionDraft}
       />
     )
@@ -84,7 +81,6 @@ export function WorkspaceOutlet({ mode, graph, parent, parentUuid, node, actions
       inheritedExpressionImages={parent ? getActionExpression(actions, parent.uuid).sourceNode?.images : []}
       historyFacts={parent ? getActionExpressionContext(actions, parent.uuid)?.facts : []}
       inheritedAgreement={parent && parent.authorUuid !== profile.uuid ? getActionAgreement(actions, parent.uuid).markdown : ''}
-      contextGuide={contextGuide}
       onBack={() => onBack(graph.uuid)} onConfirm={onConfirmAction}
     />
   )

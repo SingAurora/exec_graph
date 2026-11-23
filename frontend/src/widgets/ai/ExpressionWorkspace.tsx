@@ -21,7 +21,7 @@ import { appendWorkspaceError, appendWorkspaceNotice, createWorkspaceView, isExp
 import { BusinessRequestError } from '../../shared/api/errors'
 
 /** 使用独立对话修改表达；行动事实和约定在此只读，不创建新行动。 */
-export function ExpressionWorkspace({ node, draftScope, actions, profileName, profileUuid, profile, users = [], contextGuide, onBack, onConfirm, onPublishDraft }: {
+export function ExpressionWorkspace({ node, draftScope, actions, profileName, profileUuid, profile, users = [], onBack, onConfirm, onPublishDraft }: {
   node: ActionNode & { version: number }
   draftScope?: DraftScope
   actions: ActionNode[]
@@ -29,7 +29,6 @@ export function ExpressionWorkspace({ node, draftScope, actions, profileName, pr
   profileUuid: string
   profile?: UserProfile
   users?: UserProfile[]
-  contextGuide?: string
   onBack: () => void
   onConfirm: (input: NonNullable<GenerationView['updateExpression']>) => boolean | Promise<boolean>
   onPublishDraft?: () => Promise<boolean>
@@ -52,7 +51,7 @@ export function ExpressionWorkspace({ node, draftScope, actions, profileName, pr
   const [expressionTitle, setExpressionTitle] = useState(currentTitle)
   const context = useMemo(() => getActionExpressionContext(actions, node.uuid), [actions, node.uuid])
   // 当前事实、文档或对话变化都会让旧生成结果失效；草稿保留，但需再对话才能保存。
-  const contextSignature = JSON.stringify({ context, version: node.version, guide: contextGuide, expression: node.expressionMarkdown ?? '',
+  const contextSignature = JSON.stringify({ context, version: node.version, expression: node.expressionMarkdown ?? '',
     sourceAgreements: getActionSourceAgreements(actions, node.uuid).map((reference) => [reference.source.uuid, reference.agreement.markdown]),
     downstreamAgreement: node.agreementMarkdown ?? '' })
   const initialMessages: ActionExpressionMessage[] = node.expressionConversation ?? []

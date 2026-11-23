@@ -24,7 +24,6 @@ type ActionWorkspaceProps = {
   profile?: UserProfile
   draftScope?: DraftScope
   hasParent: boolean
-  contextGuide?: string
   inheritedExpression?: string
   inheritedExpressionImages?: PostImage[]
   inheritedAgreement?: string
@@ -39,12 +38,12 @@ type ActionWorkspaceProps = {
 }
 
 /** 行动发布工作区：同一条 AI 对话整理行动事实与表达，另行设置后续约定并核对来源。 */
-export function ActionWorkspace({ graphUuid, profileName, profile, draftScope, hasParent, contextGuide, inheritedExpression = '', inheritedExpressionImages = [], inheritedAgreement = '', sourceNodeUuid, sourceNodeNumber, actions, historyFacts = [], initialDocument = '', initialMessages, onBack, onConfirm }: ActionWorkspaceProps) {
+export function ActionWorkspace({ graphUuid, profileName, profile, draftScope, hasParent, inheritedExpression = '', inheritedExpressionImages = [], inheritedAgreement = '', sourceNodeUuid, sourceNodeNumber, actions, historyFacts = [], initialDocument = '', initialMessages, onBack, onConfirm }: ActionWorkspaceProps) {
   const { generate, chat } = useGeneration()
   // 背景签名用于判断草稿是否仍对应当前引用事实；来源变化后必须再对话核实，不能直接发布旧结果。
   const signatureFor = (mergedIds: string[]) => {
     const context = actions && sourceNodeUuid ? getActionContinuationContext(actions, sourceNodeUuid, mergedIds) : undefined
-    return JSON.stringify({ sourceNodeUuid, mergedIds, contextGuide, inheritedExpression, inheritedAgreement,
+    return JSON.stringify({ sourceNodeUuid, mergedIds, inheritedExpression, inheritedAgreement,
       facts: context?.facts ?? historyFacts, sources: context?.sources.map(({ node, agreement }) => [node.uuid, actions?.find((item) => item.uuid === node.uuid)?.version, agreement.markdown]) })
   }
   // 对话、文档和预览位置作为一份本地草稿保存；恢复完成前禁止编辑，避免初始空值覆盖旧草稿。
@@ -115,7 +114,7 @@ export function ActionWorkspace({ graphUuid, profileName, profile, draftScope, h
     if (local.value.contextSignature !== current && (generated || !sourcesChanged)) {
       updateRef.current({ generated: false, sourcesChanged: true, agreementReviews: [] })
     }
-  }, [actions, contextGuide, generated, inheritedAgreement, inheritedExpression, mergedParentUuids, sourcesChanged, local.ready, local.value.contextSignature])
+  }, [actions, generated, inheritedAgreement, inheritedExpression, mergedParentUuids, sourcesChanged, local.ready, local.value.contextSignature])
 
   const publish = async () => {
     if (!canPublish) return
