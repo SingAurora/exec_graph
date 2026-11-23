@@ -84,11 +84,11 @@ function ActionPostItem({ node, level, contextCount, actions, users, mode, searc
           {expression && sourceAuthorUuid && sourceAuthorUuid !== node.authorUuid && <span>沿用{sourceAuthor?.name ?? sourceAuthorUuid}的表达</span>}
           {renderContext && <div className="pointer-events-auto relative z-10 min-w-0 max-w-full">{renderContext(node)}</div>}
           {contextCount !== undefined && <span>{contextCount} 次行动支撑</span>}
+          {mode === 'expression' && ((node.likeCount ?? 0) > 0 || (node.commentCount ?? 0) > 0) && <span className="ml-auto inline-flex items-center gap-3">
+            <span className="inline-flex items-center gap-1"><Heart size={12} />{node.likeCount ?? 0}</span>
+            <span className="inline-flex items-center gap-1"><MessageCircle size={12} />{node.commentCount ?? 0}</span>
+          </span>}
         </div>
-        {mode === 'expression' && ((node.likeCount ?? 0) > 0 || (node.commentCount ?? 0) > 0) && <div className="mt-1 flex items-center gap-3 text-xs leading-5 text-muted">
-          <span className="inline-flex items-center gap-1"><Heart size={12} />{node.likeCount ?? 0}</span>
-          <span className="inline-flex items-center gap-1"><MessageCircle size={12} />{node.commentCount ?? 0}</span>
-        </div>}
       </div>
     </article>
   )
