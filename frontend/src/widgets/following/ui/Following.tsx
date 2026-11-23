@@ -33,6 +33,13 @@ type Props = {
   onSetUserFollow: (id: string, following: boolean) => boolean | Promise<boolean>
 }
 
+/** 关注列表最多 20 条：未读优先，未读不足时用已读补满。 */
+function prioritizeUnread<T>(items: T[], isUnread: (item: T) => boolean, limit = 20): T[] {
+  const unread = items.filter(isUnread)
+  const read = items.filter((item) => !isUnread(item))
+  return [...unread, ...read].slice(0, limit)
+}
+
 /** 关注页按 Tab 懒加载：每个栏目只在自己激活时请求对应资源。 */
 export function Following({ scope, active, initialTab = 'expressions', sources: sourcesProp, onOpenGraph, onOpenNode, onOpenReference, onSetGraphFollow, onSetUserFollow }: Props) {
   const [tab, setTab] = useState<FollowingTab>(initialTab)
@@ -45,20 +52,24 @@ export function Following({ scope, active, initialTab = 'expressions', sources: 
   const graphsQuery = useQuery({ queryKey: followingTabKeys.graphs(scope), queryFn: ({ signal }) => readFollowingGraphs(signal), enabled: active && tab === 'graphs', ...firstLevelPageCache })
   const usersQuery = useQuery({ queryKey: followingTabKeys.users(scope), queryFn: ({ signal }) => readFollowingUsers(signal), enabled: active && tab === 'users', ...firstLevelPageCache })
   const notificationQuery = useQuery({ queryKey: ['notifications', 'unread'], queryFn: ({ signal }) => readNotifications('unread', 1, signal), enabled: active })
-  const notifications = notificationQuery.data?.items ?? []
+  const notifications = useMemo(() => notificationQuery.data?.items ?? [], [notificationQuery.data?.items])
   const unreadExpression = notificationQuery.data?.unreadExpressionCount ?? 0
   const unreadAgreement = notificationQuery.data?.unreadAgreementCount ?? 0
+  const unreadExpressionNodes = useMemo(() => new Set(notifications.filter((item) => item.type === 'expression_published').map((item) => item.nodeUuid)), [notifications])
+  const unreadAgreementNodes = useMemo(() => new Set(notifications.filter((item) => item.type === 'agreement_reply').map((item) => item.nodeUuid)), [notifications])
 
   const source = sourcesProp ?? sources.data ?? { userUuids: [], graphUuids: [], users: [] }
   const followedUsers = useMemo(() => [...new Map([...source.users, ...(usersQuery.data?.items ?? [])].map((user) => [user.uuid, user])).values()], [source.users, usersQuery.data?.items])
 
   const expressionActions = useMemo(() => expressions.data?.actions ?? [], [expressions.data?.actions])
   const expressionNodes = useMemo(() => expressions.data?.items ?? [], [expressions.data?.items])
+  const visibleExpressionNodes = useMemo(() => prioritizeUnread(expressionNodes, (node) => unreadExpressionNodes.has(getActionExpression(expressionActions, node.uuid).sourceNode?.uuid ?? node.uuid)), [expressionNodes, expressionActions, unreadExpressionNodes])
   const agreementActions = useMemo(() => agreements.data?.actions ?? [], [agreements.data?.actions])
   const agreementReferences = useMemo(() => {
     const selected = new Set((agreements.data?.items ?? []).map((item) => item.uuid))
     return getSatisfiedAgreementResponses(getActionReferences(agreementActions)).filter((reference) => selected.has(reference.target.uuid))
   }, [agreementActions, agreements.data?.items])
+  const visibleAgreementReferences = useMemo(() => prioritizeUnread(agreementReferences, (reference) => unreadAgreementNodes.has(reference.target.uuid)), [agreementReferences, unreadAgreementNodes])
   // 回应者不一定是我关注的人；行动和引用自带的 author 资料必须合并进显示用户表。
   const displayUsers = useMemo(() => {
     const byId = new Map(followedUsers.map((user) => [user.uuid, user]))
@@ -124,8 +135,8 @@ export function Following({ scope, active, initialTab = 'expressions', sources: 
         </TabsList>
         <button className="text-button text-xs" type="button" disabled={readAll.isPending || (!unreadExpression && !unreadAgreement)} onClick={() => readAll.mutate()}>全部已读</button>
       </div>
-      <TabsContent value="expressions" keepMounted className="pt-2">{loading(expressions) ?? <ActionPostList nodes={expressionNodes} actions={expressionActions} users={displayUsers} mode="expression" infinite active={active && tab === 'expressions'} unreadNodeUuids={new Set(notifications.filter((item) => item.type === 'expression_published').map((item) => item.nodeUuid))} onExplore={(node, mode) => { markNodeRead(node); onOpenNode(node, mode) }} renderContext={context} />}</TabsContent>
-      <TabsContent value="agreements" keepMounted className="pt-2">{loading(agreements) ?? <AgreementResponseList references={agreementReferences} users={displayUsers} active={active && tab === 'agreements'} unreadTargetUuids={new Set(notifications.filter((item) => item.type === 'agreement_reply').map((item) => item.nodeUuid))} onExplore={(reference) => { markAgreementRead(reference); onOpenReference(reference) }} renderContext={agreementContext} />}</TabsContent>
+      <TabsContent value="expressions" keepMounted className="pt-2">{loading(expressions) ?? <ActionPostList nodes={visibleExpressionNodes} actions={expressionActions} users={displayUsers} mode="expression" infinite={false} active={active && tab === 'expressions'} unreadNodeUuids={unreadExpressionNodes} onExplore={(node, mode) => { markNodeRead(node); onOpenNode(node, mode) }} renderContext={context} />}</TabsContent>
+      <TabsContent value="agreements" keepMounted className="pt-2">{loading(agreements) ?? <AgreementResponseList references={visibleAgreementReferences} users={displayUsers} active={active && tab === 'agreements'} unreadTargetUuids={unreadAgreementNodes} onExplore={(reference) => { markAgreementRead(reference); onOpenReference(reference) }} renderContext={agreementContext} />}</TabsContent>
       <TabsContent value="graphs" keepMounted>{loading(graphsQuery) ?? <FollowedDirectory kind="graphs" graphs={graphsQuery.data?.items ?? []} users={followedUsers} actions={expressionActions} onOpenGraph={onOpenGraph} onSetGraphFollow={onSetGraphFollow} onSetUserFollow={onSetUserFollow} />}</TabsContent>
       <TabsContent value="users" keepMounted>{loading(usersQuery) ?? <FollowedDirectory kind="users" graphs={graphsQuery.data?.items ?? []} users={followedUsers} actions={expressionActions} onOpenGraph={onOpenGraph} onSetGraphFollow={onSetGraphFollow} onSetUserFollow={onSetUserFollow} />}</TabsContent>
     </TabsRoot>
