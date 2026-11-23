@@ -179,6 +179,16 @@ func Migrate(ctx context.Context, db *gorm.DB) error {
 				return fmt.Errorf("记录通知迁移版本: %w", err)
 			}
 		}
+		if applied < 21 {
+			for _, statement := range []string{"UPDATE graphs SET context_guide = ''", "UPDATE action_nodes SET context_guide_snapshot = ''", "UPDATE ai_generations SET context_guide_snapshot = ''"} {
+				if err := conn.Exec(statement).Error; err != nil {
+					return fmt.Errorf("清空历史 AI 指引: %w", err)
+				}
+			}
+			if err := conn.Create(&model.SchemaVersion{Version: 21, AppliedAt: time.Now().UTC()}).Error; err != nil {
+				return fmt.Errorf("记录 AI 指引清理迁移版本: %w", err)
+			}
+		}
 		if applied < 19 {
 			if err := conn.Session(&gorm.Session{NewDB: true}).Set("gorm:table_options", "ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_as_cs").AutoMigrate(&model.ExpressionLike{}); err != nil {
 				return fmt.Errorf("创建表达点赞表: %w", err)
@@ -196,8 +206,10 @@ func Migrate(ctx context.Context, db *gorm.DB) error {
 			}
 		}
 		if applied < 17 {
-			if err := conn.Migrator().AddColumn(&model.AIGeneration{}, "ExpressionTitle"); err != nil {
-				return fmt.Errorf("增加生成表达标题列: %w", err)
+			if !conn.Migrator().HasColumn(&model.AIGeneration{}, "ExpressionTitle") {
+				if err := conn.Migrator().AddColumn(&model.AIGeneration{}, "ExpressionTitle"); err != nil {
+					return fmt.Errorf("增加生成表达标题列: %w", err)
+				}
 			}
 			if err := conn.Create(&model.SchemaVersion{Version: 17, AppliedAt: time.Now().UTC()}).Error; err != nil {
 				return fmt.Errorf("记录生成表达标题迁移版本: %w", err)
@@ -212,8 +224,10 @@ func Migrate(ctx context.Context, db *gorm.DB) error {
 			}
 		}
 		if applied < 15 {
-			if err := conn.Migrator().AddColumn(&model.ActionNode{}, "ExpressionTitle"); err != nil {
-				return fmt.Errorf("增加表达标题列: %w", err)
+			if !conn.Migrator().HasColumn(&model.ActionNode{}, "ExpressionTitle") {
+				if err := conn.Migrator().AddColumn(&model.ActionNode{}, "ExpressionTitle"); err != nil {
+					return fmt.Errorf("增加表达标题列: %w", err)
+				}
 			}
 			if err := conn.Exec("UPDATE action_nodes SET expression_title = LEFT(title, 32) WHERE expression_title = ''").Error; err != nil {
 				return fmt.Errorf("回填表达标题: %w", err)

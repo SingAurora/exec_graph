@@ -41,7 +41,6 @@ type contextSnapshot struct {
 	ActorID             string                `json:"actorUuid"`
 	NodeID              string                `json:"nodeUuid,omitempty"`
 	Reports             []report              `json:"reports"`
-	Guide               string                `json:"guide"`
 	HasParent           bool                  `json:"hasParent"`
 	Facts               []fact                `json:"facts"`
 	Branch              []branchNode          `json:"branch,omitempty"`
@@ -66,7 +65,7 @@ type report struct {
 }
 
 func snapshotFor(graph action.Graph, history map[string]bool, nodes []catalogue.ActionView, p Pending, hasParent bool) contextSnapshot {
-	snapshot := contextSnapshot{Mode: p.Mode, ActorID: p.ActorID, NodeID: p.NodeID, Reports: []report{}, Guide: "", HasParent: hasParent, Facts: []fact{}, Sources: []source{}, DownstreamAgreement: p.Agreement, PreviousDraft: p.Conversation.PreviousDraft, Images: []snapshotImage{}, Initial: p.Initial}
+	snapshot := contextSnapshot{Mode: p.Mode, ActorID: p.ActorID, NodeID: p.NodeID, Reports: []report{}, HasParent: hasParent, Facts: []fact{}, Sources: []source{}, DownstreamAgreement: p.Agreement, PreviousDraft: p.Conversation.PreviousDraft, Images: []snapshotImage{}, Initial: p.Initial}
 	for i, image := range p.Images {
 		snapshot.Images = append(snapshot.Images, snapshotImage{Ref: "image:" + strconv.Itoa(i+1), Alt: image.Alt})
 	}

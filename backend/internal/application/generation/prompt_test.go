@@ -162,7 +162,7 @@ func TestPromptOnlyUsesReachableFactsAndKeepsOriginalAgreements(t *testing.T) {
 }
 
 func TestInitialNodeDocumentSnapshotMarksFirstGeneration(t *testing.T) {
-	pending := Pending{Mode: "expression", Initial: true, Guide: "记录真实经历"}
+	pending := Pending{Mode: "expression", Initial: true}
 	snapshot := snapshotFor(action.Graph{}, nil, nil, pending, true)
 	if !snapshot.Initial {
 		t.Fatal("首次节点文档没有标记 initial")

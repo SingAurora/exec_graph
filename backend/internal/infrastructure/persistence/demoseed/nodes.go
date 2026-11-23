@@ -57,7 +57,7 @@ func (r *Repository) node(tx *gorm.DB, n app.Node, digest string) error {
 	v := n.View
 	conversationUUID := id.Demo("conversation", v.ID)
 	generationUUID := id.Demo("generation", v.ID)
-	row := model.ActionNode{UUID: v.ID, GraphUUID: v.GraphID, NodeNumber: v.Number, AuthorUUID: v.AuthorID, Title: v.Title, ObjectiveMarkdown: v.ObjectiveMarkdown, ContextGuideSnapshot: v.ContextSnapshot.Guide, HistoryNodeCount: v.ContextSnapshot.HistoryNodeCount, NodeLevel: n.Level, Version: 1, CreatedAt: v.CreatedAt, UpdatedAt: v.CreatedAt}
+	row := model.ActionNode{UUID: v.ID, GraphUUID: v.GraphID, NodeNumber: v.Number, AuthorUUID: v.AuthorID, Title: v.Title, ObjectiveMarkdown: v.ObjectiveMarkdown, ContextGuideSnapshot: "", HistoryNodeCount: v.ContextSnapshot.HistoryNodeCount, NodeLevel: n.Level, Version: 1, CreatedAt: v.CreatedAt, UpdatedAt: v.CreatedAt}
 	if v.ParentID == "" {
 		row.IsRoot = 1
 	}
@@ -91,7 +91,7 @@ func (r *Repository) node(tx *gorm.DB, n app.Node, digest string) error {
 	}
 	title, objective := v.Title, v.ObjectiveMarkdown
 	hash, _ := hex.DecodeString(digest)
-	generation := model.AIGeneration{UUID: generationUUID, ConversationUUID: conversationUUID, GraphUUID: v.GraphID, RequestedByUUID: v.AuthorID, RequestKey: id.Demo("request", v.ID), Mode: "action", Status: "succeeded", InputThroughSequence: inputThrough, OutputMessageUUID: &outputUUID, DownstreamAgreementMode: n.AgreementMode, DownstreamAgreementMarkdown: agreement, ContextGuideSnapshot: v.ContextSnapshot.Guide, ContextSHA256: hash, Model: "demo-fixture", PromptVersion: "demo-import-v1", GeneratedTitle: &title, ObjectiveMarkdown: &objective, ExpressionMode: &n.ExpressionMode, ExpressionMarkdown: &expression, CreatedAt: v.CreatedAt, CompletedAt: &v.CreatedAt, ConfirmedAt: &v.CreatedAt}
+	generation := model.AIGeneration{UUID: generationUUID, ConversationUUID: conversationUUID, GraphUUID: v.GraphID, RequestedByUUID: v.AuthorID, RequestKey: id.Demo("request", v.ID), Mode: "action", Status: "succeeded", InputThroughSequence: inputThrough, OutputMessageUUID: &outputUUID, DownstreamAgreementMode: n.AgreementMode, DownstreamAgreementMarkdown: agreement, ContextGuideSnapshot: "", ContextSHA256: hash, Model: "demo-fixture", PromptVersion: "demo-import-v1", GeneratedTitle: &title, ObjectiveMarkdown: &objective, ExpressionMode: &n.ExpressionMode, ExpressionMarkdown: &expression, CreatedAt: v.CreatedAt, CompletedAt: &v.CreatedAt, ConfirmedAt: &v.CreatedAt}
 	if err := tx.Create(&generation).Error; err != nil {
 		return err
 	}

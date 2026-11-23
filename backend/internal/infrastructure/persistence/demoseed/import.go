@@ -159,7 +159,7 @@ func (r *Repository) graphs(tx *gorm.DB, data app.Prepared) error {
 				next = n.View.Number + 1
 			}
 		}
-		row := model.Graph{UUID: g.ID, OwnerUUID: g.OwnerID, Title: g.Title, Description: g.Description, ContextGuide: g.ContextGuide, NextNodeNumber: next, Version: 1, CreatedAt: g.CreatedAt, UpdatedAt: g.UpdatedAt}
+		row := model.Graph{UUID: g.ID, OwnerUUID: g.OwnerID, Title: g.Title, Description: g.Description, ContextGuide: "", NextNodeNumber: next, Version: 1, CreatedAt: g.CreatedAt, UpdatedAt: g.UpdatedAt}
 		if g.Avatar != nil {
 			row.AvatarAssetUUID = assetUUID(*g.Avatar)
 		}

@@ -192,7 +192,7 @@ func prepare(tx Transaction, actor identity.Actor, key string, input GenerateInp
 	if err != nil {
 		return batch, nil, err
 	}
-	batch.Guide = graph.Guide
+	batch.Guide = ""
 	starts := []string{}
 	if input.Mode == "action" {
 		reviews := []action.SourceAssessment{}
