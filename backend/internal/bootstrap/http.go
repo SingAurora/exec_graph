@@ -10,6 +10,7 @@ import (
 	appcatalogue "github.com/singaurora/exec-graph/backend/internal/application/catalogue"
 	appcomment "github.com/singaurora/exec-graph/backend/internal/application/comment"
 	appdraft "github.com/singaurora/exec-graph/backend/internal/application/draft"
+	appengagement "github.com/singaurora/exec-graph/backend/internal/application/engagement"
 	appfollowing "github.com/singaurora/exec-graph/backend/internal/application/following"
 	appgeneration "github.com/singaurora/exec-graph/backend/internal/application/generation"
 	appgraph "github.com/singaurora/exec-graph/backend/internal/application/graph"
@@ -23,6 +24,7 @@ import (
 	httpcatalogue "github.com/singaurora/exec-graph/backend/internal/http/endpoint/catalogue"
 	httpcomment "github.com/singaurora/exec-graph/backend/internal/http/endpoint/comment"
 	httpdraft "github.com/singaurora/exec-graph/backend/internal/http/endpoint/draft"
+	httpengagement "github.com/singaurora/exec-graph/backend/internal/http/endpoint/engagement"
 	httpfollowing "github.com/singaurora/exec-graph/backend/internal/http/endpoint/following"
 	httpgeneration "github.com/singaurora/exec-graph/backend/internal/http/endpoint/generation"
 	httpgraph "github.com/singaurora/exec-graph/backend/internal/http/endpoint/graph"
@@ -38,6 +40,7 @@ import (
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/catalogue"
 	commentpersist "github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/comment"
 	draftpersist "github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/draft"
+	engagementpersist "github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/engagement"
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/following"
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/generation"
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/graph"
@@ -109,6 +112,7 @@ func HTTP(deps *Dependencies, logger *slog.Logger) http.Handler {
 		httpaccount.New(appaccount.New(account.New(deps.DB, identityRepository), deps.Sessions, sender, security.Passwords{}, identityService, codeTTL), identityService),
 		httpcomment.New(appcomment.New(commentpersist.New(deps.DB)), identityService),
 		httplike.New(applike.New(likepersist.New(deps.DB)), identityService),
+		httpengagement.New(appengagement.New(engagementpersist.New(deps.DB))),
 		deps.Config.App.AllowedOrigins, logger, deps.Frontend,
 	)
 }

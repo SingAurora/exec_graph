@@ -8,6 +8,7 @@ import (
 	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/catalogue"
 	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/comment"
 	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/draft"
+	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/engagement"
 	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/following"
 	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/generation"
 	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/graph"
@@ -21,7 +22,7 @@ import (
 )
 
 // New 注册当前阶段已实现的接口，不为未实现业务返回伪成功。
-func New(auth *identity.Handler, read *catalogue.Handler, drafts *draft.Handler, graphs *graph.Handler, actions *action.Handler, profiles *profile.Handler, follows *following.Handler, images *media.Handler, ai *generation.Handler, accounts *account.Handler, comments *comment.Handler, likes *like.Handler, origins []string, logger *slog.Logger, frontend fs.FS) *gin.Engine {
+func New(auth *identity.Handler, read *catalogue.Handler, drafts *draft.Handler, graphs *graph.Handler, actions *action.Handler, profiles *profile.Handler, follows *following.Handler, images *media.Handler, ai *generation.Handler, accounts *account.Handler, comments *comment.Handler, likes *like.Handler, engagement *engagement.Handler, origins []string, logger *slog.Logger, frontend fs.FS) *gin.Engine {
 	gin.SetMode(gin.ReleaseMode)
 	engine := gin.New()
 	_ = engine.SetTrustedProxies(nil)
@@ -80,6 +81,8 @@ func New(auth *identity.Handler, read *catalogue.Handler, drafts *draft.Handler,
 	// 表达来源节点点赞。
 	group.GET("/likes/expression/getInfo", likes.Get)
 	group.POST("/likes/expression/set", likes.Set)
+	// 表达列表的点赞和评论数量批量统计。
+	group.GET("/engagement/expression/getList", engagement.List)
 	// 读取已公开引用的配图，未保存图片仅允许上传者读取。
 	group.GET("/media/file", images.File)
 	// 上传单张图片并登记一天的未保存保留期。
