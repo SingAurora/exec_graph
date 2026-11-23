@@ -25,7 +25,6 @@ type Props = {
   active: boolean
   infinite?: boolean
   searchQuery?: string
-  presentation?: 'default' | 'feed'
   showEnd?: boolean
   unreadTargetUuids?: Set<string>
   onExplore: (reference: ActionReference) => void

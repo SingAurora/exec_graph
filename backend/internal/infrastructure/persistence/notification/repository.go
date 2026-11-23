@@ -36,6 +36,21 @@ func (r *Repository) List(ctx context.Context, recipient, filter string, page, s
 	if err := r.db.WithContext(ctx).Model(&model.Notification{}).Where("recipient_uuid = ? AND read_at IS NULL", recipient).Count(&out.UnreadCount).Error; err != nil {
 		return out, err
 	}
+	var unreadByType []struct {
+		Type  string
+		Count int64
+	}
+	if err := r.db.WithContext(ctx).Model(&model.Notification{}).Select("type, COUNT(*) AS count").Where("recipient_uuid = ? AND read_at IS NULL", recipient).Group("type").Scan(&unreadByType).Error; err != nil {
+		return out, err
+	}
+	for _, row := range unreadByType {
+		switch row.Type {
+		case "expression_published":
+			out.UnreadExpressionCount = row.Count
+		case "agreement_reply":
+			out.UnreadAgreementCount = row.Count
+		}
+	}
 	var rows []model.Notification
 	if err := base.Order("created_at DESC, id DESC").Offset((page - 1) * size).Limit(size).Find(&rows).Error; err != nil {
 		return out, err
@@ -163,17 +178,23 @@ func WriteAgreementReplies(tx *gorm.DB, targetNodeID string) error {
 		if recipient == "" || recipient == target.AuthorUUID {
 			continue
 		}
-		var source model.ActionNode
-		_ = tx.Select("uuid", "number").Where("uuid = ?", ref.SourceNodeUUID).Take(&source).Error
+		var state model.DocumentState
+		if err := tx.Where("node_uuid = ? AND kind = ?", targetNodeID, "expression").Take(&state).Error; err != nil || state.EffectiveVersionUUID == nil {
+			continue
+		}
+		var version model.DocumentVersion
+		if err := tx.Where("uuid = ?", *state.EffectiveVersionUUID).Take(&version).Error; err != nil || version.Mode != "update" || strings.TrimSpace(version.Markdown) == "" {
+			continue
+		}
 		title := strings.TrimSpace(target.ExpressionTitle)
 		if title == "" {
-			title = firstLine(target.ObjectiveMarkdown)
+			title = firstLine(version.Markdown)
 		}
 		if title == "" {
 			title = "回应了约定"
 		}
 		dedupe := "agreement:" + targetNodeID + ":" + ref.SourceNodeUUID + ":" + *ref.AgreementVersionUUID
-		if err := create(tx, model.Notification{RecipientUUID: recipient, ActorUUID: target.AuthorUUID, Type: "agreement_reply", GraphUUID: target.GraphUUID, NodeUUID: target.UUID, SourceNodeUUID: &ref.SourceNodeUUID, SourceAgreementVersionUUID: ref.AgreementVersionUUID, Title: limit(title, 120), Excerpt: limit(excerpt(target.ObjectiveMarkdown), 240), DedupeKey: dedupe}); err != nil {
+		if err := create(tx, model.Notification{RecipientUUID: recipient, ActorUUID: target.AuthorUUID, Type: "agreement_reply", GraphUUID: target.GraphUUID, NodeUUID: target.UUID, SourceNodeUUID: &ref.SourceNodeUUID, SourceAgreementVersionUUID: ref.AgreementVersionUUID, Title: limit(title, 120), Excerpt: limit(excerpt(version.Markdown), 240), DedupeKey: dedupe}); err != nil {
 			return err
 		}
 	}

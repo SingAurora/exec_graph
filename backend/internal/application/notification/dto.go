@@ -24,11 +24,13 @@ type View struct {
 
 // Page 是通知列表的一页。
 type Page struct {
-	Items       []View `json:"items"`
-	Total       int64  `json:"total"`
-	UnreadCount int64  `json:"unreadCount"`
-	Page        int    `json:"page"`
-	PageSize    int    `json:"pageSize"`
+	Items                 []View `json:"items"`
+	Total                 int64  `json:"total"`
+	UnreadCount           int64  `json:"unreadCount"`
+	UnreadExpressionCount int64  `json:"unreadExpressionCount"`
+	UnreadAgreementCount  int64  `json:"unreadAgreementCount"`
+	Page                  int    `json:"page"`
+	PageSize              int    `json:"pageSize"`
 }
 
 // SetInput 设置单条通知的已读状态。

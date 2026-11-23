@@ -75,8 +75,8 @@ export function ProfileSearchPanel({ scope, active, expressions, actions, allAct
         <p ref={resultsRef} tabIndex={-1} className="mt-5 text-xs leading-5 text-muted outline-none">找到 {count} {scope === 'graphs' ? '个' : '条'}{labels[scope]}</p>
         {!count ? <ListEmptyState />
           : scope === 'graphs' ? <GraphList items={graphMatches.slice(start, start + pageSize).map((graph) => getGraphActivity(graph, allActions))} searchQuery={submitted.keyword} onOpen={onOpenGraph} dividers={false} showEnd={currentPage === pageCount} />
-            : scope === 'agreements' && onOpenReference ? <AgreementResponseList references={agreements.slice(start, start + pageSize)} users={users} active={active} infinite={false} presentation="feed" searchQuery={submitted.keyword} onExplore={onOpenReference} renderContext={(reference) => renderContext(reference.target)} showEnd={currentPage === pageCount} />
-              : <ActionPostList nodes={documents.slice(start, start + pageSize)} actions={allActions} users={users} mode={scope === 'expressions' ? 'expression' : 'objective'} presentation={scope === 'expressions' ? 'feed' : 'default'} searchQuery={submitted.keyword} onExplore={onOpenNode} renderContext={renderContext} showEnd={currentPage === pageCount} />}
+            : scope === 'agreements' && onOpenReference ? <AgreementResponseList references={agreements.slice(start, start + pageSize)} users={users} active={active} infinite={false} searchQuery={submitted.keyword} onExplore={onOpenReference} renderContext={(reference) => renderContext(reference.target)} showEnd={currentPage === pageCount} />
+              : <ActionPostList nodes={documents.slice(start, start + pageSize)} actions={allActions} users={users} mode={scope === 'expressions' ? 'expression' : 'objective'} searchQuery={submitted.keyword} onExplore={onOpenNode} renderContext={renderContext} showEnd={currentPage === pageCount} />}
         {pageCount > 1 && <Pagination currentPage={currentPage} pageCount={pageCount} onChange={(next) => { pendingFocus.current = true; setPage(next) }} />}
       </>}
     </div>

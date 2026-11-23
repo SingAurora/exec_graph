@@ -24,7 +24,6 @@ type ActionPostListProps = {
   searchQuery?: string
   infinite?: boolean
   active?: boolean
-  presentation?: 'default' | 'feed'
   showEnd?: boolean
   unreadNodeUuids?: Set<string>
   onExplore: (node: ActionNode, mode: ActionDocumentMode) => void

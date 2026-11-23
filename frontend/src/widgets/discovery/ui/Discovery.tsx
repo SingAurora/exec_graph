@@ -114,8 +114,8 @@ export function Discovery({ actions, graphs, users, active, onOpenNode, onOpenRe
         {remoteFeed && feed.error && <p className="mt-4 px-1 text-sm text-coral">{feed.error.message}</p>}
         {(!remoteFeed || !feed.isLoading) && <div className={showRecentGraphs ? "mt-1 grid grid-cols-[minmax(0,1fr)_220px] items-start gap-7 max-[800px]:grid-cols-1" : "mt-1 grid grid-cols-1"}>
           <div className="min-w-0">
-            <TabsContent value="expressions" keepMounted><ActionPostList key={queries.expressions.trim()} nodes={visibleExpressions} actions={publicActions} users={sourceUsers} mode="expression" presentation="feed" searchQuery={queries.expressions.trim()} infinite={!remoteFeed} showEnd={!remoteFeed} active={active && tab === 'expressions'} onExplore={onOpenNode} renderContext={context} /></TabsContent>
-            <TabsContent value="agreements" keepMounted><AgreementResponseList key={queries.agreements.trim()} references={visibleAgreements} users={sourceUsers} presentation="feed" searchQuery={queries.agreements.trim()} infinite={!remoteFeed} showEnd={!remoteFeed} active={active && tab === 'agreements'} onExplore={onOpenReference} renderContext={(reference) => context(reference.target)} /></TabsContent>
+            <TabsContent value="expressions" keepMounted><ActionPostList key={queries.expressions.trim()} nodes={visibleExpressions} actions={publicActions} users={sourceUsers} mode="expression" searchQuery={queries.expressions.trim()} infinite={!remoteFeed} showEnd={!remoteFeed} active={active && tab === 'expressions'} onExplore={onOpenNode} renderContext={context} /></TabsContent>
+            <TabsContent value="agreements" keepMounted><AgreementResponseList key={queries.agreements.trim()} references={visibleAgreements} users={sourceUsers} searchQuery={queries.agreements.trim()} infinite={!remoteFeed} showEnd={!remoteFeed} active={active && tab === 'agreements'} onExplore={onOpenReference} renderContext={(reference) => context(reference.target)} /></TabsContent>
           </div>
           {showRecentGraphs && <RecentGraphsAside items={graphActivities} onOpen={onOpenGraph} onSearchAll={onSearchGraphs} />}
         </div>}

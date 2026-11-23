@@ -46,8 +46,8 @@ export function Following({ scope, active, initialTab = 'expressions', sources: 
   const usersQuery = useQuery({ queryKey: followingTabKeys.users(scope), queryFn: ({ signal }) => readFollowingUsers(signal), enabled: active && tab === 'users', ...firstLevelPageCache })
   const notificationQuery = useQuery({ queryKey: ['notifications', 'unread'], queryFn: ({ signal }) => readNotifications('unread', 1, signal), enabled: active })
   const notifications = notificationQuery.data?.items ?? []
-  const unreadExpression = notifications.filter((item) => item.type === 'expression_published').length
-  const unreadAgreement = notifications.filter((item) => item.type === 'agreement_reply').length
+  const unreadExpression = notificationQuery.data?.unreadExpressionCount ?? 0
+  const unreadAgreement = notificationQuery.data?.unreadAgreementCount ?? 0
 
   const source = sourcesProp ?? sources.data ?? { userUuids: [], graphUuids: [], users: [] }
   const followedUsers = useMemo(() => [...new Map([...source.users, ...(usersQuery.data?.items ?? [])].map((user) => [user.uuid, user])).values()], [source.users, usersQuery.data?.items])

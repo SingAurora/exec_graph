@@ -24,7 +24,7 @@ export function ProfileHighlightItem({ entry: { node, agreement }, actions, grap
   const publishedAt = source?.agreementSupplement?.createdAt ?? source?.createdAt
   return (
     <>
-      <ActionPostList nodes={[node]} actions={actions} users={users} mode="expression" presentation="feed" onExplore={onOpenNode}
+      <ActionPostList nodes={[node]} actions={actions} users={users} mode="expression" onExplore={onOpenNode}
         renderContext={() => <button type="button" className="max-w-full truncate border-0 bg-transparent p-0 text-left text-xs text-muted hover:text-signal" onClick={() => onOpenNode(node, 'expression')} title="查看表达的行动背景">
           {graphs.find((graph) => graph.uuid === node.graphUuid) ? `${graphs.find((graph) => graph.uuid === node.graphUuid)?.title} · #${node.number}` : `行动 #${node.number}`}
         </button>} />

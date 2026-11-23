@@ -14,12 +14,8 @@ export type NotificationView = {
   excerpt: string
   createdAt: string
 }
-export type NotificationPage = { items: NotificationView[]; total: number; unreadCount: number; page: number; pageSize: number }
+export type NotificationPage = { items: NotificationView[]; total: number; unreadCount: number; unreadExpressionCount: number; unreadAgreementCount: number; page: number; pageSize: number }
 
-export const notificationKeys = {
-  list: (filter: 'all' | 'unread', page: number) => ['notifications', filter, page] as const,
-  unread: () => ['notifications', 'unread-count'] as const,
-}
 
 export function readNotifications(filter: 'all' | 'unread', page: number, signal?: AbortSignal): Promise<NotificationPage> {
   return getAPI<NotificationPage>('/api/commands/notifications/getList', { filter, page, pageSize: 20 }, { signal })

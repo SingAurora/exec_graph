@@ -10,7 +10,7 @@ export function DashboardAgreementCard({ reference, users, graph, onOpenReferenc
   onOpenReference: (reference: ActionReference) => void; onOpenGraph: (id: string) => void
 }) {
   return (
-    <AgreementResponseList references={[reference]} users={users} active infinite={false} presentation="feed" onExplore={onOpenReference}
+    <AgreementResponseList references={[reference]} users={users} active infinite={false} onExplore={onOpenReference}
       renderContext={() => <GraphContextLink id={reference.target.graphUuid} title={graph?.title} onOpen={onOpenGraph} />} />
   )
 }

@@ -225,6 +225,9 @@ func (s *Service) UpdateExpression(ctx context.Context, actor identity.Actor, in
 		if err := tx.NotifyExpressionPublished(node.ID); err != nil {
 			return err
 		}
+		if err := tx.NotifyAgreementReplies(node.ID); err != nil {
+			return err
+		}
 		if err := tx.Confirm(generation.ID, node.ID, false); err != nil {
 			return err
 		}
@@ -321,6 +324,9 @@ func (s *Service) PublishNodeDocument(ctx context.Context, actor identity.Actor,
 		}
 		if input.Kind == "expression" {
 			if err := tx.NotifyExpressionPublished(node.ID); err != nil {
+				return err
+			}
+			if err := tx.NotifyAgreementReplies(node.ID); err != nil {
 				return err
 			}
 		}
