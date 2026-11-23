@@ -216,7 +216,7 @@ export function ActionWorkspace({ graphUuid, profileName, profile, draftScope, h
       tabs={['conversation', 'objective', 'guide']}
       view={local.value.view} onViewChange={(view) => update({ view })} restoring={!local.ready}
       draftControls={<LocalDraftControls status={local.status} hasDraft={local.hasDraft} disabled={sending || publishing || uploading || !local.ready} onDiscard={() => { local.discard(); setPublishError('') }} />}
-      help={<HelpPopover title="行动"><p>这里记录本次实际行动。AI 会按图的内容方向帮你整理，删除或改写它认为不符合方向的内容；你可以继续对话解释并调整。发布前由你确认最终草稿。</p><p>{hasParent ? '新节点默认沿用承接节点的表达与约定。' : '首次行动暂时没有可继承的表达或约定。'}行动不需要合入背景；自己的节点不会产生来源约定核对，但约定文档仍沿承接链继承。</p></HelpPopover>}
+      help={<HelpPopover name="action-workspace" context={{hasParent}} />}
       context={hasParent ? { label: sourceNodeNumber !== undefined ? `承接 #${sourceNodeNumber}` : '承接', facts: knownFacts } : undefined}
       tabActions={agreementIndicator ? <div className="flex items-center gap-2">{agreementIndicator}</div> : undefined}
       starterHint="先说说这次实际做了什么。" messages={messages.filter((message) => message.id !== 'welcome')} profileName={profileName} profile={profile} input={input} placeholder="说说这次实际做了什么"

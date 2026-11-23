@@ -53,12 +53,7 @@ export function ActionArchive({ graph, node, actions, users, onBack, onSelectSou
           <button className="text-button shrink-0" type="button" onClick={onBack}><ArrowLeft size={15} />回到行动图</button>
           <span className="text-muted/40">/</span>
           <span className="min-w-0 flex-1 truncate" title={graph.title}>{graph.title}</span>
-          <HelpPopover title="形成过程">
-            <p>行动和表达由同一条连续 AI 对话整理。修改表达继续已有对话，下方分别查看行动和表达两份文档，不拆分或重复聊天记录。</p>
-            <p>表达可以首次填写、修改、继承或清空。继承内容不属于本节点重新生成的结果，可通过来源编号查看实际来源节点的形成过程。</p>
-            <p>引用背景根据节点关系整理，不代表已记录 AI 每次请求的实际输入。未引用的其他分支不属于已知行动事实。AI 指引与来源约定分别展示。</p>
-            <p>表达更新会接续原有对话，并保留后续整理记录；发布后的约定编辑单独标注。没有记录的过程不作推断。</p>
-          </HelpPopover>
+          <HelpPopover name="archive-formation" />
         </div>
         <h2 className="mt-3 text-2xl font-semibold leading-[1.5] tracking-[-.03em]">{node.expressionTitle || `行动 #${node.number}`}</h2>
         <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs leading-5 text-muted">

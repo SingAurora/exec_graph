@@ -39,12 +39,7 @@ export function ActionReferenceDetail({ reference, actions, users, onSelectNode,
     <article>
       <header className="px-6 pb-2 pt-5">
         <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-1"><span className="text-xs text-muted">引用关系</span><HelpPopover title="引用关系">
-            <p>实线表示同一作者的引用，虚线表示不同作者的引用。承接延续当前路线，合入将另一来源纳入行动背景。</p>
-            <p>来源约定适用于这条引用。满足约定时，连线上显示 ✓；不满足时仍可引用并记录原因。</p>
-            <p>未记录约定核对结果时，不能据此判断是否满足约定。</p>
-            <p>表达回复串从话题起点展开，包含承接与合入分支。这里只列索引，具体表达请点击节点查看。</p>
-          </HelpPopover></div>
+          <div className="flex items-center gap-1"><span className="text-xs text-muted">引用关系</span><HelpPopover name="reference-relationship" /></div>
           <div className="flex items-center gap-2"><span className="text-xs text-muted">节点 #{source.number} → #{target.number}</span>{onViewExpressions && <button className="text-button text-xs" type="button" onClick={onViewExpressions}><MessageCircle size={14}/>查看表达</button>}<DetailPanelControls onHide={onHide} /></div>
         </div>
         <h3 className="mt-2 flex items-center gap-2 text-xl font-semibold leading-[1.55] tracking-[-.02em]">

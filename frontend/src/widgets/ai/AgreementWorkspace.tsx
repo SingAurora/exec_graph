@@ -133,7 +133,7 @@ export function AgreementWorkspace({ node, draftScope, actions, profileName, pro
       tabs={['conversation', 'agreement', 'guide']}
       view={local.value.view} onViewChange={(view) => update({ view })} restoring={!local.ready}
       draftControls={<LocalDraftControls status={local.status} hasDraft={local.hasDraft} disabled={sending || saving || !local.ready} onDiscard={local.discard} />}
-      help={<HelpPopover title="约定的作用"><p>约定说明后来引用这个节点时，你希望对方满足什么条件。它参考整条支链的事实与表达，但不同于本次行动是否满足来源节点的约定。</p><p>约定从当前节点向后生效；保存后不会改写已有引用的核对结果。</p><p>想要低负担默认稿时，直接说“给我一个默认效果的约定”。</p></HelpPopover>}
+      help={<HelpPopover name="agreement-workspace" />}
       context={{ label: `节点 #${node.number}`, facts: context?.facts.filter((fact) => fact.number !== node.number) ?? [] }}
       starterHint="你希望后来引用这个节点的人满足什么条件？可以说得具体一些，也可以先讨论再决定。" messages={conversation.filter((message) => message.id !== 'welcome')} profileName={profileName} profile={profile} users={users} defaultAuthorUuid={profileUuid} status={workspaceStatus}
       input={input} inputLabel="约定对话内容" placeholder="说说你希望对方满足什么条件，或“给我一个默认效果的约定”" sending={sending} fallbackAIName={generation?.model} disabled={saving || !local.ready || !canEdit}

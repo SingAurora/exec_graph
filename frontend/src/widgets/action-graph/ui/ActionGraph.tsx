@@ -136,15 +136,7 @@ export function ActionGraph({ actions, highlightedPath, users, selectedId, selec
 
   return (
     <aside className={`action-graph-panel ${detailsVisible ? '' : 'border-r-0'}`}>
-      <header className="action-graph-heading"><div><div className="flex items-center gap-1"><h3><Network size={16} />节点关系</h3><HelpPopover title="节点关系">
-        <p>圆点数字表示层级：起点为 1，后续节点为所有直接来源中最高层级加 1。节点编号用于区分具体行动。</p>
-        <p>实线表示同一账号内的行动接续，虚线表示引用其他账号。满足来源约定时连线上显示 ✓；没有 ✓ 表示不满足或尚未核对，仍可引用。</p>
-        <p>绿色节点和连线表示高亮链路的承接路径，蓝灰色填充节点表示合入背景。节点外圈标记当前选择，查看其他节点不会改变高亮链路。</p>
-        <p>从表达、行动或搜索结果进入时自动高亮对应链路。点击链路状态右侧的 × 取消，在节点详情点击“高亮链路”重新开启。定位仅移动图的位置，不切换右侧文档。</p>
-        <p>悬浮查看摘要，点击节点阅读文档，点击连线查看引用详情。“重新铺满”将节点图与详情对齐当前窗口。</p>
-        <p>详情右上角可定位当前节点或隐藏详情。隐藏后点击任意节点或连线重新打开，同一文档恢复阅读位置。</p>
-        <p>拖动空白区域平移画布，滚轮或触控板缩放，也可使用缩放按钮。详情展开或隐藏时自动适配画布，让当前节点保持可见；“适应画布”查看全图。</p>
-      </HelpPopover></div></div>
+      <header className="action-graph-heading"><div><div className="flex items-center gap-1"><h3><Network size={16} />节点关系</h3><HelpPopover name="graph-relationship" /></div></div>
       </header>
       <div className="action-graph-toolbar">
       {highlightTip ? <div className="action-graph-highlight">

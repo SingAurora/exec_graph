@@ -62,9 +62,7 @@ export function AppearanceSettingsView({
             <section className="mt-7 border-t border-line pt-5">
                 <div className="mb-4 flex items-center gap-1">
                     <h2 id="graph-appearance-title" className="text-base font-semibold">节点关系图</h2>
-                    <HelpPopover title="节点图外观">
-                        <p>背景和图例应用于所有行动图，仅影响你的浏览界面。修改立即生效，并在当前浏览器本地保存。</p>
-                    </HelpPopover>
+                    <HelpPopover name="graph-appearance" />
                 </div>
                 <GraphBackgroundSettings
                     preferences={graphBackground}

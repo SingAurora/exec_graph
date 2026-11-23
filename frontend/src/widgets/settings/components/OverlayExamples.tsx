@@ -22,7 +22,7 @@ export function OverlayExamples() {
   return (
     <>
       <ShowcaseCard name="气泡浮层" term="Popover" source="项目封装 · Radix UI" description="点击后在按钮附近展开补充内容，适合问号帮助、规则说明。">
-        <div className="flex items-center gap-2 text-xs"><span>节点关系</span><HelpPopover title="气泡浮层示例"><p>这是产品中正在使用的问号帮助组件。内容可以包含多段文字，也可以放操作控件。</p><p>点击外部、关闭按钮或按 Esc 收起。</p></HelpPopover></div>
+        <div className="flex items-center gap-2 text-xs"><span>节点关系</span><HelpPopover name="overlay-demo" /></div>
         <p className="text-[11px] text-muted">点击问号查看说明</p>
       </ShowcaseCard>
 

@@ -115,11 +115,7 @@ export function SettingsPanel({profile, onSave}: SettingsPanelProps) {
                                 <div className="form-field">
                                     <div className="flex items-center gap-1">
                                         <label htmlFor="profile-biography">个人简介</label>
-                                        <HelpPopover title="个人简介">
-                                            <p>支持 Markdown
-                                                加粗、列表、表情符号和图片链接。不支持普通链接；站内跳转、网页和邮箱链接都只显示文字，不能点击。</p>
-                                            <p>最多 {PROFILE_BIO_LIMIT} 个字符，包含 Markdown 标记和图片网址；首尾空白不计入。</p>
-                                        </HelpPopover>
+                                        <HelpPopover name="profile-biography" />
                                     </div>
                                     <textarea id="profile-biography" className="form-input min-h-36 max-h-72 resize-y overflow-y-auto leading-6" rows={5}
                                               value={draft.bio} onChange={(event) => update('bio', event.target.value)}
