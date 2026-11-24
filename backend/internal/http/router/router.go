@@ -105,7 +105,7 @@ func New(auth *identity.Handler, read *catalogue.Handler, drafts *draft.Handler,
 	group.POST("/actions/publish-document", actions.PublishDocument)
 	// 只对当前行动草稿放置图片，不改写正文。
 	group.POST("/ai/place-images", ai.PlaceImages)
-	// 读取图设置展示的内容方向。
+	// 读取图设置展示的默认提示词。
 	group.GET("/ai/prompt-defaults", ai.DefaultPrompts)
 	// 读取本人发起的生成状态、草稿和确认参数。
 	group.GET("/ai/generation", ai.Get)

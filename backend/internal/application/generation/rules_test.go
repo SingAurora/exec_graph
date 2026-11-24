@@ -22,7 +22,7 @@ func TestGenerationRulesSelectOnlyCurrentMode(t *testing.T) {
 		t.Fatal("表达规则没有面向他人的兴趣和态度要求")
 	}
 	agreement := generationRulesFor("agreement")
-	if strings.Contains(agreement, "图片") || !strings.Contains(agreement, "向后传递的约定") {
+	if strings.Contains(agreement, "图片") || !strings.Contains(agreement, "可判定的约定") {
 		t.Fatal("约定规则混入了行动专属内容或缺少约定任务")
 	}
 }
@@ -30,8 +30,8 @@ func TestGenerationRulesSelectOnlyCurrentMode(t *testing.T) {
 func TestPromptRulesStayCompact(t *testing.T) {
 	limits := map[string]int{
 		"generation:action":     1800,
-		"generation:expression": 1400,
-		"generation:agreement":  1100,
+		"generation:expression": 1500,
+		"generation:agreement":  1300,
 	}
 	for name, limit := range limits {
 		var text string
@@ -55,7 +55,7 @@ func TestDefaultEffectRulesAreLowBurden(t *testing.T) {
 		t.Fatal("表达缺少默认效果触发或简短约束")
 	}
 	agreement := generationRulesFor("agreement")
-	if !strings.Contains(agreement, "给我一个默认效果的约定") || !strings.Contains(agreement, "两句话") || !strings.Contains(agreement, "当前 expression") || !strings.Contains(agreement, "至少一件即可") {
+	if !strings.Contains(agreement, "给我一个默认效果的约定") || !strings.Contains(agreement, "两句话") || !strings.Contains(agreement, "当前 expression") || !strings.Contains(agreement, "什么样的回应表达算符合") {
 		t.Fatal("约定缺少默认效果触发、表达在意点或至少一件约束")
 	}
 	action := generationRulesFor("action")

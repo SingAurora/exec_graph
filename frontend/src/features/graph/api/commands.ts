@@ -20,7 +20,7 @@ export function removeGraph(input: { graphUuid: string; expectedVersion: number;
   return postAPI('/api/commands/graphs/delete', input, options)
 }
 
-/** 设置页展示的三种内容方向。 */
+/** 设置页展示的三份默认提示词。 */
 export type PromptDefaults = { action: string; expression: string; agreement: string }
 
 /** 读取当前版本的默认提示词；不提交、不修改图级配置。 */

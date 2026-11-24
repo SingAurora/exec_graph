@@ -3,9 +3,9 @@ import { ArrowRight, BookOpen, CheckCircle2, MessageCircle, ScrollText, Sparkles
 type GuideWorkspace = 'action' | 'expression' | 'agreement'
 
 const phrases: Record<GuideWorkspace, { phrase: string; title: string; effect: string; icon: typeof Sparkles }> = {
-  action: { phrase: '帮我整理成可发布的行动', title: '整理行动草稿', effect: '按图的内容方向整理事实，删除或改写 AI 认为不符合方向的内容；你可以在对话里继续解释。', icon: CheckCircle2 },
-  expression: { phrase: '给我一个默认效果的表达', title: '生成默认表达', effect: '2～4 句，只讲一个在意点，用 1～3 个支链行动作例子；不列问题、不写小作文。', icon: MessageCircle },
-  agreement: { phrase: '给我一个默认效果的约定', title: '生成默认约定', effect: '两句话：请对方说明一件相关事情的实际做法，以及他认真对待的是哪一点。', icon: ScrollText },
+  action: { phrase: '帮我整理成可发布的行动', title: '整理行动草稿', effect: '按行动提示词把经历整理成可确认的事实说明；你可以在对话里继续解释。', icon: CheckCircle2 },
+  expression: { phrase: '给我一个默认效果的表达', title: '生成默认表达', effect: '2～4 句，说明这些行动和引用表达共同意味着什么；只讲一个在意点，不写攻略或小作文。', icon: MessageCircle },
+  agreement: { phrase: '给我一个默认效果的约定', title: '生成默认约定', effect: '写清来源表达和回应表达之间什么算符合、什么算不符合；只有态度或计划不算符合。', icon: ScrollText },
 }
 
 /** 低心智负担的快捷说法说明；按钮只填入输入框，不直接发送或发布。 */

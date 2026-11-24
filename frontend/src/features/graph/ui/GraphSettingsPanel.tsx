@@ -90,16 +90,16 @@ export function GraphSettingsPanel({ id, graph, onSave, canEdit = true, deletion
         </fieldset>
       </form>}
       <div className="mt-5 border-t border-line pt-4">
-        <div className="flex items-center gap-1 pb-4"><h3 className="text-[16px] font-semibold">内容方向</h3><HelpPopover name="graph-directions" /></div>
+        <div className="flex items-center gap-1 pb-4"><h3 className="text-[16px] font-semibold">默认提示词</h3><HelpPopover name="graph-directions" /></div>
         <div className="mt-4 grid gap-4">
           {promptError ? <p className="rounded-md border border-line bg-paper px-3 py-2 text-[11px] leading-5 text-muted">{promptError}</p>
             : prompts ? <>
               <section className="grid gap-3">
-                <DefaultPromptField label="行动" value={prompts.action} />
-                <DefaultPromptField label="表达" value={prompts.expression} />
-                <DefaultPromptField label="约定" value={prompts.agreement} />
+                <DefaultPromptField label="行动提示词" value={prompts.action} />
+                <DefaultPromptField label="表达提示词" value={prompts.expression} />
+                <DefaultPromptField label="约定提示词" value={prompts.agreement} />
               </section>
-              <p className="text-[11px] leading-5 text-muted">图级内容方向暂未开放保存。</p>
+              <p className="text-[11px] leading-5 text-muted">图级提示词保存暂未开放。</p>
             </>
               : <p className="text-[11px] leading-5 text-muted">正在读取默认提示词…</p>}
         </div>

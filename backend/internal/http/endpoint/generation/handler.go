@@ -59,7 +59,7 @@ func (h *Handler) Chat(c *gin.Context) {
 	})
 }
 
-// DefaultPrompts 只读返回平台当前使用的三份内容方向。
+// DefaultPrompts 只读返回平台当前使用的三份默认提示词。
 func (h *Handler) DefaultPrompts(c *gin.Context) {
 	common.Reply(c, app.DefaultPrompts())
 }
