@@ -17,13 +17,13 @@
 | 路径 | 请求 | 成功 data |
 | --- | --- | --- |
 | `/graphs/create` | `title`、`description` | `GraphView`，空图，版本 1 |
-| `/graphs/update` | `graphUuid`、`expectedVersion`、`title`、`description`、`avatarAssetUuid`、`backgroundAssetUuid` | 更新后的 `GraphView` |
+| `/graphs/update` | `graphUuid`、`expectedVersion`、`title`、`description`、`avatarAssetUuid`、`backgroundAssetUuid`、`actionPrompt`、`expressionPrompt`、`agreementPrompt`（每份最多 512 字，空字符串表示使用平台默认） | 更新后的 `GraphView` |
 | `/graphs/delete` | `graphUuid`、`expectedVersion`、`expectedNodeCount` | `null` |
 
 - 名称最多 32 个字符；简介最多 512 个字符，按 Markdown 原文保存并渲染。
 - 创建者和行动贡献数量前三位用户可以修改图资料；没有权限返回 403。
 - 头像和背景只能使用当前用户拥有的 ready 资产 UUID；不能传 data URL、第三方 URL 或新引用他人资产。`null` 或省略表示移除图片。
-- 图级提示词不开放编辑；历史 `contextGuide` 已清空，不再通过图设置写入或注入生成提示词。
+- 图级提示词可编辑，留空时使用平台默认；历史 `contextGuide` 已清空，不再读取。
 - 删除要求当前用户是唯一参与者。重新检查资料版本和确认过的行动数量；已有他人参与返回 403，版本或数量变化返回 409。删除只隐藏图并清理关注、精选关系，不级联删除行动和文档。
 
 ## 行动发布

@@ -1,4 +1,4 @@
-/** 与服务端行动生成校验一致：标题 30 字，正文 2000 字，配图备注 30 字。 */
-export const ACTION_TITLE_LIMIT = 30
-export const ACTION_CONTENT_LIMIT = 2000
+/** 与服务端长文本上限一致；行动标题只内部保存，不展示。 */
+export const ACTION_TITLE_LIMIT = 200
+export const ACTION_CONTENT_LIMIT = 100000
 export const ACTION_IMAGE_NOTE_LIMIT = 30

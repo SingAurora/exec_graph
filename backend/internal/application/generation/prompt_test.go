@@ -2,8 +2,10 @@ package generation
 
 import (
 	"encoding/json"
+	"strconv"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/singaurora/exec-graph/backend/internal/application/action"
 	"github.com/singaurora/exec-graph/backend/internal/application/catalogue"
@@ -76,7 +78,7 @@ func TestParseUsesFallbackReplyWhenActionDocumentIsComplete(t *testing.T) {
 func TestParseAllowsOmittedReviewsWhenActionHasNoSources(t *testing.T) {
 	content := `{"reply":"已记录这次行动","title":"解放波士顿","objective":"先攻下小城，再与美军合力击败英军，最后解放波士顿。"}`
 	draft, err := parse(content, "action", false, nil)
-	if err != nil || draft.Reply != "已记录这次行动" || draft.Title != "解放波士顿" || len(draft.Reviews) != 0 {
+	if err != nil || draft.Reply != "已记录这次行动" || draft.Title != internalActionTitle("先攻下小城，再与美军合力击败英军，最后解放波士顿。") || len(draft.Reviews) != 0 {
 		t.Fatalf("没有来源时省略空核对列表应按空列表处理: %+v %v", draft, err)
 	}
 	withIrrelevantOutput := `{"reply":"已记录这次行动","title":"解放波士顿","objective":"先攻下小城，再解放波士顿。","expression":{"mode":"update","markdown":"多余输出"},"agreement":{"mode":"update","markdown":"多余输出"},"reviews":[{"sourceUuid":"old","complies":true}]}`
@@ -93,20 +95,17 @@ func TestParseEnforcesActionContentLimit(t *testing.T) {
 	}
 	overLimit := `{"reply":"已整理","title":"骑行","objective":"` + strings.Repeat("字", constants.ActionContentLimit+1) + `"}`
 	_, err := parse(overLimit, "action", false, nil)
-	if err == nil || !strings.Contains(err.Error(), "2000") {
+	if err == nil || !strings.Contains(err.Error(), strconv.Itoa(constants.ActionContentLimit)) {
 		t.Fatalf("超长行动正文未被拒绝或提示不明确: %v", err)
 	}
 }
 
-func TestParseEnforcesActionTitleLimit(t *testing.T) {
-	atLimit := `{"reply":"已整理","title":"` + strings.Repeat("字", constants.ActionTitleLimit) + `","objective":"骑了六公里。"}`
-	if _, err := parse(atLimit, "action", false, nil); err != nil {
-		t.Fatalf("达到上限的行动标题被拒绝: %v", err)
-	}
-	overLimit := `{"reply":"已整理","title":"` + strings.Repeat("字", constants.ActionTitleLimit+1) + `","objective":"骑了六公里。"}`
-	_, err := parse(overLimit, "action", false, nil)
-	if err == nil || !strings.Contains(err.Error(), "30") {
-		t.Fatalf("超长行动标题未被拒绝或提示不明确: %v", err)
+func TestParseDerivesInternalActionTitle(t *testing.T) {
+	objective := strings.Repeat("字", constants.ActionTitleLimit+10)
+	content := `{"reply":"已整理","objective":"` + objective + `"}`
+	draft, err := parse(content, "action", false, nil)
+	if err != nil || draft.Title == "" || utf8.RuneCountInString(draft.Title) > constants.ActionTitleLimit {
+		t.Fatalf("内部行动标题应从正文生成并截断: %+v %v", draft, err)
 	}
 }
 

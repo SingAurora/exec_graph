@@ -13,7 +13,7 @@ const (
 	// GraphEditorContributorLimit 是按行动贡献数量获得图资料编辑资格的人数。
 	GraphEditorContributorLimit = 3
 	// GraphPromptLimit 限制图级提示词字符数。
-	GraphPromptLimit = 4000
+	GraphPromptLimit = 512
 	// ContextGuideLimit 限制来源约定例外说明字符数。
 	ContextGuideLimit = 4000
 	// ProfileNameLimit 限制公开昵称的 Unicode 码点数；users.name 为 varchar(32)。
@@ -32,12 +32,12 @@ const (
 	ImageAltLimit = 30
 	// ImageIssueReasonLimit 限制无效图片原因说明字符数。
 	ImageIssueReasonLimit = 500
-	// ActionTitleLimit 限制生成的行动标题字符数。
-	ActionTitleLimit = 30
+	// ActionTitleLimit 限制内部行动标题的存储字符数；行动标题不对外展示。
+	ActionTitleLimit = 200
 	// ExpressionTitleLimit 限制表达标题的 Unicode 码点数。
 	ExpressionTitleLimit = 32
-	// ActionContentLimit 限制生成的行动正文（objective）字符数。
-	ActionContentLimit = 2000
+	// ActionContentLimit 是行动正文的长文本上限，与普通文档输入保持一致。
+	ActionContentLimit = 100000
 	// DependencyTimeout 限制启动探测和数据库连接等待。
 	DependencyTimeout = 5 * time.Second
 	// HTTPHeaderTimeout 限制请求头等待。

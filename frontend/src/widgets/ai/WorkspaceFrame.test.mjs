@@ -3,6 +3,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { WorkspaceFrame } from './WorkspaceFrame.tsx'
 import { resizeChatInput } from './model/chat-input.ts'
+import { ACTION_CONTENT_LIMIT } from '../../entities/action/model/limits.ts'
 
 const noop = () => {}
 const render = (action) => renderToStaticMarkup(createElement(WorkspaceFrame, {
@@ -17,7 +18,7 @@ describe('workspace document preview', () => {
     const html = render({ title: '解放波士顿', markdown: '先攻下小城。', empty: '在 AI 对话中描述这次行动' })
     expect(html).not.toContain('解放波士顿')
     expect(html).not.toContain('标题 5/30')
-    expect(html).toContain('正文 6/2000')
+    expect(html).toContain(`正文 6/${ACTION_CONTENT_LIMIT}`)
   })
 
   test('keeps the Markdown heading as the only visible title', () => {
@@ -31,7 +32,7 @@ describe('workspace document preview', () => {
     expect(html).toContain('0/1000')
     expect(html).toContain('workspace-chat-input')
     expect(html).not.toContain('标题 0/30')
-    expect(html).toContain('正文 0/2000')
+    expect(html).toContain(`正文 0/${ACTION_CONTENT_LIMIT}`)
   })
 
   test('grows the chat input up to 128px and then keeps a scrollable height', () => {

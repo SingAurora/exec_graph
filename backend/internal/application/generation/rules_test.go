@@ -8,7 +8,7 @@ import (
 
 func TestGenerationRulesSelectOnlyCurrentMode(t *testing.T) {
 	action := generationRulesFor("action")
-	if !strings.Contains(action, "invalidImages") || !strings.Contains(action, "title 不超过 30") {
+	if !strings.Contains(action, "invalidImages") || !strings.Contains(action, "objective") {
 		t.Fatal("行动规则缺少行动字段或图片约束")
 	}
 	if !strings.Contains(action, "大部分篇幅") || !strings.Contains(action, "少量无法判断") {

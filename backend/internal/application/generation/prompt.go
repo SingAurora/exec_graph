@@ -165,6 +165,21 @@ type modelDraft struct {
 	InvalidImages []ImageIssue              `json:"invalidImages"`
 }
 
+func internalActionTitle(objective string) string {
+	for _, line := range strings.Split(objective, "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" {
+			continue
+		}
+		runes := []rune(line)
+		if len(runes) > constants.ActionTitleLimit {
+			runes = runes[:constants.ActionTitleLimit]
+		}
+		return string(runes)
+	}
+	return "行动"
+}
+
 func parse(content, mode string, hasParent bool, sources []action.GenerationSource) (Draft, error) {
 	content = strings.TrimSpace(content)
 	if strings.HasPrefix(content, "```json") {
@@ -233,14 +248,14 @@ func parse(content, mode string, hasParent bool, sources []action.GenerationSour
 			doc = action.DocumentUpdate{Mode: "inherit"}
 		}
 	}
-	if mode == "action" && (strings.TrimSpace(raw.Title) == "" || strings.TrimSpace(raw.Objective) == "") {
+	if mode == "action" && strings.TrimSpace(raw.Objective) == "" {
 		return Draft{}, fault.New(fault.Invalid, "请补充这次实际做了什么、过程、结果或明确感受；如果是复盘，可以按“我先……然后……”来说")
-	}
-	if mode == "action" && utf8.RuneCountInString(raw.Title) > constants.ActionTitleLimit {
-		return Draft{}, fault.New(fault.Invalid, "行动标题超过"+strconv.Itoa(constants.ActionTitleLimit)+"字，请精简后重试")
 	}
 	if mode == "action" && utf8.RuneCountInString(raw.Objective) > constants.ActionContentLimit {
 		return Draft{}, fault.New(fault.Invalid, "行动正文超过"+strconv.Itoa(constants.ActionContentLimit)+"字，请精简或拆成多个行动后重试")
+	}
+	if mode == "action" {
+		raw.Title = internalActionTitle(raw.Objective)
 	}
 	if (mode == "expression" || mode == "agreement") && (raw.Title != "" || raw.Objective != "") {
 		return Draft{}, fault.New(fault.Invalid, "表达修改不能携带新行动事实")
