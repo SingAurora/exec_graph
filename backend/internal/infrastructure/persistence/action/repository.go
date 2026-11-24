@@ -45,7 +45,7 @@ func (t *actionTransaction) Graph(uuid string) (app.Graph, error) {
 	if err != nil {
 		return app.Graph{}, err
 	}
-	graph := app.Graph{ID: uuid, Guide: "", NextNumber: row.NextNodeNumber}
+	graph := app.Graph{ID: uuid, Guide: "", ActionPrompt: row.ActionPrompt, ExpressionPrompt: row.ExpressionPrompt, AgreementPrompt: row.AgreementPrompt, NextNumber: row.NextNodeNumber}
 	var nodes []model.ActionNode
 	var edges []model.ActionReference
 	var states []model.DocumentState

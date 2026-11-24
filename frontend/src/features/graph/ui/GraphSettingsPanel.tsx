@@ -16,7 +16,7 @@ type GraphSettingsPanelProps = {
   graph: Graph
   canEdit?: boolean
   deletionAction?: ReactNode
-  onSave: (patch: Pick<Graph, 'title' | 'description' | 'avatar' | 'backgroundImage'>) => void | Promise<void>
+  onSave: (patch: Pick<Graph, 'title' | 'description' | 'avatar' | 'backgroundImage' | 'actionPrompt' | 'expressionPrompt' | 'agreementPrompt'>) => void | Promise<void>
 }
 
 /** Edits the identity of an action graph in the page flow. */
@@ -28,7 +28,8 @@ export function GraphSettingsPanel({ id, graph, onSave, canEdit = true, deletion
   const [backgroundImage, setBackgroundImage] = useState(graph.backgroundImage ?? '')
   const [imageLoading, setImageLoading] = useState(false)
   const [saving, setSaving] = useState(false)
-  const [prompts, setPrompts] = useState<PromptDefaults>()
+  const [promptValues, setPromptValues] = useState<PromptDefaults>({ action: graph.actionPrompt ?? '', expression: graph.expressionPrompt ?? '', agreement: graph.agreementPrompt ?? '' })
+  const [promptDefaults, setPromptDefaults] = useState<PromptDefaults>()
   const [promptError, setPromptError] = useState('')
   const titleError = validateGraphTitle(title)
   const descriptionError = validateGraphDescription(description)
@@ -39,11 +40,12 @@ export function GraphSettingsPanel({ id, graph, onSave, canEdit = true, deletion
     setDescription(graph.description)
     setAvatar(graph.avatar ?? '')
     setBackgroundImage(graph.backgroundImage ?? '')
-  }, [graph])
+    setPromptValues({ action: graph.actionPrompt || promptDefaults?.action || '', expression: graph.expressionPrompt || promptDefaults?.expression || '', agreement: graph.agreementPrompt || promptDefaults?.agreement || '' })
+  }, [graph, promptDefaults])
 
   useEffect(() => {
     let cancelled = false
-    getPromptDefaults().then((next) => { if (!cancelled) setPrompts(next) }).catch(() => { if (!cancelled) setPromptError('暂时无法读取默认提示词') })
+    getPromptDefaults().then((next) => { if (!cancelled) { setPromptDefaults(next); setPromptValues((current) => ({ action: current.action || next.action, expression: current.expression || next.expression, agreement: current.agreement || next.agreement })) } }).catch(() => { if (!cancelled) setPromptError('暂时无法读取默认提示词') })
     return () => { cancelled = true }
   }, [])
 
@@ -52,13 +54,15 @@ export function GraphSettingsPanel({ id, graph, onSave, canEdit = true, deletion
     setDescription(graph.description)
     setAvatar(graph.avatar ?? '')
     setBackgroundImage(graph.backgroundImage ?? '')
+    setPromptValues({ action: graph.actionPrompt || promptDefaults?.action || '', expression: graph.expressionPrompt || promptDefaults?.expression || '', agreement: graph.agreementPrompt || promptDefaults?.agreement || '' })
   }
 
   const submit = async () => {
     if (!title.trim() || titleError || descriptionError || saving || imageLoading) return
     setSaving(true)
     try {
-      await onSave({ title: title.trim(), description: description.trim(), avatar: avatar.trim() || undefined, backgroundImage: backgroundImage.trim() || undefined })
+      const custom = (value: string, fallback?: string) => fallback !== undefined && value.trim() === fallback.trim() ? '' : value.trim()
+      await onSave({ title: title.trim(), description: description.trim(), avatar: avatar.trim() || undefined, backgroundImage: backgroundImage.trim() || undefined, actionPrompt: custom(promptValues.action, promptDefaults?.action), expressionPrompt: custom(promptValues.expression, promptDefaults?.expression), agreementPrompt: custom(promptValues.agreement, promptDefaults?.agreement) })
     } catch (error) { showToast({ kind: 'error', message: error instanceof Error ? error.message : '保存失败，请重试' }) }
     finally { setSaving(false) }
   }
@@ -86,24 +90,11 @@ export function GraphSettingsPanel({ id, graph, onSave, canEdit = true, deletion
             <span className={`shrink-0 tabular-nums ${descriptionError ? 'text-coral' : 'text-muted'}`}>{descriptionLength}/{GRAPH_DESCRIPTION_LIMIT}</span>
           </div>
         </div>
+        <PromptSettings values={promptValues} onChange={setPromptValues} error={promptError} />
         <div className="mt-3 flex justify-end gap-2"><button className="quiet-button" type="button" disabled={saving || imageLoading} onClick={reset}>重置</button><button className="primary-button" type="submit" disabled={!title.trim() || Boolean(titleError || descriptionError)}>保存</button></div>
         </fieldset>
       </form>}
-      <div className="mt-5 border-t border-line pt-4">
-        <div className="flex items-center gap-1 pb-4"><h3 className="text-[16px] font-semibold">默认提示词</h3><HelpPopover name="graph-directions" /></div>
-        <div className="mt-4 grid gap-4">
-          {promptError ? <p className="rounded-md border border-line bg-paper px-3 py-2 text-[11px] leading-5 text-muted">{promptError}</p>
-            : prompts ? <>
-              <section className="grid gap-3">
-                <DefaultPromptField label="行动提示词" value={prompts.action} />
-                <DefaultPromptField label="表达提示词" value={prompts.expression} />
-                <DefaultPromptField label="约定提示词" value={prompts.agreement} />
-              </section>
-              <p className="text-[11px] leading-5 text-muted">图级提示词保存暂未开放。</p>
-            </>
-              : <p className="text-[11px] leading-5 text-muted">正在读取默认提示词…</p>}
-        </div>
-      </div>
+      {!canEdit && <PromptSettings values={promptValues} onChange={setPromptValues} error={promptError} readOnly />}
       {deletionAction}
     </section>
   )
@@ -157,6 +148,23 @@ function GraphImageField({ label, value, fallback, kind, onChange, onLoadingChan
       </div>
       <ImageCropDialog open={cropOpen} image={source} variant={kind === 'avatar' ? 'avatar' : 'graph-cover'} onOpenChange={setCropOpen} onConfirm={onChange} />
     </>
+  )
+}
+
+function PromptSettings({ values, onChange, error, readOnly = false }: { values: PromptDefaults; onChange: (values: PromptDefaults) => void; error: string; readOnly?: boolean }) {
+  return (
+    <div className="mt-5 border-t border-line pt-4">
+      <div className="flex items-center gap-1 pb-4"><h3 className="text-[16px] font-semibold">图提示词</h3><HelpPopover name="graph-directions" /></div>
+      <div className="mt-4 grid gap-4">
+        {error && <p className="rounded-md border border-line bg-paper px-3 py-2 text-[11px] leading-5 text-coral">{error}</p>}
+        <section className="grid gap-3">
+          <DefaultPromptField label="行动提示词" value={values.action} onChange={readOnly ? undefined : (value) => onChange({ ...values, action: value })} />
+          <DefaultPromptField label="表达提示词" value={values.expression} onChange={readOnly ? undefined : (value) => onChange({ ...values, expression: value })} />
+          <DefaultPromptField label="约定提示词" value={values.agreement} onChange={readOnly ? undefined : (value) => onChange({ ...values, agreement: value })} />
+        </section>
+        <p className="text-[11px] leading-5 text-muted">{readOnly ? '图级提示词当前只读。' : '留空时使用平台默认提示词；保存后立即用于本图后续生成。'}</p>
+      </div>
+    </div>
   )
 }
 

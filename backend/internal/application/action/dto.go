@@ -152,11 +152,14 @@ type Edge struct{ SourceID, TargetID, Kind string }
 
 // Graph 是持有图锁后的完整一致上下文。
 type Graph struct {
-	ID         string
-	Guide      string
-	NextNumber uint32
-	Nodes      []Node
-	Edges      []Edge
+	ID               string
+	Guide            string
+	ActionPrompt     string
+	ExpressionPrompt string
+	AgreementPrompt  string
+	NextNumber       uint32
+	Nodes            []Node
+	Edges            []Edge
 }
 
 // GenerationSource 固定生成时使用的直接来源及约定核对。

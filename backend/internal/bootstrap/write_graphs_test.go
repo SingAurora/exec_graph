@@ -33,14 +33,15 @@ func TestRealGraphProfileFollowingWrites(t *testing.T) {
 	unauth := jo
 	unauth.token = "missing"
 	unauth.call(t, "POST", "graphs/create", input, 401, id.New())
-	update := graph.UpdateGraphInput{GraphID: created.ID, ExpectedVersion: 1, Title: "更新后的空图", Description: ""}
+	actionPrompt, expressionPrompt, agreementPrompt := "行动说明要求", "表达关系要求", "约定判定要求"
+	update := graph.UpdateGraphInput{GraphID: created.ID, ExpectedVersion: 1, Title: "更新后的空图", Description: "", ActionPrompt: &actionPrompt, ExpressionPrompt: &expressionPrompt, AgreementPrompt: &agreementPrompt}
 	lin.call(t, "POST", "graphs/update", update, 403, "")
 	update.AvatarAssetID = str(id.New())
 	jo.call(t, "POST", "graphs/update", update, 403, "")
 	update.AvatarAssetID = nil
 	updated := decode[catalogue.GraphView](t, jo.call(t, "POST", "graphs/update", update, 200, ""))
-	if updated.Version != 2 || updated.Title != update.Title {
-		t.Fatal("图资料未更新")
+	if updated.Version != 2 || updated.Title != update.Title || updated.ActionPrompt != actionPrompt || updated.ExpressionPrompt != expressionPrompt || updated.AgreementPrompt != agreementPrompt {
+		t.Fatal("图资料或提示词未更新")
 	}
 	jo.call(t, "POST", "graphs/update", update, 409, "")
 	update.ExpectedVersion = 2

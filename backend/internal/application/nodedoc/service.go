@@ -32,11 +32,12 @@ func New(store actionapp.Store, provider generationapp.Provider) *Service {
 const rules = generationapp.DefaultNodeDocumentRules
 
 type promptInput struct {
-	ActorID    string         `json:"actorUuid"`
-	Guide      string         `json:"guide,omitempty"`
-	Action     promptAction   `json:"action"`
-	Facts      []promptFact   `json:"facts"`
-	SourceDocs []promptSource `json:"sourceDocuments"`
+	ActorID          string         `json:"actorUuid"`
+	ExpressionPrompt string         `json:"expressionPrompt,omitempty"`
+	AgreementPrompt  string         `json:"agreementPrompt,omitempty"`
+	Action           promptAction   `json:"action"`
+	Facts            []promptFact   `json:"facts"`
+	SourceDocs       []promptSource `json:"sourceDocuments"`
 }
 
 type promptAction struct {
@@ -122,7 +123,7 @@ func (s *Service) Generate(ctx context.Context, actor identity.Actor, nodeID str
 			facts = append(facts, promptFact{NodeID: item.ID, Number: item.Number, AuthorID: item.AuthorID, Title: item.Title, Objective: item.Objective})
 		}
 		sort.Slice(facts, func(i, j int) bool { return facts[i].Number < facts[j].Number })
-		input = promptInput{ActorID: actor.UserID, Guide: graph.Guide, Action: promptAction{Title: node.Title, Objective: node.Objective}, Facts: facts}
+		input = promptInput{ActorID: actor.UserID, ExpressionPrompt: graph.ExpressionPrompt, AgreementPrompt: graph.AgreementPrompt, Action: promptAction{Title: node.Title, Objective: node.Objective}, Facts: facts}
 		for _, parent := range parents {
 			item, ok := byID[parent]
 			if !ok {
@@ -145,7 +146,14 @@ func (s *Service) Generate(ctx context.Context, actor identity.Actor, nodeID str
 	}
 	modelCtx, cancel := context.WithTimeout(ctx, constants.AITimeout)
 	defer cancel()
-	completion, err := s.provider.Complete(modelCtx, []generationapp.Message{{Role: "system", Content: rules}, {Role: "user", Content: string(encoded)}})
+	system := rules
+	if value := strings.TrimSpace(input.ExpressionPrompt); value != "" {
+		system += "\n\n【本图表达提示词】\n" + value
+	}
+	if value := strings.TrimSpace(input.AgreementPrompt); value != "" {
+		system += "\n\n【本图约定提示词】\n" + value
+	}
+	completion, err := s.provider.Complete(modelCtx, []generationapp.Message{{Role: "system", Content: system}, {Role: "user", Content: string(encoded)}})
 	if err != nil {
 		_ = s.fail(ctx, actor, nodeID, "provider_failed", "AI 生成失败，请稍后重试")
 		return nil, fault.New(fault.Unavailable, "AI 生成失败，请稍后重试")

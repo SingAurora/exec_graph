@@ -211,3 +211,17 @@ func TestExpressionSnapshotIncludesCompleteBranch(t *testing.T) {
 		t.Fatalf("当前节点标记或正文错误: %+v", snapshot.Branch)
 	}
 }
+
+func TestPromptIncludesGraphSpecificPrompt(t *testing.T) {
+	pending := Pending{Mode: "expression", Prompt: "只描述本图特有的观察方式。"}
+	messages, err := prompt(contextSnapshot{Mode: "expression"}, pending)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(messages[0].Content, "【本图提示词】") || !strings.Contains(messages[0].Content, "只描述本图特有的观察方式。") {
+		t.Fatal("图级提示词没有进入系统提示")
+	}
+	if strings.Index(messages[0].Content, "【本图提示词】") > strings.Index(messages[0].Content, "当前服务端快照：") {
+		t.Fatal("图级提示词应在用户数据快照之前")
+	}
+}

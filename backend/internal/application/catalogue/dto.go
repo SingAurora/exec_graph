@@ -51,6 +51,9 @@ type GraphView struct {
 	BackgroundImage   *string    `json:"backgroundImage,omitempty"`
 	AvatarAssetID     *string    `json:"avatarAssetUuid"`
 	BackgroundAssetID *string    `json:"backgroundAssetUuid"`
+	ActionPrompt      string     `json:"actionPrompt"`
+	ExpressionPrompt  string     `json:"expressionPrompt"`
+	AgreementPrompt   string     `json:"agreementPrompt"`
 	ContextGuide      string     `json:"-"`
 	Version           uint32     `json:"version"`
 	CreatedAt         time.Time  `json:"createdAt"`

@@ -25,3 +25,17 @@ func TestValidTextLimits(t *testing.T) {
 		t.Fatal("纯空白标题应被拒绝")
 	}
 }
+
+func TestNormalizePrompt(t *testing.T) {
+	if value, ok := normalizePrompt(nil); !ok || value != nil {
+		t.Fatal("未提交提示词应保持不修改")
+	}
+	if value, ok := normalizePrompt(ptr("  只记录实际发生的事  ")); !ok || value == nil || *value != "只记录实际发生的事" {
+		t.Fatal("提示词应去除首尾空白")
+	}
+	if _, ok := normalizePrompt(ptr(strings.Repeat("字", 4001))); ok {
+		t.Fatal("超长提示词应被拒绝")
+	}
+}
+
+func ptr(value string) *string { return &value }

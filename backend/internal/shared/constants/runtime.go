@@ -12,7 +12,9 @@ const (
 	GraphDescriptionLimit = 512
 	// GraphEditorContributorLimit 是按行动贡献数量获得图资料编辑资格的人数。
 	GraphEditorContributorLimit = 3
-	// ContextGuideLimit 限制图级整理指引字符数。
+	// GraphPromptLimit 限制图级提示词字符数。
+	GraphPromptLimit = 4000
+	// ContextGuideLimit 限制来源约定例外说明字符数。
 	ContextGuideLimit = 4000
 	// ProfileNameLimit 限制公开昵称的 Unicode 码点数；users.name 为 varchar(32)。
 	ProfileNameLimit = 32
@@ -47,5 +49,5 @@ const (
 	// MaxJSONBytes 限制单次 JSON 请求容量。
 	MaxJSONBytes = 1 << 20
 	// LatestSchemaVersion 是当前应用要求的迁移版本。
-	LatestSchemaVersion uint64 = 21
+	LatestSchemaVersion uint64 = 22
 )

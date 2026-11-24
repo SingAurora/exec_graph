@@ -265,14 +265,14 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
     openGraph(workspaceGraphUuid)
     return true
   }
-  const updateGraph = async (graphUuid: string, patch: Pick<Graph, 'title' | 'description' | 'avatar' | 'backgroundImage'>) => {
+  const updateGraph = async (graphUuid: string, patch: Pick<Graph, 'title' | 'description' | 'avatar' | 'backgroundImage' | 'actionPrompt' | 'expressionPrompt' | 'agreementPrompt'>) => {
     const graph = graphs.find((item) => item.uuid === graphUuid)
     if (!graph) {
       throw new Error('行动图不存在')
     }
     const avatarAssetUuid = await imageAsset(patch.avatar, graph.avatar, graph.avatarAssetUuid, 'graph:' + graphUuid)
     const backgroundAssetUuid = await imageAsset(patch.backgroundImage, graph.backgroundImage, graph.backgroundAssetUuid, 'graph:' + graphUuid)
-    await commands.graphUpdate.mutateAsync({ graphUuid: graphUuid, expectedVersion: graph.version, title: patch.title, description: patch.description, avatarAssetUuid, backgroundAssetUuid })
+    await commands.graphUpdate.mutateAsync({ graphUuid: graphUuid, expectedVersion: graph.version, title: patch.title, description: patch.description, avatarAssetUuid, backgroundAssetUuid, actionPrompt: patch.actionPrompt, expressionPrompt: patch.expressionPrompt, agreementPrompt: patch.agreementPrompt })
   }
   const deleteGraph = async (graphUuid: string, expectedNodeCount: number) => {
     const graph = graphs.find((item) => item.uuid === graphUuid)

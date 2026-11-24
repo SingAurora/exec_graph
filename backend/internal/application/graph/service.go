@@ -26,6 +26,18 @@ func validText(title, description string) bool {
 	return title != "" && utf8.RuneCountInString(title) <= constants.GraphTitleLimit && utf8.RuneCountInString(description) <= constants.GraphDescriptionLimit
 }
 
+// normalizePrompt 去掉提示词首尾空白，并限制单份提示词长度。nil 表示不修改。
+func normalizePrompt(value *string) (*string, bool) {
+	if value == nil {
+		return nil, true
+	}
+	text := strings.TrimSpace(*value)
+	if utf8.RuneCountInString(text) > constants.GraphPromptLimit {
+		return nil, false
+	}
+	return &text, true
+}
+
 // Create 创建空图，成功响应快照与图记录在同一事务中提交。
 func (s *Service) Create(ctx context.Context, actor identity.Actor, key string, input CreateGraphInput) (catalogue.GraphView, error) {
 	var out catalogue.GraphView
@@ -51,6 +63,16 @@ func (s *Service) Update(ctx context.Context, actor identity.Actor, input Update
 	if !id.Valid(input.GraphID) || input.ExpectedVersion == 0 || !validText(input.Title, input.Description) {
 		return out, fault.New(fault.Invalid, "图资料或版本不合法")
 	}
+	var ok bool
+	if input.ActionPrompt, ok = normalizePrompt(input.ActionPrompt); !ok {
+		return out, fault.New(fault.Invalid, "行动提示词过长")
+	}
+	if input.ExpressionPrompt, ok = normalizePrompt(input.ExpressionPrompt); !ok {
+		return out, fault.New(fault.Invalid, "表达提示词过长")
+	}
+	if input.AgreementPrompt, ok = normalizePrompt(input.AgreementPrompt); !ok {
+		return out, fault.New(fault.Invalid, "约定提示词过长")
+	}
 	input.Title, input.Description = strings.TrimSpace(input.Title), strings.TrimSpace(input.Description)
 	err := s.store.Within(ctx, actor, func(tx Transaction) error {
 		current, err := tx.Lock(input.GraphID)
@@ -62,6 +84,18 @@ func (s *Service) Update(ctx context.Context, actor identity.Actor, input Update
 		}
 		if current.View.Version != input.ExpectedVersion {
 			return fault.New(fault.Conflict, "图资料已变化，请刷新后重试")
+		}
+		if input.ActionPrompt == nil {
+			value := current.View.ActionPrompt
+			input.ActionPrompt = &value
+		}
+		if input.ExpressionPrompt == nil {
+			value := current.View.ExpressionPrompt
+			input.ExpressionPrompt = &value
+		}
+		if input.AgreementPrompt == nil {
+			value := current.View.AgreementPrompt
+			input.AgreementPrompt = &value
 		}
 		// 保留图的现有图片不视为重新使用他人资产；新换入的图片仍需属于当前编辑者。
 		if !sameAsset(input.AvatarAssetID, current.AvatarAssetID) {

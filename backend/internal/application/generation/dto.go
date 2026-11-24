@@ -93,21 +93,21 @@ type Conversation struct {
 
 // Pending 固定本轮输入、实际消息清单、来源快照和生成身份。
 type Pending struct {
-	ID, RequestKey, Model, Mode, GraphID, NodeID, Guide, ActorID string
-	Digest                                                       []byte
-	ContextDigest                                                []byte
-	Conversation                                                 Conversation
-	InputMessages                                                []string
-	Images                                                       []action.ImageInput
-	Initial                                                      bool
-	CurrentDocument                                              string
-	InputThroughSequence                                         uint32
-	ExpectedVersion                                              uint32
-	InheritedExpressionID                                        string
-	Agreement                                                    action.DocumentUpdate
-	Sources                                                      []action.GenerationSource
-	CreatedAt                                                    time.Time
-	snapshot                                                     contextSnapshot
+	ID, RequestKey, Model, Mode, GraphID, NodeID, Guide, Prompt, ActorID string
+	Digest                                                               []byte
+	ContextDigest                                                        []byte
+	Conversation                                                         Conversation
+	InputMessages                                                        []string
+	Images                                                               []action.ImageInput
+	Initial                                                              bool
+	CurrentDocument                                                      string
+	InputThroughSequence                                                 uint32
+	ExpectedVersion                                                      uint32
+	InheritedExpressionID                                                string
+	Agreement                                                            action.DocumentUpdate
+	Sources                                                              []action.GenerationSource
+	CreatedAt                                                            time.Time
+	snapshot                                                             contextSnapshot
 }
 
 // Request 是幂等请求的服务端指纹及已有生成状态。

@@ -193,6 +193,14 @@ func prepare(tx Transaction, actor identity.Actor, key string, input GenerateInp
 		return batch, nil, err
 	}
 	batch.Guide = ""
+	switch input.Mode {
+	case "action":
+		batch.Prompt = graph.ActionPrompt
+	case "expression":
+		batch.Prompt = graph.ExpressionPrompt
+	case "agreement":
+		batch.Prompt = graph.AgreementPrompt
+	}
 	starts := []string{}
 	if input.Mode == "action" {
 		reviews := []action.SourceAssessment{}
