@@ -97,5 +97,4 @@
 <text x="1505" y="1261" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="18" font-weight="700" fill="#b85c4a" text-anchor="middle" opacity="1">× 不符合</text>
 <text x="1505" y="1288" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="600" fill="#8a7d60" text-anchor="middle" opacity="1">? 未核对</text>
 <path d="M 1320 1230 L 1376 1230" fill="none" stroke="#8b5f8f" stroke-width="2" stroke-linecap="round" marker-end="url(#arrow)"/>
-<text x="80" y="1390" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="18" font-weight="400" fill="#6e7a73" text-anchor="start" opacity="1">约定只定义两个表达之间的关系；结果是关系判定，不是对人格的裁决。</text>
 </svg>
