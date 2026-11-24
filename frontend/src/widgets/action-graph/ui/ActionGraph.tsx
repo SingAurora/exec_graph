@@ -9,7 +9,7 @@ import { HelpPopover } from '../../../shared/ui/help/HelpPopover'
 import { GraphBackground } from '../../../shared/ui/graph-background/GraphBackground'
 import type { GraphBackgroundPreferences } from '../../../shared/ui/graph-background/model'
 import { createActionLayout, GRAPH_WIDTH } from '../lib/layout'
-import { getEdgeHitPaths, getSatisfiedEdgeMarkers, type EdgeHitPath, type EdgeMarker } from '../lib/edgeGeometry'
+import { getEdgeHitPaths, getExceptionEdgeMarkers, getSatisfiedEdgeMarkers, type EdgeHitPath, type EdgeMarker } from '../lib/edgeGeometry'
 import { GRAPH_ZOOM } from '../lib/viewport'
 import { useGraphViewport } from '../model/useGraphViewport'
 import { createGraphStyles } from './graphStyles'
@@ -34,7 +34,7 @@ type Props = {
   onClearHighlight: () => void
 }
 
-/** Cytoscape 行动图：实虚线表示作者关系，对勾表示满足约定；React 管理选择和工具栏。 */
+/** Cytoscape 行动图：实虚线表示作者关系，对勾表示满足约定、圆圈叉表示不满足约定；React 管理选择和工具栏。 */
 export function ActionGraph({ actions, highlightedPath, users, selectedId, selectedReferenceUuid, showLegend, background, active = true, focusRequest = 0, locateRequest = 0, detailsVisible = true, onSelect, onSelectReference, onClearHighlight }: Props) {
   const container = useRef<HTMLDivElement>(null)
   const targets = useRef<HTMLDivElement>(null)
@@ -43,6 +43,7 @@ export function ActionGraph({ actions, highlightedPath, users, selectedId, selec
   const [hover, setHover] = useState<GraphHover | null>(null)
   const [hitPaths, setHitPaths] = useState<EdgeHitPath[]>([])
   const [satisfiedMarkers, setSatisfiedMarkers] = useState<EdgeMarker[]>([])
+  const [exceptionMarkers, setExceptionMarkers] = useState<EdgeMarker[]>([])
   // 高亮和选择只改样式；布局仅随行动数据变化，避免点击节点时整个图重新排列。
   const layout = useMemo(() => createActionLayout(actions, []), [actions])
   const highlightTip = highlightedPath.at(-1)
@@ -73,6 +74,7 @@ export function ActionGraph({ actions, highlightedPath, users, selectedId, selec
     graph.style(createGraphStyles(palette))
     setHitPaths(getEdgeHitPaths(graph))
     setSatisfiedMarkers(getSatisfiedEdgeMarkers(graph))
+    setExceptionMarkers(getExceptionEdgeMarkers(graph))
   }, [palette, layout])
 
   const { zoom, changeZoom, locate, fit } = useGraphViewport({ graphRef, container, targets, active,
@@ -171,7 +173,7 @@ export function ActionGraph({ actions, highlightedPath, users, selectedId, selec
           <svg className="action-graph-edge-targets" width={GRAPH_WIDTH} height={layout.height}>
             {hitPaths.map((edge) => {
               const reference = referenceById.get(edge.id)!
-              const label = `节点 #${reference.source.number} → #${reference.target.number}，${reference.sameAuthor ? '同一作者引用' : '跨作者引用'}${reference.agreementStatus === 'satisfied' ? '，满足约定' : ''}`
+              const label = `节点 #${reference.source.number} → #${reference.target.number}，${reference.sameAuthor ? '同一作者引用' : '跨作者引用'}${reference.agreementStatus === 'satisfied' ? '，满足约定' : reference.agreementStatus === 'exception' ? '，不满足约定' : ''}`
               return (
                 <path key={edge.id} d={edge.path} tabIndex={0}
                   onClick={() => selectReference(edge.id)}
@@ -184,6 +186,12 @@ export function ActionGraph({ actions, highlightedPath, users, selectedId, selec
               <g key={id} transform={`translate(${x} ${y})`} pointerEvents="none">
                 <circle r="8" fill="var(--surface)" stroke="var(--signal)" strokeWidth="1.5" />
                 <path d="M-4 0 L-1 3 L5 -4" fill="none" stroke="var(--signal)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+              </g>
+            ))}
+            {exceptionMarkers.map(({ id, x, y }) => (
+              <g key={`exception-${id}`} transform={`translate(${x} ${y})`} pointerEvents="none">
+                <circle r="8" fill="var(--surface)" stroke="var(--coral)" strokeWidth="1.5" />
+                <path d="M-3.5 -3.5 L3.5 3.5 M3.5 -3.5 L-3.5 3.5" fill="none" stroke="var(--coral)" strokeWidth="2" strokeLinecap="round" />
               </g>
             ))}
           </svg>

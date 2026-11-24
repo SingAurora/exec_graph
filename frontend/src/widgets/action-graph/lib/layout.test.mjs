@@ -24,7 +24,9 @@ describe('action graph reference semantics', () => {
     expect(layout.elements.find((element) => element.data.id === '1:2').classes.split(' ')).toContain('other-author')
     const unsatisfiedNode = node('5', { parentUuid: '1', referenceAgreements: [{ sourceUuid: '1', complies: false, exceptionReason: '没有记录' }] })
     const unsatisfiedLayout = createActionLayout([...actions, unsatisfiedNode], [])
-    expect(unsatisfiedLayout.elements.find((element) => element.data.id === '1:5').classes.split(' ')).not.toContain('satisfied')
+    const unsatisfiedClasses = unsatisfiedLayout.elements.find((element) => element.data.id === '1:5').classes.split(' ')
+    expect(unsatisfiedClasses).not.toContain('satisfied')
+    expect(unsatisfiedClasses).toContain('exception')
   })
 
   test('includes only cited histories', () => {

@@ -17,12 +17,12 @@ export function getEdgeHitPaths(graph: Core): EdgeHitPath[] {
   })
 }
 
-/** Center points for standard SVG checkmarks on satisfied references. */
+/** Center points for SVG agreement markers on rendered references. */
 export type EdgeMarker = { id: string; x: number; y: number }
 
-/** Reads satisfied edge centers using the same rendered coordinates as the hit path. */
-export function getSatisfiedEdgeMarkers(graph: Core): EdgeMarker[] {
-  return graph.edges().filter((edge) => edge.hasClass('satisfied')).map((edge) => {
+/** Reads edge centers using the same rendered coordinates as the hit path. */
+function getEdgeMarkers(graph: Core, className: string): EdgeMarker[] {
+  return graph.edges().filter((edge) => edge.hasClass(className)).map((edge) => {
     const edgeElement = edge as EdgeSingular
     const source = edgeElement.sourceEndpoint()
     const target = edgeElement.targetEndpoint()
@@ -31,4 +31,14 @@ export function getSatisfiedEdgeMarkers(graph: Core): EdgeMarker[] {
       ? { id: edge.id(), x: source.x * 0.25 + control.x * 0.5 + target.x * 0.25, y: source.y * 0.25 + control.y * 0.5 + target.y * 0.25 }
       : { id: edge.id(), x: (source.x + target.x) / 2, y: (source.y + target.y) / 2 }
   })
+}
+
+/** 满足约定的对勾位置。 */
+export function getSatisfiedEdgeMarkers(graph: Core): EdgeMarker[] {
+  return getEdgeMarkers(graph, 'satisfied')
+}
+
+/** 不满足约定的圆圈叉位置。 */
+export function getExceptionEdgeMarkers(graph: Core): EdgeMarker[] {
+  return getEdgeMarkers(graph, 'exception')
 }
