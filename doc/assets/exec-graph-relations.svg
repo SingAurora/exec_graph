@@ -11,7 +11,7 @@
 <circle cx="107" cy="218" r="25" fill="#55728c"/>
 <text x="107" y="228" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="21" font-weight="800" fill="#fffdf9" text-anchor="middle" opacity="1">01</text>
 <text x="147" y="218" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="30" font-weight="800" fill="#26332e" text-anchor="start" opacity="1">行动</text>
-<text x="147" y="249" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#6e7a73" text-anchor="start" opacity="1">事实层 · 实际发生了什么</text>
+<text x="147" y="249" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#6e7a73" text-anchor="start" opacity="1">行动层 · 我做了什么</text>
 <text x="1650" y="220" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="20" font-weight="700" fill="#55728c" text-anchor="start" opacity="1">行动提示词</text>
 <text x="1650" y="248" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#6e7a73" text-anchor="start" opacity="1">把原始经历整理成</text>
 <text x="1650" y="274" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#6e7a73" text-anchor="start" opacity="1">动作 · 选择 · 结果 · 观察</text>
@@ -38,7 +38,7 @@
 <rect x="1410" y="512" width="8" height="84" rx="4" fill="#55728c" opacity="0.85"/>
 <text x="1438" y="550" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="24" font-weight="800" fill="#26332e" text-anchor="start" opacity="1">B2</text>
 <text x="1438" y="578" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#6e7a73" text-anchor="start" opacity="1">单机坚持通关</text>
-<text x="860" y="340" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="19" font-weight="700" fill="#55728c" text-anchor="start" opacity="1">事实不验证真假</text>
+<text x="860" y="340" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="19" font-weight="700" fill="#55728c" text-anchor="start" opacity="1">行动事实不验证真假</text>
 <text x="860" y="370" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#6e7a73" text-anchor="start" opacity="1">只展示：谁记录的、来自哪个节点、哪个版本。</text>
 <text x="860" y="400" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#6e7a73" text-anchor="start" opacity="1">本人行动与他人事实都可以被引用。</text>
 <text x="860" y="444" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="600" fill="#55728c" text-anchor="start" opacity="1">每个行动都是独立完整的一次经历；</text>
