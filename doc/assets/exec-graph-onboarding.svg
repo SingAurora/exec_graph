@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1120" viewBox="0 0 1800 1120">
+<rect x="0" y="0" width="1800" height="1120" rx="0" fill="#f6f4ee" stroke="none" stroke-width="1" opacity="1"/>
+<rect x="26" y="26" width="1748" height="1068" rx="24" fill="none" stroke="#d9ddd4" stroke-width="1.1"/>
+<text x="72" y="90" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="46" font-weight="800" fill="#1f2d27" text-anchor="start" opacity="1">引序怎么用？</text>
+<text x="74" y="128" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="21" font-weight="400" fill="#6e7a73" text-anchor="start" opacity="1">从你做过的事开始，而不是从一句空泛的观点开始。</text>
+<rect x="1440" y="58" width="280" height="44" rx="22.0" fill="#eceee8" stroke="#6f7a72" stroke-width="1.1" opacity="1"/>
+<text x="1580.0" y="85.0" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="600" fill="#6f7a72" text-anchor="middle" opacity="1">第一次来 · 先看这条线</text>
+<defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#a5afa7"/></marker><marker id="arrowBig" markerWidth="12" markerHeight="12" refX="9" refY="6" orient="auto"><path d="M0,0 L12,6 L0,12 Z" fill="#8c9890"/></marker></defs>
+<rect x="70" y="170" width="500" height="430" rx="20" fill="#fffdf9" stroke="#55728c" stroke-width="1.4" opacity="1"/>
+<circle cx="112" cy="212" r="24" fill="#55728c"/>
+<text x="112" y="220" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="21" font-weight="800" fill="#fffdf9" text-anchor="middle" opacity="1">01</text>
+<text x="152" y="221" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="27" font-weight="800" fill="#26332e" text-anchor="start" opacity="1">记录一次行动</text>
+<text x="106" y="276" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="19" font-weight="500" fill="#6e7a73" text-anchor="start" opacity="1">我做了什么？</text>
+<rect x="104" y="306" width="432" height="188" rx="14" fill="#eef4f8" stroke="none" stroke-width="1" opacity="1"/>
+<text x="128" y="348" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="23" font-weight="500" fill="#2d3b34" text-anchor="start" opacity="1">这周重打了三次副本。</text>
+<text x="128" y="386" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="23" font-weight="500" fill="#2d3b34" text-anchor="start" opacity="1">第三次，我在第 5 回合</text>
+<text x="128" y="424" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="23" font-weight="500" fill="#2d3b34" text-anchor="start" opacity="1">主动停下来，没有再开。</text>
+<rect x="104" y="520" width="124" height="34" rx="17.0" fill="#fffdf9" stroke="#55728c" stroke-width="1.1" opacity="1"/>
+<text x="166.0" y="542.0" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="16" font-weight="600" fill="#55728c" text-anchor="middle" opacity="1">事实</text>
+<text x="244" y="543" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="16" font-weight="400" fill="#7b857e" text-anchor="start" opacity="1">AI 整理 · 你确认发布</text>
+<path d="M 104 500 L 536 500" stroke="#55728c" stroke-width="1" opacity="0.25"/>
+<rect x="650" y="170" width="500" height="430" rx="20" fill="#fffdf9" stroke="#3e7d67" stroke-width="1.4" opacity="1"/>
+<circle cx="692" cy="212" r="24" fill="#3e7d67"/>
+<text x="692" y="220" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="21" font-weight="800" fill="#fffdf9" text-anchor="middle" opacity="1">02</text>
+<text x="732" y="221" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="27" font-weight="800" fill="#26332e" text-anchor="start" opacity="1">写下一句表达</text>
+<text x="686" y="276" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="19" font-weight="500" fill="#6e7a73" text-anchor="start" opacity="1">这件事让我在意什么？</text>
+<rect x="684" y="306" width="432" height="188" rx="14" fill="#edf5f0" stroke="none" stroke-width="1" opacity="1"/>
+<text x="708" y="348" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="23" font-weight="500" fill="#2d3b34" text-anchor="start" opacity="1">我发现在意的不是通关，</text>
+<text x="708" y="386" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="23" font-weight="500" fill="#2d3b34" text-anchor="start" opacity="1">是判断什么时候该止损。</text>
+<rect x="684" y="520" width="124" height="34" rx="17.0" fill="#fffdf9" stroke="#3e7d67" stroke-width="1.1" opacity="1"/>
+<text x="746.0" y="542.0" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="16" font-weight="600" fill="#3e7d67" text-anchor="middle" opacity="1">我的理解</text>
+<text x="824" y="543" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="16" font-weight="400" fill="#7b857e" text-anchor="start" opacity="1">AI 整理 · 你确认发布</text>
+<path d="M 684 500 L 1116 500" stroke="#3e7d67" stroke-width="1" opacity="0.25"/>
+<rect x="1230" y="170" width="500" height="430" rx="20" fill="#fffdf9" stroke="#8b5f8f" stroke-width="1.4" opacity="1"/>
+<circle cx="1272" cy="212" r="24" fill="#8b5f8f"/>
+<text x="1272" y="220" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="21" font-weight="800" fill="#fffdf9" text-anchor="middle" opacity="1">03</text>
+<text x="1312" y="221" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="27" font-weight="800" fill="#26332e" text-anchor="start" opacity="1">留下一个约定</text>
+<text x="1266" y="276" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="19" font-weight="500" fill="#6e7a73" text-anchor="start" opacity="1">别人怎样回应，才算接上？</text>
+<rect x="1264" y="306" width="432" height="188" rx="14" fill="#f4eef5" stroke="none" stroke-width="1" opacity="1"/>
+<text x="1288" y="348" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="23" font-weight="500" fill="#2d3b34" text-anchor="start" opacity="1">如果你也遇到连败，</text>
+<text x="1288" y="386" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="23" font-weight="500" fill="#2d3b34" text-anchor="start" opacity="1">请说说你根据什么决定</text>
+<text x="1288" y="424" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="23" font-weight="500" fill="#2d3b34" text-anchor="start" opacity="1">继续，还是停。</text>
+<rect x="1264" y="520" width="124" height="34" rx="17.0" fill="#fffdf9" stroke="#8b5f8f" stroke-width="1.1" opacity="1"/>
+<text x="1326.0" y="542.0" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="16" font-weight="600" fill="#8b5f8f" text-anchor="middle" opacity="1">怎样继续</text>
+<text x="1404" y="543" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="16" font-weight="400" fill="#7b857e" text-anchor="start" opacity="1">AI 整理 · 你确认发布</text>
+<path d="M 1264 500 L 1696 500" stroke="#8b5f8f" stroke-width="1" opacity="0.25"/>
+<path d="M 576 385 L 634 385" fill="none" stroke="#8c9890" stroke-width="2.5" stroke-linecap="round" marker-end="url(#arrow)"/>
+<text x="609.0" y="362" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="600" fill="#6e7a73" text-anchor="middle" opacity="1">基于</text>
+<text x="609.0" y="412" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="15" font-weight="400" fill="#8a948d" text-anchor="middle" opacity="1">事实 → 理解</text>
+<path d="M 1156 385 L 1214 385" fill="none" stroke="#8c9890" stroke-width="2.5" stroke-linecap="round" marker-end="url(#arrow)"/>
+<text x="1189.0" y="362" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="600" fill="#6e7a73" text-anchor="middle" opacity="1">然后</text>
+<text x="1189.0" y="412" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="15" font-weight="400" fill="#8a948d" text-anchor="middle" opacity="1">理解 → 关系</text>
+<rect x="70" y="650" width="1660" height="260" rx="22" fill="#fffdf9" stroke="#d9ddd4" stroke-width="1.2" opacity="1"/>
+<text x="100" y="696" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="19" font-weight="700" fill="#6e7a73" text-anchor="start" opacity="1">浏览别人时，你看到的是</text>
+<rect x="100" y="724" width="150" height="48" rx="24.0" fill="#eef4f8" stroke="#55728c" stroke-width="1.1" opacity="1"/>
+<text x="175.0" y="753.0" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="18" font-weight="600" fill="#55728c" text-anchor="middle" opacity="1">探索</text>
+<rect x="290" y="724" width="250" height="48" rx="24.0" fill="#eef4f8" stroke="#55728c" stroke-width="1.1" opacity="1"/>
+<text x="415.0" y="753.0" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="18" font-weight="600" fill="#55728c" text-anchor="middle" opacity="1">打开一张图</text>
+<rect x="580" y="724" width="390" height="48" rx="24.0" fill="#edf5f0" stroke="#3e7d67" stroke-width="1.1" opacity="1"/>
+<text x="775.0" y="753.0" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="18" font-weight="600" fill="#3e7d67" text-anchor="middle" opacity="1">看行动 / 表达 / 约定</text>
+<rect x="1010" y="724" width="280" height="48" rx="24.0" fill="#f4eef5" stroke="#8b5f8f" stroke-width="1.1" opacity="1"/>
+<text x="1150.0" y="753.0" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="18" font-weight="600" fill="#8b5f8f" text-anchor="middle" opacity="1">关注或接续</text>
+<path d="M 256 748 L 284 748" fill="none" stroke="#a5afa7" stroke-width="2" stroke-linecap="round" marker-end="url(#arrow)"/>
+<path d="M 546 748 L 574 748" fill="none" stroke="#a5afa7" stroke-width="2" stroke-linecap="round" marker-end="url(#arrow)"/>
+<path d="M 976 748 L 1004 748" fill="none" stroke="#a5afa7" stroke-width="2" stroke-linecap="round" marker-end="url(#arrow)"/>
+<text x="100" y="820" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="18" font-weight="500" fill="#6e7a73" text-anchor="start" opacity="1">自己参与时，就是反过来走一遍：</text>
+<text x="100" y="854" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="22" font-weight="600" fill="#26332e" text-anchor="start" opacity="1">记录一次行动  →  写下你的理解  →  留一个别人可以回应的约定</text>
+<text x="100" y="886" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#7b857e" text-anchor="start" opacity="1">不需要先想好立场，也不需要写完整攻略；先说清楚发生过什么。</text>
+<text x="72" y="1040" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="22" font-weight="600" fill="#26332e" text-anchor="start" opacity="1">核心不是“发帖”，而是：我做过的事，如何被理解、被回应。</text>
+<text x="72" y="1072" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#6e7a73" text-anchor="start" opacity="1">图把行动、表达和约定连起来；你只要从一条真实的行动开始。</text>
+</svg>
