@@ -20,24 +20,24 @@
 <rect x="100" y="340" width="190" height="100" rx="16" fill="#fffdf9" stroke="#55728c" stroke-width="1.5" opacity="1"/>
 <rect x="100" y="340" width="8" height="100" rx="4" fill="#55728c" opacity="0.85"/>
 <text x="128" y="378" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="24" font-weight="800" fill="#26332e" text-anchor="start" opacity="1">A1 周一</text>
-<text x="128" y="406" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#6e7a73" text-anchor="start" opacity="1">火太大，蛋老了</text>
+<text x="128" y="406" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#6e7a73" text-anchor="start" opacity="1">打羽毛球</text>
 <rect x="330" y="340" width="190" height="100" rx="16" fill="#fffdf9" stroke="#55728c" stroke-width="1.5" opacity="1"/>
 <rect x="330" y="340" width="8" height="100" rx="4" fill="#55728c" opacity="0.85"/>
 <text x="358" y="378" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="24" font-weight="800" fill="#26332e" text-anchor="start" opacity="1">A2 周三</text>
-<text x="358" y="406" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#6e7a73" text-anchor="start" opacity="1">先备菜，刚好</text>
+<text x="358" y="406" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#6e7a73" text-anchor="start" opacity="1">打乒乓球</text>
 <rect x="560" y="340" width="190" height="100" rx="16" fill="#fffdf9" stroke="#55728c" stroke-width="1.5" opacity="1"/>
 <rect x="560" y="340" width="8" height="100" rx="4" fill="#55728c" opacity="0.85"/>
-<text x="588" y="378" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="24" font-weight="800" fill="#26332e" text-anchor="start" opacity="1">A3 周末</text>
-<text x="588" y="406" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#6e7a73" text-anchor="start" opacity="1">照菜谱，一般</text>
+<text x="588" y="378" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="24" font-weight="800" fill="#26332e" text-anchor="start" opacity="1">A3 周五</text>
+<text x="588" y="406" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#6e7a73" text-anchor="start" opacity="1">打保龄球</text>
 <text x="1180" y="492" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="19" font-weight="700" fill="#55728c" text-anchor="start" opacity="1">B 的独立行动</text>
 <rect x="1180" y="512" width="190" height="84" rx="16" fill="#fffdf9" stroke="#55728c" stroke-width="1.5" opacity="1"/>
 <rect x="1180" y="512" width="8" height="84" rx="4" fill="#55728c" opacity="0.85"/>
-<text x="1208" y="550" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="24" font-weight="800" fill="#26332e" text-anchor="start" opacity="1">B1 朋友来</text>
-<text x="1208" y="578" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#6e7a73" text-anchor="start" opacity="1">严格照谱，成功</text>
+<text x="1208" y="550" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="24" font-weight="800" fill="#26332e" text-anchor="start" opacity="1">B1 周二</text>
+<text x="1208" y="578" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#6e7a73" text-anchor="start" opacity="1">游泳 100 米</text>
 <rect x="1410" y="512" width="190" height="84" rx="16" fill="#fffdf9" stroke="#55728c" stroke-width="1.5" opacity="1"/>
 <rect x="1410" y="512" width="8" height="84" rx="4" fill="#55728c" opacity="0.85"/>
-<text x="1438" y="550" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="24" font-weight="800" fill="#26332e" text-anchor="start" opacity="1">B2 自己吃</text>
-<text x="1438" y="578" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#6e7a73" text-anchor="start" opacity="1">随手调味，失败</text>
+<text x="1438" y="550" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="24" font-weight="800" fill="#26332e" text-anchor="start" opacity="1">B2 周四</text>
+<text x="1438" y="578" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#6e7a73" text-anchor="start" opacity="1">骑行 10 里</text>
 <text x="860" y="340" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="19" font-weight="700" fill="#55728c" text-anchor="start" opacity="1">行动可以来自本人，也可以引用他人节点</text>
 <text x="860" y="370" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#6e7a73" text-anchor="start" opacity="1">只展示：谁记录的、来自哪个节点、哪个版本。</text>
 <text x="860" y="400" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="600" fill="#55728c" text-anchor="start" opacity="1">每个行动都是独立完整的一次经历；</text>
@@ -49,22 +49,22 @@
 <text x="147" y="739" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#6e7a73" text-anchor="start" opacity="1">推理层</text>
 <rect x="250" y="685" width="520" height="64" rx="12" fill="#f7fbf8" stroke="#9fc4b3" stroke-width="1.2" opacity="1"/>
 <text x="270" y="711" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="19" font-weight="800" fill="#2f6452" text-anchor="start" opacity="1">R1 推理</text>
-<text x="370" y="711" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="16" font-weight="400" fill="#4f6d5f" text-anchor="start" opacity="1">比较三次独立行动：差别不在成败，而在我有没有临场判断</text>
+<text x="370" y="711" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="16" font-weight="400" fill="#4f6d5f" text-anchor="start" opacity="1">比较三种运动：换项目后的判断和手感</text>
 <rect x="200" y="775" width="700" height="170" rx="16" fill="#fffdf9" stroke="#3e7d67" stroke-width="1.5" opacity="1"/>
 <rect x="200" y="775" width="8" height="170" rx="4" fill="#3e7d67" opacity="0.85"/>
 <text x="228" y="813" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="24" font-weight="800" fill="#26332e" text-anchor="start" opacity="1">E1  A 的表达</text>
 <text x="228" y="841" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#6e7a73" text-anchor="start" opacity="1">依据：A1 / A2 / A3</text>
-<text x="228" y="877" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="18" font-weight="400" fill="#39473f" text-anchor="start" opacity="1">推理：三次成败不同，但差别在我有没有根据当下调整。</text>
-<text x="228" y="909" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="18" font-weight="400" fill="#39473f" text-anchor="start" opacity="1">结论：我做饭在意的不是“做好”，而是还能不能相信自己的判断。</text>
+<text x="228" y="877" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="18" font-weight="400" fill="#39473f" text-anchor="start" opacity="1">推理：羽毛球、乒乓球、保龄球规则不同，但都在判断球路后调整。</text>
+<text x="228" y="909" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="18" font-weight="400" fill="#39473f" text-anchor="start" opacity="1">结论：我在意的是换项目后还能不能快速找到判断和手感。</text>
 <rect x="1130" y="725" width="520" height="64" rx="12" fill="#f7fbf8" stroke="#9fc4b3" stroke-width="1.2" opacity="1"/>
 <text x="1150" y="751" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="19" font-weight="800" fill="#2f6452" text-anchor="start" opacity="1">R2 推理</text>
-<text x="1250" y="751" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="16" font-weight="400" fill="#4f6d5f" text-anchor="start" opacity="1">比较 B1 / B2 与 E1：稳定复现，还是临场调整</text>
+<text x="1250" y="751" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="16" font-weight="400" fill="#4f6d5f" text-anchor="start" opacity="1">比较 B1 / B2 与 E1：单人项目里的节奏控制</text>
 <rect x="1080" y="815" width="700" height="170" rx="16" fill="#fffdf9" stroke="#3e7d67" stroke-width="1.5" opacity="1"/>
 <rect x="1080" y="815" width="8" height="170" rx="4" fill="#3e7d67" opacity="0.85"/>
 <text x="1108" y="853" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="24" font-weight="800" fill="#26332e" text-anchor="start" opacity="1">E2  B 的表达</text>
 <text x="1108" y="881" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#6e7a73" text-anchor="start" opacity="1">依据：B1 / B2 + 引用 E1</text>
-<text x="1108" y="917" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="18" font-weight="400" fill="#39473f" text-anchor="start" opacity="1">推理：严格照谱成功、随手调味失败；我在意的是能不能复现。</text>
-<text x="1108" y="949" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="18" font-weight="400" fill="#39473f" text-anchor="start" opacity="1">结论：我做饭在意的不是临场发挥，而是同一个味道能再次出现。</text>
+<text x="1108" y="917" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="18" font-weight="400" fill="#39473f" text-anchor="start" opacity="1">推理：游泳前 50 米冲太快，后 50 米掉速；骑行守住匀速。</text>
+<text x="1108" y="949" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="18" font-weight="400" fill="#39473f" text-anchor="start" opacity="1">结论：我不追求换项目找手感；我在意把节奏守住。</text>
 <path d="M 195 440 C 262.5 440, 262.5 685, 330 685" fill="none" stroke="#3e7d67" stroke-width="2.1" stroke-linecap="round"/>
 <path d="M 425 440 C 462.5 440, 462.5 685, 500 685" fill="none" stroke="#3e7d67" stroke-width="2.1" stroke-linecap="round"/>
 <path d="M 655 440 C 662.5 440, 662.5 685, 670 685" fill="none" stroke="#3e7d67" stroke-width="2.1" stroke-linecap="round"/>
@@ -87,8 +87,8 @@
 <text x="1350" y="1068" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="700" fill="#8b5f8f" text-anchor="start" opacity="1">回应表达 E2</text>
 <rect x="760" y="1170" width="560" height="120" rx="16" fill="#fffdf9" stroke="#8b5f8f" stroke-width="1.5" opacity="1"/>
 <text x="1040" y="1206" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="24" font-weight="800" fill="#5e3f62" text-anchor="middle" opacity="1">约定 G：关系判定</text>
-<text x="1040" y="1236" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#39473f" text-anchor="middle" opacity="1">E2 必须说一次：你临时改了什么、结果如何，</text>
-<text x="1040" y="1260" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#39473f" text-anchor="middle" opacity="1">只说“看感觉/适量”或只表态，不算符合或无法判断</text>
+<text x="1040" y="1236" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#39473f" text-anchor="middle" opacity="1">E2 必须说一次：换项目后你具体调整了什么、结果如何，</text>
+<text x="1040" y="1260" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#39473f" text-anchor="middle" opacity="1">只说“喜欢运动/坚持”或只列成绩，不算符合或无法判断</text>
 <rect x="870" y="1118" width="340" height="38" rx="19.0" fill="#f0e8f1" stroke="#8b5f8f" stroke-width="1.2" opacity="1"/>
 <text x="1040.0" y="1143.0" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="16" font-weight="700" fill="#6b4870" text-anchor="middle" opacity="1">约定提示词：定义关系</text>
 <rect x="1380" y="1170" width="250" height="130" rx="16" fill="#fffdf9" stroke="#d8c9dc" stroke-width="1.2" opacity="1"/>
