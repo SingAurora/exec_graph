@@ -16,34 +16,33 @@
 <text x="1650" y="248" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#6e7a73" text-anchor="start" opacity="1">把原始经历整理成</text>
 <text x="1650" y="274" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#6e7a73" text-anchor="start" opacity="1">动作 · 选择 · 结果 · 观察</text>
 <text x="1650" y="300" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#6e7a73" text-anchor="start" opacity="1">不写攻略，不写人格评价</text>
-<text x="100" y="318" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="19" font-weight="700" fill="#55728c" text-anchor="start" opacity="1">A 的行动链</text>
+<text x="100" y="318" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="19" font-weight="700" fill="#55728c" text-anchor="start" opacity="1">A 的独立行动</text>
 <rect x="100" y="340" width="190" height="100" rx="16" fill="#fffdf9" stroke="#55728c" stroke-width="1.5" opacity="1"/>
 <rect x="100" y="340" width="8" height="100" rx="4" fill="#55728c" opacity="0.85"/>
 <text x="128" y="378" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="24" font-weight="800" fill="#26332e" text-anchor="start" opacity="1">A1</text>
-<text x="128" y="406" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#6e7a73" text-anchor="start" opacity="1">实际动作</text>
+<text x="128" y="406" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#6e7a73" text-anchor="start" opacity="1">第一次重打</text>
 <rect x="330" y="340" width="190" height="100" rx="16" fill="#fffdf9" stroke="#55728c" stroke-width="1.5" opacity="1"/>
 <rect x="330" y="340" width="8" height="100" rx="4" fill="#55728c" opacity="0.85"/>
 <text x="358" y="378" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="24" font-weight="800" fill="#26332e" text-anchor="start" opacity="1">A2</text>
-<text x="358" y="406" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#6e7a73" text-anchor="start" opacity="1">关键选择</text>
+<text x="358" y="406" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#6e7a73" text-anchor="start" opacity="1">第二次重打</text>
 <rect x="560" y="340" width="190" height="100" rx="16" fill="#fffdf9" stroke="#55728c" stroke-width="1.5" opacity="1"/>
 <rect x="560" y="340" width="8" height="100" rx="4" fill="#55728c" opacity="0.85"/>
 <text x="588" y="378" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="24" font-weight="800" fill="#26332e" text-anchor="start" opacity="1">A3</text>
-<text x="588" y="406" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#6e7a73" text-anchor="start" opacity="1">结果 / 观察</text>
-<path d="M 290 390 L 324 390" fill="none" stroke="#8c9890" stroke-width="2" stroke-linecap="round" marker-end="url(#arrow)"/>
-<path d="M 520 390 L 554 390" fill="none" stroke="#8c9890" stroke-width="2" stroke-linecap="round" marker-end="url(#arrow)"/>
-<text x="1180" y="492" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="19" font-weight="700" fill="#55728c" text-anchor="start" opacity="1">B 的行动链</text>
+<text x="588" y="406" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#6e7a73" text-anchor="start" opacity="1">第三次重打</text>
+<text x="1180" y="492" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="19" font-weight="700" fill="#55728c" text-anchor="start" opacity="1">B 的独立行动</text>
 <rect x="1180" y="512" width="190" height="84" rx="16" fill="#fffdf9" stroke="#55728c" stroke-width="1.5" opacity="1"/>
 <rect x="1180" y="512" width="8" height="84" rx="4" fill="#55728c" opacity="0.85"/>
 <text x="1208" y="550" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="24" font-weight="800" fill="#26332e" text-anchor="start" opacity="1">B1</text>
-<text x="1208" y="578" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#6e7a73" text-anchor="start" opacity="1">实际动作</text>
+<text x="1208" y="578" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#6e7a73" text-anchor="start" opacity="1">一次完整经历</text>
 <rect x="1410" y="512" width="190" height="84" rx="16" fill="#fffdf9" stroke="#55728c" stroke-width="1.5" opacity="1"/>
 <rect x="1410" y="512" width="8" height="84" rx="4" fill="#55728c" opacity="0.85"/>
 <text x="1438" y="550" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="24" font-weight="800" fill="#26332e" text-anchor="start" opacity="1">B2</text>
-<text x="1438" y="578" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#6e7a73" text-anchor="start" opacity="1">结果 / 观察</text>
-<path d="M 1370 554 L 1404 554" fill="none" stroke="#8c9890" stroke-width="2" stroke-linecap="round" marker-end="url(#arrow)"/>
+<text x="1438" y="578" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#6e7a73" text-anchor="start" opacity="1">另一次完整经历</text>
 <text x="860" y="340" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="19" font-weight="700" fill="#55728c" text-anchor="start" opacity="1">事实不验证真假</text>
 <text x="860" y="370" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#6e7a73" text-anchor="start" opacity="1">只展示：谁记录的、来自哪个节点、哪个版本。</text>
 <text x="860" y="400" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#6e7a73" text-anchor="start" opacity="1">本人行动与他人事实都可以被引用。</text>
+<text x="860" y="444" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="600" fill="#55728c" text-anchor="start" opacity="1">每个行动都是独立完整的一次经历；</text>
+<text x="860" y="472" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="600" fill="#55728c" text-anchor="start" opacity="1">A1 / A2 / A3 不是同一件事的三个步骤。</text>
 <rect x="52" y="650" width="1896" height="420" rx="22" fill="#edf5f0" stroke="#d5e6dc" stroke-width="1.2" opacity="1"/>
 <circle cx="107" cy="708" r="25" fill="#3e7d67"/>
 <text x="107" y="718" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="21" font-weight="800" fill="#fffdf9" text-anchor="middle" opacity="1">02</text>
@@ -51,21 +50,21 @@
 <text x="147" y="739" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#6e7a73" text-anchor="start" opacity="1">推理层</text>
 <rect x="250" y="685" width="520" height="64" rx="12" fill="#f7fbf8" stroke="#9fc4b3" stroke-width="1.2" opacity="1"/>
 <text x="270" y="711" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="19" font-weight="800" fill="#2f6452" text-anchor="start" opacity="1">R1 推理</text>
-<text x="370" y="711" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="16" font-weight="400" fill="#4f6d5f" text-anchor="start" opacity="1">重复出现的取舍 / 变化 / 矛盾 → 我在意什么</text>
+<text x="370" y="711" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="16" font-weight="400" fill="#4f6d5f" text-anchor="start" opacity="1">比较独立行动中的共性 / 变化 / 矛盾 → 我在意什么</text>
 <rect x="200" y="775" width="700" height="170" rx="16" fill="#fffdf9" stroke="#3e7d67" stroke-width="1.5" opacity="1"/>
 <rect x="200" y="775" width="8" height="170" rx="4" fill="#3e7d67" opacity="0.85"/>
 <text x="228" y="813" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="24" font-weight="800" fill="#26332e" text-anchor="start" opacity="1">E1  A 的表达</text>
 <text x="228" y="841" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#6e7a73" text-anchor="start" opacity="1">依据：A1 / A2 / A3</text>
-<text x="228" y="877" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="18" font-weight="400" fill="#39473f" text-anchor="start" opacity="1">推理：三个行动都出现同一个取舍，因此……</text>
+<text x="228" y="877" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="18" font-weight="400" fill="#39473f" text-anchor="start" opacity="1">推理：比较 A1 / A2 / A3，共同的取舍是……</text>
 <text x="228" y="909" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="18" font-weight="400" fill="#39473f" text-anchor="start" opacity="1">结论：基于这些事实，我理解自己在意的是……</text>
 <rect x="1130" y="725" width="520" height="64" rx="12" fill="#f7fbf8" stroke="#9fc4b3" stroke-width="1.2" opacity="1"/>
 <text x="1150" y="751" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="19" font-weight="800" fill="#2f6452" text-anchor="start" opacity="1">R2 推理</text>
-<text x="1250" y="751" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="16" font-weight="400" fill="#4f6d5f" text-anchor="start" opacity="1">引用 E1 后，哪些同意 / 哪些不同意</text>
+<text x="1250" y="751" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="16" font-weight="400" fill="#4f6d5f" text-anchor="start" opacity="1">比较 B1 / B2 与 E1 后，哪些同意 / 不同意</text>
 <rect x="1080" y="815" width="700" height="170" rx="16" fill="#fffdf9" stroke="#3e7d67" stroke-width="1.5" opacity="1"/>
 <rect x="1080" y="815" width="8" height="170" rx="4" fill="#3e7d67" opacity="0.85"/>
 <text x="1108" y="853" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="24" font-weight="800" fill="#26332e" text-anchor="start" opacity="1">E2  B 的表达</text>
 <text x="1108" y="881" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#6e7a73" text-anchor="start" opacity="1">依据：B1 / B2 + 引用 E1</text>
-<text x="1108" y="917" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="18" font-weight="400" fill="#39473f" text-anchor="start" opacity="1">推理：我同意 / 不同意 E1 的哪一点，因为……</text>
+<text x="1108" y="917" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="18" font-weight="400" fill="#39473f" text-anchor="start" opacity="1">推理：比较 B1 / B2 与 E1，我同意 / 不同意……</text>
 <text x="1108" y="949" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="18" font-weight="400" fill="#39473f" text-anchor="start" opacity="1">结论：我补充的角度是……</text>
 <path d="M 195 440 C 262.5 440, 262.5 685, 330 685" fill="none" stroke="#3e7d67" stroke-width="2.1" stroke-linecap="round"/>
 <path d="M 425 440 C 462.5 440, 462.5 685, 500 685" fill="none" stroke="#3e7d67" stroke-width="2.1" stroke-linecap="round"/>
