@@ -33,11 +33,11 @@
 <rect x="1180" y="512" width="190" height="84" rx="16" fill="#fffdf9" stroke="#55728c" stroke-width="1.5" opacity="1"/>
 <rect x="1180" y="512" width="8" height="84" rx="4" fill="#55728c" opacity="0.85"/>
 <text x="1208" y="550" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="24" font-weight="800" fill="#26332e" text-anchor="start" opacity="1">B1 周二</text>
-<text x="1208" y="578" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#6e7a73" text-anchor="start" opacity="1">游泳 100 米</text>
+<text x="1208" y="578" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#6e7a73" text-anchor="start" opacity="1">游泳一百米</text>
 <rect x="1410" y="512" width="190" height="84" rx="16" fill="#fffdf9" stroke="#55728c" stroke-width="1.5" opacity="1"/>
 <rect x="1410" y="512" width="8" height="84" rx="4" fill="#55728c" opacity="0.85"/>
 <text x="1438" y="550" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="24" font-weight="800" fill="#26332e" text-anchor="start" opacity="1">B2 周四</text>
-<text x="1438" y="578" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#6e7a73" text-anchor="start" opacity="1">骑行 10 里</text>
+<text x="1438" y="578" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#6e7a73" text-anchor="start" opacity="1">骑行十公里</text>
 <text x="860" y="340" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="19" font-weight="700" fill="#55728c" text-anchor="start" opacity="1">行动可以来自本人，也可以引用他人节点</text>
 <text x="860" y="370" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#6e7a73" text-anchor="start" opacity="1">只展示：谁记录的、来自哪个节点、哪个版本。</text>
 <text x="860" y="400" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="600" fill="#55728c" text-anchor="start" opacity="1">每个行动都是独立完整的一次经历；</text>
