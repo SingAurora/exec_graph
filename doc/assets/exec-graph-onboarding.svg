@@ -12,9 +12,9 @@
 <text x="152" y="221" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="27" font-weight="800" fill="#26332e" text-anchor="start" opacity="1">记录一次行动</text>
 <text x="106" y="276" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="19" font-weight="500" fill="#6e7a73" text-anchor="start" opacity="1">我做了什么？</text>
 <rect x="104" y="306" width="432" height="188" rx="14" fill="#eef4f8" stroke="none" stroke-width="1" opacity="1"/>
-<text x="128" y="348" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="23" font-weight="500" fill="#2d3b34" text-anchor="start" opacity="1">这周重打了三次副本。</text>
-<text x="128" y="386" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="23" font-weight="500" fill="#2d3b34" text-anchor="start" opacity="1">第三次，我在第 5 回合</text>
-<text x="128" y="424" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="23" font-weight="500" fill="#2d3b34" text-anchor="start" opacity="1">主动停下来，没有再开。</text>
+<text x="128" y="348" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="23" font-weight="500" fill="#2d3b34" text-anchor="start" opacity="1">这周一赶时间，</text>
+<text x="128" y="386" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="23" font-weight="500" fill="#2d3b34" text-anchor="start" opacity="1">火开得太大，</text>
+<text x="128" y="424" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="23" font-weight="500" fill="#2d3b34" text-anchor="start" opacity="1">鸡蛋炒老了。</text>
 <rect x="104" y="520" width="124" height="34" rx="17.0" fill="#fffdf9" stroke="#55728c" stroke-width="1.1" opacity="1"/>
 <text x="166.0" y="542.0" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="16" font-weight="600" fill="#55728c" text-anchor="middle" opacity="1">事实</text>
 <text x="244" y="543" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="16" font-weight="400" fill="#7b857e" text-anchor="start" opacity="1">AI 整理 · 你确认发布</text>
@@ -25,8 +25,8 @@
 <text x="732" y="221" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="27" font-weight="800" fill="#26332e" text-anchor="start" opacity="1">写下一句表达</text>
 <text x="686" y="276" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="19" font-weight="500" fill="#6e7a73" text-anchor="start" opacity="1">这件事让我在意什么？</text>
 <rect x="684" y="306" width="432" height="188" rx="14" fill="#edf5f0" stroke="none" stroke-width="1" opacity="1"/>
-<text x="708" y="348" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="23" font-weight="500" fill="#2d3b34" text-anchor="start" opacity="1">我发现在意的不是通关，</text>
-<text x="708" y="386" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="23" font-weight="500" fill="#2d3b34" text-anchor="start" opacity="1">是判断什么时候该止损。</text>
+<text x="708" y="348" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="23" font-weight="500" fill="#2d3b34" text-anchor="start" opacity="1">我做饭在意的不是“成功”，</text>
+<text x="708" y="386" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="23" font-weight="500" fill="#2d3b34" text-anchor="start" opacity="1">是还能不能相信自己的判断。</text>
 <rect x="684" y="520" width="124" height="34" rx="17.0" fill="#fffdf9" stroke="#3e7d67" stroke-width="1.1" opacity="1"/>
 <text x="746.0" y="542.0" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="16" font-weight="600" fill="#3e7d67" text-anchor="middle" opacity="1">我的理解</text>
 <text x="824" y="543" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="16" font-weight="400" fill="#7b857e" text-anchor="start" opacity="1">AI 整理 · 你确认发布</text>
@@ -37,9 +37,9 @@
 <text x="1312" y="221" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="27" font-weight="800" fill="#26332e" text-anchor="start" opacity="1">留下一个约定</text>
 <text x="1266" y="276" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="19" font-weight="500" fill="#6e7a73" text-anchor="start" opacity="1">别人怎样回应，才算接上？</text>
 <rect x="1264" y="306" width="432" height="188" rx="14" fill="#f4eef5" stroke="none" stroke-width="1" opacity="1"/>
-<text x="1288" y="348" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="23" font-weight="500" fill="#2d3b34" text-anchor="start" opacity="1">如果你也遇到连败，</text>
-<text x="1288" y="386" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="23" font-weight="500" fill="#2d3b34" text-anchor="start" opacity="1">请说说你根据什么决定</text>
-<text x="1288" y="424" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="23" font-weight="500" fill="#2d3b34" text-anchor="start" opacity="1">继续，还是停。</text>
+<text x="1288" y="348" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="23" font-weight="500" fill="#2d3b34" text-anchor="start" opacity="1">如果你也做饭，</text>
+<text x="1288" y="386" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="23" font-weight="500" fill="#2d3b34" text-anchor="start" opacity="1">请说一次你临时改过哪一步、</text>
+<text x="1288" y="424" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="23" font-weight="500" fill="#2d3b34" text-anchor="start" opacity="1">结果如何。</text>
 <rect x="1264" y="520" width="124" height="34" rx="17.0" fill="#fffdf9" stroke="#8b5f8f" stroke-width="1.1" opacity="1"/>
 <text x="1326.0" y="542.0" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="16" font-weight="600" fill="#8b5f8f" text-anchor="middle" opacity="1">怎样继续</text>
 <text x="1404" y="543" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="16" font-weight="400" fill="#7b857e" text-anchor="start" opacity="1">AI 整理 · 你确认发布</text>
