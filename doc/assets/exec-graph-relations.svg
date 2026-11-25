@@ -71,10 +71,6 @@
 <text x="148" y="1163" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#6e7a73" text-anchor="start">E1 与 E2 表达之间的关系</text>
 <path d="M 480 950 L 660 1130" fill="none" stroke="#8b5f8f" stroke-width="2.6" stroke-linecap="round" marker-end="url(#purple)"/>
 <path d="M 1420 950 L 1180 1130" fill="none" stroke="#8b5f8f" stroke-width="2.6" stroke-linecap="round" marker-end="url(#purple)"/>
-<rect x="350" y="978" width="260" height="32" rx="10" fill="#f4eef5" stroke="#e4d8e7" stroke-width="1"/>
-<text x="480" y="1000" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="16" font-weight="600" fill="#8b5f8f" text-anchor="middle">来源表达 E1 → 约定 G</text>
-<rect x="1160" y="978" width="300" height="32" rx="10" fill="#f4eef5" stroke="#e4d8e7" stroke-width="1"/>
-<text x="1310" y="1000" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="16" font-weight="600" fill="#8b5f8f" text-anchor="middle">回应表达 E2 → 约定 G</text>
 <rect x="560" y="1130" width="680" height="150" rx="16" fill="#fffdf9" stroke="#8b5f8f" stroke-width="1.5"/>
 <text x="900" y="1168" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="24" font-weight="800" fill="#5e3f62" text-anchor="middle">约定 G：表达之间的关系</text>
 <text x="900" y="1202" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="16" font-weight="600" fill="#5e3f62" text-anchor="middle">推理关系：G(E1, E2) = 符合 / 不符合</text>
