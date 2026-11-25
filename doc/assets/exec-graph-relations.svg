@@ -42,6 +42,8 @@
 <text x="860" y="370" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#6e7a73" text-anchor="start" opacity="1">只展示：谁记录的、来自哪个节点、哪个版本。</text>
 <text x="860" y="400" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="600" fill="#55728c" text-anchor="start" opacity="1">每个行动都是独立完整的一次经历；</text>
 <text x="860" y="428" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="600" fill="#55728c" text-anchor="start" opacity="1">A1 / A2 / A3 不是同一件事的三个步骤。</text>
+<text x="860" y="456" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="600" fill="#55728c" text-anchor="start" opacity="1">引用分支时，全部行动进入分析范围；</text>
+<text x="860" y="484" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="600" fill="#55728c" text-anchor="start" opacity="1">约定只判断 E1 / E2 的表达关系。</text>
 <rect x="52" y="650" width="1896" height="420" rx="22" fill="#edf5f0" stroke="#d5e6dc" stroke-width="1.2" opacity="1"/>
 <circle cx="107" cy="708" r="25" fill="#3e7d67"/>
 <text x="107" y="718" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="21" font-weight="800" fill="#fffdf9" text-anchor="middle" opacity="1">02</text>
@@ -62,7 +64,7 @@
 <rect x="1080" y="815" width="700" height="170" rx="16" fill="#fffdf9" stroke="#3e7d67" stroke-width="1.5" opacity="1"/>
 <rect x="1080" y="815" width="8" height="170" rx="4" fill="#3e7d67" opacity="0.85"/>
 <text x="1108" y="853" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="24" font-weight="800" fill="#26332e" text-anchor="start" opacity="1">E2  B 的表达</text>
-<text x="1108" y="881" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#6e7a73" text-anchor="start" opacity="1">依据：B1 / B2 + 引用 E1</text>
+<text x="1108" y="881" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#6e7a73" text-anchor="start" opacity="1">依据：B1 / B2 + 引用 E1 / A1-A3</text>
 <text x="1108" y="917" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="18" font-weight="400" fill="#39473f" text-anchor="start" opacity="1">推理：游泳前 50 米冲太快，后 50 米掉速；骑行守住匀速。</text>
 <text x="1108" y="949" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="18" font-weight="400" fill="#39473f" text-anchor="start" opacity="1">结论：我不追求换项目找手感；我在意把节奏守住。</text>
 <path d="M 195 440 C 262.5 440, 262.5 685, 330 685" fill="none" stroke="#3e7d67" stroke-width="2.1" stroke-linecap="round"/>
@@ -73,7 +75,7 @@
 <path d="M 510 749 L 550 771" fill="none" stroke="#3e7d67" stroke-width="2.4" stroke-linecap="round" marker-end="url(#arrow)"/>
 <path d="M 1390 789 L 1390 811" fill="none" stroke="#3e7d67" stroke-width="2.4" stroke-linecap="round" marker-end="url(#arrow)"/>
 <path d="M 900 860 L 1074 900" fill="none" stroke="#3e7d67" stroke-width="2" stroke-linecap="round" stroke-dasharray="7 6" marker-end="url(#arrow)"/>
-<text x="948" y="845" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="600" fill="#3e7d67" text-anchor="start" opacity="1">引用 E1</text>
+<text x="904" y="845" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="600" fill="#3e7d67" text-anchor="start" opacity="1">引用 E1 / A 行动</text>
 <rect x="800" y="665" width="350" height="40" rx="20.0" fill="#e6f0ea" stroke="#3e7d67" stroke-width="1.2" opacity="1"/>
 <text x="975.0" y="691.0" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="16" font-weight="700" fill="#2f6452" text-anchor="middle" opacity="1">表达提示词：依据 → 推理 → 表达</text>
 <rect x="52" y="1110" width="1896" height="260" rx="22" fill="#f4eef5" stroke="#e4d8e7" stroke-width="1.2" opacity="1"/>
@@ -85,16 +87,24 @@
 <path d="M 1430 985 C 1377.0 985, 1377.0 1215, 1324 1215" fill="none" stroke="#8b5f8f" stroke-width="2.6" stroke-linecap="round" marker-end="url(#arrowPurple)"/>
 <text x="570" y="1032" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="700" fill="#8b5f8f" text-anchor="start" opacity="1">来源表达 E1</text>
 <text x="1350" y="1068" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="700" fill="#8b5f8f" text-anchor="start" opacity="1">回应表达 E2</text>
-<rect x="760" y="1170" width="560" height="120" rx="16" fill="#fffdf9" stroke="#8b5f8f" stroke-width="1.5" opacity="1"/>
-<text x="1040" y="1206" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="24" font-weight="800" fill="#5e3f62" text-anchor="middle" opacity="1">约定 G：关系判定</text>
-<text x="1040" y="1236" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#39473f" text-anchor="middle" opacity="1">E2 必须说一次：换项目后你具体调整了什么、结果如何，</text>
-<text x="1040" y="1260" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#39473f" text-anchor="middle" opacity="1">只说“喜欢运动/坚持”或只列成绩，不算符合或无法判断</text>
-<rect x="870" y="1118" width="340" height="38" rx="19.0" fill="#f0e8f1" stroke="#8b5f8f" stroke-width="1.2" opacity="1"/>
-<text x="1040.0" y="1143.0" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="16" font-weight="700" fill="#6b4870" text-anchor="middle" opacity="1">约定提示词：定义关系</text>
+<rect x="760" y="1155" width="560" height="150" rx="16" fill="#fffdf9" stroke="#8b5f8f" stroke-width="1.5" opacity="1"/>
+<text x="1040" y="1190" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="24" font-weight="800" fill="#5e3f62" text-anchor="middle" opacity="1">约定 G：表达之间的关系</text>
+<text x="1040" y="1216" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#39473f" text-anchor="middle" opacity="1">E2 必须处理 E1 的推理，而不是只表态：</text>
+<rect x="790" y="1228" width="112" height="32" rx="16" fill="#e6f0ea" stroke="#3e7d67" stroke-width="1" opacity="1"/>
+<text x="846" y="1249" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="16" font-weight="700" fill="#3e7d67" text-anchor="middle" opacity="1">支持</text>
+<rect x="915" y="1228" width="112" height="32" rx="16" fill="#eef4f8" stroke="#55728c" stroke-width="1" opacity="1"/>
+<text x="971" y="1249" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="16" font-weight="700" fill="#55728c" text-anchor="middle" opacity="1">补充</text>
+<rect x="1040" y="1228" width="112" height="32" rx="16" fill="#f4ecdf" stroke="#8a6a3d" stroke-width="1" opacity="1"/>
+<text x="1096" y="1249" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="16" font-weight="700" fill="#8a6a3d" text-anchor="middle" opacity="1">限定</text>
+<rect x="1165" y="1228" width="112" height="32" rx="16" fill="#f8e9e6" stroke="#b85c4a" stroke-width="1" opacity="1"/>
+<text x="1221" y="1249" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="16" font-weight="700" fill="#b85c4a" text-anchor="middle" opacity="1">反驳</text>
+<text x="1040" y="1288" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="15" font-weight="400" fill="#6e7a73" text-anchor="middle" opacity="1">关系类型由约定提示词判断；只用态度或只列行动不算接上。</text>
+<rect x="870" y="1118" width="360" height="38" rx="19.0" fill="#f0e8f1" stroke="#8b5f8f" stroke-width="1.2" opacity="1"/>
+<text x="1050.0" y="1143.0" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="16" font-weight="700" fill="#6b4870" text-anchor="middle" opacity="1">约定提示词：定义关系类型</text>
 <rect x="1380" y="1170" width="250" height="130" rx="16" fill="#fffdf9" stroke="#d8c9dc" stroke-width="1.2" opacity="1"/>
 <text x="1505" y="1200" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="19" font-weight="700" fill="#5e3f62" text-anchor="middle" opacity="1">判定结果</text>
-<text x="1505" y="1234" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="18" font-weight="700" fill="#3e7d67" text-anchor="middle" opacity="1">✓ 符合</text>
-<text x="1505" y="1261" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="18" font-weight="700" fill="#b85c4a" text-anchor="middle" opacity="1">× 不符合</text>
+<text x="1505" y="1234" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="18" font-weight="700" fill="#3e7d67" text-anchor="middle" opacity="1">✓ 接上</text>
+<text x="1505" y="1261" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="18" font-weight="700" fill="#b85c4a" text-anchor="middle" opacity="1">× 未接上</text>
 <text x="1505" y="1288" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="600" fill="#8a7d60" text-anchor="middle" opacity="1">? 未核对</text>
 <path d="M 1320 1230 L 1376 1230" fill="none" stroke="#8b5f8f" stroke-width="2" stroke-linecap="round" marker-end="url(#arrow)"/>
 </svg>
