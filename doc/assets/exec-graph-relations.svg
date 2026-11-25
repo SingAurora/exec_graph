@@ -93,7 +93,7 @@
 <text x="570" y="1032" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="700" fill="#8b5f8f" text-anchor="start" opacity="1">来源表达 E1</text>
 <text x="1350" y="1068" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="700" fill="#8b5f8f" text-anchor="start" opacity="1">回应表达 E2</text>
 <rect x="760" y="1155" width="560" height="150" rx="16" fill="#fffdf9" stroke="#8b5f8f" stroke-width="1.5" opacity="1"/>
-<text x="1040" y="1190" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="24" font-weight="800" fill="#5e3f62" text-anchor="middle" opacity="1">约定 G：用户定义的回应要求</text>
+<text x="1040" y="1190" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="24" font-weight="800" fill="#5e3f62" text-anchor="middle" opacity="1">约定 G：表达之间的关系</text>
 <text x="1040" y="1216" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#39473f" text-anchor="middle" opacity="1">由 E1 的作者填写；约定提示词只限制它必须：</text>
 <rect x="790" y="1228" width="110" height="32" rx="16" fill="#e6f0ea" stroke="#3e7d67" stroke-width="1" opacity="1"/>
 <text x="845.0" y="1249" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="16" font-weight="700" fill="#3e7d67" text-anchor="middle" opacity="1">具体</text>
