@@ -12,24 +12,24 @@
 <text x="100" y="300" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="19" font-weight="700" fill="#55728c" text-anchor="start">A 的独立行动</text>
 <rect x="100" y="320" width="190" height="100" rx="14" fill="#fffdf9" stroke="#55728c" stroke-width="1.4"/>
 <rect x="100" y="320" width="7" height="100" rx="3.5" fill="#55728c"/>
-<text x="124" y="357" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="22" font-weight="700" fill="#26332e" text-anchor="start">A1 周一</text>
+<text x="124" y="357" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="24" font-weight="700" fill="#26332e" text-anchor="start">A1 周一</text>
 <text x="124" y="388" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#5f6c65" text-anchor="start">打羽毛球</text>
 <rect x="330" y="320" width="190" height="100" rx="14" fill="#fffdf9" stroke="#55728c" stroke-width="1.4"/>
 <rect x="330" y="320" width="7" height="100" rx="3.5" fill="#55728c"/>
-<text x="354" y="357" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="22" font-weight="700" fill="#26332e" text-anchor="start">A2 周三</text>
+<text x="354" y="357" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="24" font-weight="700" fill="#26332e" text-anchor="start">A2 周三</text>
 <text x="354" y="388" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#5f6c65" text-anchor="start">打乒乓球</text>
 <rect x="560" y="320" width="190" height="100" rx="14" fill="#fffdf9" stroke="#55728c" stroke-width="1.4"/>
 <rect x="560" y="320" width="7" height="100" rx="3.5" fill="#55728c"/>
-<text x="584" y="357" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="22" font-weight="700" fill="#26332e" text-anchor="start">A3 周五</text>
+<text x="584" y="357" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="24" font-weight="700" fill="#26332e" text-anchor="start">A3 周五</text>
 <text x="584" y="388" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#5f6c65" text-anchor="start">打保龄球</text>
 <text x="900" y="300" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="19" font-weight="700" fill="#55728c" text-anchor="start">B 的独立行动</text>
 <rect x="900" y="320" width="190" height="100" rx="14" fill="#fffdf9" stroke="#55728c" stroke-width="1.4"/>
 <rect x="900" y="320" width="7" height="100" rx="3.5" fill="#55728c"/>
-<text x="924" y="357" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="22" font-weight="700" fill="#26332e" text-anchor="start">B1 周二</text>
+<text x="924" y="357" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="24" font-weight="700" fill="#26332e" text-anchor="start">B1 周二</text>
 <text x="924" y="388" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#5f6c65" text-anchor="start">游泳一百米</text>
 <rect x="1130" y="320" width="190" height="100" rx="14" fill="#fffdf9" stroke="#55728c" stroke-width="1.4"/>
 <rect x="1130" y="320" width="7" height="100" rx="3.5" fill="#55728c"/>
-<text x="1154" y="357" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="22" font-weight="700" fill="#26332e" text-anchor="start">B2 周四</text>
+<text x="1154" y="357" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="24" font-weight="700" fill="#26332e" text-anchor="start">B2 周四</text>
 <text x="1154" y="388" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#5f6c65" text-anchor="start">骑行十公里</text>
 <rect x="1650" y="195" width="300" height="150" rx="14" fill="#fffdf9" stroke="#55728c" stroke-width="1.2"/>
 <text x="1668" y="225" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="20" font-weight="700" fill="#55728c" text-anchor="start">行动提示词</text>
@@ -79,8 +79,9 @@
 <text x="1330" y="1060" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="16" font-weight="600" fill="#8b5f8f" text-anchor="start">回应表达 E2</text>
 <rect x="560" y="1130" width="680" height="190" rx="16" fill="#fffdf9" stroke="#8b5f8f" stroke-width="1.5"/>
 <text x="900" y="1168" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="24" font-weight="800" fill="#5e3f62" text-anchor="middle">约定 G：表达之间的关系</text>
-<text x="900" y="1202" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="18" font-weight="600" fill="#5e3f62" text-anchor="middle">推理关系：G(E1, E2) = 符合 / 不符合</text>
-<text x="590" y="1248" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="16" font-weight="400" fill="#5e3f62" text-anchor="start">例：换项目后，请说一次你具体调整了什么、结果如何。</text>
+<text x="900" y="1202" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="16" font-weight="600" fill="#5e3f62" text-anchor="middle">推理关系：G(E1, E2) = 符合 / 不符合</text>
+<text x="590" y="1240" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="16" font-weight="600" fill="#8b5f8f" text-anchor="start">例（约定原文）：</text>
+<text x="590" y="1264" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#5e3f62" text-anchor="start">“如果你也换项目，请说一次你具体调整了什么、结果如何。”</text>
 <text x="900" y="1292" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="15" font-weight="400" fill="#6e7a73" text-anchor="middle">约定内容由作者填写；不需要同意 E1 的推理。</text>
 <rect x="1300" y="1150" width="230" height="150" rx="16" fill="#fffdf9" stroke="#d8c9dc" stroke-width="1.2"/>
 <text x="1415" y="1188" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="19" font-weight="700" fill="#5e3f62" text-anchor="middle">判定结果</text>
