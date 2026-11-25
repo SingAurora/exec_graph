@@ -73,11 +73,10 @@
 <path d="M 1420 950 C 1330.0 950, 1330.0 1150, 1240 1150" fill="none" stroke="#8b5f8f" stroke-width="2.6" stroke-linecap="round" marker-end="url(#purple)"/>
 <text x="500" y="1010" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="16" font-weight="600" fill="#8b5f8f" text-anchor="start">来源表达 E1</text>
 <text x="1330" y="1010" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="16" font-weight="600" fill="#8b5f8f" text-anchor="start">回应表达 E2</text>
-<rect x="560" y="1130" width="680" height="190" rx="16" fill="#fffdf9" stroke="#8b5f8f" stroke-width="1.5"/>
+<rect x="560" y="1130" width="680" height="150" rx="16" fill="#fffdf9" stroke="#8b5f8f" stroke-width="1.5"/>
 <text x="900" y="1168" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="24" font-weight="800" fill="#5e3f62" text-anchor="middle">约定 G：表达之间的关系</text>
 <text x="900" y="1202" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="16" font-weight="600" fill="#5e3f62" text-anchor="middle">推理关系：G(E1, E2) = 符合 / 不符合</text>
 <text x="590" y="1244" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#5e3f62" text-anchor="start">如果你也换项目，请说一次你具体调整了什么、结果如何。</text>
-<text x="900" y="1292" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="15" font-weight="400" fill="#6e7a73" text-anchor="middle">约定内容由作者填写；不需要同意 E1 的推理。</text>
 <rect x="1300" y="1150" width="230" height="150" rx="16" fill="#fffdf9" stroke="#d8c9dc" stroke-width="1.2"/>
 <text x="1415" y="1188" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="19" font-weight="700" fill="#5e3f62" text-anchor="middle">判定结果</text>
 <text x="1415" y="1220" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="18" font-weight="700" fill="#3e7d67" text-anchor="middle">✓ 符合</text>
