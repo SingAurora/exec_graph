@@ -59,7 +59,7 @@
 <text x="228" y="813" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="24" font-weight="800" fill="#26332e" text-anchor="start" opacity="1">E1  A 的表达</text>
 <text x="228" y="841" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#6e7a73" text-anchor="start" opacity="1">依据：A1 / A2 / A3</text>
 <text x="228" y="877" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="18" font-weight="400" fill="#39473f" text-anchor="start" opacity="1">推理：羽毛球、乒乓球、保龄球规则不同，但都在判断球路后调整。</text>
-<text x="228" y="909" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="18" font-weight="400" fill="#39473f" text-anchor="start" opacity="1">结论：我在意的是换项目后还能不能快速找到判断和手感。</text>
+<text x="228" y="909" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="18" font-weight="400" fill="#39473f" text-anchor="start" opacity="1">表达：换项目后，我还能不能快速找到判断和手感。</text>
 <rect x="1130" y="725" width="520" height="64" rx="12" fill="#f7fbf8" stroke="#9fc4b3" stroke-width="1.2" opacity="1"/>
 <text x="1150" y="751" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="19" font-weight="800" fill="#2f6452" text-anchor="start" opacity="1">R2 推理</text>
 <text x="1250" y="751" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="16" font-weight="400" fill="#4f6d5f" text-anchor="start" opacity="1">比较 B1 / B2 与 E1：单人项目里的节奏控制</text>
@@ -68,7 +68,7 @@
 <text x="1108" y="853" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="24" font-weight="800" fill="#26332e" text-anchor="start" opacity="1">E2  B 的表达</text>
 <text x="1108" y="881" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#6e7a73" text-anchor="start" opacity="1">依据：B1 / B2 + 引用 E1 / A1-A3</text>
 <text x="1108" y="917" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="18" font-weight="400" fill="#39473f" text-anchor="start" opacity="1">推理：游泳前 50 米冲太快，后 50 米掉速；骑行守住匀速。</text>
-<text x="1108" y="949" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="18" font-weight="400" fill="#39473f" text-anchor="start" opacity="1">结论：我不追求换项目找手感；我在意把节奏守住。</text>
+<text x="1108" y="949" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="18" font-weight="400" fill="#39473f" text-anchor="start" opacity="1">表达：我不追求换项目找手感；我想把节奏守住。</text>
 <path d="M 195 440 C 262.5 440, 262.5 685, 330 685" fill="none" stroke="#3e7d67" stroke-width="2.1" stroke-linecap="round"/>
 <path d="M 425 440 C 462.5 440, 462.5 685, 500 685" fill="none" stroke="#3e7d67" stroke-width="2.1" stroke-linecap="round"/>
 <path d="M 655 440 C 662.5 440, 662.5 685, 670 685" fill="none" stroke="#3e7d67" stroke-width="2.1" stroke-linecap="round"/>
