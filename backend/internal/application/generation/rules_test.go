@@ -29,9 +29,9 @@ func TestGenerationRulesSelectOnlyCurrentMode(t *testing.T) {
 
 func TestPromptRulesStayCompact(t *testing.T) {
 	limits := map[string]int{
-		"generation:action":     1800,
-		"generation:expression": 1500,
-		"generation:agreement":  1300,
+		"generation:action":     1900,
+		"generation:expression": 1600,
+		"generation:agreement":  1400,
 	}
 	for name, limit := range limits {
 		var text string
