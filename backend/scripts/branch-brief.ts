@@ -22,6 +22,7 @@ type GraphNode = {
   graphUuid: string
   number: number
   authorUuid: string
+  createdAt?: string
   author?: { name?: string }
   title?: string
   objectiveMarkdown?: string
@@ -57,7 +58,15 @@ type BriefReference = {
   reason?: string
 }
 
+type BriefResolution = {
+  query: string
+  matchedBy: 'uuid' | 'number' | 'uuid-prefix' | 'recent'
+  exists: true
+}
+
 type Brief = {
+  resolution: BriefResolution
+  recentTips: BriefNode[]
   target: BriefNode
   actorUuid: string
   scope: BriefNode[]
@@ -101,6 +110,39 @@ function scopeOf(byId: Map<string, GraphNode>, target: GraphNode): GraphNode[] {
     pending.push(...parents(node))
   }
   return [...included].map((id) => byId.get(id)!).sort((a, b) => a.number - b.number)
+}
+
+function resolveNode(nodes: GraphNode[], reference: string): { node: GraphNode; matchedBy: BriefResolution['matchedBy'] } {
+  const query = reference.trim()
+  if (!query) throw new Error('节点标识为空')
+  const byId = nodes.find((node) => node.uuid === query)
+  if (byId) return { node: byId, matchedBy: 'uuid' }
+  const number = query.replace(/^#/, '')
+  if (/^\d+$/.test(number)) {
+    const byNumber = nodes.find((node) => node.number === Number(number))
+    if (byNumber) return { node: byNumber, matchedBy: 'number' }
+  }
+  if (query.length >= 8) {
+    const matches = nodes.filter((node) => node.uuid.startsWith(query))
+    if (matches.length === 1) return { node: matches[0], matchedBy: 'uuid-prefix' }
+    if (matches.length > 1) throw new Error(`节点前缀命中 ${matches.length} 个，请提供更长的 UUID：${query}`)
+  }
+  throw new Error(`节点不存在：${query}`)
+}
+
+function actionableNodes(nodes: GraphNode[]): GraphNode[] {
+  const referenced = new Set(nodes.flatMap((node) => parents(node)))
+  return nodes
+    .filter((node) => !referenced.has(node.uuid))
+    .sort((a, b) => (Date.parse(b.createdAt ?? '') || 0) - (Date.parse(a.createdAt ?? '') || 0) || b.number - a.number)
+}
+
+function recentTip(nodes: GraphNode[]): { node: GraphNode; matchedBy: BriefResolution['matchedBy'] } {
+  const tips = actionableNodes(nodes)
+  const fallback = [...nodes].sort((a, b) => (Date.parse(b.createdAt ?? '') || 0) - (Date.parse(a.createdAt ?? '') || 0) || b.number - a.number)[0]
+  const node = tips[0] ?? fallback
+  if (!node) throw new Error('图中没有节点')
+  return { node, matchedBy: 'recent' }
 }
 
 function briefNode(node: GraphNode, byId: Map<string, GraphNode>): BriefNode {
@@ -182,10 +224,10 @@ function buildReferences(target: GraphNode, byId: Map<string, GraphNode>): Brief
   })
 }
 
-export function buildBranchBrief(input: GraphNode[], targetUuid: string, actorUuid?: string): Brief {
+export function buildBranchBrief(input: GraphNode[], targetReference?: string, actorUuid?: string): Brief {
   const byId = new Map(input.map((node) => [node.uuid, node]))
-  const target = byId.get(targetUuid)
-  if (!target) throw new Error(`目标节点不存在：${targetUuid}`)
+  const resolved = targetReference ? resolveNode(input, targetReference) : recentTip(input)
+  const target = resolved.node
   const actor = actorUuid || target.authorUuid
   const scope = scopeOf(byId, target).map((node) => briefNode(node, byId))
   const byBriefUuid = new Map(scope.map((node) => [node.uuid, node]))
@@ -203,6 +245,8 @@ export function buildBranchBrief(input: GraphNode[], targetUuid: string, actorUu
   if (missingSource) warnings.push(`#${missingSource.number} 的表达来源不在当前分支范围内。`)
 
   return {
+    resolution: { query: targetReference ?? 'recent', matchedBy: resolved.matchedBy, exists: true },
+    recentTips: actionableNodes(input).slice(0, 5).map((node) => briefNode(node, byId)),
     target: briefNode(target, byId),
     actorUuid: actor,
     scope,
@@ -223,7 +267,22 @@ function clip(text: string, limit = 120): string {
 export function renderBrief(brief: Brief): string {
   const lines: string[] = []
   lines.push('# 分支推理 Brief', '')
-  lines.push(`目标：#${brief.target.number}「${brief.target.title || '未命名'}」`)
+  const matchedBy = brief.resolution.matchedBy === 'recent' ? '自动选择最近可处理节点'
+    : brief.resolution.matchedBy === 'number' ? '按节点编号'
+      : brief.resolution.matchedBy === 'uuid-prefix' ? '按 UUID 前缀' : '按 UUID'
+  lines.push('## 定位')
+  lines.push(`- 查询：${brief.resolution.query}`)
+  lines.push(`- 命中：#${brief.target.number}（${matchedBy}）`)
+  lines.push('- 存在：是')
+  lines.push(`- 作者：${brief.target.authorName}`)
+  lines.push(`- 内容：${clip(brief.target.objective) || '（无行动正文）'}`)
+  lines.push(`- 表达：${clip(brief.target.expression) || '（无表达）'}`)
+  lines.push(`- 约定：${clip(brief.target.agreement) || '（无约定）'}`, '')
+
+  lines.push('## 最近可处理节点')
+  if (!brief.recentTips.length) lines.push('- 无')
+  for (const node of brief.recentTips) lines.push(`- #${node.number} ${node.authorName}：${clip(node.objective)}`)
+  lines.push('', `目标：#${brief.target.number}「${brief.target.title || '未命名'}」`)
   lines.push(`行动者：${brief.target.authorName}`)
   lines.push(`分支范围：${brief.scope.length} 个节点（${brief.mine.length} 个本人行动，${brief.others.length} 个他人行动）`, '')
 
@@ -273,13 +332,12 @@ function parseArgs(argv: string[]): { file?: string; node?: string; actor?: stri
     else if (arg === '--node') args.node = argv[++index]
     else if (arg === '--actor') args.actor = argv[++index]
     else if (arg === '--help' || arg === '-h') {
-      console.log('用法：bun backend/scripts/branch-brief.ts --node <uuid> [--file graph.json] [--actor <uuid>] [--json]')
+      console.log('用法：bun backend/scripts/branch-brief.ts [--node <uuid|#编号>] [--file graph.json] [--actor <uuid>] [--json]')
       process.exit(0)
     } else {
       throw new Error(`未知参数：${arg}`)
     }
   }
-  if (!args.node) throw new Error('缺少 --node')
   return args
 }
 
@@ -294,7 +352,7 @@ async function readInput(file?: string): Promise<GraphNode[]> {
 if (import.meta.main) {
   try {
     const args = parseArgs(process.argv.slice(2))
-    const brief = buildBranchBrief(await readInput(args.file), args.node!, args.actor)
+    const brief = buildBranchBrief(await readInput(args.file), args.node, args.actor)
     process.stdout.write(args.json ? `${JSON.stringify(brief, null, 2)}\n` : renderBrief(brief))
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error))

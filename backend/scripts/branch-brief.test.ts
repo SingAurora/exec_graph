@@ -37,6 +37,28 @@ describe('branch brief', () => {
     expect(brief.warnings.some((item) => item.includes('他人行动'))).toBe(true)
   })
 
+  test('locates a node by number or UUID and rejects an unknown node', () => {
+    const nodes = [node('1'), node('2', { parentUuid: '1' })]
+    const byNumber = buildBranchBrief(nodes, '#2')
+    expect(byNumber.target.number).toBe(2)
+    expect(byNumber.resolution).toMatchObject({ matchedBy: 'number', exists: true })
+    const byUuid = buildBranchBrief(nodes, '1')
+    expect(byUuid.target.number).toBe(1)
+    expect(() => buildBranchBrief(nodes, '#99')).toThrow('节点不存在')
+  })
+
+  test('picks the most recent actionable tip when no node is provided', () => {
+    const nodes = [
+      node('1', { createdAt: '2026-01-01T00:00:00+08:00' }),
+      node('2', { parentUuid: '1', createdAt: '2026-01-02T00:00:00+08:00' }),
+      node('3', { createdAt: '2026-01-03T00:00:00+08:00' }),
+    ]
+    const brief = buildBranchBrief(nodes)
+    expect(brief.target.number).toBe(3)
+    expect(brief.resolution.matchedBy).toBe('recent')
+    expect(brief.recentTips.map((item) => item.number)).toEqual([3, 2])
+  })
+
   test('turns a missing proof into failure and a missing agreement into automatic pass', () => {
     const nodes = [
       node('1', { agreementMarkdown: 'G1' }),

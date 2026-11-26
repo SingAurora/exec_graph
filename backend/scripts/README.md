@@ -5,10 +5,13 @@
 ## 用法
 
 ```bash
-# 从 API 响应或行动数组读取
+# 不给节点：自动选择最近的可处理终点
+bun backend/scripts/branch-brief.ts --file /tmp/graph-context.json
+
+# 指定节点：支持完整 UUID、UUID 前缀、#编号或纯编号
 bun backend/scripts/branch-brief.ts \
   --file /tmp/graph-context.json \
-  --node <目标节点 UUID> \
+  --node '#7' \
   --actor <当前用户 UUID>
 
 # 从 stdin 读取
@@ -23,6 +26,8 @@ bun backend/scripts/branch-brief.ts --file graph.json --node <UUID> --json
 
 ## 输出内容
 
+- 定位：查询命中的节点、是否存在、作者、行动内容、表达和约定
+- 最近可处理节点：没有被后续节点引用的终点
 - 本人行动 / 他人行动：按 `authorUuid` 分开
 - 有效表达：表达正文、来源节点、使用节点
 - 有效约定：约定正文、来源节点、使用节点
