@@ -170,6 +170,8 @@ type GenerationSource struct {
 	Version         uint32
 	ExpressionID    string
 	AgreementID     string
+	ExpressionText  string
+	AgreementText   string
 	AgreementStatus string
 	Complies        *bool
 	ExceptionReason *string

@@ -163,7 +163,7 @@ func ResolveSources(graph Graph, input CreateActionInput) ([]GenerationSource, u
 				exceptionReason = review.ExceptionReason
 			}
 		}
-		sources = append(sources, GenerationSource{GraphID: graph.ID, NodeID: uuid, Kind: kind, Version: node.Version, ExpressionID: node.Expression.ID, AgreementID: node.Agreement.ID, AgreementStatus: status, Complies: review.Complies, ExceptionReason: exceptionReason})
+		sources = append(sources, GenerationSource{GraphID: graph.ID, NodeID: uuid, Kind: kind, Version: node.Version, ExpressionID: node.Expression.ID, AgreementID: node.Agreement.ID, ExpressionText: node.Expression.Markdown, AgreementText: node.Agreement.Markdown, AgreementStatus: status, Complies: review.Complies, ExceptionReason: exceptionReason})
 		for ancestor := range known(graph, uuid) {
 			history[ancestor] = true
 		}

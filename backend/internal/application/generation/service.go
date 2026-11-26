@@ -144,6 +144,9 @@ func (s *Service) process(ctx context.Context, actor identity.Actor, mode string
 	}
 	// 生成阶段只产出草稿，用户确认后再发布。
 	if callError == nil && mode == "action" {
+		reviewCtx, cancelReview := context.WithTimeout(ctx, constants.AITimeout)
+		draft.Reviews = s.reviewActionAgreements(reviewCtx, pending.Sources, draft.Objective, draft.Reviews)
+		cancelReview()
 		callError = applyImages(&draft, pending.Images)
 	}
 	finishCtx, cancelFinish := context.WithTimeout(context.WithoutCancel(ctx), constants.HTTPRequestTimeout)
