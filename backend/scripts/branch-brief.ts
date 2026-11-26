@@ -69,6 +69,7 @@ type Brief = {
   recentTips: BriefNode[]
   target: BriefNode
   actorUuid: string
+  actorName: string
   scope: BriefNode[]
   mine: BriefNode[]
   others: BriefNode[]
@@ -229,6 +230,8 @@ export function buildBranchBrief(input: GraphNode[], targetReference?: string, a
   const resolved = targetReference ? resolveNode(input, targetReference) : recentTip(input)
   const target = resolved.node
   const actor = actorUuid || target.authorUuid
+  const actorNode = byId.get(actor) ?? [...byId.values()].find((node) => node.authorUuid === actor)
+  const actorName = actorNode ? authorName(actorNode) : actor
   const scope = scopeOf(byId, target).map((node) => briefNode(node, byId))
   const byBriefUuid = new Map(scope.map((node) => [node.uuid, node]))
   const mine = scope.filter((node) => node.authorUuid === actor)
@@ -249,6 +252,7 @@ export function buildBranchBrief(input: GraphNode[], targetReference?: string, a
     recentTips: actionableNodes(input).slice(0, 5).map((node) => briefNode(node, byId)),
     target: briefNode(target, byId),
     actorUuid: actor,
+    actorName,
     scope,
     mine,
     others,
@@ -283,7 +287,8 @@ export function renderBrief(brief: Brief): string {
   if (!brief.recentTips.length) lines.push('- 无')
   for (const node of brief.recentTips) lines.push(`- #${node.number} ${node.authorName}：${clip(node.objective)}`)
   lines.push('', `目标：#${brief.target.number}「${brief.target.title || '未命名'}」`)
-  lines.push(`行动者：${brief.target.authorName}`)
+  lines.push(`目标作者：${brief.target.authorName}`)
+  lines.push(`推理视角：${brief.actorName}`)
   lines.push(`分支范围：${brief.scope.length} 个节点（${brief.mine.length} 个本人行动，${brief.others.length} 个他人行动）`, '')
 
   lines.push('## 本人行动')
