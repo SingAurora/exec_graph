@@ -22,7 +22,7 @@ func example() Dataset {
 	}}
 }
 
-func TestImportPreservesClearInheritanceAndUnknownAssessment(t *testing.T) {
+func TestImportPreservesClearInheritanceAndBinaryAssessment(t *testing.T) {
 	source := example()
 	out, err := Prepare(source, "digest", "", testPasswords{})
 	if err != nil {
@@ -38,8 +38,8 @@ func TestImportPreservesClearInheritanceAndUnknownAssessment(t *testing.T) {
 	if b.View.AgreementMarkdown == nil || *b.View.AgreementMarkdown != "" || c.View.AgreementMarkdown != nil {
 		t.Fatal("明确清空和继承没有区分")
 	}
-	if out.References[0].Status != "unreviewed" || out.References[1].Status != "unrestricted" {
-		t.Fatal("未核对被伪造为满足，或清空未生效")
+	if out.References[0].Status != "exception" || out.References[0].Reason == nil || out.References[1].Status != "unrestricted" {
+		t.Fatal("未证明满足应判失败，或清空未生效")
 	}
 	if c.View.ContextSnapshot.HistoryNodeCount != 2 || c.Level != 3 {
 		t.Fatal("引用背景或层级计算错误")
@@ -56,7 +56,7 @@ func TestImportPreservesClearInheritanceAndUnknownAssessment(t *testing.T) {
 	}
 }
 
-func TestImportRejectsCrossGraphAndUnexplainedException(t *testing.T) {
+func TestImportRejectsCrossGraphAndUsesDefaultFailureReason(t *testing.T) {
 	source := example()
 	source.Graphs = append(source.Graphs, catalogue.GraphView{ID: "another", OwnerID: "jo", Title: "另一图"})
 	source.Actions[1].GraphID = "another"
@@ -66,7 +66,8 @@ func TestImportRejectsCrossGraphAndUnexplainedException(t *testing.T) {
 	source = example()
 	no := false
 	source.Actions[1].ReferenceAgreements = []catalogue.Assessment{{SourceID: "a", Complies: &no}}
-	if _, err := Prepare(source, "digest", "", testPasswords{}); err == nil {
-		t.Fatal("不满足约定但没有原因未被拒绝")
+	out, err := Prepare(source, "digest", "", testPasswords{})
+	if err != nil || out.References[0].Status != "exception" || out.References[0].Reason == nil {
+		t.Fatalf("未证明满足应使用默认失败原因: %+v %v", out.References, err)
 	}
 }

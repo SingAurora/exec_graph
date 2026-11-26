@@ -26,7 +26,11 @@ func (t *actionTransaction) Publish(p app.Publication) error {
 		if source.AgreementStatus != "exception" {
 			reason = nil
 		}
-		row := model.ActionReference{UUID: id.New(), GraphUUID: p.GraphID, SourceNodeUUID: source.NodeID, TargetNodeUUID: p.ID, Kind: source.Kind, SourceNodeVersion: source.Version, AgreementVersionUUID: pointer(source.AgreementID), AgreementStatus: source.AgreementStatus, ExceptionReason: reason, CreatedAt: p.CreatedAt}
+		var agreementVersion *string
+		if source.AgreementStatus != "unrestricted" {
+			agreementVersion = pointer(source.AgreementID)
+		}
+		row := model.ActionReference{UUID: id.New(), GraphUUID: p.GraphID, SourceNodeUUID: source.NodeID, TargetNodeUUID: p.ID, Kind: source.Kind, SourceNodeVersion: source.Version, AgreementVersionUUID: agreementVersion, AgreementStatus: source.AgreementStatus, ExceptionReason: reason, CreatedAt: p.CreatedAt}
 		if err := t.DB.Create(&row).Error; err != nil {
 			return err
 		}

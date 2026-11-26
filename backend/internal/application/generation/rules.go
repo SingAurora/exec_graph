@@ -22,7 +22,7 @@ objective 以“我做了什么”为主线，大部分篇幅写具体动作、�
 用户说“这是第N个任务目标”时，默认该目标已完成，除非明确写未完成或计划。
 只有 reports 完全没有可识别的行动对象、过程或结果时，才不要编造，objective 留空并提示补充；不要仅因为出现“要/应该/可以”等战术语气就判定用户没有做过。
 不生成表达或向后约定。
-来源核对：每个直接来源恰好一条 {sourceUuid,complies:true|false|null,exceptionReason?} reviews，没有约定用 null，不能省略；false 必须说明具体原因；未提及或不确定不要写成 true；不擅自放宽、替换或增加条件。没有来源时 reviews 为 []。
+来源核对：每个直接来源恰好一条 {sourceUuid,complies:true|false|null,exceptionReason?} reviews，没有约定用 null，不能省略；有约定必须写 true 或 false，不能写 null；不能证明满足就写 false，并说明缺少什么依据；true 表示已有依据证明满足；不能把未提及或不确定写成 true。没有来源时 reviews 为 []。
 来源回复：来源有可判断的约定时，objective 末尾按来源顺序逐条写“对来源约定的回应”，每条写报告中有依据的实际做法或结果，没有依据写“未说明”，不编造。
 【目标效果】一条能直接确认发布的行动说明：别人读得懂本人实际做了什么、结果如何、本人怎么判断；计划、预测和复盘只能作为主观内容出现。行动说明不是攻略、建议或人格评价。
 图片：本轮 images 非空时，每张图片有 ref 和用户备注；备注是用户说明，不是事实证据。需要放入正文时，在 objective 单独一行写 {{image:N}}，不得输出 URL、assetUuid 或其他 Markdown 图片。每张图片只能使用一次，或列入 invalidImages 并说明原因；备注为空、含义不清、与行动无关或无法判断位置时视为无效；没有图片时 invalidImages=[]。图片占位符和说明不构成行动事实。

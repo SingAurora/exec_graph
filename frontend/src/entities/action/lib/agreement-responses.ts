@@ -8,7 +8,7 @@ export function getReferenceAgreementAuthorUuid(reference: ActionReference): str
 
 /**
  * 约定内容流：筛选明确满足非空约定的跨用户引用，表达以行动回应对方的沟通意愿。
- * 自我引用、回应自己的原始约定、未核对和不满足的引用不进入此列表；每条箭头独立展示。
+ * 自我引用、回应自己的原始约定和不满足的引用不进入此列表；每条箭头独立展示。
  */
 export function getSatisfiedAgreementResponses(references: ActionReference[]): ActionReference[] {
   return references.filter((reference) => reference.agreementStatus === 'satisfied'

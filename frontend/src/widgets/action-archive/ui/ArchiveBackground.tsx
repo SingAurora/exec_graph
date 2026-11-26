@@ -7,7 +7,7 @@ import { getActionAgreementOrigin } from '../../../entities/action/lib/agreement
 import { AgreementContent } from '../../../entities/action/ui/AgreementContent'
 
 const agreementLabels: Record<ActionReference['agreementStatus'], string> = {
-  unrestricted: '未设置约定', satisfied: '满足来源约定', exception: '不满足来源约定', unreviewed: '尚未记录约定核对结果',
+  unrestricted: '无约定，自动通过', satisfied: '满足来源约定', exception: '不满足来源约定',
 }
 
 /** 展示引用背景、来源约定和已保存的指引；图关系不等同于当时完整的 AI 请求日志。 */

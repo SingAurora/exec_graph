@@ -56,13 +56,13 @@ func TestRealGenerationConfirmationAndPrivateInputs(t *testing.T) {
 		t.Fatal("已确认的后续形成过程没有进入上下文")
 	}
 	updated = decode[catalogue.ActionView](t, jo.call(t, "POST", "expressions/update", *current.UpdateExpression, 200, ""))
-	// 从当前版本承接，服务端保存引用快照，未知约定仍然允许确认发布。
+	// 从当前版本承接，服务端保存引用快照；无法证明满足时按不符合记录。
 	input.Messages, input.ParentID = []string{"今天又骑行了六公里。"}, root.ID
 	input.SourceVersions = []action.SourceVersion{{NodeID: root.ID, Version: updated.Version}}
 	input.Agreement = action.DocumentUpdate{Mode: "inherit"}
 	child := decode[app.View](t, jo.call(t, "POST", "ai/generate", input, 200, id.New()))
-	if child.Draft.Reviews[0].Complies != nil {
-		t.Fatal("未核对约定被默认为满足")
+	if child.Draft.Reviews[0].Complies == nil || *child.Draft.Reviews[0].Complies || child.Draft.Reviews[0].ExceptionReason == nil {
+		t.Fatal("未能证明满足的约定应记录为不符合")
 	}
 	created := jo.publish(t, *child.CreateAction)
 	if created.ParentID != root.ID || created.Number != 2 {

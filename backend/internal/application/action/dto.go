@@ -25,7 +25,7 @@ type SourceVersion struct {
 	Version uint32 `json:"version"`
 }
 
-// SourceAssessment 要求明确提供 complies，null 表示未核对。
+// SourceAssessment 要求明确提供 complies；null 只表示来源没有约定。
 type SourceAssessment struct {
 	SourceID        string  `json:"sourceUuid"`
 	Complies        *bool   `json:"complies"`

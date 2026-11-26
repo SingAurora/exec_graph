@@ -27,6 +27,10 @@ describe('action graph reference semantics', () => {
     const unsatisfiedClasses = unsatisfiedLayout.elements.find((element) => element.data.id === '1:5').classes.split(' ')
     expect(unsatisfiedClasses).not.toContain('satisfied')
     expect(unsatisfiedClasses).toContain('exception')
+    const noAgreementSource = node('6', { agreementMarkdown: '' })
+    const noAgreementTarget = node('7', { parentUuid: '6' })
+    const noAgreementLayout = createActionLayout([...actions, noAgreementSource, noAgreementTarget], [])
+    expect(noAgreementLayout.elements.find((element) => element.data.id === '6:7').classes.split(' ')).toContain('satisfied')
   })
 
   test('includes only cited histories', () => {

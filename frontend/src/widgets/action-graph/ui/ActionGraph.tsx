@@ -173,7 +173,7 @@ export function ActionGraph({ actions, highlightedPath, users, selectedId, selec
           <svg className="action-graph-edge-targets" width={GRAPH_WIDTH} height={layout.height}>
             {hitPaths.map((edge) => {
               const reference = referenceById.get(edge.id)!
-              const label = `节点 #${reference.source.number} → #${reference.target.number}，${reference.sameAuthor ? '同一作者引用' : '跨作者引用'}${reference.agreementStatus === 'satisfied' ? '，满足约定' : reference.agreementStatus === 'exception' ? '，不满足约定' : ''}`
+              const label = `节点 #${reference.source.number} → #${reference.target.number}，${reference.sameAuthor ? '同一作者引用' : '跨作者引用'}${reference.agreementStatus === 'satisfied' ? '，满足约定' : reference.agreementStatus === 'unrestricted' ? '，无约定自动通过' : reference.agreementStatus === 'exception' ? '，不满足约定' : ''}`
               return (
                 <path key={edge.id} d={edge.path} tabIndex={0}
                   onClick={() => selectReference(edge.id)}

@@ -46,7 +46,7 @@ describe('agreement versions along a continuation', () => {
     expect(incoming.agreementStatus).toBe('exception')
     expect(incoming).not.toHaveProperty('authorization')
     expect(references.find((reference) => reference.target.uuid === '4').agreementStatus).toBe('unrestricted')
-    expect(references.find((reference) => reference.target.uuid === '5').agreementStatus).toBe('unreviewed')
+    expect(references.find((reference) => reference.target.uuid === '5').agreementStatus).toBe('exception')
   })
 })
 

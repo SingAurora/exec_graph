@@ -1,7 +1,7 @@
 import { ChevronDown, ScrollText } from 'lucide-react'
 import { useId, useState } from 'react'
 import type { ActionNode } from '../../../entities/action/model/types'
-import { getActionSourceAgreements, getUnreviewedAgreementCount } from '../../../entities/action/lib/references'
+import { getActionSourceAgreements } from '../../../entities/action/lib/references'
 import { AgreementContent } from '../../../entities/action/ui/AgreementContent'
 import type { UserProfile } from '../../../entities/profile/model/types'
 import { HelpPopover } from '../../../shared/ui/help/HelpPopover'
@@ -10,13 +10,11 @@ import { HelpPopover } from '../../../shared/ui/help/HelpPopover'
 export function ActionSourceAgreements({ node, actions, users, onSelect }: { node: ActionNode; actions: ActionNode[]; users: UserProfile[]; onSelect: (id: string) => void }) {
   const references = getActionSourceAgreements(actions, node.uuid)
   if (!references.length) return null
-  const unreviewed = getUnreviewedAgreementCount(references)
   return (
     <details key={node.uuid} className="group/agreements rounded-lg border border-line bg-soft/40">
       <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-2.5 text-xs leading-5 [&::-webkit-details-marker]:hidden">
         <ScrollText size={14} className="shrink-0 text-muted" />
         <span className="font-medium">来源约定 <span className="ml-1 font-normal tabular-nums text-muted">{references.length}</span></span>
-        {unreviewed > 0 && <span className="text-coral">· 待核对 {unreviewed}</span>}
         <ChevronDown size={14} className="ml-auto shrink-0 text-muted transition-transform group-open/agreements:rotate-180" />
       </summary>
       <div className="border-t border-line px-3">
@@ -31,7 +29,7 @@ export function ActionSourceAgreements({ node, actions, users, onSelect }: { nod
                 <span className="text-muted">{sourceAuthor}</span>
               </div>
               <p className={`mt-1.5 text-xs leading-5 ${exception ? 'text-coral' : reference.agreementStatus === 'satisfied' ? 'text-signal' : 'text-muted'}`}>
-                {exception ? '不满足约定' : reference.agreementStatus === 'satisfied' ? '满足约定' : '尚未核对'}
+                {exception ? '不满足约定' : reference.agreementStatus === 'satisfied' ? '满足约定' : '无约定，自动通过'}
               </p>
               {exception && <p className="mt-1.5 whitespace-pre-wrap text-xs leading-[1.8] text-muted">不符合原因：{reference.exceptionReason?.trim() || '尚未填写'}</p>}
               <details className="mt-2">

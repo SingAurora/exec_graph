@@ -111,12 +111,16 @@ func ResolveSources(graph Graph, input CreateActionInput) ([]GenerationSource, u
 		if _, exists := reviews[review.SourceID]; exists || !review.Provided {
 			return nil, 0, 0, fault.New(fault.Invalid, "来源核对重复或未明确提供 complies")
 		}
-		if review.Complies != nil && !*review.Complies {
-			if review.ExceptionReason == nil || strings.TrimSpace(*review.ExceptionReason) == "" || utf8.RuneCountInString(*review.ExceptionReason) > constants.ContextGuideLimit {
-				return nil, 0, 0, fault.New(fault.Invalid, "不满足约定时需要说明原因")
+		if review.ExceptionReason != nil {
+			reason := strings.TrimSpace(*review.ExceptionReason)
+			if reason == "" || utf8.RuneCountInString(reason) > constants.ContextGuideLimit {
+				review.ExceptionReason = nil
+			} else {
+				review.ExceptionReason = &reason
 			}
-		} else if review.ExceptionReason != nil {
-			return nil, 0, 0, fault.New(fault.Invalid, "只有不满足约定时才能附带例外理由")
+		}
+		if review.Complies != nil && *review.Complies {
+			review.ExceptionReason = nil
 		}
 		reviews[review.SourceID] = review
 	}
@@ -147,17 +151,19 @@ func ResolveSources(graph Graph, input CreateActionInput) ([]GenerationSource, u
 			kind = "primary"
 		}
 		status := "unrestricted"
+		var exceptionReason *string
 		if node.Agreement.Mode == "update" && strings.TrimSpace(node.Agreement.Markdown) != "" {
-			status = "unreviewed"
-			if review.Complies != nil {
-				if *review.Complies {
-					status = "satisfied"
-				} else {
-					status = "exception"
-				}
+			status = "exception"
+			defaultReason := "未能证明满足约定"
+			exceptionReason = &defaultReason
+			if review.Complies != nil && *review.Complies {
+				status = "satisfied"
+				exceptionReason = nil
+			} else if review.ExceptionReason != nil {
+				exceptionReason = review.ExceptionReason
 			}
 		}
-		sources = append(sources, GenerationSource{GraphID: graph.ID, NodeID: uuid, Kind: kind, Version: node.Version, ExpressionID: node.Expression.ID, AgreementID: node.Agreement.ID, AgreementStatus: status, Complies: review.Complies, ExceptionReason: review.ExceptionReason})
+		sources = append(sources, GenerationSource{GraphID: graph.ID, NodeID: uuid, Kind: kind, Version: node.Version, ExpressionID: node.Expression.ID, AgreementID: node.Agreement.ID, AgreementStatus: status, Complies: review.Complies, ExceptionReason: exceptionReason})
 		for ancestor := range known(graph, uuid) {
 			history[ancestor] = true
 		}

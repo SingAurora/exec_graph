@@ -5,7 +5,7 @@ import type { GenerationRequest, GenerationView } from '../../../features/action
 /** 行动草稿的标题、说明、要点和备注。 */
 export type AIDocumentDetails = { title: string; description: string; points: string[]; note: string }
 
-/** 来源约定核对：null 表示尚未核对。 */
+/** 来源约定核对：null 表示来源没有约定。 */
 export type AIActionAgreementReview = { nodeNumber: number; complies: boolean | null; reason: string }
 
 /** 编辑器阅读状态：当前预览栏目，以及每个面板独立的滚动位置。 */

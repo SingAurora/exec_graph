@@ -12,7 +12,7 @@ export type ActionReference = {
   /** true 表示额外合入；false 表示主要承接，不能用实虚线区分这两种来源。 */
   incorporated: boolean
   agreement: ActionAgreement
-  agreementStatus: 'unrestricted' | 'satisfied' | 'exception' | 'unreviewed'
+  agreementStatus: 'unrestricted' | 'satisfied' | 'exception'
   exceptionReason?: string
 }
 
@@ -25,13 +25,13 @@ export function getActionReferences(actions: ActionNode[]): ActionReference[] {
     if (!source || source.graphUuid !== target.graphUuid) return []
     const assessment = target.referenceAgreements?.find((item) => item.sourceUuid === sourceUuid)
     const agreement = source.agreementStatus !== undefined ? { markdown: source.agreementMarkdown ?? '' } : agreements.get(source.uuid)!
-    // 四种状态分别是无约定、未核对、已满足和不满足；只有不满足显示叉号。
+    // 无约定自动通过；有约定但无法证明满足即为不满足。
     const agreementStatus = !agreement.markdown.trim() ? 'unrestricted'
-      : !assessment ? 'unreviewed' : assessment.complies ? 'satisfied' : 'exception'
+      : !assessment || !assessment.complies ? 'exception' : 'satisfied'
     const sameAuthor = source.authorUuid === target.authorUuid
     return [{ uuid: `${source.uuid}:${target.uuid}`, source, target, sameAuthor,
       incorporated: source.uuid !== target.parentUuid, agreement, agreementStatus,
-      exceptionReason: assessment?.exceptionReason }]
+      exceptionReason: agreementStatus === 'exception' ? (assessment?.exceptionReason ?? '未能证明满足约定') : undefined }]
   }))
 }
 
@@ -46,13 +46,9 @@ export function getActionSourceAgreements(actions: ActionNode[], nodeUuid: strin
     const assessment = target.referenceAgreements?.find((item) => item.sourceUuid === sourceUuid)
     const agreement = { markdown: source.agreementMarkdown ?? '' }
     const agreementStatus = !agreement.markdown.trim() ? 'unrestricted'
-      : !assessment ? 'unreviewed' : assessment.complies ? 'satisfied' : 'exception'
+      : !assessment || !assessment.complies ? 'exception' : 'satisfied'
     return [{ uuid: `${source.uuid}:${target.uuid}`, source, target, sameAuthor: false,
-      incorporated: source.uuid !== target.parentUuid, agreement, agreementStatus, exceptionReason: assessment?.exceptionReason }]
+      incorporated: source.uuid !== target.parentUuid, agreement, agreementStatus,
+      exceptionReason: agreementStatus === 'exception' ? (assessment?.exceptionReason ?? '未能证明满足约定') : undefined }]
   })).filter((reference) => reference.agreementStatus !== 'unrestricted')
-}
-
-/** 统计存在约定但尚未核对的直接引用。 */
-export function getUnreviewedAgreementCount(references: ActionReference[]): number {
-  return references.filter((reference) => reference.agreementStatus === 'unreviewed').length
 }

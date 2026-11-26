@@ -22,10 +22,9 @@ type Props = {
 }
 
 const agreementLabels: Record<ActionReference['agreementStatus'], string> = {
-  unrestricted: '来源未设置约定',
+  unrestricted: '无约定，自动通过',
   satisfied: '满足来源约定',
   exception: '不满足来源约定',
-  unreviewed: '尚未记录约定核对结果',
 }
 
 /** 选中箭头的详情：展示引用双方、来源有效约定、核对状态和不满足原因，不设审批流程。 */

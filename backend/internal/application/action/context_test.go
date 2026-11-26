@@ -25,23 +25,31 @@ func TestSourceResolutionUsesOnlyReachableFacts(t *testing.T) {
 	}
 }
 
-func TestAgreementAssessmentPreservesUnknownAndExplicitClear(t *testing.T) {
+func TestAgreementAssessmentIsBinary(t *testing.T) {
 	uuid := id.New()
 	input := CreateActionInput{ParentID: uuid, MergedParentIDs: []string{}, SourceVersions: []SourceVersion{{NodeID: uuid, Version: 1}}, ReferenceAgreements: []SourceAssessment{{SourceID: uuid, Provided: true}}}
 	graph := Graph{Nodes: []Node{{ID: uuid, Version: 1, Level: 1, Agreement: Document{ID: id.New(), Mode: "update", Markdown: "说明实际条件"}}}}
 	sources, _, _, err := ResolveSources(graph, input)
-	if err != nil || sources[0].AgreementStatus != "unreviewed" {
-		t.Fatalf("未知被变成满足: %v", err)
+	if err != nil || sources[0].AgreementStatus != "exception" || sources[0].ExceptionReason == nil {
+		t.Fatalf("未能证明满足约定应判为不满足: %+v %v", sources, err)
 	}
 	graph.Nodes[0].Agreement.Mode, graph.Nodes[0].Agreement.Markdown = "clear", ""
 	sources, _, _, err = ResolveSources(graph, input)
 	if err != nil || sources[0].AgreementStatus != "unrestricted" || sources[0].AgreementID == "" {
 		t.Fatalf("清空版本不能被丢弃: %v", err)
 	}
+	graph.Nodes[0].Agreement.Mode, graph.Nodes[0].Agreement.Markdown = "update", "说明实际条件"
 	negative := false
 	input.ReferenceAgreements[0].Complies = &negative
-	if _, _, _, err := ResolveSources(graph, input); err == nil {
-		t.Fatal("不满足不能省略理由")
+	sources, _, _, err = ResolveSources(graph, input)
+	if err != nil || sources[0].AgreementStatus != "exception" || sources[0].ExceptionReason == nil {
+		t.Fatalf("明确不满足应保留失败状态: %+v %v", sources, err)
+	}
+	positive := true
+	input.ReferenceAgreements[0].Complies = &positive
+	sources, _, _, err = ResolveSources(graph, input)
+	if err != nil || sources[0].AgreementStatus != "satisfied" || sources[0].ExceptionReason != nil {
+		t.Fatalf("明确满足应通过: %+v %v", sources, err)
 	}
 }
 

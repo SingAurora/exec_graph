@@ -281,7 +281,7 @@ func Prepare(source Dataset, digest, mainPassword string, passwords Passwords) (
 		for i, sourceID := range sources {
 			parent := prepared[sourceID]
 			agreement := parent.EffectiveAgreementUUID
-			status := "unreviewed"
+			status := "exception"
 			kind := "merged"
 			if i == 0 {
 				kind = "primary"
@@ -292,16 +292,18 @@ func Prepare(source Dataset, digest, mainPassword string, passwords Passwords) (
 			if agreement == nil || documentIsClear(prepared, *agreement) {
 				status = "unrestricted"
 				assessment.Complies = nil
-			} else if assessment.Complies != nil {
-				if *assessment.Complies {
-					status = "satisfied"
-				} else {
-					status = "exception"
-					reason = assessment.ExceptionReason
-					if reason == nil || strings.TrimSpace(*reason) == "" {
-						return out, fmt.Errorf("不满足约定必须说明原因")
-					}
+			} else if assessment.Complies != nil && *assessment.Complies {
+				status = "satisfied"
+			} else {
+				status = "exception"
+				reason = assessment.ExceptionReason
+				if reason == nil || strings.TrimSpace(*reason) == "" {
+					value := "未能证明满足约定"
+					reason = &value
 				}
+				negative := false
+				assessment.Complies = &negative
+				assessment.ExceptionReason = reason
 			}
 			out.References = append(out.References, Reference{id.Demo("reference", sourceID+"/"+view.ID), view.GraphID, sourceID, view.ID, kind, agreement, status, reason})
 			node.View.ReferenceAgreements = append(node.View.ReferenceAgreements, assessment)

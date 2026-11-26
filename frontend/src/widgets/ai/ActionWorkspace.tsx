@@ -241,11 +241,11 @@ export function ActionWorkspace({ graphUuid, profileName, profile, draftScope, h
           <h3 className="mb-3 text-xs font-medium">本次来源约定核对</h3>
           <div className="divide-y divide-line">{directSources.map((source) => {
             const review = agreementReviews.find((item) => item.nodeNumber === source.nodeNumber)
-            const status = review?.complies === true ? '满足约定' : review?.complies === false ? '不满足约定' : '尚未核对'
+            const status = !source.markdown ? '无约定，自动通过' : review?.complies === true ? '满足约定' : '不满足约定'
             return <div className="py-3" key={source.sourceUuid}>
               <p className="mb-1 flex items-center justify-between gap-3 text-xs"><span>节点 #{source.nodeNumber}</span><span className={review?.complies === false ? 'text-coral' : review?.complies === true ? 'text-signal' : 'text-muted'}>{status}</span></p>
               {source.markdown ? <MarkdownContent markdown={source.markdown} /> : <p className="text-xs text-muted">来源没有设置约定</p>}
-              {review?.reason && <p className="mt-2 text-xs text-muted">不符合原因：{review.reason}</p>}
+              {source.markdown && review?.complies !== true && <p className="mt-2 text-xs text-muted">不符合原因：{review?.reason || '未能证明满足约定'}</p>}
             </div>
           })}</div>
         </section>}

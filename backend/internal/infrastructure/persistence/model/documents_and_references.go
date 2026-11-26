@@ -40,7 +40,7 @@ func (DocumentState) TableName() string { return "action_document_states" }
 
 // ActionReference 对应 action_references，业务规则由 application 用例校验。
 type ActionReference struct {
-	ID                   uint64    `gorm:"column:id;type:bigint unsigned;primaryKey;autoIncrement;not null;index:ix_action_references_feed,priority:3,sort:desc;index:ix_action_references_graph_feed,priority:4,sort:desc;check:ck_action_references,(kind IN ('primary', 'merged')) AND (source_node_version > 0) AND (agreement_status IN ('unrestricted', 'unreviewed', 'satisfied', 'exception') AND (agreement_status = 'unrestricted' OR agreement_version_uuid IS NOT NULL)) AND ((agreement_status = 'exception' AND exception_reason IS NOT NULL AND CHAR_LENGTH(TRIM(exception_reason)) > 0) OR (agreement_status <> 'exception' AND exception_reason IS NULL))"`
+	ID                   uint64    `gorm:"column:id;type:bigint unsigned;primaryKey;autoIncrement;not null;index:ix_action_references_feed,priority:3,sort:desc;index:ix_action_references_graph_feed,priority:4,sort:desc;check:ck_action_references,(kind IN ('primary', 'merged')) AND (source_node_version > 0) AND (agreement_status IN ('unrestricted', 'satisfied', 'exception') AND (agreement_status = 'unrestricted' OR agreement_version_uuid IS NOT NULL)) AND ((agreement_status = 'exception' AND exception_reason IS NOT NULL AND CHAR_LENGTH(TRIM(exception_reason)) > 0) OR (agreement_status <> 'exception' AND exception_reason IS NULL))"`
 	UUID                 string    `gorm:"column:uuid;type:char(36) CHARACTER SET ascii COLLATE ascii_bin;not null;uniqueIndex:uq_action_references_uuid,priority:1"`
 	GraphUUID            string    `gorm:"column:graph_uuid;type:char(36) CHARACTER SET ascii COLLATE ascii_bin;not null;index:ix_action_references_graph_feed,priority:1"`
 	SourceNodeUUID       string    `gorm:"column:source_node_uuid;type:char(36) CHARACTER SET ascii COLLATE ascii_bin;not null;uniqueIndex:uq_action_references_edge,priority:2;index:ix_action_references_source,priority:1;comment:被引用的旧行动"`
@@ -49,7 +49,7 @@ type ActionReference struct {
 	PrimarySlot          *int8     `gorm:"column:primary_slot;type:tinyint GENERATED ALWAYS AS (CASE WHEN kind = 'primary' THEN 1 ELSE NULL END) STORED;->;uniqueIndex:uq_action_references_primary,priority:2"`
 	SourceNodeVersion    uint32    `gorm:"column:source_node_version;type:int unsigned;not null;comment:本次发布实际采用的来源节点版本"`
 	AgreementVersionUUID *string   `gorm:"column:agreement_version_uuid;type:char(36) CHARACTER SET ascii COLLATE ascii_bin;index:ix_action_references_agreement,priority:1;comment:固定采用的来源约定版本，包括可能的 clear 版本"`
-	AgreementStatus      string    `gorm:"column:agreement_status;type:varchar(16) CHARACTER SET ascii COLLATE ascii_bin;not null;index:ix_action_references_feed,priority:1;index:ix_action_references_graph_feed,priority:2;comment:无约定、未知、满足、不满足四态"`
+	AgreementStatus      string    `gorm:"column:agreement_status;type:varchar(16) CHARACTER SET ascii COLLATE ascii_bin;not null;index:ix_action_references_feed,priority:1;index:ix_action_references_graph_feed,priority:2;comment:无约定、满足、不满足三态"`
 	ExceptionReason      *string   `gorm:"column:exception_reason;type:text"`
 	CreatedAt            time.Time `gorm:"column:created_at;type:datetime(6);not null;default:CURRENT_TIMESTAMP(6);index:ix_action_references_feed,priority:2,sort:desc;index:ix_action_references_graph_feed,priority:3,sort:desc"`
 }

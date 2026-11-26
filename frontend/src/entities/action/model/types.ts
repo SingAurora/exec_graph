@@ -14,7 +14,7 @@ export type ActionDocumentRevision = {
 /** 继续修改表达时的聊天消息，可记录实际参与该轮对话的用户。 */
 export type ActionExpressionMessage = ChatMessage & { authorUuid?: string }
 
-/** 本次引用对某个直接来源的约定核对；模型中缺少记录表示未核对，接口用 null 传递。 */
+/** 本次引用对某个直接来源的约定核对；无约定时用 null 表示自动通过。 */
 export type ActionReferenceAgreement = {
   sourceUuid: string
   complies: boolean

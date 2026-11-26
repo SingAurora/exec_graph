@@ -4,7 +4,7 @@ import type { ActionContextNode } from '../../../entities/action/api/context'
 /** 请求显式传递文档处理意图；JSON 无法保留 undefined，必须区分继承、更新和清空。 */
 export type DocumentUpdate = { mode: 'inherit' } | { mode: 'clear' } | { mode: 'update'; title?: string; markdown: string }
 
-/** 一个直接来源的约定核对；true 满足、false 不满足、null 尚未核对。 */
+/** 一个直接来源的约定核对；true 满足、false 不满足、null 表示来源没有约定。 */
 export type SourceAssessment = { sourceUuid: string; complies: boolean | null; exceptionReason?: string }
 
 /** 发布参数携带引用来源版本，节点编号由服务分配；表达和后续约定各自声明处理方式。 */

@@ -60,7 +60,7 @@ describe('continuation and merged sources', () => {
     const graph = [...actions, published]
     const incoming = getActionReferences(graph).filter((item) => item.target.uuid === '8')
     expect(incoming.map((item) => [item.source.uuid, item.incorporated, item.agreementStatus])).toEqual([
-      ['2', false, 'satisfied'], ['4', true, 'exception'], ['5', true, 'unrestricted'], ['7', true, 'unreviewed'],
+      ['2', false, 'satisfied'], ['4', true, 'exception'], ['5', true, 'unrestricted'], ['7', true, 'exception'],
     ])
     expect(incoming.find((item) => item.source.uuid === '4').exceptionReason).toBe('只静置了五分钟')
     expect(getActionExpression(graph, '8').markdown).toBe('先观察再下结论')

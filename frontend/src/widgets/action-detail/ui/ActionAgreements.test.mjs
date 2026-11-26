@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { getActionReferences, getActionSourceAgreements, getUnreviewedAgreementCount } from '../../../entities/action/lib/references.ts'
+import { getActionReferences, getActionSourceAgreements } from '../../../entities/action/lib/references.ts'
 import { ActionOwnAgreement, ActionSourceAgreements } from './ActionAgreements.tsx'
 import { ActionReferenceDetail } from '../../action-reference/ui/ActionReferenceDetail.tsx'
 import { ArchiveBackground } from '../../action-archive/ui/ArchiveBackground.tsx'
@@ -50,7 +50,7 @@ describe('node agreement overview', () => {
     expect(render(actions, '1')).toBe('')
   })
 
-  test('separates compliance, unknown and noncompliance without approval for either author relationship', () => {
+  test('only separates compliance and noncompliance without approval for either author relationship', () => {
     const sources = [node('1', { authorUuid: 'lin' }), node('2', { authorUuid: 'lin' }), node('3', { authorUuid: 'lin' }), node('4', { authorUuid: 'lin' }), node('5')].map((source) => ({ ...source, agreementMarkdown: `约定 ${source.uuid}` }))
     const target = node('6', { parentUuid: '1', mergedParentUuids: ['2', '3', '4', '5'], referenceAgreements: [
       { sourceUuid: '1', complies: true },
@@ -61,23 +61,21 @@ describe('node agreement overview', () => {
     const actions = [...sources, target]
     const references = getActionSourceAgreements(actions, '6')
     expect(references).toHaveLength(4)
-    expect(getUnreviewedAgreementCount(references)).toBe(1)
-    expect(references.filter((reference) => reference.agreementStatus === 'exception')).toHaveLength(2)
+    expect(references.filter((reference) => reference.agreementStatus === 'exception')).toHaveLength(3)
     const html = render(actions, '6')
-    for (const text of ['待核对 1', '满足约定', '尚未核对', '本人换锅', '只尝热时']) expect(html).toContain(text)
+    for (const text of ['满足约定', '不满足约定', '本人换锅', '只尝热时', '未能证明满足约定']) expect(html).toContain(text)
     expect(html).not.toContain('未做静置')
     expect(html).not.toMatch(/授权|申请|同意|待处理/)
-    expect(html.match(/不满足约定/g)).toHaveLength(2)
+    expect(html.match(/不满足约定/g)).toHaveLength(3)
     expect(html).not.toMatch(/<details[^>]*\sopen[\s=>]/)
   })
 
-  test('noncompliance needs no further approval and does not count as unreviewed', () => {
+  test('noncompliance needs no further approval and has no unreviewed state', () => {
     const source = node('1', { authorUuid: 'lin', agreementMarkdown: '十分钟静置观察' })
     const target = node('2', { parentUuid: '1', referenceAgreements: [{ sourceUuid: '1', complies: false, exceptionReason: '只放五分钟' }] })
     const references = getActionSourceAgreements([source, target], '2')
-    expect(getUnreviewedAgreementCount(references)).toBe(0)
     expect(references[0].agreementStatus).toBe('exception')
-    expect(render([source, target], '2')).not.toContain('· 待核对')
+    expect(render([source, target], '2')).not.toContain('待核对')
     const reference = references[0]
     const detail = renderToStaticMarkup(createElement(ActionReferenceDetail, { reference, actions: [source, target], users, onSelectNode() {}, onHide() {} }))
     expect(detail).toContain('不符合原因')

@@ -12,12 +12,13 @@ import (
 	"github.com/singaurora/exec-graph/backend/internal/shared/constants"
 )
 
-func TestParsePreservesExplicitAssessmentAndDocumentIntent(t *testing.T) {
-	sources := []action.GenerationSource{{NodeID: "one", AgreementStatus: "unreviewed"}}
+func TestParseMakesAgreementAssessmentBinary(t *testing.T) {
+	reason := "未能证明满足约定"
+	sources := []action.GenerationSource{{NodeID: "one", AgreementStatus: "exception", ExceptionReason: &reason}}
 	base := `{"reply":"已整理","title":"骑行","objective":"骑了六公里","reviews":[{"sourceUuid":"one","complies":null}]}`
 	draft, err := parse(base, "action", true, sources)
-	if err != nil || draft.Reviews[0].Complies != nil || draft.Expression.Mode != "inherit" || draft.Expression.Markdown != nil {
-		t.Fatalf("未知或继承语义被改变: %+v %v", draft, err)
+	if err != nil || draft.Reviews[0].Complies == nil || *draft.Reviews[0].Complies || draft.Reviews[0].ExceptionReason == nil || draft.Expression.Mode != "inherit" || draft.Expression.Markdown != nil {
+		t.Fatalf("未证明满足没有降级为不满足: %+v %v", draft, err)
 	}
 	for _, body := range []string{
 		strings.Replace(base, `"objective":"骑了六公里"`, `"objective":""`, 1),
@@ -35,8 +36,8 @@ func TestParsePreservesExplicitAssessmentAndDocumentIntent(t *testing.T) {
 		"duplicate review": strings.Replace(base, `"reviews":[`, `"reviews":[{"sourceUuid":"one","complies":true},`, 1),
 	} {
 		draft, err := parse(body, "action", true, sources)
-		if err != nil || len(draft.Reviews) != 1 || draft.Reviews[0].Complies != nil {
-			t.Fatalf("%s 应降级为未知: %+v %v", name, draft, err)
+		if err != nil || len(draft.Reviews) != 1 || draft.Reviews[0].Complies == nil || *draft.Reviews[0].Complies {
+			t.Fatalf("%s 应降级为不满足: %+v %v", name, draft, err)
 		}
 	}
 	legacyExpression := strings.Replace(base, `"reviews":[`, `"expression":{"mode":"inherit","markdown":""},"reviews":[`, 1)
@@ -62,8 +63,8 @@ func TestParsePreservesExplicitAssessmentAndDocumentIntent(t *testing.T) {
 		t.Fatalf("不满足约定不应被拒绝或视作满足: %v", err)
 	}
 	unknownReason := strings.Replace(base, `"complies":null`, `"complies":null,"exceptionReason":"缺少记录用时的信息"`, 1)
-	if draft, err := parse(unknownReason, "action", true, sources); err != nil || draft.Reviews[0].Complies != nil || draft.Reviews[0].ExceptionReason != nil {
-		t.Fatalf("初稿未知状态的多余说明不能变成不符理由: %+v %v", draft, err)
+	if draft, err := parse(unknownReason, "action", true, sources); err != nil || draft.Reviews[0].Complies == nil || *draft.Reviews[0].Complies || draft.Reviews[0].ExceptionReason == nil {
+		t.Fatalf("未证明满足应保留失败原因: %+v %v", draft, err)
 	}
 }
 

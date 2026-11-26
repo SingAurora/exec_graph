@@ -279,16 +279,21 @@ func parse(content, mode string, hasParent bool, sources []action.GenerationSour
 	byID := map[string]action.SourceAssessment{}
 	for _, review := range raw.Reviews {
 		if _, exists := byID[review.SourceID]; exists {
-			// 重复项不信任任一判断，降级为未知，最终仍降级为未知。
+			// 重复项不信任任一判断，最终按未证明满足处理。
 			byID[review.SourceID] = action.SourceAssessment{SourceID: review.SourceID, Provided: true}
 			continue
 		}
-		if !review.Provided || (review.Complies != nil && !*review.Complies && (review.ExceptionReason == nil || strings.TrimSpace(*review.ExceptionReason) == "" || utf8.RuneCountInString(*review.ExceptionReason) > constants.ContextGuideLimit)) {
-			// 缺失、未明确或没有理由的不符都降级为未知，不能让格式问题中断行动整理。
-			review.Complies, review.ExceptionReason, review.Provided = nil, nil, true
-		}
-		if review.Complies == nil {
+		review.Provided = true
+		if review.Complies != nil && *review.Complies {
 			review.ExceptionReason = nil
+		}
+		if review.ExceptionReason != nil {
+			reason := strings.TrimSpace(*review.ExceptionReason)
+			if reason == "" || utf8.RuneCountInString(reason) > constants.ContextGuideLimit {
+				review.ExceptionReason = nil
+			} else {
+				review.ExceptionReason = &reason
+			}
 		}
 		byID[review.SourceID] = review
 	}
@@ -298,8 +303,20 @@ func parse(content, mode string, hasParent bool, sources []action.GenerationSour
 		if !ok {
 			review = action.SourceAssessment{SourceID: source.NodeID, Provided: true}
 		}
+		review.Provided = true
 		if source.AgreementStatus == "unrestricted" {
 			review.Complies, review.ExceptionReason = nil, nil
+		} else if review.Complies == nil {
+			value := false
+			review.Complies = &value
+		}
+		if review.Complies != nil && !*review.Complies && review.ExceptionReason == nil {
+			reason := source.ExceptionReason
+			if reason == nil {
+				value := "未能证明满足约定"
+				reason = &value
+			}
+			review.ExceptionReason = reason
 		}
 		reviews = append(reviews, review)
 	}
