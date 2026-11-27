@@ -23,6 +23,11 @@ export function createAction(input: CreateActionInput, options: BusinessRequestO
   return postAPI('/api/commands/actions/create', input, options)
 }
 
+/** 表达修改后按新表达重新核对直接来源约定。 */
+export function revalidateExpression(input: { nodeUuid: string }, options: BusinessRequestOptions): Promise<null> {
+  return postAPI('/api/commands/expressions/revalidate', input, options)
+}
+
 /** 在已有节点保存连续 AI 对话形成的表达修改，不创建新行动。 */
 export function reviseExpression(input: { nodeUuid: string; expectedVersion: number; generationUuid: string }, options: BusinessRequestOptions): Promise<ActionContextNode> {
   return postAPI('/api/commands/expressions/update', input, options)

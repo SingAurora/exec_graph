@@ -119,6 +119,8 @@ func New(auth *identity.Handler, read *catalogue.Handler, drafts *draft.Handler,
 	group.POST("/actions/create", actions.Create)
 	// 保存未被引用终点的连续 AI 对话表达。
 	group.POST("/expressions/update", actions.Expression)
+	// 按修改后的表达重新核对直接来源的约定。
+	group.POST("/expressions/revalidate", ai.RevalidateExpression)
 	// 修改未被引用终点向后传递的约定。
 	group.POST("/agreements/update", actions.Agreement)
 	// 保存当前账号公开资料，保持精选不变。

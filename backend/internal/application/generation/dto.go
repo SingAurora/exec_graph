@@ -110,6 +110,18 @@ type Pending struct {
 	snapshot                                                             contextSnapshot
 }
 
+// ReferenceStatus 是按当前表达重新核对后写回引用边的状态。
+type ReferenceStatus struct {
+	SourceID string
+	Status   string
+	Reason   *string
+}
+
+// RevalidateInput 是修改表达后重新核对来源约定的请求。
+type RevalidateInput struct {
+	NodeID string `json:"nodeUuid"`
+}
+
 // Request 是幂等请求的服务端指纹及已有生成状态。
 type Request struct {
 	Digest []byte
@@ -118,6 +130,8 @@ type Request struct {
 
 // Transaction 只提供生成所需的事务能力。
 type Transaction interface {
+	NodeGraph(string) (string, error)
+	UpdateReferenceStatuses(string, []ReferenceStatus) error
 	Existing(string) (*Request, error)
 	Usage(time.Time) (Usage, error)
 	Graph(string) (action.Graph, error)

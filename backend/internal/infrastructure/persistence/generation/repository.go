@@ -43,6 +43,30 @@ func (t *generationTransaction) Graph(uuid string) (appaction.Graph, error) {
 func (t *generationTransaction) CheckAssets(ids ...*string) error {
 	return t.Scope.CheckAssets(ids...)
 }
+func (t *generationTransaction) NodeGraph(uuid string) (string, error) {
+	return actions.InScope(t.Scope).NodeGraph(uuid)
+}
+
+func (t *generationTransaction) UpdateReferenceStatuses(targetID string, updates []app.ReferenceStatus) error {
+	for _, update := range updates {
+		var reason *string
+		if update.Status == "exception" {
+			value := "未能证明满足约定"
+			reason = update.Reason
+			if reason == nil || *reason == "" {
+				reason = &value
+			}
+		}
+		result := t.DB.Model(&model.ActionReference{}).
+			Where("target_node_uuid = ? AND source_node_uuid = ?", targetID, update.SourceID).
+			Updates(map[string]any{"agreement_status": update.Status, "exception_reason": reason})
+		if result.Error != nil {
+			return result.Error
+		}
+	}
+	return nil
+}
+
 func (t *generationTransaction) Facts(uuid string) ([]catalogue.ActionView, error) {
 	return read.New(t.DB).Actions(t.DB.Statement.Context, uuid)
 }

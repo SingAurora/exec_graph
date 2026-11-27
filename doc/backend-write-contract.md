@@ -53,6 +53,7 @@ type CreateActionInput = {
 - 生成成功且未确认，属于当前提交者和当前图；不能确认他人的草稿，也不能重复使用已确认生成。
 - 输入消息和输出完整；生成后本人没有追加新消息。共享对话中的他人私有消息不能进入公开形成过程。
 - 生成快照中的来源、版本、表达、约定和核对结果未变化；变化返回 409，要求重新核对或生成。
+- 表达修改发布后必须调用 `/expressions/revalidate`；判定依据是修改后的表达，不是行动正文。
 - 首次行动要求图为空、没有来源；后续行动必须有同图主要来源。
 - 来源必须是同图节点；合入来源不能重复、不能在主要来源历史中。最多 50 个直接来源。
 - 服务端沿直接来源重建历史并去重，节点编号在图锁内分配，层级为最大直接来源层级加一。
@@ -80,6 +81,7 @@ type DocumentUpdate =
 | 路径 | 请求 | 成功 data |
 | --- | --- | --- |
 | `/expressions/update` | `nodeUuid`、`expectedVersion`、`generationUuid`、可选 `expressionTitle`（最多 32 字；不传时使用 AI 生成的表达标题） | 更新后的 `ActionView` |
+| `/expressions/revalidate` | `nodeUuid` | `null`；按当前表达重新核对每个直接来源约定并写回引用边 |
 | `/comments/expression/create` | `expressionNodeUuid`、`body`（最多 500 字）、可选 `parentUuid` | 新评论 |
 | `/comments/expression/delete` | `commentUuid` | 空结果 |
 | `/likes/expression/set` | `expressionNodeUuid`、`liked` 布尔值 | 点赞状态和总数 |

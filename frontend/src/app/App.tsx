@@ -241,6 +241,7 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
     }
     if (input.nodeUuid !== node.uuid) return false
     await commands.expressionUpdate.mutateAsync(input)
+    await commands.expressionRevalidate.mutateAsync({ nodeUuid: node.uuid })
     openGraph(workspaceGraphUuid)
     return true
   }
@@ -256,6 +257,7 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
   const publishExpressionDraft = async () => {
     if (!expressionAction || !workspaceGraphUuid) return false
     await commands.nodeDocumentPublish.mutateAsync({ nodeUuid: expressionAction.uuid, expectedVersion: expressionAction.version ?? 0, kind: 'expression' })
+    await commands.expressionRevalidate.mutateAsync({ nodeUuid: expressionAction.uuid })
     openGraph(workspaceGraphUuid)
     return true
   }
