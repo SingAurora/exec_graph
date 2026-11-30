@@ -8,6 +8,7 @@ import (
 
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/model"
 	"github.com/singaurora/exec-graph/backend/internal/shared/constants"
+	"github.com/singaurora/exec-graph/backend/internal/shared/id"
 	"gorm.io/gorm"
 )
 
@@ -195,6 +196,97 @@ func Migrate(ctx context.Context, db *gorm.DB) error {
 			}
 			if err := conn.Create(&model.SchemaVersion{Version: 22, AppliedAt: time.Now().UTC()}).Error; err != nil {
 				return fmt.Errorf("记录图级提示词迁移版本: %w", err)
+			}
+		}
+		if applied < 28 {
+			// 每个节点增加图内展示用 6 位随机标识；旧节点回填后建立唯一索引。
+			var codeColumn int64
+			if err := conn.Raw("SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'action_nodes' AND column_name = 'node_code'").Scan(&codeColumn).Error; err != nil {
+				return fmt.Errorf("检查节点标识列: %w", err)
+			}
+			if codeColumn == 0 {
+				if err := conn.Exec("ALTER TABLE action_nodes ADD COLUMN node_code char(6) CHARACTER SET ascii COLLATE ascii_bin NULL").Error; err != nil {
+					return fmt.Errorf("添加节点标识列: %w", err)
+				}
+			}
+			var nodes []struct{ UUID string }
+			if err := conn.Table("action_nodes").Select("uuid").Where("node_code IS NULL OR node_code = ''").Order("id").Scan(&nodes).Error; err != nil {
+				return fmt.Errorf("读取待回填节点: %w", err)
+			}
+			used := map[string]bool{}
+			for _, node := range nodes {
+				code := ""
+				for attempt := 0; attempt < 30; attempt++ {
+					candidate, err := id.NewNodeCode()
+					if err != nil {
+						return err
+					}
+					var count int64
+					if err := conn.Table("action_nodes").Where("node_code = ?", candidate).Count(&count).Error; err != nil {
+						return fmt.Errorf("检查节点标识重复: %w", err)
+					}
+					if count == 0 && !used[candidate] {
+						code = candidate
+						break
+					}
+				}
+				if code == "" {
+					return fmt.Errorf("生成节点标识失败")
+				}
+				used[code] = true
+				if err := conn.Exec("UPDATE action_nodes SET node_code = ? WHERE uuid = ?", code, node.UUID).Error; err != nil {
+					return fmt.Errorf("回填节点标识: %w", err)
+				}
+			}
+			if err := conn.Exec("ALTER TABLE action_nodes MODIFY COLUMN node_code char(6) CHARACTER SET ascii COLLATE ascii_bin NOT NULL").Error; err != nil {
+				return fmt.Errorf("固定节点标识列: %w", err)
+			}
+			var indexCount int64
+			if err := conn.Raw("SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema = DATABASE() AND table_name = 'action_nodes' AND index_name = 'uq_action_nodes_code'").Scan(&indexCount).Error; err != nil {
+				return fmt.Errorf("检查节点标识索引: %w", err)
+			}
+			if indexCount == 0 {
+				if err := conn.Exec("CREATE UNIQUE INDEX uq_action_nodes_code ON action_nodes (node_code)").Error; err != nil {
+					return fmt.Errorf("创建节点标识索引: %w", err)
+				}
+			}
+			if err := conn.Create(&model.SchemaVersion{Version: 28, AppliedAt: time.Now().UTC()}).Error; err != nil {
+				return fmt.Errorf("记录节点标识迁移版本: %w", err)
+			}
+		}
+		if applied < 29 {
+			// 统一重新生成所有节点标识，保证每个标识同时包含大写、小写和数字。
+			var nodes []struct{ UUID string }
+			if err := conn.Table("action_nodes").Select("uuid").Order("id").Scan(&nodes).Error; err != nil {
+				return fmt.Errorf("读取节点标识: %w", err)
+			}
+			used := map[string]bool{}
+			for _, node := range nodes {
+				code := ""
+				for attempt := 0; attempt < 30; attempt++ {
+					candidate, err := id.NewNodeCode()
+					if err != nil {
+						return err
+					}
+					var count int64
+					if err := conn.Table("action_nodes").Where("node_code = ? AND uuid <> ?", candidate, node.UUID).Count(&count).Error; err != nil {
+						return fmt.Errorf("检查节点标识重复: %w", err)
+					}
+					if count == 0 && !used[candidate] {
+						code = candidate
+						break
+					}
+				}
+				if code == "" {
+					return fmt.Errorf("生成节点标识失败")
+				}
+				used[code] = true
+				if err := conn.Exec("UPDATE action_nodes SET node_code = ? WHERE uuid = ?", code, node.UUID).Error; err != nil {
+					return fmt.Errorf("更新节点标识: %w", err)
+				}
+			}
+			if err := conn.Create(&model.SchemaVersion{Version: 29, AppliedAt: time.Now().UTC()}).Error; err != nil {
+				return fmt.Errorf("记录节点标识格式迁移版本: %w", err)
 			}
 		}
 		if applied < 27 {

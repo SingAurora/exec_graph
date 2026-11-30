@@ -2,6 +2,7 @@ import { ArrowLeft, Footprints, MessageCircle } from 'lucide-react'
 import { useState } from 'react'
 import type { ActionNode } from '../../../entities/action/model/types'
 import { getActionExpression, getActionExpressionOrigin } from '../../../entities/action/lib/expressions'
+import { getNodeCode } from '../../../entities/action/lib/node-code'
 import { getActionExpressionChange } from '../../../entities/action/lib/formation'
 import { getDocumentRevisionLabel } from '../../../entities/action/lib/document-revision'
 import { ExpressionContent } from '../../../entities/action/ui/ExpressionContent'
@@ -52,13 +53,13 @@ export function ActionArchive({ graph, node, actions, users, onBack, onSelectSou
           <span className="min-w-0 flex-1 truncate" title={graph.title}>{graph.title}</span>
           <HelpPopover name="archive-formation" />
         </div>
-        <h2 className="mt-3 text-2xl font-semibold leading-[1.5] tracking-[-.03em]">{node.expressionTitle || `行动 #${node.number}`}</h2>
+        <h2 className="mt-3 text-2xl font-semibold leading-[1.5] tracking-[-.03em]">{node.expressionTitle || `行动 ${getNodeCode(node)}`}</h2>
         <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs leading-5 text-muted">
           <ProfilePreview profile={author} userUuid={node.authorUuid} className="inline-flex items-center gap-2 text-ink hover:text-signal" href={profileLink}>
             <Avatar profile={author} label={authorName} size="small" /><span className="text-sm font-medium">{authorName}</span>
           </ProfilePreview>
           <time dateTime={node.createdAt} title={formatFullPublicationTime(node.createdAt)}>{formatPublicationTime(node.createdAt)}</time>
-          <div className="ml-auto flex items-center gap-2 tabular-nums"><span>节点 #{node.number}</span></div>
+          <div className="ml-auto flex items-center gap-2 tabular-nums"><span>节点 {getNodeCode(node)}</span></div>
         </div>
       </header>
 
@@ -68,7 +69,7 @@ export function ActionArchive({ graph, node, actions, users, onBack, onSelectSou
           <span className="text-muted">表达</span>
           <div className="min-w-0">
             <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-1"><span>{changeLabels[change.kind]}</span>
-              {expressionSource && <button className="border-0 bg-transparent p-0 text-[13px] leading-6 text-signal hover:underline" type="button" onClick={() => onSelectSource(expressionSource.uuid)} title={`查看表达来源节点 #${expressionSource.number}的形成过程`}>节点 #{expressionSource.number}</button>}
+              {expressionSource && <button className="border-0 bg-transparent p-0 text-[13px] leading-6 text-signal hover:underline" type="button" onClick={() => onSelectSource(expressionSource.uuid)} title={`查看表达来源节点 ${getNodeCode(expressionSource)}的形成过程`}>节点 {getNodeCode(expressionSource)}</button>}
             </div>
             {supplement && <p className="mt-1 text-xs leading-5 text-muted">发布后{getDocumentRevisionLabel(supplement)}表达 · {supplementAuthor} · <time dateTime={supplement.createdAt} title={formatFullPublicationTime(supplement.createdAt)}>{formatPublicationTime(supplement.createdAt)}</time></p>}
           </div>

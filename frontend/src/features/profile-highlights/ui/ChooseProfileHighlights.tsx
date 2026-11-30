@@ -8,6 +8,7 @@ import type { ProfileHighlightEntry } from '../../../entities/action/lib/profile
 import type { Graph } from '../../../entities/graph/model/types'
 import { Dialog } from '../../../shared/ui/dialog/Dialog'
 import { getMarkdownSummary } from '../../../shared/lib/markdownSummary'
+import { getNodeCode } from '../../../entities/action/lib/node-code'
 import { getSearchExcerpt } from '../../../shared/lib/search'
 import { HighlightedText } from '../../../shared/ui/HighlightedText'
 import { setProfileHighlights } from '../api/commands'
@@ -54,7 +55,7 @@ export function ChooseProfileHighlights({ userUuid, highlights, candidates, grap
   })
   const describe = ({ node, markdown }: ProfileHighlightEntry, keyword = '') => <div className="min-w-0 flex-1">
     <p className="text-xs text-muted"><HighlightedText text={graphs.find((graph) => graph.uuid === node.graphUuid)?.title ?? node.graphUuid} query={keyword} /> · #{node.number}</p>
-    <p className="mt-1 break-words text-sm font-medium leading-6"><HighlightedText text={node.expressionTitle || `行动 #${node.number}`} query={keyword} /></p>
+    <p className="mt-1 break-words text-sm font-medium leading-6"><HighlightedText text={node.expressionTitle || `行动 ${getNodeCode(node)}`} query={keyword} /></p>
     <p className="mt-1 line-clamp-2 break-words text-sm leading-6 text-copy"><HighlightedText text={getSearchExcerpt(getMarkdownSummary(markdown), keyword)} query={keyword} /></p>
   </div>
 

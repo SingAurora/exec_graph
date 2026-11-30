@@ -1,10 +1,12 @@
 package action
 
 import (
+	"fmt"
 	app "github.com/singaurora/exec-graph/backend/internal/application/action"
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/media"
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/model"
 	"github.com/singaurora/exec-graph/backend/internal/shared/id"
+	"gorm.io/gorm"
 )
 
 // rootFlag 只把图中第一个节点标记为根；没有引用但编号更大的独立 Paper 不是根。
@@ -17,7 +19,11 @@ func rootFlag(number uint32) uint8 {
 
 func (t *actionTransaction) Publish(p app.Publication) error {
 	root := rootFlag(p.Number)
-	node := model.ActionNode{UUID: p.ID, GraphUUID: p.GraphID, NodeNumber: p.Number, IsRoot: root, AuthorUUID: p.ActorID, Title: p.Generation.Title, ObjectiveMarkdown: p.Generation.Objective, ContextGuideSnapshot: p.Guide, HistoryNodeCount: p.HistoryCount, NodeLevel: p.Level, Version: 1, CreatedAt: p.CreatedAt, UpdatedAt: p.CreatedAt}
+	code, err := uniqueNodeCode(t.DB)
+	if err != nil {
+		return err
+	}
+	node := model.ActionNode{UUID: p.ID, Code: code, GraphUUID: p.GraphID, NodeNumber: p.Number, IsRoot: root, AuthorUUID: p.ActorID, Title: p.Generation.Title, ObjectiveMarkdown: p.Generation.Objective, ContextGuideSnapshot: p.Guide, HistoryNodeCount: p.HistoryCount, NodeLevel: p.Level, Version: 1, CreatedAt: p.CreatedAt, UpdatedAt: p.CreatedAt}
 	if err := t.DB.Create(&node).Error; err != nil {
 		return err
 	}
@@ -43,4 +49,21 @@ func (t *actionTransaction) Publish(p app.Publication) error {
 		assetIDs = append(assetIDs, image.AssetID)
 	}
 	return media.BindAssets(t.DB, p.ActorID, "action", p.ID, assetIDs)
+}
+
+func uniqueNodeCode(db *gorm.DB) (string, error) {
+	for attempt := 0; attempt < 20; attempt++ {
+		code, err := id.NewNodeCode()
+		if err != nil {
+			return "", err
+		}
+		var count int64
+		if err := db.Model(&model.ActionNode{}).Where("node_code = ?", code).Count(&count).Error; err != nil {
+			return "", err
+		}
+		if count == 0 {
+			return code, nil
+		}
+	}
+	return "", fmt.Errorf("生成节点标识失败：连续重复")
 }

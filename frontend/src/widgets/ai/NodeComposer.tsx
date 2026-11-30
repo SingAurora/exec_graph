@@ -4,6 +4,7 @@ import type { ActionNode } from '../../entities/action/model/types'
 import { ACTION_CONTENT_LIMIT } from '../../entities/action/model/limits'
 import type { AccountProfile } from '../../entities/profile/api/profiles'
 import type { CreateActionInput, CitationInput } from '../../features/action/api/commands'
+import { getNodeCode } from '../../entities/action/lib/node-code'
 import { getMarkdownSummary } from '../../shared/lib/markdownSummary'
 
 type DraftCitation = CitationInput & { source: ActionNode }
@@ -64,7 +65,7 @@ export function NodeComposer({ graphUuid, parent, actions, profile, onBack, onCo
     <section className="mx-auto w-full max-w-[860px] px-4 pb-16 pt-7 max-[700px]:px-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <button className="quiet-button" type="button" onClick={onBack}><ArrowLeft size={15} />返回</button>
-        <span className="text-xs text-muted">{parent ? `接续节点 #${parent.number}` : '创建独立节点'}</span>
+        <span className="text-xs text-muted">{parent ? `接续节点 ${getNodeCode(parent)}` : '创建独立节点'}</span>
       </div>
       <header className="mt-5 border-b border-line pb-5">
         <h1 className="text-xl font-semibold tracking-[-.02em]">创建新节点</h1>
@@ -88,7 +89,7 @@ export function NodeComposer({ graphUuid, parent, actions, profile, onBack, onCo
           <p className="text-xs leading-5 text-muted">引用用于和其他人的表达建立联系；表达本身不会继承。存疑或不采纳时必须写观点。</p>
           {citations.map((citation) => <div className="grid gap-2 rounded-lg border border-line bg-surface p-3" key={citation.sourceUuid}>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs text-muted">#{citation.source.number} · {citation.source.expressionTitle || getMarkdownSummary(citation.source.expressionMarkdown ?? '') || '表达'}</span>
+              <span className="text-xs text-muted">{getNodeCode(citation.source)} · {citation.source.expressionTitle || getMarkdownSummary(citation.source.expressionMarkdown ?? '') || '表达'}</span>
               <div className="flex items-center gap-2">
                 <select className="rounded border border-line bg-paper px-2 py-1 text-xs" value={citation.stance} onChange={(event) => changeCitation(citation.sourceUuid, { stance: event.target.value as CitationInput['stance'], opinion: event.target.value === 'adopt' ? citation.opinion : citation.opinion })} title="引用态度">
                   <option value="adopt">采纳</option><option value="doubt">存疑</option><option value="reject">不采纳</option>
@@ -101,7 +102,7 @@ export function NodeComposer({ graphUuid, parent, actions, profile, onBack, onCo
           {candidates.length > 0 && <div className="flex flex-wrap items-center gap-2">
             <select className="min-w-0 flex-1 rounded border border-line bg-surface px-2 py-2 text-xs" value={selectedSource} onChange={(event) => addCitation(event.target.value)} title="添加引用">
               <option value="">选择其他人的表达</option>
-              {candidates.map((node) => <option key={node.uuid} value={node.uuid}>#{node.number} · {node.expressionTitle || getMarkdownSummary(node.expressionMarkdown ?? '')}</option>)}
+              {candidates.map((node) => <option key={node.uuid} value={node.uuid}>{getNodeCode(node)} · {node.expressionTitle || getMarkdownSummary(node.expressionMarkdown ?? '')}</option>)}
             </select>
             <span className="inline-flex items-center gap-1 text-xs text-muted"><Plus size={14} />添加</span>
           </div>}

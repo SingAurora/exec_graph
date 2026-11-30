@@ -5,6 +5,7 @@ import type { ActionDocumentMode, ActionNode } from '../../../entities/action/mo
 import { getActionParentUuids } from '../../../entities/action/lib/graph'
 import { getActionLevels } from '../../../entities/action/lib/levels'
 import { getActionExpression } from '../../../entities/action/lib/expressions'
+import { getNodeCode } from '../../../entities/action/lib/node-code'
 import type { UserProfile } from '../../../entities/profile/model/types'
 import { formatFullPublicationTime, formatPublicationTime } from '../../../shared/lib/date'
 import { Avatar } from '../../../shared/ui/Avatar'
@@ -22,9 +23,9 @@ function ActionSources({ node, actions, users, onSelect }: { node: ActionNode; a
   const continuation = parents.find((parent) => parent.uuid === node.parentUuid)
   const merged = parents.filter((parent) => parent.uuid !== node.parentUuid)
   if (!parents.length) return null
-  const sourceButton = (parent: ActionNode, relation: string) => <button key={parent.uuid} className="group inline-flex min-h-6 items-center gap-1 whitespace-nowrap rounded-sm border-0 bg-transparent p-0 text-xs" type="button" title={`行动 #${parent.number}`} onClick={() => onSelect(parent.uuid)}>
+  const sourceButton = (parent: ActionNode, relation: string) => <button key={parent.uuid} className="group inline-flex min-h-6 items-center gap-1 whitespace-nowrap rounded-sm border-0 bg-transparent p-0 text-xs" type="button" title={`行动 ${getNodeCode(parent)}`} onClick={() => onSelect(parent.uuid)}>
     <span className="text-muted group-hover:text-ink">{relation}</span>
-    <span className="font-medium tabular-nums text-signal group-hover:underline">#{parent.number}</span>
+    <span className="font-medium tabular-nums text-signal group-hover:underline">{getNodeCode(parent)}</span>
   </button>
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-l border-line pl-3">
@@ -43,10 +44,10 @@ function ActionSources({ node, actions, users, onSelect }: { node: ActionNode; a
               const authorName = users.find((user) => user.uuid === parent.authorUuid)?.name ?? parent.authorUuid
               return (
                 <Popover.Close asChild key={parent.uuid}>
-                  <button className="group block w-full rounded border-0 bg-transparent px-2 py-2 text-left hover:bg-soft focus-visible:outline-2 focus-visible:outline-signal" type="button" title={`查看合入节点 #${parent.number}`} onClick={() => onSelect(parent.uuid)}>
+                  <button className="group block w-full rounded border-0 bg-transparent px-2 py-2 text-left hover:bg-soft focus-visible:outline-2 focus-visible:outline-signal" type="button" title={`查看合入节点 ${getNodeCode(parent)}`} onClick={() => onSelect(parent.uuid)}>
                     <span className="flex items-baseline gap-2 text-sm leading-5">
-                      <span className="shrink-0 font-medium tabular-nums text-signal">#{parent.number}</span>
-                      <span className="min-w-0 truncate group-hover:text-signal">行动 #{parent.number}</span>
+                      <span className="shrink-0 font-medium tabular-nums text-signal">{getNodeCode(parent)}</span>
+                      <span className="min-w-0 truncate group-hover:text-signal">行动 {getNodeCode(parent)}</span>
                     </span>
                     <span className="mt-1 block truncate text-xs leading-5 text-muted">{authorName}</span>
                   </button>
@@ -154,7 +155,7 @@ export function ActionDetail({ node, actions, users, author, isHighlightTip, onH
       <header className="px-6 pb-4 pt-5">
         <div className="flex items-start justify-between gap-4 text-xs leading-5 text-muted">
           <div className="flex min-h-8 min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
-            <span className="inline-flex items-center gap-2 whitespace-nowrap"><span className="text-[13px] font-medium tabular-nums text-ink">节点 #{node.number}</span></span>
+            <span className="inline-flex items-center gap-2 whitespace-nowrap"><span className="text-[13px] font-medium tabular-nums text-ink">节点 {getNodeCode(node)}</span></span>
             <ActionSources node={node} actions={actions} users={users} onSelect={onSelect} />
             {level !== undefined && <span className="whitespace-nowrap">第 {level} 层</span>}
           </div>

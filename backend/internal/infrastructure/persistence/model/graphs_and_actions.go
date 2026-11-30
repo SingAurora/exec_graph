@@ -28,6 +28,7 @@ func (Graph) TableName() string { return "graphs" }
 type ActionNode struct {
 	ID                   uint64    `gorm:"column:id;type:bigint unsigned;primaryKey;autoIncrement;not null;index:ix_action_nodes_graph_time,priority:3,sort:desc;index:ix_action_nodes_author_time,priority:3,sort:desc;index:ix_action_nodes_graph_author,priority:4;check:ck_action_nodes,(node_number > 0) AND (is_root IN (0, 1) AND (is_root = 0 OR (node_number = 1 AND node_level = 1 AND history_node_count = 0))) AND (CHAR_LENGTH(TRIM(title)) > 0) AND (CHAR_LENGTH(TRIM(objective_markdown)) > 0) AND (node_level > 0) AND (version > 0)"`
 	UUID                 string    `gorm:"column:uuid;type:char(36) CHARACTER SET ascii COLLATE ascii_bin;not null;uniqueIndex:uq_action_nodes_uuid,priority:1"`
+	Code                 string    `gorm:"column:node_code;type:char(6) CHARACTER SET ascii COLLATE ascii_bin;not null;uniqueIndex:uq_action_nodes_code,priority:1;comment:图内展示用的 6 位随机标识"`
 	GraphUUID            string    `gorm:"column:graph_uuid;type:char(36) CHARACTER SET ascii COLLATE ascii_bin;not null;uniqueIndex:uq_action_nodes_number,priority:1;index:ix_action_nodes_graph_time,priority:1;index:ix_action_nodes_graph_author,priority:1"`
 	NodeNumber           uint32    `gorm:"column:node_number;type:int unsigned;not null;uniqueIndex:uq_action_nodes_number,priority:2;comment:图内稳定展示编号，和层级分开"`
 	IsRoot               uint8     `gorm:"column:is_root;type:tinyint unsigned;not null;comment:首次行动为 1；引用是否完整由发布事务检查"`

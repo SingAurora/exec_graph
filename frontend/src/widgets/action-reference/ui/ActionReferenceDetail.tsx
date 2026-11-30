@@ -3,6 +3,7 @@ import type { ActionNode } from '../../../entities/action/model/types'
 import type { ActionReference } from '../../../entities/action/lib/references'
 import { getActionExpression } from '../../../entities/action/lib/expressions'
 import { getMarkdownSummary } from '../../../shared/lib/markdownSummary'
+import { getNodeCode } from '../../../entities/action/lib/node-code'
 import type { UserProfile } from '../../../entities/profile/model/types'
 import { Avatar } from '../../../shared/ui/Avatar'
 import { ProfilePreview } from '../../../entities/profile/ui/ProfilePreview'
@@ -34,7 +35,7 @@ export function ActionReferenceDetail({ reference, actions, users, onSelectNode,
       <header className="px-6 pb-2 pt-5">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-1"><span className="text-xs text-muted">引用关系</span><HelpPopover name="reference-relationship" /></div>
-          <div className="flex items-center gap-2"><span className="text-xs text-muted">节点 #{source.number} → #{target.number}</span>{onViewExpressions && <button className="text-button text-xs" type="button" onClick={onViewExpressions}><MessageCircle size={14}/>查看表达</button>}<DetailPanelControls onHide={onHide} /></div>
+          <div className="flex items-center gap-2"><span className="text-xs text-muted">节点 {getNodeCode(source)} → {getNodeCode(target)}</span>{onViewExpressions && <button className="text-button text-xs" type="button" onClick={onViewExpressions}><MessageCircle size={14}/>查看表达</button>}<DetailPanelControls onHide={onHide} /></div>
         </div>
         <h3 className="mt-2 flex items-center gap-2 text-xl font-semibold leading-[1.55] tracking-[-.02em]">
           {incorporated ? <GitMerge size={20} className="text-signal" /> : <Link2 size={20} className="text-signal" />}
@@ -76,12 +77,12 @@ function ReferenceNode({ label, node, actions, author, onSelect }: {
   return (
     <div>
       <div className="mb-2 flex items-center justify-between gap-3 text-xs text-muted">
-        <span>{label}</span><span>节点 #{node.number}</span>
+        <span>{label}</span><span>节点 {getNodeCode(node)}</span>
       </div>
       <div className="flex w-full items-start gap-3 rounded-md bg-soft p-3">
         <ProfilePreview profile={author} userUuid={node.authorUuid} className="mt-0.5 inline-flex shrink-0 rounded-lg focus-visible:outline-2 focus-visible:outline-signal"><Avatar profile={author} label={author?.name ?? node.authorUuid} size="small" /></ProfilePreview>
         <button className="group flex min-w-0 flex-1 items-start gap-3 rounded-sm border-0 bg-transparent p-0 text-left hover:text-signal" type="button" onClick={() => onSelect(node.uuid)}>
-          <span className="min-w-0 flex-1"><span className="block truncate text-[11px] leading-4 text-muted">{author?.name ?? node.authorUuid} · #{node.number}</span><strong className="mt-0.5 block truncate text-sm font-medium leading-[1.7] group-hover:text-signal">{node.expressionTitle || getMarkdownSummary(expression.markdown) || `行动 #${node.number}`}</strong><span className="mt-1 line-clamp-2 text-[11px] leading-4 text-muted">{getMarkdownSummary(node.objectiveMarkdown ?? node.markdown)}</span></span>
+          <span className="min-w-0 flex-1"><span className="block truncate text-[11px] leading-4 text-muted">{author?.name ?? node.authorUuid} · {getNodeCode(node)}</span><strong className="mt-0.5 block truncate text-sm font-medium leading-[1.7] group-hover:text-signal">{node.expressionTitle || getMarkdownSummary(expression.markdown) || `行动 ${getNodeCode(node)}`}</strong><span className="mt-1 line-clamp-2 text-[11px] leading-4 text-muted">{getMarkdownSummary(node.objectiveMarkdown ?? node.markdown)}</span></span>
           <ArrowUpRight size={15} className="mt-1 shrink-0 text-muted group-hover:text-signal" />
         </button>
       </div>

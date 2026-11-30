@@ -6,6 +6,7 @@ import { getActionExpression } from '../../../entities/action/lib/expressions'
 import type { UserProfile } from '../../../entities/profile/model/types'
 import { formatFullPublicationTime, formatPublicationTime } from '../../../shared/lib/date'
 import { getMarkdownSummary } from '../../../shared/lib/markdownSummary'
+import { getNodeCode } from '../../../entities/action/lib/node-code'
 import { getSearchExcerpt } from '../../../shared/lib/search'
 import { HighlightedText } from '../../../shared/ui/HighlightedText'
 import { Avatar } from '../../../shared/ui/Avatar'
@@ -41,12 +42,12 @@ export function CitationList({ references, users, active, infinite = true, searc
       {(infinite ? citations.slice(0, visibleCount) : citations).map((reference) => {
         const sourceAuthor = usersById.get(reference.source.authorUuid)
         const targetAuthor = usersById.get(reference.target.authorUuid)
-        const sourceTitle = reference.source.expressionTitle || getMarkdownSummary(getActionExpression([reference.source], reference.source.uuid).markdown) || `表达 #${reference.source.number}`
+        const sourceTitle = reference.source.expressionTitle || getMarkdownSummary(getActionExpression([reference.source], reference.source.uuid).markdown) || `表达 ${getNodeCode(reference.source)}`
         const summary = getMarkdownSummary(reference.source.expressionMarkdown ?? reference.snapshot)
         return (
           <article className="group relative isolate min-w-0 px-1 py-4" key={reference.uuid} data-reference-id={reference.uuid}>
             <button className="absolute inset-0 z-0 w-full cursor-pointer rounded-lg border-0 bg-transparent p-0 text-left transition hover:bg-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal" type="button"
-              title={`查看引用：节点 #${reference.source.number} → #${reference.target.number}`} onClick={() => onExplore(reference)} />
+              title={`查看引用：节点 ${getNodeCode(reference.source)} → ${getNodeCode(reference.target)}`} onClick={() => onExplore(reference)} />
             <div className="pointer-events-none relative">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-2 text-sm leading-6">
                 <ProfileLink id={reference.target.authorUuid} profile={targetAuthor} />
@@ -63,7 +64,7 @@ export function CitationList({ references, users, active, infinite = true, searc
               <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs leading-5 text-muted">
                 {renderContext && <div className="pointer-events-auto relative z-10 inline-flex min-w-0 max-w-full items-center leading-5">{renderContext(reference)}</div>}
                 <time className="pointer-events-auto relative z-10 cursor-text" dateTime={reference.target.createdAt} title={formatFullPublicationTime(reference.target.createdAt)}>{formatPublicationTime(reference.target.createdAt)}</time>
-                <span className="pointer-events-auto relative z-10 cursor-text">#{reference.source.number} → #{reference.target.number}</span>
+                <span className="pointer-events-auto relative z-10 cursor-text">{getNodeCode(reference.source)} → {getNodeCode(reference.target)}</span>
                 <span className="pointer-events-auto relative z-10 ml-auto inline-flex items-center gap-1" title="这是表达之间的引用"><Link2 size={13} />引用</span>
               </div>
             </div>

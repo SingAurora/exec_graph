@@ -5,6 +5,7 @@ import type { ChatMessage } from '../../shared/model/content'
 import type { UserProfile } from '../../entities/profile/model/types'
 import { canEditActionExpression, getActionExpression } from '../../entities/action/lib/expressions'
 import { getActionExpressionContext } from '../../entities/action/lib/expression-context'
+import { getNodeCode } from '../../entities/action/lib/node-code'
 import { useGeneration } from '../../features/action-generation/model/useGeneration'
 import { getNodeDocuments } from '../../features/action-generation/api/generation'
 import type { GenerateInput, GenerationRequest, GenerationView } from '../../features/action-generation/api/generation'
@@ -140,7 +141,7 @@ export function ExpressionWorkspace({ node, draftScope, actions, profileName, pr
       view={local.value.view} onViewChange={(view) => update({ view })} restoring={!local.ready}
       draftControls={<LocalDraftControls status={local.status} hasDraft={local.hasDraft} disabled={sending || saving || !local.ready} onDiscard={local.discard} />}
       help={<HelpPopover name="expression-workspace" />}
-      context={{ label: `节点 #${node.number}`, facts: context?.facts.filter((fact) => fact.number !== node.number) ?? [] }}
+      context={{ label: `节点 ${getNodeCode(node)}`, facts: context?.facts.filter((fact) => fact.number !== node.number) ?? [] }}
       starterHint="基于这些行动，你想让别人看到你对什么感兴趣、持什么态度？" messages={conversation.filter((message) => message.id !== 'welcome')} profileName={profileName} profile={profile} users={users} defaultAuthorUuid={profileUuid} status={workspaceStatus}
       input={input} inputLabel="表达对话内容" placeholder="说说想保留或调整的看法，或“给我一个默认效果的表达”" sending={sending} fallbackAIName={generation?.model} disabled={saving || !local.ready || !canEdit}
       onInputChange={(input) => update({ input })} onSend={send} onBack={onBack}

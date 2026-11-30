@@ -104,6 +104,7 @@ type ActionView struct {
 	ID                       string           `json:"uuid"`
 	GraphID                  string           `json:"graphUuid"`
 	Number                   uint32           `json:"number"`
+	Code                     string           `json:"code"`
 	ParentID                 string           `json:"parentUuid,omitempty"`
 	MergedParentIDs          []string         `json:"mergedParentUuids,omitempty"`
 	AuthorID                 string           `json:"authorUuid"`

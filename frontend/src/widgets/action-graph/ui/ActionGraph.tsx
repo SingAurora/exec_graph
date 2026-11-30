@@ -144,7 +144,7 @@ export function ActionGraph({ actions, highlightedPath, users, selectedId, selec
       </header>
       <div className="action-graph-toolbar">
       {highlightTip ? <div className="action-graph-highlight">
-        <span className="inline-flex min-w-0 items-center gap-1.5" title={`链路 #${highlightTip.number}`}><GitBranch size={14} />链路 #{highlightTip.number}</span>
+        <span className="inline-flex min-w-0 items-center gap-1.5" title={`链路 ${highlightTip.code || highlightTip.number}`}><GitBranch size={14} />链路 {highlightTip.code || highlightTip.number}</span>
         <div className="flex items-center gap-1">
           <button className="action-graph-icon-button border-0 text-signal" type="button" title="定位链路终点" onClick={() => locateNode(highlightTip.uuid)}><LocateFixed size={15} /></button>
           <button className="action-graph-icon-button border-0 text-signal" type="button" title="取消链路高亮" onClick={() => { setHover(null); onClearHighlight() }}><X size={15} /></button>
@@ -175,7 +175,7 @@ export function ActionGraph({ actions, highlightedPath, users, selectedId, selec
           <svg className="action-graph-edge-targets" width={GRAPH_WIDTH} height={layout.height}>
             {hitPaths.map((edge) => {
               const reference = referenceById.get(edge.id)!
-              const label = `节点 #${reference.source.number} → #${reference.target.number}，${reference.isCitation ? `引用表达，${reference.stance === 'adopt' ? '采纳' : reference.stance === 'doubt' ? '存疑' : '不采纳'}` : '行动接续'}`
+              const label = `节点 ${reference.source.code || reference.source.number} → ${reference.target.code || reference.target.number}，${reference.isCitation ? `引用表达，${reference.stance === 'adopt' ? '采纳' : reference.stance === 'doubt' ? '存疑' : '不采纳'}` : '行动接续'}`
               return (
                 <path key={edge.id} d={edge.path} tabIndex={0}
                   onClick={() => selectReference(edge.id)}
@@ -207,7 +207,7 @@ export function ActionGraph({ actions, highlightedPath, users, selectedId, selec
             const position = layout.positions.get(node.uuid)!
             return (
               <button key={node.uuid} className="action-graph-node-target" style={{ left: position.x, top: position.y }} type="button"
-                title={`节点 #${node.number}，深度 ${layout.levels.get(node.uuid)}`}
+                title={`节点 ${node.code || node.number}，深度 ${layout.levels.get(node.uuid)}`}
                 data-action-id={node.uuid}
                 onClick={() => selectNode(node.uuid)} onMouseEnter={(event) => showHover('node', node.uuid, event)} onMouseLeave={() => setHover(null)}
                 onFocus={(event) => showHover('node', node.uuid, event)} onBlur={() => setHover(null)} />

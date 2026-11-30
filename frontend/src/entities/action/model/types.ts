@@ -33,6 +33,8 @@ export type ActionNode = {
   uuid: string
   graphUuid: string
   number: number
+  /** 图内展示用的 6 位随机标识。 */
+  code?: string
   version?: number
   parentUuid?: string
   mergedParentUuids?: string[]

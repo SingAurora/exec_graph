@@ -4,9 +4,9 @@ import type { GraphPalette } from './useGraphPalette'
 /** Keeps authorship, citation stance, main route and selection visually independent. */
 export function createGraphStyles(palette: GraphPalette): StylesheetJson {
   return [
-    { selector: 'node', style: { width: 34, height: 34, label: 'data(number)',
+    { selector: 'node', style: { width: 38, height: 38, label: 'data(code)',
       'background-color': palette.surface, 'border-color': palette.blue, 'border-width': 1.5,
-      color: palette.muted, 'font-size': 10, 'font-weight': 600, 'font-family': 'sans-serif',
+      color: palette.muted, 'font-size': 8.5, 'font-weight': 600, 'font-family': 'sans-serif',
       'text-valign': 'center', 'text-halign': 'center', 'overlay-opacity': 0 } },
     { selector: 'node.main', style: { 'background-color': palette.signalSoft, 'border-color': palette.signal, color: palette.signal } },
     { selector: 'node.context', style: { 'border-color': palette.blue, 'background-color': palette.soft, 'border-width': 2 } },

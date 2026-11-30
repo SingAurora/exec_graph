@@ -8,6 +8,6 @@ export function searchHighlightCandidates(candidates: ProfileHighlightEntry[], g
   if (!keyword.trim()) return candidates
   const titles = new Map(graphs.map((graph) => [graph.uuid, graph.title]))
   return candidates.filter(({ node, markdown }) => [
-    `#${node.number}`, titles.get(node.graphUuid) ?? '', getMarkdownSummary(markdown),
+    node.code || `#${node.number}`, titles.get(node.graphUuid) ?? '', getMarkdownSummary(markdown),
   ].some((text) => findSearchMatch(text, keyword) !== -1))
 }

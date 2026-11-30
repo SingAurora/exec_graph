@@ -157,7 +157,7 @@ func (r *Repository) actions(ctx context.Context, nodes []model.ActionNode) ([]a
 	byID := map[string]*app.ActionView{}
 	expressionSources := map[string]string{}
 	for _, n := range nodes {
-		result = append(result, app.ActionView{ID: n.UUID, GraphID: n.GraphUUID, Number: n.NodeNumber, AuthorID: n.AuthorUUID, Author: byAuthor[n.AuthorUUID], Title: n.Title, ExpressionTitle: n.ExpressionTitle, Markdown: n.ObjectiveMarkdown, ObjectiveMarkdown: n.ObjectiveMarkdown, Version: n.Version, CreatedAt: timezone.InChina(n.CreatedAt), Images: []app.Image{}, Conversation: []app.Message{}, ExpressionConversation: []app.Message{}, Citations: []app.CitationView{}, ContextSnapshot: &app.ContextSnapshot{DirectNodeIDs: []string{}, HistoryNodeCount: n.HistoryNodeCount, Guide: ""}})
+		result = append(result, app.ActionView{ID: n.UUID, GraphID: n.GraphUUID, Number: n.NodeNumber, Code: n.Code, AuthorID: n.AuthorUUID, Author: byAuthor[n.AuthorUUID], Title: n.Title, ExpressionTitle: n.ExpressionTitle, Markdown: n.ObjectiveMarkdown, ObjectiveMarkdown: n.ObjectiveMarkdown, Version: n.Version, CreatedAt: timezone.InChina(n.CreatedAt), Images: []app.Image{}, Conversation: []app.Message{}, ExpressionConversation: []app.Message{}, Citations: []app.CitationView{}, ContextSnapshot: &app.ContextSnapshot{DirectNodeIDs: []string{}, HistoryNodeCount: n.HistoryNodeCount, Guide: ""}})
 	}
 	for i := range result {
 		byID[result[i].ID] = &result[i]
