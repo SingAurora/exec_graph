@@ -9,11 +9,16 @@ import (
 	"github.com/singaurora/exec-graph/backend/internal/shared/id"
 )
 
-func (t *actionTransaction) Publish(p app.Publication) error {
-	root := uint8(0)
-	if len(p.Sources) == 0 {
-		root = 1
+// rootFlag 只把图中第一个节点标记为根；没有引用但编号更大的独立 Paper 不是根。
+func rootFlag(number uint32) uint8 {
+	if number == 1 {
+		return 1
 	}
+	return 0
+}
+
+func (t *actionTransaction) Publish(p app.Publication) error {
+	root := rootFlag(p.Number)
 	node := model.ActionNode{UUID: p.ID, GraphUUID: p.GraphID, NodeNumber: p.Number, IsRoot: root, AuthorUUID: p.ActorID, Title: p.Generation.Title, ObjectiveMarkdown: p.Generation.Objective, ContextGuideSnapshot: p.Guide, HistoryNodeCount: p.HistoryCount, NodeLevel: p.Level, Version: 1, CreatedAt: p.CreatedAt, UpdatedAt: p.CreatedAt}
 	if err := t.DB.Create(&node).Error; err != nil {
 		return err
