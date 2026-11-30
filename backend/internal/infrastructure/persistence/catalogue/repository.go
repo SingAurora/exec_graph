@@ -168,10 +168,10 @@ func (r *Repository) GraphsForAuthor(ctx context.Context, userUUID string) ([]ap
 	return r.graphs(ctx, rows)
 }
 
-// GraphsForFollowing 只读取关注图或关注用户参与过的图。
+// GraphsForFollowing 只读取用户明确关注的图；关注用户不进入图列表。
 func (r *Repository) GraphsForFollowing(ctx context.Context, userUUID string) ([]app.GraphView, error) {
 	var rows []model.Graph
-	err := r.db.WithContext(ctx).Where("deleted_at IS NULL AND (EXISTS (SELECT 1 FROM graph_follows f WHERE f.graph_uuid = graphs.uuid AND f.user_uuid = ?) OR EXISTS (SELECT 1 FROM action_nodes n JOIN user_follows uf ON uf.followed_user_uuid = n.author_uuid AND uf.follower_uuid = ? WHERE n.graph_uuid = graphs.uuid))", userUUID, userUUID).Order("created_at DESC, uuid DESC").Find(&rows).Error
+	err := r.db.WithContext(ctx).Where("deleted_at IS NULL AND EXISTS (SELECT 1 FROM graph_follows f WHERE f.graph_uuid = graphs.uuid AND f.user_uuid = ?)", userUUID).Order("created_at DESC, uuid DESC").Find(&rows).Error
 	if err != nil {
 		return nil, err
 	}
