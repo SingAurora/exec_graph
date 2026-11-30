@@ -1,7 +1,7 @@
 import { getAPI, postAPI } from '../../../shared/api/client'
 
 export type DraftScope = {
-  type: 'action' | 'expression' | 'agreement'
+  type: 'action' | 'expression'
   graphUuid: string
   nodeUuid?: string
   parentUuid?: string

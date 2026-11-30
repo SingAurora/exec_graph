@@ -5,7 +5,6 @@ import type { ChatMessage } from '../../shared/model/content'
 import type { UserProfile } from '../../entities/profile/model/types'
 import { canEditActionExpression, getActionExpression } from '../../entities/action/lib/expressions'
 import { getActionExpressionContext } from '../../entities/action/lib/expression-context'
-import { getActionSourceAgreements } from '../../entities/action/lib/references'
 import { useGeneration } from '../../features/action-generation/model/useGeneration'
 import { getNodeDocuments } from '../../features/action-generation/api/generation'
 import type { GenerateInput, GenerationRequest, GenerationView } from '../../features/action-generation/api/generation'
@@ -13,14 +12,13 @@ import { HelpPopover } from '../../shared/ui/help/HelpPopover'
 import { useToast } from '../../shared/ui/toast/useToast'
 import { WorkspaceFrame } from './WorkspaceFrame'
 import { DefaultEffectGuide } from './DefaultEffectGuide'
-import { ExpressionAgreements } from './ExpressionAgreements'
 import { useCloudDraft } from '../../features/draft/model/useCloudDraft'
 import type { DraftScope } from '../../entities/draft/api/drafts'
 import { LocalDraftControls } from '../../shared/ui/LocalDraftControls'
 import { appendWorkspaceError, appendWorkspaceNotice, createWorkspaceView, isExpressionWorkspaceDraft, normalizeGenerationRequest, reconcileWorkspaceDraft, type ExpressionWorkspaceDraft } from './model/workspace-draft'
 import { BusinessRequestError } from '../../shared/api/errors'
 
-/** 使用独立对话修改表达；行动事实和约定在此只读，不创建新行动。 */
+/** 使用独立对话修改表达；行动事实在此只读，不创建新行动。 */
 export function ExpressionWorkspace({ node, draftScope, actions, profileName, profileUuid, profile, users = [], onBack, onConfirm, onPublishDraft }: {
   node: ActionNode & { version: number }
   draftScope?: DraftScope
@@ -51,9 +49,7 @@ export function ExpressionWorkspace({ node, draftScope, actions, profileName, pr
   const [expressionTitle, setExpressionTitle] = useState(currentTitle)
   const context = useMemo(() => getActionExpressionContext(actions, node.uuid), [actions, node.uuid])
   // 当前事实、文档或对话变化都会让旧生成结果失效；草稿保留，但需再对话才能保存。
-  const contextSignature = JSON.stringify({ context, version: node.version, expression: node.expressionMarkdown ?? '',
-    sourceAgreements: getActionSourceAgreements(actions, node.uuid).map((reference) => [reference.source.uuid, reference.agreement.markdown]),
-    downstreamAgreement: node.agreementMarkdown ?? '' })
+  const contextSignature = JSON.stringify({ context, version: node.version, expression: node.expressionMarkdown ?? '' })
   const initialMessages: ActionExpressionMessage[] = node.expressionConversation ?? []
   const local = useCloudDraft<ExpressionWorkspaceDraft>({
     scope: draftScope,
@@ -121,7 +117,7 @@ export function ExpressionWorkspace({ node, draftScope, actions, profileName, pr
     const savedMessages = messages.filter(isConversationMessage)
     const next = [...savedMessages, { id: `expression-user-${Date.now()}`, speaker: 'user' as const, body: clean, authorUuid: profileUuid }]
     const requestInput: GenerateInput = { mode: 'expression', graphUuid: node.graphUuid, nodeUuid: node.uuid, expectedVersion: node.version, messages: [clean],
-      conversationUuid: generation?.conversationUuid, mergedParentUuids: [], sourceVersions: [], agreement: { mode: 'inherit' }, currentDocument: document }
+      conversationUuid: generation?.conversationUuid, mergedParentUuids: [], sourceVersions: [], citations: [], currentDocument: document }
     const request: GenerationRequest = !generated && generationRequest && generation?.status !== 'failed' && JSON.stringify(generationRequest.input) === JSON.stringify(requestInput)
       ? generationRequest : { key: crypto.randomUUID(), input: requestInput }
     update({ messages: next, input: '', generated: false, generationRequest: request })
@@ -152,7 +148,6 @@ export function ExpressionWorkspace({ node, draftScope, actions, profileName, pr
       action={{ markdown: node.objectiveMarkdown ?? node.markdown, images: node.images, status: '只读', empty: '暂无行动记录' }}
       expression={{ markdown: document, images: [], status: expressionStatus, empty: '暂无表达' }}
       guide={<DefaultEffectGuide workspace="expression" onUse={fillPhrase} />}
-      agreement={<ExpressionAgreements node={node} actions={actions} />}
       footer={viewingDocument ? <div className="flex w-full items-center gap-3">
         <label className="flex min-w-0 flex-1 items-center gap-2 text-xs text-muted">表达标题
           <input className="min-w-0 flex-1 rounded-md border border-line bg-paper px-2 py-1.5 text-xs text-ink outline-none focus:border-signal" maxLength={32} value={expressionTitle} onChange={(event) => setExpressionTitle(event.target.value)} placeholder="不填则按首行生成" title="表达标题，最多 32 字" />

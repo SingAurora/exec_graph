@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { readExpressionLike, setExpressionLike } from '../../../entities/like/api/likes'
 import { useToast } from '../../../shared/ui/toast/useToast'
 
-/** 表达来源节点的点赞入口；点赞不改变表达、行动或约定。 */
+/** 表达来源节点的点赞入口；点赞不改变表达或行动。 */
 export function ExpressionLikeButton({ nodeUuid }: { nodeUuid: string }) {
   const client = useQueryClient()
   const { showToast } = useToast()

@@ -38,7 +38,7 @@ export function HighlightCandidates({ active, candidates, graphs, full, onAdd, r
   return (
     <section id="highlight-candidates" hidden={!active}>
       <form className="mb-3 flex items-center gap-2" onSubmit={(event) => { event.preventDefault(); submit(input) }}>
-        <div className="min-w-0 flex-1"><SearchInput size="wide" label="表达、行动、约定或图名" value={input} onChange={setInput} onClear={() => { setInput(''); submit('') }} /></div>
+        <div className="min-w-0 flex-1"><SearchInput size="wide" label="表达、行动或图名" value={input} onChange={setInput} onClear={() => { setInput(''); submit('') }} /></div>
         <button type="submit" className="primary-button">搜索</button>
       </form>
       <p className="mb-2 text-xs text-muted">{keyword ? '搜索结果' : '可选表达'} · 共 {matches.length} 条</p>

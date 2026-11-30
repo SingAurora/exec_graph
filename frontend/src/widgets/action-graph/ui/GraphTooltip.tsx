@@ -21,7 +21,7 @@ type Props = {
 /** Compact previews stay outside the graph's scroll clipping boundary. */
 export function GraphTooltip({ id, hover, node, reference, users, levels }: Props) {
   if (!node && !reference) return null
-  const status = reference?.agreementStatus
+  const status = reference?.stance
   const author = node ? users.get(node.authorUuid) : undefined
   return (
     createPortal(<div id={id} className="action-graph-tooltip" style={{
@@ -39,8 +39,8 @@ export function GraphTooltip({ id, hover, node, reference, users, levels }: Prop
         <h4>#{reference.source.number} → #{reference.target.number}</h4>
         <p className="action-graph-tooltip-meta">节点 #{reference.source.number} → #{reference.target.number}</p>
         <p className="action-graph-tooltip-meta">{users.get(reference.source.authorUuid)?.name ?? reference.source.authorUuid} → {users.get(reference.target.authorUuid)?.name ?? reference.target.authorUuid}</p>
-        <div className={`action-graph-tooltip-status ${status === 'exception' ? 'is-exception' : status === 'satisfied' ? 'is-satisfied' : ''}`}>
-          {status === 'exception' ? '不满足约定，但仍可存在' : status === 'satisfied' ? '满足约定 · 有继续沟通的意愿' : status === 'unrestricted' ? '无约定，自动通过' : '可以直接引用'}
+        <div className={`action-graph-tooltip-status ${status === 'reject' ? 'is-exception' : status === 'adopt' ? 'is-satisfied' : ''}`}>
+          {status === 'reject' ? '不采纳这个行动' : status === 'adopt' ? '采纳这个行动' : '对这个行动存疑'}
         </div>
       </>}
     </div>, document.body)

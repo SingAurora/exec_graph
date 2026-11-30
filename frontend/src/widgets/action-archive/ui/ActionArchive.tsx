@@ -1,4 +1,4 @@
-import { ArrowLeft, ChevronDown, FileText, Footprints, MessageCircle } from 'lucide-react'
+import { ArrowLeft, Footprints, MessageCircle } from 'lucide-react'
 import { useState } from 'react'
 import type { ActionNode } from '../../../entities/action/model/types'
 import { getActionExpression, getActionExpressionOrigin } from '../../../entities/action/lib/expressions'
@@ -13,12 +13,10 @@ import { ProfilePreview } from '../../../entities/profile/ui/ProfilePreview'
 import { MarkdownContent } from '../../../shared/ui/MarkdownContent'
 import { HelpPopover } from '../../../shared/ui/help/HelpPopover'
 import { ArchiveBackground } from './ArchiveBackground'
-import { getActionAgreement, getActionAgreementOrigin } from '../../../entities/action/lib/agreements'
-import { AgreementContent } from '../../../entities/action/ui/AgreementContent'
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from '../../../shared/ui/tabs/Tabs'
 import { ArchiveConversation } from './ArchiveConversation'
 
-/** 形成过程：先追溯引用与约定，再连续展示原始及追加对话，最后阅读行动／表达结果。 */
+/** 形成过程：先追溯引用，再连续展示原始及追加对话，最后阅读行动／表达结果。 */
 export function ActionArchive({ graph, node, actions, users, onBack, onSelectSource }: {
   graph: Graph
   node: ActionNode
@@ -30,7 +28,6 @@ export function ActionArchive({ graph, node, actions, users, onBack, onSelectSou
   const author = users.find((user) => user.uuid === node.authorUuid)
   const authorName = author?.name ?? node.authorUuid
   const expression = getActionExpression(actions, node.uuid)
-  const agreement = getActionAgreement(actions, node.uuid)
   const change = getActionExpressionChange(actions, node.uuid)
   const expressionSource = change.source
   const changeLabels = { initial: '首次填写表达', modified: '修改自', inherited: '继承自', cleared: '已主动清空表达', empty: '未填写表达' }
@@ -77,14 +74,6 @@ export function ActionArchive({ graph, node, actions, users, onBack, onSelectSou
           </div>
         </div>
       </div>
-
-      {(agreement.markdown.trim() || node.agreementSupplement) && <details className="group mt-6 rounded-lg border border-line bg-surface">
-        <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3.5 text-sm font-medium [&::-webkit-details-marker]:hidden"><FileText size={16} className="text-muted" />约定文档<ChevronDown size={15} className="ml-auto text-muted transition-transform group-open:rotate-180" /></summary>
-        <div className="border-t border-line px-5 py-5">
-          {agreement.sourceNode?.agreementSupplement && <p className="mb-3 text-xs text-muted">未记录编辑对话</p>}
-          <AgreementContent agreement={agreement} origin={getActionAgreementOrigin(actions, node.uuid)} onSelectSource={onSelectSource} />
-        </div>
-      </details>}
 
       <ArchiveConversation label="AI 对话" messages={dialogue} authorUuid={node.authorUuid} graphUuid={graph.uuid} users={users} />
       <div className="mt-8">

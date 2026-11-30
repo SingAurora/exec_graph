@@ -3,11 +3,11 @@ import type { Graph } from '../../../entities/graph/model/types'
 import { getMarkdownSummary } from '../../../shared/lib/markdownSummary'
 import { findSearchMatch } from '../../../shared/lib/search'
 
-/** 在完整候选集中搜索表达、行动标题、分支约定及图名，保留原有顺序和节点身份。 */
+/** 在完整候选集中搜索表达、行动标题及图名，保留原有顺序和节点身份。 */
 export function searchHighlightCandidates(candidates: ProfileHighlightEntry[], graphs: Graph[], keyword: string): ProfileHighlightEntry[] {
   if (!keyword.trim()) return candidates
   const titles = new Map(graphs.map((graph) => [graph.uuid, graph.title]))
-  return candidates.filter(({ node, markdown, agreement }) => [
-    `#${node.number}`, titles.get(node.graphUuid) ?? '', getMarkdownSummary(markdown), getMarkdownSummary(agreement.markdown),
+  return candidates.filter(({ node, markdown }) => [
+    `#${node.number}`, titles.get(node.graphUuid) ?? '', getMarkdownSummary(markdown),
   ].some((text) => findSearchMatch(text, keyword) !== -1))
 }

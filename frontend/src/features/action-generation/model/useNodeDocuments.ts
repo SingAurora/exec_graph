@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import type { ActionNode } from '../../../entities/action/model/types'
 import { generateNodeDocuments, getNodeDocuments, publishNodeDocument, type NodeDocument } from '../api/generation'
 
-type Kind = 'expression' | 'agreement'
+type Kind = 'expression'
 
 /** 作者自己的节点文档状态；只在节点未完成时轮询 AI 草稿。 */
 export function useNodeDocuments({ node, enabled, onPublished }: {

@@ -3,14 +3,12 @@ import type { ActionNode } from '../../../entities/action/model/types'
 import { getActionContextIds } from '../../../entities/action/lib/graph'
 import { getActionReferences } from '../../../entities/action/lib/references'
 import type { ActionReference } from '../../../entities/action/lib/references'
-import { getActionAgreementOrigin } from '../../../entities/action/lib/agreements'
-import { AgreementContent } from '../../../entities/action/ui/AgreementContent'
 
-const agreementLabels: Record<ActionReference['agreementStatus'], string> = {
-  unrestricted: '无约定，自动通过', satisfied: '满足来源约定', exception: '不满足来源约定',
+const stanceLabels: Record<ActionReference['stance'], string> = {
+  adopt: '采纳', doubt: '存疑', reject: '不采纳',
 }
 
-/** 展示引用背景、来源约定和已保存的指引；图关系不等同于当时完整的 AI 请求日志。 */
+/** 展示引用背景、引用态度和已保存的指引；图关系不等同于当时完整的 AI 请求日志。 */
 export function ArchiveBackground({ node, actions, onSelectSource }: { node: ActionNode; actions: ActionNode[]; onSelectSource: (id: string) => void }) {
   const graphActions = actions.filter((action) => action.graphUuid === node.graphUuid)
   const references = getActionReferences(graphActions).filter((reference) => reference.target.uuid === node.uuid)
@@ -38,14 +36,9 @@ export function ArchiveBackground({ node, actions, onSelectSource }: { node: Act
               <span className="shrink-0 text-xs text-muted">{reference.incorporated ? '合入' : '承接'}</span>
               <button className="border-0 bg-transparent p-0 text-left text-sm text-signal hover:underline" type="button" onClick={() => onSelectSource(reference.source.uuid)} title={`查看来源节点 #${reference.source.number}的形成过程`}>#{reference.source.number}</button>
             </div>
-            <p className={`mt-2 text-xs ${reference.agreementStatus === 'exception' ? 'text-coral' : 'text-muted'}`}>{agreementLabels[reference.agreementStatus]}</p>
-            {reference.agreementStatus === 'exception' && <div className="mt-2 space-y-1 text-xs leading-6 text-muted">
-              <p>不符合原因：{reference.exceptionReason?.trim() || '尚未填写'}</p>
-            </div>}
-            {reference.agreement.markdown.trim() && <details className="mt-2">
-              <summary className="cursor-pointer text-xs leading-6 text-muted hover:text-signal">来源约定</summary>
-              <div className="mt-2 rounded-md bg-surface/70 px-3 py-2"><AgreementContent agreement={reference.agreement} origin={getActionAgreementOrigin(graphActions, reference.source.uuid)} onSelectSource={onSelectSource} /></div>
-            </details>}
+            <p className={`mt-2 text-xs ${reference.stance === 'reject' ? 'text-coral' : 'text-muted'}`}>{stanceLabels[reference.stance]}</p>
+            {reference.reason?.trim() && <p className="mt-1 text-xs leading-6 text-muted">理由：{reference.reason}</p>}
+            {reference.snapshot.trim() && <p className="mt-2 line-clamp-3 whitespace-pre-wrap rounded-md bg-surface/70 px-3 py-2 text-xs leading-6 text-muted">{reference.snapshot}</p>}
           </section>)}
         </div>
         {history.length > 0 && <details className="mt-1">

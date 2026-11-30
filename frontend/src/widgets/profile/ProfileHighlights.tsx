@@ -8,7 +8,7 @@ import type { Graph } from '../../entities/graph/model/types'
 import { ChooseProfileHighlights } from '../../features/profile-highlights/ui/ChooseProfileHighlights'
 import { ProfileHighlightItem } from './ProfileHighlightItem'
 
-/** 主页最多展示五个自主排序的表达；约定来自各自选中分支，不单独精选。 */
+/** 主页最多展示五个自主排序的表达；只保存所选节点身份。 */
 export function ProfileHighlights({ profile, self, actions, graphs, users, onOpenNode }: {
   profile: UserProfile; self: boolean; actions: ActionNode[]; graphs: Graph[]; users: UserProfile[]
   onOpenNode: (node: ActionNode, mode: ActionDocumentMode) => void

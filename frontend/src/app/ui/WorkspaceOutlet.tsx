@@ -1,10 +1,8 @@
-import { AgreementWorkspace } from '../../widgets/ai/AgreementWorkspace'
 import { ActionWorkspace } from '../../widgets/ai/ActionWorkspace'
 import { ExpressionWorkspace } from '../../widgets/ai/ExpressionWorkspace'
 import { getActionDraftKey } from '../../entities/action/lib/draft-key'
 import { getActionExpressionContext } from '../../entities/action/lib/expression-context'
 import { getActionExpression } from '../../entities/action/lib/expressions'
-import { getActionAgreement } from '../../entities/action/lib/agreements'
 import type { ActionNode } from '../../entities/action/model/types'
 import type { GenerationView } from '../../features/action-generation/api/generation'
 import type { CreateActionInput } from '../../features/action/api/commands'
@@ -13,7 +11,7 @@ import type { AccountProfile } from '../../entities/profile/api/profiles'
 import type { UserProfile } from '../../entities/profile/model/types'
 import type { DraftScope } from '../../entities/draft/api/drafts'
 
-type WorkspaceMode = 'action' | 'expression' | 'agreement'
+type WorkspaceMode = 'action' | 'expression'
 
 type WorkspaceOutletProps = {
   mode: WorkspaceMode
@@ -27,28 +25,12 @@ type WorkspaceOutletProps = {
   onBack: (graphUuid: string) => void
   onConfirmAction: (input: CreateActionInput) => Promise<boolean>
   onConfirmExpression: (input: NonNullable<GenerationView['updateExpression']>) => Promise<boolean>
-  onConfirmAgreement: (input: NonNullable<GenerationView['updateAgreement']>) => Promise<boolean>
   onPublishExpressionDraft: () => Promise<boolean>
-  onPublishAgreementDraft: () => Promise<boolean>
 }
 
-/** 发布页按 URL 中的模式选择三类工作区，避免 App 内继续嵌套三元。 */
-export function WorkspaceOutlet({ mode, graph, parent, parentUuid, node, actions, profile, users, onBack, onConfirmAction, onConfirmExpression, onConfirmAgreement, onPublishExpressionDraft, onPublishAgreementDraft }: WorkspaceOutletProps) {
+/** 发布页只保留行动和表达两个工作区。 */
+export function WorkspaceOutlet({ mode, graph, parent, parentUuid, node, actions, profile, users, onBack, onConfirmAction, onConfirmExpression, onPublishExpressionDraft }: WorkspaceOutletProps) {
   const graphActions = graph ? actions.filter((item) => item.graphUuid === graph.uuid) : []
-
-  if (mode === 'agreement') {
-    if (!node) return <WorkspaceFallback />
-    return (
-      <AgreementWorkspace
-        draftScope={{ type: 'agreement', graphUuid: node.graphUuid, nodeUuid: node.uuid } satisfies DraftScope}
-        key={profile.uuid + ':agreement-' + node.uuid}
-        node={node}
-        actions={graphActions}
-        profileName={profile.name} profileUuid={profile.uuid} profile={profile} users={users}
-        onBack={() => onBack(node.graphUuid)} onConfirm={onConfirmAgreement} onPublishDraft={onPublishAgreementDraft}
-      />
-    )
-  }
 
   if (mode === 'expression') {
     if (!node) return <WorkspaceFallback />
@@ -64,9 +46,7 @@ export function WorkspaceOutlet({ mode, graph, parent, parentUuid, node, actions
     )
   }
 
-  if (!graph || (parentUuid && !parent) || (!parent && actions.some((item) => item.graphUuid === graph.uuid))) {
-    return <WorkspaceFallback />
-  }
+  if (!graph || (parentUuid && !parent)) return <WorkspaceFallback />
 
   return (
     <ActionWorkspace
@@ -80,7 +60,6 @@ export function WorkspaceOutlet({ mode, graph, parent, parentUuid, node, actions
       inheritedExpression={parent ? getActionExpression(actions, parent.uuid).markdown : ''}
       inheritedExpressionImages={parent ? getActionExpression(actions, parent.uuid).sourceNode?.images : []}
       historyFacts={parent ? getActionExpressionContext(actions, parent.uuid)?.facts : []}
-      inheritedAgreement={parent && parent.authorUuid !== profile.uuid ? getActionAgreement(actions, parent.uuid).markdown : ''}
       onBack={() => onBack(graph.uuid)} onConfirm={onConfirmAction}
     />
   )

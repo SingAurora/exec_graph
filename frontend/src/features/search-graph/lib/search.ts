@@ -1,9 +1,6 @@
 import type { ActionDocumentMode, ActionNode } from '../../../entities/action/model/types'
 import { getActionExpression, sortActionsNewestFirst } from '../../../entities/action/lib/expressions'
 import { getPublishedExpressions } from '../../../entities/action/lib/published'
-import { filterAgreementParticipants, getSatisfiedAgreementResponses } from '../../../entities/action/lib/agreement-responses'
-import { getActionReferences, type ActionReference } from '../../../entities/action/lib/references'
-import type { GraphSearchCriteria } from '../model/types'
 import type { UserProfile } from '../../../entities/profile/model/types'
 import { getMarkdownSummary } from '../../../shared/lib/markdownSummary'
 import { findSearchMatch } from '../../../shared/lib/search'
@@ -24,15 +21,6 @@ export function searchGraphDocuments(actions: ActionNode[], graphUuid: string, q
     const markdown = mode === 'expression' ? getActionExpression(graphActions, node.uuid).markdown : node.objectiveMarkdown ?? node.markdown
     return { node, rank: keyword ? matchRank(node.expressionTitle ?? '', getMarkdownSummary(markdown), keyword) : 0 }
   }).filter(({ rank }) => rank !== -1).sort((a, b) => a.rank - b.rank).map(({ node }) => node)
-}
-
-/** Searches satisfied exchanges between either direction of the selected participants within one graph. */
-export function searchGraphAgreementResponses(actions: ActionNode[], graphUuid: string, criteria: GraphSearchCriteria): ActionReference[] {
-  const keyword = criteria.keyword.trim()
-  if (!keyword && !criteria.participantUuid && !criteria.otherParticipantUuid) return []
-  const references = getSatisfiedAgreementResponses(getActionReferences(actions.filter((node) => node.graphUuid === graphUuid)))
-  return filterAgreementParticipants(references, criteria.participantUuid, criteria.otherParticipantUuid)
-    .filter((reference) => !keyword || matchRank(reference.target.expressionTitle ?? '', getMarkdownSummary(reference.agreement.markdown), keyword) !== -1)
 }
 
 /** Searches participant nicknames, excluding people without an action in the current graph. */

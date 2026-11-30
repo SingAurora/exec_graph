@@ -114,7 +114,10 @@ func ResolveSources(graph Graph, input CreateActionInput) ([]GenerationSource, u
 		if stance != "adopt" && stance != "doubt" && stance != "reject" {
 			return nil, 0, 0, fault.New(fault.Invalid, "引用态度只能是 adopt、doubt 或 reject")
 		}
-		if stance != "adopt" && citation.Reason != nil {
+		if stance != "adopt" {
+			if citation.Reason == nil {
+				return nil, 0, 0, fault.New(fault.Invalid, "存疑或不采纳必须说明理由")
+			}
 			reason := strings.TrimSpace(*citation.Reason)
 			if reason == "" || utf8.RuneCountInString(reason) > constants.ContextGuideLimit {
 				return nil, 0, 0, fault.New(fault.Invalid, "引用理由不合法")
@@ -124,6 +127,11 @@ func ResolveSources(graph Graph, input CreateActionInput) ([]GenerationSource, u
 			citation.Reason = nil
 		}
 		stances[citation.SourceID] = citation
+	}
+	for sourceID := range stances {
+		if versions[sourceID] == 0 {
+			return nil, 0, 0, fault.New(fault.Invalid, "引用态度指向了未引用的 Action")
+		}
 	}
 	seen := map[string]bool{}
 	sources := make([]GenerationSource, 0, len(ids))

@@ -17,7 +17,7 @@ export function getEdgeHitPaths(graph: Core): EdgeHitPath[] {
   })
 }
 
-/** Center points for SVG agreement markers on rendered references. */
+/** Center points for SVG citation stance markers on rendered references. */
 export type EdgeMarker = { id: string; x: number; y: number }
 
 /** Reads edge centers using the same rendered coordinates as the hit path. */
@@ -33,12 +33,17 @@ function getEdgeMarkers(graph: Core, className: string): EdgeMarker[] {
   })
 }
 
-/** 满足约定的对勾位置。 */
+/** 采纳的对勾位置。 */
 export function getSatisfiedEdgeMarkers(graph: Core): EdgeMarker[] {
   return getEdgeMarkers(graph, 'satisfied')
 }
 
-/** 不满足约定的圆圈叉位置。 */
+/** 不采纳的圆圈叉位置。 */
 export function getExceptionEdgeMarkers(graph: Core): EdgeMarker[] {
   return getEdgeMarkers(graph, 'exception')
+}
+
+/** 存疑的问号位置。 */
+export function getDoubtEdgeMarkers(graph: Core): EdgeMarker[] {
+  return getEdgeMarkers(graph, 'doubt')
 }

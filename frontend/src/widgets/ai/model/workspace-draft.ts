@@ -5,12 +5,9 @@ import type { GenerationRequest, GenerationView } from '../../../features/action
 /** 行动草稿的标题、说明、要点和备注。 */
 export type AIDocumentDetails = { title: string; description: string; points: string[]; note: string }
 
-/** 来源约定核对：null 表示来源没有约定。 */
-export type AIActionAgreementReview = { nodeNumber: number; complies: boolean | null; reason: string }
-
 /** 编辑器阅读状态：当前预览栏目，以及每个面板独立的滚动位置。 */
 export type WorkspaceView = {
-  tab: 'conversation' | 'objective' | 'expression' | 'agreement' | 'guide'
+  tab: 'conversation' | 'objective' | 'expression' | 'guide'
   positions: Partial<Record<WorkspaceView['tab'], number>>
 }
 
@@ -27,9 +24,6 @@ export type ActionWorkspaceDraft = {
   details: AIDocumentDetails
   generated: boolean
   expression: { mode: ActionDocumentUpdateMode; markdown: string }
-  agreementMode: ActionDocumentUpdateMode
-  agreementDraft: string
-  agreementReviews: AIActionAgreementReview[]
   mergedParentUuids: string[]
   sourcesChanged: boolean
   contextSignature: string
@@ -102,18 +96,18 @@ function isGenerationState(value: Record<string, unknown>): boolean {
   const request = value.generationRequest, generation = value.generation
   if (request !== undefined) {
     if (!isRecord(request) || typeof request.key !== 'string' || !isRecord(request.input)
-      || !['action', 'expression', 'agreement'].includes(String(request.input.mode)) || typeof request.input.graphUuid !== 'string'
+      || !['action', 'expression'].includes(String(request.input.mode)) || typeof request.input.graphUuid !== 'string'
       || !(Array.isArray(request.input.messages) || typeof request.input.message === 'string')
       || (Array.isArray(request.input.messages) && !request.input.messages.every((message) => typeof message === 'string'))
       || !Array.isArray(request.input.sourceVersions) || !Array.isArray(request.input.mergedParentUuids)
-      || !isRecord(request.input.agreement) || !isMode(request.input.agreement.mode)) return false
+) return false
   }
   if (generation !== undefined && (!isRecord(generation) || typeof generation.generationUuid !== 'string'
     || typeof generation.conversationUuid !== 'string' || !['pending', 'succeeded', 'failed'].includes(String(generation.status)))) return false
   return true
 }
 function isView(value: unknown): boolean {
-  const tabs = ['conversation', 'objective', 'expression', 'agreement']
+  const tabs = ['conversation', 'objective', 'expression']
   return isRecord(value) && tabs.includes(String(value.tab)) && isRecord(value.positions)
     && Object.entries(value.positions).every(([key, top]) => tabs.includes(key) && typeof top === 'number' && Number.isFinite(top) && top >= 0)
 }
@@ -131,10 +125,6 @@ export function isActionWorkspaceDraft(value: unknown): value is ActionWorkspace
     && typeof value.generated === 'boolean'
     && (value.verificationFeedback === undefined || typeof value.verificationFeedback === 'string')
     && isMode(expression.mode) && typeof expression.markdown === 'string'
-    && isMode(value.agreementMode) && typeof value.agreementDraft === 'string'
-    && Array.isArray(value.agreementReviews) && value.agreementReviews.every((review) => isRecord(review)
-      && typeof review.nodeNumber === 'number' && Number.isFinite(review.nodeNumber)
-      && (review.complies === true || review.complies === false || review.complies === null) && typeof review.reason === 'string')
     && Array.isArray(value.mergedParentUuids) && value.mergedParentUuids.every((id) => typeof id === 'string')
     && typeof value.sourcesChanged === 'boolean' && typeof value.contextSignature === 'string' && isView(value.view)
 }

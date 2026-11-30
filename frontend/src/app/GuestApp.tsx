@@ -6,12 +6,11 @@ import { SiteFooter } from '../shared/ui/SiteFooter'
 import { Discovery } from '../widgets/discovery/ui/Discovery'
 import { GraphPage } from '../pages/GraphPage'
 import type { ActionDocumentMode, ActionNode } from '../entities/action/model/types'
-import type { ActionReference } from '../entities/action/lib/references'
 import { useGraphContext } from './model/useGraphContext'
 
 type GuestAppProps = { remoteFeed?: boolean }
 
-/** 未登录入口：只读浏览公开表达和约定，任何写操作都引导登录。 */
+/** 未登录入口：只读浏览公开表达和行动，任何写操作都引导登录。 */
 export function GuestApp({ remoteFeed = false }: GuestAppProps) {
   const [route, navigate] = useHashRoute('home', isAppView)
   const query = new URLSearchParams(window.location.hash.split('?')[1])
@@ -22,14 +21,12 @@ export function GuestApp({ remoteFeed = false }: GuestAppProps) {
   const openNode = (node: ActionNode, mode: ActionDocumentMode) => {
     window.location.hash = 'graph?' + new URLSearchParams({ graphUuid: node.graphUuid, nodeUuid: node.uuid, document: mode }).toString()
   }
-  const openReference = (reference: ActionReference) => {
-    window.location.hash = 'graph?' + new URLSearchParams({ graphUuid: reference.target.graphUuid, referenceUuid: reference.uuid }).toString()
-  }
+
   const nodeUuid = query.get('nodeUuid')
   const referenceUuid = query.get('referenceUuid')
   const document = query.get('document')
   const externalFocus = nodeUuid
-    ? { requestId: `guest:${nodeUuid}:${document ?? 'objective'}`, nodeUuid, mode: (document === 'expression' || document === 'agreement' ? document : 'objective') as ActionDocumentMode }
+    ? { requestId: `guest:${nodeUuid}:${document ?? 'objective'}`, nodeUuid, mode: (document === 'expression' ? document : 'objective') as ActionDocumentMode }
     : referenceUuid ? { requestId: `guest:${referenceUuid}`, referenceUuid } : undefined
 
   return (
@@ -57,7 +54,6 @@ export function GuestApp({ remoteFeed = false }: GuestAppProps) {
             onOpenActionArchive={login}
             onUpdateGraph={() => undefined}
             onEditExpression={login}
-            onEditAgreement={login}
             onPublishNodeDocument={async () => { login() }}
             onDeleteNode={async () => { login() }}
             onDeleteGraph={() => { login(); return false }}
@@ -76,7 +72,6 @@ export function GuestApp({ remoteFeed = false }: GuestAppProps) {
             showRecentGraphs={false}
             remoteFeed={remoteFeed}
             onOpenNode={openNode}
-            onOpenReference={openReference}
             onOpenGraph={openGraph}
             onSearchGraphs={() => undefined}
           />

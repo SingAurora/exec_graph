@@ -1,11 +1,10 @@
-import { ArrowRight, BookOpen, CheckCircle2, MessageCircle, ScrollText, Sparkles } from 'lucide-react'
+import { ArrowRight, BookOpen, CheckCircle2, MessageCircle, Sparkles } from 'lucide-react'
 
-type GuideWorkspace = 'action' | 'expression' | 'agreement'
+type GuideWorkspace = 'action' | 'expression'
 
 const phrases: Record<GuideWorkspace, { phrase: string; title: string; effect: string; icon: typeof Sparkles }> = {
   action: { phrase: '帮我整理成可发布的行动', title: '整理行动草稿', effect: '按行动提示词把经历整理成可确认的事实说明；你可以在对话里继续解释。', icon: CheckCircle2 },
   expression: { phrase: '给我一个默认效果的表达', title: '生成默认表达', effect: '2～4 句，说明这些行动和引用表达的关系；保留推理，不写成最终结论。', icon: MessageCircle },
-  agreement: { phrase: '给我一个默认效果的约定', title: '生成默认约定', effect: '写清来源表达和回应表达之间什么算符合、什么算不符合；只有态度或计划不算符合。', icon: ScrollText },
 }
 
 /** 低心智负担的快捷说法说明；按钮只填入输入框，不直接发送或发布。 */
@@ -30,7 +29,7 @@ export function DefaultEffectGuide({ workspace, onUse }: { workspace: GuideWorks
       <section className="mt-6">
         <h3 className="text-xs font-medium text-muted">其他工作区</h3>
         <div className="mt-3 divide-y divide-line rounded-lg border border-line bg-paper">
-          {(['action', 'expression', 'agreement'] as const).filter((key) => key !== workspace).map((key) => {
+          {(['action', 'expression'] as const).filter((key) => key !== workspace).map((key) => {
             const item = phrases[key]
             const OtherIcon = item.icon
             return <div className="flex items-start gap-3 px-4 py-3" key={key}>

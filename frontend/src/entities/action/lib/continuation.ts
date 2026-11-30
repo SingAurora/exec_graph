@@ -1,5 +1,4 @@
-import type { ActionContinuationSource, ActionExpressionContext, ActionNode } from '../model/types'
-import { getActionAgreement } from './agreements'
+import type { ActionExpressionContext, ActionNode } from '../model/types'
 import { getActionContextIds } from './graph'
 import { getActionExpressionNodes } from './expressions'
 
@@ -14,7 +13,7 @@ export function getActionMergeCandidates(nodes: ActionNode[], parentUuid: string
 
 /** 校验承接与合入来源，汇总它们实际可达的历史事实；共享祖先只计一次。 */
 export function getActionContinuationContext(nodes: ActionNode[], parentUuid: string, mergedIds: string[] = []): {
-  sources: ActionContinuationSource[]
+  sources: Array<{ node: ActionNode; kind: 'primary' | 'merged' }>
   facts: ActionExpressionContext['facts']
 } | undefined {
   const parent = nodes.find((node) => node.uuid === parentUuid)
@@ -23,9 +22,7 @@ export function getActionContinuationContext(nodes: ActionNode[], parentUuid: st
   if (mergedIds.some((id) => !candidates.has(id))) return undefined
   const graph = nodes.filter((node) => node.graphUuid === parent.graphUuid)
   const direct = [parent, ...mergedIds.map((id) => candidates.get(id)!)]
-  const sources = direct.map((node, index): ActionContinuationSource => ({
-    node, kind: index === 0 ? 'primary' : 'merged', agreement: getActionAgreement(graph, node.uuid),
-  }))
+  const sources = direct.map((node, index) => ({ node, kind: index === 0 ? 'primary' as const : 'merged' as const }))
   // AI 背景和来源计数使用同一集合；图里存在但未被引用的其他分支不属于已知事实。
   const known = new Set(direct.flatMap((node) => [...getActionContextIds(graph, node.uuid)]))
   const facts = graph.filter((node) => known.has(node.uuid)).sort((a, b) => a.number - b.number)

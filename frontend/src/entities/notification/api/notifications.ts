@@ -3,7 +3,7 @@ import { getAPI, postAPI } from '../../../shared/api/client'
 export type NotificationActor = { uuid: string; name: string; avatar: string }
 export type NotificationView = {
   uuid: string
-  type: 'expression_published' | 'agreement_reply'
+  type: 'expression_published'
   read: boolean
   actor?: NotificationActor
   graphUuid: string
@@ -14,7 +14,7 @@ export type NotificationView = {
   excerpt: string
   createdAt: string
 }
-export type NotificationPage = { items: NotificationView[]; total: number; unreadCount: number; unreadExpressionCount: number; unreadAgreementCount: number; page: number; pageSize: number }
+export type NotificationPage = { items: NotificationView[]; total: number; unreadCount: number; unreadExpressionCount: number; page: number; pageSize: number }
 
 
 export function readNotifications(filter: 'all' | 'unread', page: number, signal?: AbortSignal): Promise<NotificationPage> {

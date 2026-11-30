@@ -9,7 +9,6 @@ import { formatMainlandLocation } from '../../entities/profile/model/mainland-re
 export type SidebarProfileStats = {
   actions: number
   expressions: number
-  agreements: number
 }
 
 /** Identifies the signed-in account and links to its public content categories. */
@@ -17,7 +16,6 @@ export function SidebarProfileCard({ profile, stats }: { profile: UserProfile; s
   const profileHref = '#profile?userUuid=' + encodeURIComponent(profile.uuid)
   const categories = [
     { tab: 'expressions', label: '表达', count: stats.expressions },
-    { tab: 'agreements', label: '约定', count: stats.agreements },
     { tab: 'actions', label: '行动', count: stats.actions },
   ]
   return (

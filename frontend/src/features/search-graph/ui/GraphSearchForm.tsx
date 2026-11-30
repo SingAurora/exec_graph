@@ -12,18 +12,16 @@ type Props = {
   onReset: () => void
 }
 
-const labels: Record<GraphSearchScope, string> = { expressions: '表达', agreements: '约定', actions: '行动', users: '用户' }
+const labels: Record<GraphSearchScope, string> = { expressions: '表达', actions: '行动', users: '用户' }
 const placeholders: Record<GraphSearchScope, string> = {
-  expressions: '搜索表达正文或节点标题', agreements: '搜索约定正文或回应行动标题',
+  expressions: '搜索表达正文或节点标题',
   actions: '搜索行动正文或标题', users: '搜索本图参与用户的昵称',
 }
 
 /** Renders category-specific criteria without sharing drafts or submitting on filter changes. */
 export function GraphSearchForm({ scope, criteria, users, onChange, onSubmit, onReset }: Props) {
   const options = [{ value: '', label: '全部' }, ...users.map((user) => ({ value: user.uuid, label: user.name }))]
-  const filters = scope === 'agreements'
-    ? [{ field: 'participantUuid' as const, label: '参与者一' }, { field: 'otherParticipantUuid' as const, label: '参与者二' }]
-    : scope === 'users' ? [] : [{ field: 'authorUuid' as const, label: '作者' }]
+  const filters = scope === 'users' ? [] : [{ field: 'authorUuid' as const, label: '作者' }]
   const hasCriteria = Boolean(criteria.keyword.trim() || filters.some(({ field }) => criteria[field]))
   return (
     <form className="space-y-3" onSubmit={(event) => { event.preventDefault(); if (hasCriteria) onSubmit() }}>
@@ -39,7 +37,7 @@ export function GraphSearchForm({ scope, criteria, users, onChange, onSubmit, on
       {filters.length > 0 && <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
         {filters.map(({ field, label }) => <div key={field} className="flex items-center gap-2"><span className="text-xs text-muted">{label}</span>
           <SearchSelect label={label} value={criteria[field] ?? ''}
-            options={options.filter((option) => !option.value || field === 'authorUuid' || option.value !== criteria[field === 'participantUuid' ? 'otherParticipantUuid' : 'participantUuid'])}
+            options={options}
             onValueChange={(value) => onChange({ ...criteria, [field]: value || undefined })} />
         </div>)}
       </div>}

@@ -25,7 +25,6 @@ export type FollowingUserPage = { items: UserProfile[]; total: number }
 
 export const followingTabKeys = {
   expressions: (scope: string) => ['following', scope, 'expressions'] as const,
-  agreements: (scope: string) => ['following', scope, 'agreements'] as const,
   graphs: (scope: string) => ['following', scope, 'graphs'] as const,
   users: (scope: string) => ['following', scope, 'users'] as const,
 }
@@ -37,10 +36,6 @@ function actionPage(path: `/api/commands/${string}/${string}`, signal?: AbortSig
 
 export function readFollowingExpressions(signal?: AbortSignal): Promise<FollowingActionPage> {
   return actionPage('/api/commands/following/expression/getList', signal)
-}
-
-export function readFollowingAgreements(signal?: AbortSignal): Promise<FollowingActionPage> {
-  return actionPage('/api/commands/following/agreement/getList', signal)
 }
 
 export function readFollowingGraphs(signal?: AbortSignal): Promise<FollowingGraphPage> {

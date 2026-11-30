@@ -1,14 +1,12 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { ActionDocumentMode, ActionNode } from '../../../entities/action/model/types'
-import type { ActionReference } from '../../../entities/action/lib/references'
-import { searchGraphAgreementResponses, searchGraphDocuments, searchGraphParticipants } from '../../../features/search-graph/lib/search'
+import { searchGraphDocuments, searchGraphParticipants } from '../../../features/search-graph/lib/search'
 import type { GraphSearchCriteria, GraphSearchScope } from '../../../features/search-graph/model/types'
 import { GraphSearchForm } from '../../../features/search-graph/ui/GraphSearchForm'
 import type { UserProfile } from '../../../entities/profile/model/types'
 import { Pagination } from '../../../shared/ui/Pagination'
 import { EmptyState, ListEmptyState } from '../../../shared/ui/empty-state/EmptyState'
 import { ActionPostList } from '../../action-posts/ui/ActionPostList'
-import { AgreementResponseList } from '../../agreement-responses/ui/AgreementResponseList'
 import { UserSearchResults } from './UserSearchResults'
 
 type Props = {
@@ -19,14 +17,13 @@ type Props = {
   users: UserProfile[]
   filterUsers: UserProfile[]
   onExplore: (node: ActionNode, mode: ActionDocumentMode) => void
-  onExploreReference: (reference: ActionReference) => void
 }
 
 const pageSize = 6
-const labels: Record<GraphSearchScope, string> = { expressions: '表达', agreements: '约定', actions: '行动', users: '用户' }
+const labels: Record<GraphSearchScope, string> = { expressions: '表达', actions: '行动', users: '用户' }
 
 /** Owns one category's draft, submitted criteria, pagination and retained result components. */
-export function GraphSearchPanel({ scope, graphUuid, active, actions, users, filterUsers, onExplore, onExploreReference }: Props) {
+export function GraphSearchPanel({ scope, graphUuid, active, actions, users, filterUsers, onExplore }: Props) {
   const [draft, setDraft] = useState<GraphSearchCriteria>({ keyword: '' })
   const [submitted, setSubmitted] = useState<GraphSearchCriteria | null>(null)
   const [page, setPage] = useState(1)
@@ -35,8 +32,6 @@ export function GraphSearchPanel({ scope, graphUuid, active, actions, users, fil
   const mode = scope === 'expressions' ? 'expression' : 'objective'
   const documents = useMemo(() => submitted && (scope === 'expressions' || scope === 'actions')
     ? searchGraphDocuments(actions, graphUuid, submitted.keyword, mode, submitted.authorUuid) : [], [actions, graphUuid, submitted, mode, scope])
-  const agreements = useMemo(() => submitted && scope === 'agreements'
-    ? searchGraphAgreementResponses(actions, graphUuid, submitted) : [], [actions, graphUuid, submitted, scope])
   const participants = useMemo(() => submitted && scope === 'users'
     ? searchGraphParticipants(actions, users, graphUuid, submitted.keyword) : [], [actions, users, graphUuid, submitted, scope])
   const actionCounts = useMemo(() => {
@@ -44,7 +39,7 @@ export function GraphSearchPanel({ scope, graphUuid, active, actions, users, fil
     for (const action of actions) if (action.graphUuid === graphUuid) counts.set(action.authorUuid, (counts.get(action.authorUuid) ?? 0) + 1)
     return counts
   }, [actions, graphUuid])
-  const count = scope === 'users' ? participants.length : scope === 'agreements' ? agreements.length : documents.length
+  const count = scope === 'users' ? participants.length : documents.length
   const pageCount = Math.max(1, Math.ceil(count / pageSize))
   const currentPage = Math.min(page, pageCount)
   const startIndex = (currentPage - 1) * pageSize
@@ -81,8 +76,7 @@ export function GraphSearchPanel({ scope, graphUuid, active, actions, users, fil
       {submitted && <>
         <p ref={resultsRef} tabIndex={-1} className="mt-5 text-xs leading-5 text-muted outline-none">找到 {count} {scope === 'users' ? '位参与用户' : `条${labels[scope]}`}</p>
         {!count ? <ListEmptyState />
-          : scope === 'agreements' ? <AgreementResponseList references={agreements.slice(startIndex, startIndex + pageSize)} users={users} infinite={false} active={active} searchQuery={submitted.keyword} onExplore={onExploreReference} showEnd={currentPage === pageCount} />
-            : scope === 'users' ? <UserSearchResults users={participants.slice(startIndex, startIndex + pageSize)} graphUuid={graphUuid} actionCounts={actionCounts} query={submitted.keyword} showEnd={currentPage === pageCount} />
+          : scope === 'users' ? <UserSearchResults users={participants.slice(startIndex, startIndex + pageSize)} graphUuid={graphUuid} actionCounts={actionCounts} query={submitted.keyword} showEnd={currentPage === pageCount} />
               : <ActionPostList nodes={documents.slice(startIndex, startIndex + pageSize)} actions={actions} users={users} mode={mode} onExplore={onExplore} searchQuery={submitted.keyword} showEnd={currentPage === pageCount} />}
         {pageCount > 1 && <Pagination currentPage={currentPage} pageCount={pageCount} onChange={changePage} />}
       </>}

@@ -1,11 +1,11 @@
-import {ArrowUpDown, Footprints, Maximize2, MessageCircle, Plus, ScrollText, Search, Settings2, Sparkles} from 'lucide-react'
+import {ArrowUpDown, Footprints, Maximize2, MessageCircle, Plus, Search, Settings2, Sparkles} from 'lucide-react'
 import {type CSSProperties, type ReactNode, type RefObject, useCallback, useLayoutEffect, useMemo, useRef, useState} from 'react'
 import type {ActionDocumentMode, ActionNode, BranchMode} from '../../../entities/action/model/types'
 import {getActionParentUuids, getAncestors} from '../../../entities/action/lib/graph'
 import {getActionExpressionNodes, sortActionsNewestFirst} from '../../../entities/action/lib/expressions'
 import {getPublishedExpressions} from '../../../entities/action/lib/published'
-import {type ActionReference, getActionReferences} from '../../../entities/action/lib/references'
-import {searchActions, searchAgreementResponses, searchExpressions} from '../../../entities/action/lib/search'
+import {getActionReferences} from '../../../entities/action/lib/references'
+import {searchActions, searchExpressions} from '../../../entities/action/lib/search'
 import {ActionGraph} from '../../action-graph/ui/ActionGraph'
 import {ActionDetail} from '../../action-detail/ui/ActionDetail'
 import {useNodeDocuments} from '../../../features/action-generation/model/useNodeDocuments'
@@ -18,7 +18,6 @@ import {GraphSettingsPanel} from '../../../features/graph/ui/GraphSettingsPanel'
 import {DeleteGraph} from '../../../features/graph/ui/DeleteGraph'
 import {getGraphDeletionDisabledReason, isGraphParticipant} from '../../../entities/graph/lib/permissions'
 import {ActionPostList} from '../../action-posts/ui/ActionPostList'
-import {AgreementResponseList} from '../../agreement-responses/ui/AgreementResponseList'
 import {GraphHeader} from '../../../entities/graph/ui/GraphHeader'
 import {GraphDetailsAside} from '../../graph-details/ui/GraphDetailsAside'
 import {FollowButton} from '../../../features/follow/ui/FollowButton'
@@ -36,10 +35,9 @@ export type GraphDetailProps = {
     onCreateAction: (graphUuid: string) => void
     onContinueAction: (node: ActionNode, mode: BranchMode) => void
     onOpenActionArchive: (node: ActionNode) => void
-    onUpdateGraph: (graphUuid: string, patch: Pick<Graph, 'title' | 'description' | 'avatar' | 'backgroundImage' | 'actionPrompt' | 'expressionPrompt' | 'agreementPrompt'>) => void | Promise<void>
+    onUpdateGraph: (graphUuid: string, patch: Pick<Graph, 'title' | 'description' | 'avatar' | 'backgroundImage' | 'actionPrompt' | 'expressionPrompt'>) => void | Promise<void>
     onEditExpression: (node: ActionNode) => void
-    onEditAgreement: (node: ActionNode) => void
-    onPublishNodeDocument: (nodeUuid: string, expectedVersion: number, kind: 'expression' | 'agreement') => Promise<void>
+    onPublishNodeDocument: (nodeUuid: string, expectedVersion: number, kind: 'expression') => Promise<void>
     onDeleteNode: (node: ActionNode) => Promise<void>
     onDeleteGraph: (graphUuid: string, expectedNodeCount: number) => boolean | Promise<boolean>
     following: boolean
@@ -47,7 +45,7 @@ export type GraphDetailProps = {
 }
 
 type GraphSelection = { kind: 'node' | 'reference'; id: string }
-type GraphTab = 'expressions' | 'agreements' | 'facts' | 'explore' | 'settings'
+type GraphTab = 'expressions' | 'facts' | 'explore' | 'settings'
 
 /** 图详情各列表 Tab 共用的两栏布局：左侧内容，右侧图信息。 */
 const listLayoutClass = 'grid h-[var(--graph-panel-height)] min-h-0 grid-cols-[minmax(0,1fr)_220px] items-start gap-7 max-[800px]:h-auto max-[800px]:grid-cols-1'
@@ -115,7 +113,7 @@ function FixedContentPanel({children, contentRef}: {children: ReactNode; content
     )
 }
 
-/** 图详情协调中心：装配表达、约定、行动和探索，管理选择、定位及各栏目阅读状态。 */
+/** 图详情协调中心：装配表达、行动和探索，管理选择、定位及各栏目阅读状态。 */
 export function GraphDetail({
                                 graph,
                                 active = true,
@@ -128,7 +126,6 @@ export function GraphDetail({
                                 onOpenActionArchive,
                                 onUpdateGraph,
                                 onEditExpression,
-                                onEditAgreement,
                                 onPublishNodeDocument,
                                 onDeleteNode,
                                 onDeleteGraph,
@@ -142,7 +139,6 @@ export function GraphDetail({
     const headerRef = useRef<HTMLDivElement>(null)
     const [headerHeight, setHeaderHeight] = useState(44)
     const expressionsScroll = useRef<HTMLDivElement>(null)
-    const agreementsScroll = useRef<HTMLDivElement>(null)
     const factsScroll = useRef<HTMLDivElement>(null)
     const settingsScroll = useRef<HTMLDivElement>(null)
     const tabScroll = useRef<Partial<Record<GraphTab, number>>>({})
@@ -158,7 +154,7 @@ export function GraphDetail({
     const [documentMode, setDocumentMode] = useState<ActionDocumentMode>('objective')
     const [listQuery, setListQuery] = useState('')
     // ── 页面数据：三类列表语义不同，不能互相合并 ──
-    // 表达展示所有节点的有效看法，行动展示全部记录，约定按相同约定文本聚合表达。
+    // 表达展示所有节点的有效看法，行动展示全部记录，引用箭头展示态度和快照。
     const endpoints = useMemo(() => getActionExpressionNodes(actions), [actions])
     const expressionNodes = useMemo(() => getPublishedExpressions(actions), [actions])
     const facts = useMemo(() => sortActionsNewestFirst(actions), [actions])
@@ -167,7 +163,6 @@ export function GraphDetail({
     const highlightedPath = useMemo(() => highlightTipId ? getAncestors(actions, highlightTipId) : [], [actions, highlightTipId])
     const references = useMemo(() => getActionReferences(actions), [actions])
     const visibleExpressions = useMemo(() => searchExpressions(expressionNodes, actions, users, listQuery), [expressionNodes, actions, users, listQuery])
-    const visibleReferences = useMemo(() => searchAgreementResponses(references, users, listQuery), [references, users, listQuery])
     const visibleFacts = useMemo(() => searchActions(facts, users, listQuery), [facts, users, listQuery])
     const participantUuids = [...new Set(actions.map((action) => action.authorUuid))]
     const contributorIds = useMemo(() => {
@@ -203,7 +198,6 @@ export function GraphDetail({
     // ── Tab 与阅读位置：列表在固定面板内滚动，只记录各自内容区的 scrollTop ──
     const listScroll = useCallback((tab: GraphTab) => {
         if (tab === 'expressions') return expressionsScroll.current
-        if (tab === 'agreements') return agreementsScroll.current
         if (tab === 'facts') return factsScroll.current
         if (tab === 'settings') return settingsScroll.current
         return null
@@ -255,15 +249,8 @@ export function GraphDetail({
         pendingLocate.current = true
         switchTab('explore')
     }
-    // 约定条目定位的是具体引用箭头，两端人物、约定和核对结果在右侧一起展示。
-    const openReferenceInExplore = (reference: ActionReference) => {
-        setDetailsVisible(true)
-        setHighlightTipId(undefined)
-        setSelection({kind: 'reference', id: reference.uuid})
-        setFocusRequest((value) => value + 1)
-        pendingLocate.current = true
-        switchTab('explore')
-    }
+    // 引用条目定位具体箭头，两端 Action、引用态度和快照在右侧一起展示。
+
     const rememberPagePosition = () => {
         rememberTabScroll()
         leavingPage.current = true
@@ -327,7 +314,6 @@ export function GraphDetail({
                         onContinue={() => continueAction(selected)}
                         onSelect={selectNode}
                         onEditExpression={editExpression}
-                        onEditAgreement={onEditAgreement}
                         terminal={!actions.some((node) => getActionParentUuids(node).includes(selected.uuid))}
                         canDelete={selected.authorUuid === currentUserUuid && !actions.some((node) => getActionParentUuids(node).includes(selected.uuid))}
                         onDelete={() => {
@@ -388,8 +374,6 @@ export function GraphDetail({
                         <TabsList flush showDivider={false}>
                             <TabsTrigger value="expressions"><span className="inline-flex items-center gap-1.5"><MessageCircle
                                 size={16}/>表达</span></TabsTrigger>
-                            <TabsTrigger value="agreements"><span className="inline-flex items-center gap-1.5"><ScrollText
-                                size={16}/>约定</span></TabsTrigger>
                             <TabsTrigger value="facts"><span className="inline-flex items-center gap-1.5"><Footprints
                                 size={16}/>行动</span></TabsTrigger>
                             <TabsTrigger value="explore"><span className="inline-flex items-center gap-1.5"><Sparkles
@@ -406,13 +390,13 @@ export function GraphDetail({
                         <Maximize2 size={14}/>重新铺满
                     </button>
                     </div>
-                    {(activeTab === 'expressions' || activeTab === 'agreements' || activeTab === 'facts') &&
+                    {(activeTab === 'expressions' || activeTab === 'facts') &&
                         <div className="mt-3 grid grid-cols-[minmax(0,1fr)_220px] gap-7 max-[800px]:grid-cols-1">
                             <label className="flex h-10 min-w-0 items-center gap-2 rounded-md border border-line bg-surface px-3 text-muted focus-within:border-signal">
                                 <Search size={16}/>
                                 <input className="min-w-0 flex-1 border-0 bg-transparent text-sm text-ink outline-none" type="search"
                                        title="搜索当前栏目"
-                                       placeholder={activeTab === 'agreements' ? '搜索约定' : activeTab === 'facts' ? '搜索行动正文或作者' : '搜索表达标题、正文或作者'}
+                                       placeholder={activeTab === 'facts' ? '搜索行动正文或作者' : '搜索表达标题、正文或作者'}
                                        value={listQuery} onChange={(event) => setListQuery(event.target.value)}/>
                             </label>
                         </div>}
@@ -422,13 +406,6 @@ export function GraphDetail({
                                     participantUuids={participantUuids} users={users} contentRef={expressionsScroll}>
                         <ActionPostList nodes={visibleExpressions} actions={actions} users={users} mode="expression" infinite searchQuery={listQuery}
                                         active={active && activeTab === 'expressions'} onExplore={openInExplore}/>
-                    </GraphListPanel>
-                </TabsContent>
-                <TabsContent value="agreements" keepMounted>
-                    <GraphListPanel graph={graph} actionCount={actions.length} lastActionAt={facts[0]?.createdAt}
-                                    participantUuids={participantUuids} users={users} contentRef={agreementsScroll}>
-                        <AgreementResponseList references={visibleReferences} actions={actions} users={users} active={active && activeTab === 'agreements'}
-                                               searchQuery={listQuery} onExplore={openReferenceInExplore}/>
                     </GraphListPanel>
                 </TabsContent>
                 <TabsContent value="facts" keepMounted>

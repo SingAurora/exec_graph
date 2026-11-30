@@ -18,9 +18,7 @@ import type { CreateActionInput } from '../features/action/api/commands'
 import type { GenerationView } from '../features/action-generation/api/generation'
 import { FollowingPage } from '../pages/FollowingPage'
 import type { ActionDocumentMode, ActionNode } from '../entities/action/model/types'
-import type { ActionReference } from '../entities/action/lib/references'
 import { canEditActionExpression } from '../entities/action/lib/expressions'
-import { canEditActionAgreement } from '../entities/action/lib/agreements'
 import type { CreateGraphInput } from '../features/graph/model/types'
 import type { Graph } from '../entities/graph/model/types'
 import { FeedPage } from '../pages/FeedPage'
@@ -37,7 +35,7 @@ import { AppShell } from '../widgets/layout/AppShell'
 import { SettingsPanel } from '../widgets/settings/SettingsPanel'
 import { ActionArchivePage } from '../pages/ActionArchivePage'
 
-const emptyProfileStats = { actions: 0, expressions: 0, agreements: 0 }
+const emptyProfileStats = { actions: 0, expressions: 0 }
 const emptySources: FollowedSources = { userUuids: [], graphUuids: [], users: [] }
 
 function AuthLoading() {
@@ -142,7 +140,7 @@ export function App() {
 /** 应用装配层：把 Query 中的业务数据、路由和写入回调连接到页面及工作区。 */
 function AppContent({ profile, sources, profileStats, onLogout }: {
   profile: AccountProfile; sources: FollowedSources
-  profileStats: { actions: number; expressions: number; agreements: number }
+  profileStats: { actions: number; expressions: number }
   onLogout: () => Promise<void>
 }) {
   // ── 数据、路由和本地界面状态 ──
@@ -160,7 +158,7 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
   const workspaceMode = workspaceRoute?.mode ?? 'action'
   const workspaceGraphUuid = workspaceRoute?.graphUuid
   const workspaceParentUuid = workspaceRoute?.mode === 'action' ? workspaceRoute.parentUuid : undefined
-  const workspaceActionUuid = workspaceRoute?.mode === 'expression' || workspaceRoute?.mode === 'agreement' ? workspaceRoute.nodeUuid : undefined
+  const workspaceActionUuid = workspaceRoute?.mode === 'expression' ? workspaceRoute.nodeUuid : undefined
   const [archiveActionId, setArchiveActionId] = useState<string>()
   const selectedGraphUuid = route === 'graph' ? query.get('graphUuid') ?? lastGraphUuid : lastGraphUuid
   const graphContextUuid = route === 'publish' ? workspaceGraphUuid ?? '' : selectedGraphUuid
@@ -203,10 +201,7 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
     setLastGraphUuid(node.graphUuid)
     navigate('graph?graphUuid=' + encodeURIComponent(node.graphUuid) + '&nodeUuid=' + encodeURIComponent(node.uuid) + '&document=' + mode)
   }
-  const openReference = (reference: ActionReference) => {
-    setLastGraphUuid(reference.target.graphUuid)
-    navigate('graph?graphUuid=' + encodeURIComponent(reference.target.graphUuid) + '&referenceUuid=' + encodeURIComponent(reference.uuid))
-  }
+
   const startAction = (graphUuid: string, parent?: ActionNode) => {
     const nodes = actions.filter((node) => node.graphUuid === graphUuid)
     if (!graphs.some((graph) => graph.uuid === graphUuid) || (parent ? !nodes.some((node) => node.uuid === parent.uuid) : nodes.length > 0)) {
@@ -225,10 +220,6 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
     }
     navigate(actionWorkspaceHash({ mode: 'expression', graphUuid: node.graphUuid, nodeUuid: node.uuid }))
   }
-  const startAgreement = (node: ActionNode) => {
-    if (!canEditActionAgreement(actions, node.uuid)) return
-    navigate(actionWorkspaceHash({ mode: 'agreement', graphUuid: node.graphUuid, nodeUuid: node.uuid }))
-  }
   // ── 写操作 ──
   // mutateAsync 等待服务确认后才返回成功；expectedVersion 防止覆盖已被别人修改的版本。
   const confirmExpression = async (input: NonNullable<GenerationView['updateExpression']>) => {
@@ -241,15 +232,6 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
     }
     if (input.nodeUuid !== node.uuid) return false
     await commands.expressionUpdate.mutateAsync(input)
-    await commands.expressionRevalidate.mutateAsync({ nodeUuid: node.uuid })
-    openGraph(workspaceGraphUuid)
-    return true
-  }
-  const confirmAgreement = async (input: NonNullable<GenerationView['updateAgreement']>) => {
-    if (workspaceMode !== 'agreement' || !workspaceActionUuid || !workspaceGraphUuid || input.nodeUuid !== workspaceActionUuid) {
-      return false
-    }
-    await commands.agreementUpdate.mutateAsync({ ...input, document: { mode: 'clear' } })
     openGraph(workspaceGraphUuid)
     return true
   }
@@ -257,24 +239,17 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
   const publishExpressionDraft = async () => {
     if (!expressionAction || !workspaceGraphUuid) return false
     await commands.nodeDocumentPublish.mutateAsync({ nodeUuid: expressionAction.uuid, expectedVersion: expressionAction.version ?? 0, kind: 'expression' })
-    await commands.expressionRevalidate.mutateAsync({ nodeUuid: expressionAction.uuid })
     openGraph(workspaceGraphUuid)
     return true
   }
-  const publishAgreementDraft = async () => {
-    if (!expressionAction || !workspaceGraphUuid) return false
-    await commands.nodeDocumentPublish.mutateAsync({ nodeUuid: expressionAction.uuid, expectedVersion: expressionAction.version ?? 0, kind: 'agreement' })
-    openGraph(workspaceGraphUuid)
-    return true
-  }
-  const updateGraph = async (graphUuid: string, patch: Pick<Graph, 'title' | 'description' | 'avatar' | 'backgroundImage' | 'actionPrompt' | 'expressionPrompt' | 'agreementPrompt'>) => {
+  const updateGraph = async (graphUuid: string, patch: Pick<Graph, 'title' | 'description' | 'avatar' | 'backgroundImage' | 'actionPrompt' | 'expressionPrompt'>) => {
     const graph = graphs.find((item) => item.uuid === graphUuid)
     if (!graph) {
       throw new Error('行动图不存在')
     }
     const avatarAssetUuid = await imageAsset(patch.avatar, graph.avatar, graph.avatarAssetUuid, 'graph:' + graphUuid)
     const backgroundAssetUuid = await imageAsset(patch.backgroundImage, graph.backgroundImage, graph.backgroundAssetUuid, 'graph:' + graphUuid)
-    await commands.graphUpdate.mutateAsync({ graphUuid: graphUuid, expectedVersion: graph.version, title: patch.title, description: patch.description, avatarAssetUuid, backgroundAssetUuid, actionPrompt: patch.actionPrompt, expressionPrompt: patch.expressionPrompt, agreementPrompt: patch.agreementPrompt })
+    await commands.graphUpdate.mutateAsync({ graphUuid: graphUuid, expectedVersion: graph.version, title: patch.title, description: patch.description, avatarAssetUuid, backgroundAssetUuid, actionPrompt: patch.actionPrompt, expressionPrompt: patch.expressionPrompt })
   }
   const deleteGraph = async (graphUuid: string, expectedNodeCount: number) => {
     const graph = graphs.find((item) => item.uuid === graphUuid)
@@ -294,7 +269,7 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
     if (input.graphUuid !== workspaceGraph.uuid || input.parentUuid !== workspaceParent?.uuid) return false
     const action = await commands.actionCreate.mutateAsync(input)
     openNode({ ...action, graphUuid: action.graphUuid }, 'objective')
-    if (action.expressionStatus === 'pending' || action.agreementStatus === 'pending') void generateNodeDocuments(action.uuid).catch(() => undefined)
+    if (action.expressionStatus === 'pending') void generateNodeDocuments(action.uuid).catch(() => undefined)
     return true
   }
   const setUserFollow = async (id: string, following: boolean) => {
@@ -337,14 +312,14 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
         <ProfilePage
           currentUserUuid={profile.uuid} followingIds={followingIds} active={personalAreaActive} cacheFirstLevel={route === 'my'}
           onCreateGraph={createGraph} onSetUserFollow={setUserFollow}
-          onOpenGraph={openGraph} onOpenNode={openNode} onOpenReference={openReference}
+          onOpenGraph={openGraph} onOpenNode={openNode}
         />
       </div>
       <div hidden={route !== 'home'}>
         <FeedPage
           actions={actions} graphs={graphs} users={users} active={route === 'home'} remoteFeed
           onOpenGraph={openGraph} onOpenNode={openNode}
-          onOpenReference={openReference} onSearchGraphs={openGraphSearch}
+          onSearchGraphs={openGraphSearch}
         />
       </div>
       {route === 'graph-search' && (
@@ -357,7 +332,7 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
       <div hidden={route !== 'following'}>
         <FollowingPage
           scope={profile.uuid} sources={sources} active={route === 'following'}
-          onOpenGraph={openGraph} onOpenNode={openNode} onOpenReference={openReference}
+          onOpenGraph={openGraph} onOpenNode={openNode}
           onSetGraphFollow={setGraphFollow} onSetUserFollow={setUserFollow}
         />
       </div>
@@ -383,7 +358,7 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
               navigate('action-archive')
             }}
             onUpdateGraph={updateGraph} onEditExpression={startExpression}
-            onEditAgreement={startAgreement} onDeleteGraph={deleteGraph}
+            onDeleteGraph={deleteGraph}
             following={followingGraphUuids.includes(selectedGraph.uuid)} onSetGraphFollow={setGraphFollow}
           />
         </div>
@@ -401,9 +376,7 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
           onBack={openGraph}
           onConfirmAction={confirmAction}
           onConfirmExpression={confirmExpression}
-          onConfirmAgreement={confirmAgreement}
           onPublishExpressionDraft={publishExpressionDraft}
-          onPublishAgreementDraft={publishAgreementDraft}
         />
       )}
       {route === 'action-archive' && (

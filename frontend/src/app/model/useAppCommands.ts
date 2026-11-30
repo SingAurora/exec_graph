@@ -5,7 +5,7 @@ import {useAuthStore} from '../../features/auth/model/auth-store'
 import {followingKeys} from '../../entities/following/api/following'
 import {profileTabKeys} from '../../entities/profile/api/profiles'
 import {createGraph, removeGraph, updateGraph} from '../../features/graph/api/commands'
-import {createAction, deleteAction, revalidateExpression, reviseAgreement, reviseExpression} from '../../features/action/api/commands'
+import {createAction, deleteAction, reviseExpression} from '../../features/action/api/commands'
 import {publishNodeDocument} from '../../features/action-generation/api/generation'
 import {setFollowing} from '../../features/follow/api/commands'
 import {updateProfile} from '../../features/profile/api/commands'
@@ -74,14 +74,6 @@ export function useAppCommands(scope: string) {
         mutationFn: (input: Parameters<typeof reviseExpression>[0]) => reviseExpression(input, {}),
         onSuccess: updateNode
     })
-    const expressionRevalidate = useMutation({
-        mutationFn: (input: { nodeUuid: string }) => revalidateExpression(input, {}),
-        onSuccess: () => { void client.invalidateQueries({queryKey: actionKeys.scope(scope)}) }
-    })
-    const agreementUpdate = useMutation({
-        mutationFn: (input: Parameters<typeof reviseAgreement>[0]) => reviseAgreement(input, {}),
-        onSuccess: updateNode
-    })
     const actionDelete = useMutation({
         mutationFn: (input: { nodeUuid: string; expectedVersion: number }) => deleteAction(input, {}), onSuccess(_data, input) {
             client.setQueriesData<VersionedAction[]>({queryKey: actionKeys.scope(scope)}, (nodes) => nodes?.filter((node) => node.uuid !== input.nodeUuid))
@@ -93,7 +85,7 @@ export function useAppCommands(scope: string) {
         mutationFn: (input: {
             nodeUuid: string;
             expectedVersion: number;
-            kind: 'expression' | 'agreement'
+            kind: 'expression'
         }) => publishNodeDocument(input.nodeUuid, input.expectedVersion, input.kind), onSuccess: updateNode
     })
     const followUpdate = useMutation({
@@ -116,8 +108,6 @@ export function useAppCommands(scope: string) {
         actionCreate,
         actionDelete,
         expressionUpdate,
-        expressionRevalidate,
-        agreementUpdate,
         nodeDocumentPublish,
         followUpdate,
         profileUpdate

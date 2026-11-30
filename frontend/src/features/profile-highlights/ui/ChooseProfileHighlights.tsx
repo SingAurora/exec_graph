@@ -52,15 +52,14 @@ export function ChooseProfileHighlights({ userUuid, highlights, candidates, grap
     next[target] = moved
     return next
   })
-  const describe = ({ node, markdown, agreement }: ProfileHighlightEntry, keyword = '') => <div className="min-w-0 flex-1">
+  const describe = ({ node, markdown }: ProfileHighlightEntry, keyword = '') => <div className="min-w-0 flex-1">
     <p className="text-xs text-muted"><HighlightedText text={graphs.find((graph) => graph.uuid === node.graphUuid)?.title ?? node.graphUuid} query={keyword} /> · #{node.number}</p>
     <p className="mt-1 break-words text-sm font-medium leading-6"><HighlightedText text={node.expressionTitle || `行动 #${node.number}`} query={keyword} /></p>
     <p className="mt-1 line-clamp-2 break-words text-sm leading-6 text-copy"><HighlightedText text={getSearchExcerpt(getMarkdownSummary(markdown), keyword)} query={keyword} /></p>
-    {agreement.markdown.trim() && <p className="mt-1 line-clamp-2 break-words text-xs leading-5 text-muted">分支约定：<HighlightedText text={getSearchExcerpt(getMarkdownSummary(agreement.markdown), keyword)} query={keyword} /></p>}
   </div>
 
   return (
-    <Dialog open title="编辑主页精选" description="最多选择五个表达，附带所在分支的约定。添加、移出和排序在保存后生效。" className="w-[min(calc(100%-32px),640px)] rounded-lg p-6" returnFocusRef={returnFocusRef} onOpenChange={(open) => { if (!open && !save.isPending) onClose() }}>
+    <Dialog open title="编辑主页精选" description="最多选择五个表达。添加、移出和排序在保存后生效。" className="w-[min(calc(100%-32px),640px)] rounded-lg p-6" returnFocusRef={returnFocusRef} onOpenChange={(open) => { if (!open && !save.isPending) onClose() }}>
       <div className="mt-5">
         <fieldset disabled={save.isPending} className="contents">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-3"><span className="text-xs tabular-nums text-muted">已选 {draft.length} / {profileHighlightLimit}</span>

@@ -28,8 +28,8 @@ export function InputExamples() {
         <div><Select label="演示排序方式" value={sort} onValueChange={setSort} className="!border !border-line !bg-surface" options={[{ value: 'newest', label: '最新发布' }, { value: 'oldest', label: '最早发布' }, { value: 'depth', label: '节点层级' }]} /></div>
         <p className="text-[11px] text-muted">切换后显示当前选项</p>
       </ShowcaseCard>
-      <ShowcaseCard name="复选框" term="Checkbox" source="Radix UI 基础组件" description="表示独立的勾选项，一组选项可以选多个；也适合在提交前确认已阅读约定。">
-        <div className="flex items-center gap-2.5"><Checkbox.Root id={`${id}-agreement`} checked={checked} onCheckedChange={setChecked} className="grid size-4 shrink-0 place-items-center rounded-[3px] border border-line bg-surface text-white outline-none data-[state=checked]:border-signal data-[state=checked]:bg-signal focus-visible:ring-2 focus-visible:ring-signal/25"><Checkbox.Indicator><Check size={12} /></Checkbox.Indicator></Checkbox.Root><label htmlFor={`${id}-agreement`} className="cursor-pointer text-xs">我已阅读来源约定</label></div>
+      <ShowcaseCard name="复选框" term="Checkbox" source="Radix UI 基础组件" description="表示独立的勾选项，一组选项可以选多个；也适合在提交前确认已阅读说明。">
+        <div className="flex items-center gap-2.5"><Checkbox.Root id={`${id}-agreement`} checked={checked} onCheckedChange={setChecked} className="grid size-4 shrink-0 place-items-center rounded-[3px] border border-line bg-surface text-white outline-none data-[state=checked]:border-signal data-[state=checked]:bg-signal focus-visible:ring-2 focus-visible:ring-signal/25"><Checkbox.Indicator><Check size={12} /></Checkbox.Indicator></Checkbox.Root><label htmlFor={`${id}-agreement`} className="cursor-pointer text-xs">我已阅读引用说明</label></div>
         <p className="text-[11px] text-muted">{checked ? '已勾选' : '未勾选'}</p>
       </ShowcaseCard>
       <ShowcaseCard name="单选组" term="Radio Group" source="Radix UI 基础组件" description="在一组互斥选项中只选一个，选项少时可全部展开，方便比较。">

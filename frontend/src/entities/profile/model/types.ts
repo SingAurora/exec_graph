@@ -1,4 +1,4 @@
-/** 用户自主排序的主页表达分支；约定由所选节点的有效约定派生，不另存选择。 */
+/** 用户自主排序的主页表达分支；只保存所选节点身份。 */
 export type ProfileHighlights = {
     expressionNodeUuids: string[]
 }

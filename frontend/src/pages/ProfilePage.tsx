@@ -2,7 +2,7 @@ import { useLayoutEffect, useMemo, useRef, useState, type ComponentProps } from 
 import { useQuery } from '@tanstack/react-query'
 import { PublicProfile } from '../widgets/profile/PublicProfile'
 import type { ActivityTab } from '../widgets/feed/ActivityFeed'
-import { profileStatsKey, profileTabKeys, readProfileActions, readProfileAgreements, readProfileExpressions, readProfileGraphs, readProfileInfo, readProfileStats } from '../entities/profile/api/profiles'
+import { profileStatsKey, profileTabKeys, readProfileActions, readProfileExpressions, readProfileGraphs, readProfileInfo, readProfileStats } from '../entities/profile/api/profiles'
 import { ListSkeleton } from '../shared/ui/ListSkeleton'
 import { firstLevelPageCache } from '../shared/lib/query-cache'
 
@@ -11,7 +11,7 @@ function readProfileRoute(currentUserUuid: string) {
   const view = window.location.hash.split('?')[0]
   const query = new URLSearchParams(window.location.hash.split('?')[1])
   const tab = query.get('tab')
-  const activityTabRequest: ComponentProps<typeof PublicProfile>['activityTabRequest'] = tab === 'home' || tab === 'actions' || tab === 'expressions' || tab === 'agreements' || tab === 'graphs' || tab === 'search' ? { value: tab } : undefined
+  const activityTabRequest: ComponentProps<typeof PublicProfile>['activityTabRequest'] = tab === 'home' || tab === 'actions' || tab === 'expressions' || tab === 'graphs' || tab === 'search' ? { value: tab } : undefined
   return { userUuid: view === '#profile' ? query.get('userUuid') ?? '' : currentUserUuid, activityTabRequest }
 }
 
@@ -33,10 +33,9 @@ function ProfileSlot({ userUuid, followingIds, request, active, cacheFirstLevel,
   const graphCount = useQuery({ queryKey: profileTabKeys.graphCount(userUuid), queryFn: ({ signal }) => readProfileGraphs(userUuid, 1, signal), enabled: active && Boolean(userUuid), ...cacheOptions })
   const graphList = useQuery({ queryKey: profileTabKeys.graphs(userUuid), queryFn: ({ signal }) => readProfileGraphs(userUuid, 50, signal), enabled: active && Boolean(userUuid) && tab === 'graphs', ...cacheOptions })
   const expressions = useQuery({ queryKey: profileTabKeys.expressions(userUuid), queryFn: ({ signal }) => readProfileExpressions(userUuid, signal), enabled: active && Boolean(userUuid) && tab === 'expressions', ...cacheOptions })
-  const agreements = useQuery({ queryKey: profileTabKeys.agreements(userUuid), queryFn: ({ signal }) => readProfileAgreements(userUuid, signal), enabled: active && Boolean(userUuid) && tab === 'agreements', ...cacheOptions })
   const actions = useQuery({ queryKey: profileTabKeys.actions(userUuid), queryFn: ({ signal }) => readProfileActions(userUuid, signal), enabled: active && Boolean(userUuid) && (tab === 'home' || tab === 'actions' || tab === 'search'), ...cacheOptions })
 
-  const tabData = tab === 'expressions' ? expressions.data : tab === 'agreements' ? agreements.data : actions.data
+  const tabData = tab === 'expressions' ? expressions.data : actions.data
   const tabActions = useMemo(() => tab === 'graphs' ? [] : (tabData?.actions ?? []), [tab, tabData])
   const tabGraphs = useMemo(() => tab === 'graphs' ? (graphList.data?.items ?? []) : (tabData?.graphs ?? []), [tab, tabData, graphList.data?.items])
   const users = useMemo(() => {

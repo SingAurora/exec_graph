@@ -16,7 +16,7 @@ export function getActivityDate(value: string | Date): string {
   return getChinaDateKey(value) ?? ''
 }
 
-/** One row per action, regardless of later expression or agreement edits. */
+/** One row per action, regardless of later expression edits. */
 export function getProfileActivity(actions: ActionNode[], userUuid: string): ProfileActivity[] {
   return sortActionsNewestFirst(actions.filter((node) => node.authorUuid === userUuid && Number.isFinite(Date.parse(node.createdAt))))
     .map((node) => ({ node, date: getActivityDate(node.createdAt) }))

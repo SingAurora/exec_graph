@@ -13,7 +13,7 @@ export type AccountProfile = UserProfile & { version: number }
 export type SessionView = { user: AccountProfile; token?: string }
 
 /** 侧栏使用的当前账号统计。 */
-export type ProfileStats = { actions: number; expressions: number; agreements: number }
+export type ProfileStats = { actions: number; expressions: number }
 
 /** 账号统计缓存键，按用户隔离。 */
 export const profileStatsKey = (userUuid: string) => ['profiles', userUuid, 'stats'] as const
@@ -44,7 +44,6 @@ export type ProfileGraphPage = { items: GraphView[]; total: number; hasMore: boo
 
 export const profileTabKeys = {
   expressions: (userUuid: string) => ['profiles', userUuid, 'expressions'] as const,
-  agreements: (userUuid: string) => ['profiles', userUuid, 'agreements'] as const,
   actions: (userUuid: string) => ['profiles', userUuid, 'actions'] as const,
   graphs: (userUuid: string) => ['profiles', userUuid, 'graphs'] as const,
   graphCount: (userUuid: string) => ['profiles', userUuid, 'graphCount'] as const,
@@ -61,10 +60,6 @@ export function readProfileInfo(userUuid: string, signal?: AbortSignal): Promise
 
 export function readProfileExpressions(userUuid: string, signal?: AbortSignal): Promise<ProfileActionPage> {
   return actionPage('/api/commands/profiles/expression/getList', userUuid, signal)
-}
-
-export function readProfileAgreements(userUuid: string, signal?: AbortSignal): Promise<ProfileActionPage> {
-  return actionPage('/api/commands/profiles/agreement/getList', userUuid, signal)
 }
 
 export function readProfileActions(userUuid: string, signal?: AbortSignal): Promise<ProfileActionPage> {

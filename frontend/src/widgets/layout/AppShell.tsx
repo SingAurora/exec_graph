@@ -12,7 +12,7 @@ import {useAppearanceStore} from '../../features/appearance/model/appearance-sto
 type AppShellProps = {
     /** 当前用户；加载态允许为空。 */
     profile?: UserProfile
-    /** 侧栏展示的行动、表达、约定统计。 */
+    /** 侧栏展示的行动和表达统计。 */
     profileStats?: SidebarProfileStats
     /** 当前页面，用于导航高亮和标题。 */
     activeView: AppView

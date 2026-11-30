@@ -9,7 +9,7 @@ import { HelpPopover } from '../../../shared/ui/help/HelpPopover'
 
 const COMMENT_LIMIT = 500
 
-/** 表达来源节点下的轻量评论区；评论不进入行动、约定或 AI 上下文。 */
+/** 表达来源节点下的轻量评论区；评论不进入行动或 AI 上下文。 */
 export function ExpressionComments({ nodeUuid }: { nodeUuid: string }) {
   const client = useQueryClient()
   const { showToast } = useToast()

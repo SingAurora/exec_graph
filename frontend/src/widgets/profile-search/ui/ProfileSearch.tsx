@@ -1,4 +1,4 @@
-import { Footprints, MessageCircle, Network, ScrollText } from 'lucide-react'
+import { Footprints, MessageCircle, Network } from 'lucide-react'
 import { useLayoutEffect, useRef, useState, type ComponentProps } from 'react'
 import type { ProfileSearchScope } from '../../../features/search-profile/model/types'
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from '../../../shared/ui/tabs/Tabs'
@@ -8,7 +8,6 @@ import { ProfileSearchPanel } from './ProfileSearchPanel'
 type Props = Omit<ComponentProps<typeof ProfileSearchPanel>, 'scope'>
 const scopes = [
   { value: 'expressions', label: '表达', icon: MessageCircle },
-  { value: 'agreements', label: '约定', icon: ScrollText },
   { value: 'actions', label: '行动', icon: Footprints },
   { value: 'graphs', label: '图', icon: Network },
 ] as const
@@ -38,7 +37,7 @@ export function ProfileSearch({ active, ...props }: Props) {
     <section className="pt-4">
       <TabsRoot value={scope} onValueChange={changeScope}>
         <div ref={headerRef}><TabsList compact showDivider={false}>
-          {scopes.filter(({ value }) => value === 'agreements' ? props.references && props.onOpenReference : value !== 'graphs' || props.graphs).map(({ value, label, icon: Icon }) => <TabsTrigger key={value} value={value} compact><span className="inline-flex items-center gap-1.5"><Icon size={14} />{label}</span></TabsTrigger>)}
+          {scopes.filter(({ value }) => value !== 'graphs' || props.graphs).map(({ value, label, icon: Icon }) => <TabsTrigger key={value} value={value} compact><span className="inline-flex items-center gap-1.5"><Icon size={14} />{label}</span></TabsTrigger>)}
         </TabsList></div>
         {scopes.map(({ value }) => <TabsContent key={value} value={value} keepMounted><ProfileSearchPanel {...props} scope={value} active={active && scope === value} /></TabsContent>)}
       </TabsRoot>

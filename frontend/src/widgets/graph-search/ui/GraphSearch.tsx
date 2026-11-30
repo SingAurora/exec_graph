@@ -1,8 +1,6 @@
-import { Footprints, MessageCircle, ScrollText, UsersRound } from 'lucide-react'
+import { Footprints, MessageCircle, UsersRound } from 'lucide-react'
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { ComponentProps } from 'react'
-import { getReferenceAgreementAuthorUuid } from '../../../entities/action/lib/agreement-responses'
-import { getActionReferences } from '../../../entities/action/lib/references'
 import type { GraphSearchScope } from '../../../features/search-graph/model/types'
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from '../../../shared/ui/tabs/Tabs'
 import { GraphSearchPanel } from './GraphSearchPanel'
@@ -10,7 +8,6 @@ import { GraphSearchPanel } from './GraphSearchPanel'
 type Props = Omit<ComponentProps<typeof GraphSearchPanel>, 'scope' | 'filterUsers'>
 const scopes = [
   { value: 'expressions', label: '表达', icon: MessageCircle },
-  { value: 'agreements', label: '约定', icon: ScrollText },
   { value: 'actions', label: '行动', icon: Footprints },
   { value: 'users', label: '用户', icon: UsersRound },
 ] as const
@@ -26,13 +23,6 @@ export function GraphSearch({ active, ...props }: Props) {
     const unique = new Map(props.users.filter((user) => authors.has(user.uuid)).map((user) => [user.uuid, user]))
     return [...unique.values()].sort((a, b) => a.name.localeCompare(b.name, 'zh-CN'))
   }, [props.actions, props.users, props.graphUuid])
-  const agreementUsers = useMemo(() => {
-    const authors = new Set(getActionReferences(props.actions.filter((node) => node.graphUuid === props.graphUuid))
-      .flatMap((reference) => [getReferenceAgreementAuthorUuid(reference), reference.target.authorUuid]))
-    const unique = new Map([...filterUsers, ...props.users.filter((user) => authors.has(user.uuid))].map((user) => [user.uuid, user]))
-    return [...unique.values()].sort((a, b) => a.name.localeCompare(b.name, 'zh-CN'))
-  }, [filterUsers, props.actions, props.users, props.graphUuid])
-
   useLayoutEffect(() => {
     if (!active || pendingScroll.current === undefined) return
     const top = pendingScroll.current
@@ -55,7 +45,7 @@ export function GraphSearch({ active, ...props }: Props) {
           {scopes.map(({ value, label, icon: Icon }) => <TabsTrigger key={value} value={value} compact><span className="inline-flex items-center gap-1.5"><Icon size={14} />{label}</span></TabsTrigger>)}
         </TabsList></div>
         {scopes.map(({ value }) => <TabsContent key={value} value={value} keepMounted>
-          <GraphSearchPanel {...props} active={active && scope === value} scope={value} filterUsers={value === 'agreements' ? agreementUsers : filterUsers} />
+          <GraphSearchPanel {...props} active={active && scope === value} scope={value} filterUsers={filterUsers} />
         </TabsContent>)}
       </TabsRoot>
     </section>

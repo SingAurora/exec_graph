@@ -1,7 +1,7 @@
 import type { StylesheetJson } from 'cytoscape'
 import type { GraphPalette } from './useGraphPalette'
 
-/** Keeps authorship, satisfied agreements, main route and selection visually independent. */
+/** Keeps authorship, citation stance, main route and selection visually independent. */
 export function createGraphStyles(palette: GraphPalette): StylesheetJson {
   return [
     { selector: 'node', style: { width: 34, height: 34, label: 'data(number)',

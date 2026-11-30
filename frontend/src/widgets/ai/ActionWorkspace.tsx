@@ -5,7 +5,7 @@ import { getActionContinuationContext } from '../../entities/action/lib/continua
 import { useGeneration } from '../../features/action-generation/model/useGeneration'
 import { DraftImages } from '../../features/media-upload/ui/DraftImages'
 import { placeGenerationImages, type GenerateInput, type GenerationRequest, type GenerationView } from '../../features/action-generation/api/generation'
-import { documentUpdate, type CreateActionInput } from '../../features/action/api/commands'
+import type { CreateActionInput } from '../../features/action/api/commands'
 import type { ChatMessage, PostImage } from '../../shared/model/content'
 import type { UserProfile } from '../../entities/profile/model/types'
 import { HelpPopover } from '../../shared/ui/help/HelpPopover'
@@ -14,7 +14,6 @@ import { useCloudDraft } from '../../features/draft/model/useCloudDraft'
 import type { DraftScope } from '../../entities/draft/api/drafts'
 import { LocalDraftControls } from '../../shared/ui/LocalDraftControls'
 import { BusinessRequestError } from '../../shared/api/errors'
-import { MarkdownContent } from '../../shared/ui/MarkdownContent'
 import { DefaultEffectGuide } from './DefaultEffectGuide'
 import { appendWorkspaceError, appendWorkspaceNotice, createWorkspaceView, isActionWorkspaceDraft, normalizeGenerationRequest, pendingReportsForRestore, reconcileWorkspaceDraft, type ActionWorkspaceDraft } from './model/workspace-draft'
 
@@ -26,7 +25,6 @@ type ActionWorkspaceProps = {
   hasParent: boolean
   inheritedExpression?: string
   inheritedExpressionImages?: PostImage[]
-  inheritedAgreement?: string
   sourceNodeUuid?: string
   sourceNodeNumber?: number
   actions?: (ActionNode & { version?: number })[]
@@ -37,34 +35,40 @@ type ActionWorkspaceProps = {
   onConfirm: (input: CreateActionInput) => boolean | Promise<boolean>
 }
 
-/** 行动发布工作区：同一条 AI 对话整理行动事实与表达，另行设置后续约定并核对来源。 */
-export function ActionWorkspace({ graphUuid, profileName, profile, draftScope, hasParent, inheritedExpression = '', inheritedExpressionImages = [], inheritedAgreement = '', sourceNodeUuid, sourceNodeNumber, actions, historyFacts = [], initialDocument = '', initialMessages, onBack, onConfirm }: ActionWorkspaceProps) {
+/** 行动发布工作区：同一条 AI 对话整理行动事实与表达，并记录引用态度。 */
+export function ActionWorkspace({ graphUuid, profileName, profile, draftScope, hasParent, inheritedExpression = '', inheritedExpressionImages = [], sourceNodeUuid, sourceNodeNumber, actions, historyFacts = [], initialDocument = '', initialMessages, onBack, onConfirm }: ActionWorkspaceProps) {
   const { generate, chat } = useGeneration()
   // 背景签名用于判断草稿是否仍对应当前引用事实；来源变化后必须再对话核实，不能直接发布旧结果。
   const signatureFor = (mergedIds: string[]) => {
     const context = actions && sourceNodeUuid ? getActionContinuationContext(actions, sourceNodeUuid, mergedIds) : undefined
-    return JSON.stringify({ sourceNodeUuid, mergedIds, inheritedExpression, inheritedAgreement,
-      facts: context?.facts ?? historyFacts, sources: context?.sources.map(({ node, agreement }) => [node.uuid, actions?.find((item) => item.uuid === node.uuid)?.version, agreement.markdown]) })
+    return JSON.stringify({ sourceNodeUuid, mergedIds, inheritedExpression,
+      facts: context?.facts ?? historyFacts, sources: context?.sources.map(({ node }) => [node.uuid, actions?.find((item) => item.uuid === node.uuid)?.version]) })
   }
   // 对话、文档和预览位置作为一份本地草稿保存；恢复完成前禁止编辑，避免初始空值覆盖旧草稿。
   const local = useCloudDraft<ActionWorkspaceDraft>({
     scope: draftScope,
     initialValue: { messages: initialMessages ?? [], pendingReports: [], input: '', document: initialDocument,
       details: { title: '', description: '', points: [], note: '' }, generated: Boolean(initialDocument),
-      expression: { mode: hasParent ? 'inherit' : 'clear', markdown: '' }, agreementMode: 'inherit', agreementDraft: inheritedAgreement,
-      agreementReviews: [], mergedParentUuids: [], sourcesChanged: false, imagePlacementPending: false, contextSignature: signatureFor([]), view: createWorkspaceView() },
+      expression: { mode: hasParent ? 'inherit' : 'clear', markdown: '' }, mergedParentUuids: [], sourcesChanged: false, imagePlacementPending: false, contextSignature: signatureFor([]), view: createWorkspaceView() },
     validate: isActionWorkspaceDraft,
     restore: (saved) => {
       const generationRequest = normalizeGenerationRequest(saved.generationRequest)
       const normalized = { ...saved, generationRequest, pendingReports: [], input: saved.input || pendingReportsForRestore(saved).join('\n\n'), mergedParentUuids: [] }
       const restored = reconcileWorkspaceDraft(normalized, signatureFor(normalized.mergedParentUuids))
-      return restored === normalized ? normalized : { ...restored, sourcesChanged: true, agreementReviews: [] }
+      return restored === normalized ? normalized : { ...restored, sourcesChanged: true }
     },
-    hasContent: (value) => Boolean(value.input || value.document || value.messages.some(isSavedMessage)
-      || value.agreementMode !== 'inherit' || value.agreementDraft !== inheritedAgreement || value.images?.length),
+    hasContent: (value) => Boolean(value.input || value.document || value.messages.some(isSavedMessage) || value.images?.length),
   })
-  const { messages, input, document, images = [], imagePlacementPending = false, generated, agreementReviews, mergedParentUuids, sourcesChanged, generation, generationRequest } = local.value
+  const { messages, input, document, images = [], imagePlacementPending = false, generated, mergedParentUuids, sourcesChanged, generation, generationRequest } = local.value
   const update = (patch: Partial<ActionWorkspaceDraft>) => local.update((current) => ({ ...current, ...patch }))
+  const [citationChoices, setCitationChoices] = useState<Record<string, { stance: 'adopt' | 'doubt' | 'reject'; reason: string }>>({})
+  const citationFor = (sourceUuid: string) => citationChoices[sourceUuid] ?? { stance: 'adopt' as const, reason: '' }
+  const changeCitation = (sourceUuid: string, patch: Partial<{ stance: 'adopt' | 'doubt' | 'reject'; reason: string }>) => {
+    setCitationChoices((current) => {
+      const previous = current[sourceUuid] ?? { stance: 'adopt' as const, reason: '' }
+      return { ...current, [sourceUuid]: { ...previous, ...patch } }
+    })
+  }
   const fillPhrase = (phrase: string) => update({ input: phrase, view: { ...local.value.view, tab: 'conversation' } })
   const signatureForRef = useRef(signatureFor)
   const updateRef = useRef(update)
@@ -80,11 +84,8 @@ export function ActionWorkspace({ graphUuid, profileName, profile, draftScope, h
   const continuation = actions && sourceNodeUuid ? getActionContinuationContext(actions, sourceNodeUuid, mergedParentUuids) : undefined
   const knownFacts = continuation?.facts ?? historyFacts
   const parentNode = actions?.find((node) => node.uuid === sourceNodeUuid)
-  const directSources = continuation?.sources.map(({ node, agreement }) => ({ sourceUuid: node.uuid, nodeNumber: node.number, authorUuid: node.authorUuid, markdown: agreement.markdown }))
-    ?? (hasParent && sourceNodeUuid && sourceNodeNumber !== undefined ? [{ sourceUuid: sourceNodeUuid, nodeNumber: sourceNodeNumber, authorUuid: parentNode?.authorUuid, markdown: inheritedAgreement }] : [])
-  // 约定核对只属于其他用户；约定文档本身默认沿用上一个节点，避免重复整理。
-  const agreementIntent = documentUpdate(hasParent ? undefined : '')
-  const selectedAgreement = hasParent ? inheritedAgreement : ''
+  const directSources = continuation?.sources.map(({ node }) => ({ sourceUuid: node.uuid, nodeNumber: node.number, authorUuid: node.authorUuid, markdown: node.objectiveMarkdown ?? node.markdown }))
+    ?? (hasParent && sourceNodeUuid && sourceNodeNumber !== undefined ? [{ sourceUuid: sourceNodeUuid, nodeNumber: sourceNodeNumber, authorUuid: parentNode?.authorUuid, markdown: parentNode?.objectiveMarkdown ?? parentNode?.markdown ?? '' }] : [])
   const effectiveExpression = inheritedExpression
   const actionImages: PostImage[] = (generation?.draft?.images ?? []).flatMap(({ assetUuid, alt }) => {
     const image = images.find((item) => item.assetUuid === assetUuid)
@@ -92,36 +93,27 @@ export function ActionWorkspace({ graphUuid, profileName, profile, draftScope, h
   })
   const contextValid = !actions || !hasParent || Boolean(continuation)
   // 发布只要求本轮生成了完整草稿；AI 的编辑意见不构成发布门槛。
-  const canPublish = local.ready && Boolean(document.trim()) && generated && Boolean(generation?.createAction) && !input.trim() && !sending && !publishing && !uploading && contextValid && !imagePlacementPending
-  const agreementSources = directSources.filter((source) => source.authorUuid !== undefined && source.authorUuid !== profile?.uuid && source.markdown.trim())
-  const agreementStats = agreementSources.reduce((stats, source) => {
-    const review = agreementReviews.find((item) => item.nodeNumber === source.nodeNumber)
-    if (review?.complies === true) stats.passed += 1
-    else if (review?.complies === false) stats.failed += 1
-    else stats.unknown += 1
-    return stats
-  }, { passed: 0, failed: 0, unknown: 0 })
+  const citationsValid = directSources.every(({ sourceUuid }) => { const choice = citationFor(sourceUuid); return choice.stance === 'adopt' || Boolean(choice.reason.trim()) })
+  const canPublish = local.ready && Boolean(document.trim()) && generated && Boolean(generation?.createAction) && citationsValid && !input.trim() && !sending && !publishing && !uploading && contextValid && !imagePlacementPending
   // 发布按钮只属于“行动”栏目；AI 对话下方只保留状态和切栏提示。
   const viewingAction = local.value.view.tab === 'objective'
 
-  const agreementIndicator = agreementSources.length > 0
-    ? <button className="text-button gap-1 text-[11px] leading-4" type="button" onClick={() => update({ view: { ...local.value.view, tab: 'agreement' } })} title="查看约定核对详情">约定 {agreementStats.passed}/{agreementSources.length} 满足{agreementStats.failed > 0 ? ` · ${agreementStats.failed} 不满足` : agreementStats.unknown > 0 ? ` · ${agreementStats.unknown} 未知` : ''}</button>
-    : null
   // 来源或引用版本变化时，保留草稿供阅读，但需要重新生成。
   useEffect(() => {
     if (!local.ready) return
     const current = signatureForRef.current(mergedParentUuids)
     if (local.value.contextSignature !== current && (generated || !sourcesChanged)) {
-      updateRef.current({ generated: false, sourcesChanged: true, agreementReviews: [] })
+      updateRef.current({ generated: false, sourcesChanged: true })
     }
-  }, [actions, generated, inheritedAgreement, inheritedExpression, mergedParentUuids, sourcesChanged, local.ready, local.value.contextSignature])
+  }, [actions, generated, inheritedExpression, mergedParentUuids, sourcesChanged, local.ready, local.value.contextSignature])
 
   const publish = async () => {
     if (!canPublish) return
     setPublishing(true); setPublishError('')
     try {
       // 父层确认业务写入成功后才能删除草稿；失败时对话和文档继续保留，允许重试。
-      if (generation?.createAction && await onConfirm(generation.createAction)) local.remove()
+      const input = generation?.createAction
+      if (input && await onConfirm({ ...input, citations: directSources.map(({ sourceUuid }) => ({ sourceUuid, ...citationFor(sourceUuid) })) })) local.remove()
       else setPublishError('节点状态已变化，无法发布行动')
     } catch (error) {
       const message = error instanceof Error ? error.message : '发布失败，请重试'
@@ -142,8 +134,7 @@ export function ActionWorkspace({ graphUuid, profileName, profile, draftScope, h
     const draft = result.draft
     local.update((current) => {
       const messages = [...current.messages, { id: 'ai-' + result.generationUuid, speaker: 'ai' as const, body: draft.reply, model: result.model }]
-      return { ...current, generation: result, document: draft.objective, details: { title: draft.title, description: '', points: [], note: '' }, expression: { mode: hasParent ? 'inherit' : 'clear', markdown: '' }, agreementMode: hasParent ? 'inherit' : 'clear', agreementDraft: selectedAgreement,
-        agreementReviews: draft.reviews.map((review) => ({ nodeNumber: actions?.find((node) => node.uuid === review.sourceUuid)?.number ?? 0, complies: review.complies, reason: review.exceptionReason ?? '' })), messages,
+      return { ...current, generation: result, document: draft.objective, details: { title: draft.title, description: '', points: [], note: '' }, expression: { mode: hasParent ? 'inherit' : 'clear', markdown: '' }, messages,
         generated: true, sourcesChanged: false, imagePlacementPending: images.length > 0, contextSignature: signatureFor(mergedParentUuids) }
     })
   }
@@ -173,10 +164,10 @@ export function ActionWorkspace({ graphUuid, profileName, profile, draftScope, h
     if (!local.ready || !clean || sending || publishing || uploading || !contextValid) return
     const next = [...messages.filter((message) => !message.id.startsWith('error-')), { id: 'user-' + Date.now(), speaker: 'user' as const, body: clean }]
     const requestInput: GenerateInput = { mode: 'action', graphUuid, messages: [clean], conversationUuid: generation?.conversationUuid,
-      parentUuid: sourceNodeUuid, mergedParentUuids: [], sourceVersions: directSources.map(({ sourceUuid }) => ({ nodeUuid: sourceUuid, version: actions?.find((node) => node.uuid === sourceUuid)?.version ?? 0 })), agreement: agreementIntent }
+      parentUuid: sourceNodeUuid, mergedParentUuids: [], sourceVersions: directSources.map(({ sourceUuid }) => ({ nodeUuid: sourceUuid, version: actions?.find((node) => node.uuid === sourceUuid)?.version ?? 0 })), citations: directSources.map(({ sourceUuid }) => ({ sourceUuid, ...citationFor(sourceUuid) })) }
     const request: GenerationRequest = !generated && generationRequest && generation?.status !== 'failed' && JSON.stringify(generationRequest.input) === JSON.stringify(requestInput)
       ? generationRequest : { key: crypto.randomUUID(), input: requestInput }
-    update({ messages: next, input: '', generated: false, agreementReviews: [], generationRequest: request })
+    update({ messages: next, input: '', generated: false, generationRequest: request })
     setSending(true); setPublishError('')
     try {
       const result = await chat(request, generation?.generationUuid)
@@ -217,9 +208,8 @@ export function ActionWorkspace({ graphUuid, profileName, profile, draftScope, h
       draftControls={<LocalDraftControls status={local.status} hasDraft={local.hasDraft} disabled={sending || publishing || uploading || !local.ready} onDiscard={() => { local.discard(); setPublishError('') }} />}
       help={<HelpPopover name="action-workspace" context={{hasParent}} />}
       context={hasParent ? { label: sourceNodeNumber !== undefined ? `承接 #${sourceNodeNumber}` : '承接', facts: knownFacts } : undefined}
-      tabActions={agreementIndicator ? <div className="flex items-center gap-2">{agreementIndicator}</div> : undefined}
       starterHint="先说说这次实际做了什么。" messages={messages.filter((message) => message.id !== 'welcome')} profileName={profileName} profile={profile} input={input} placeholder="说说这次实际做了什么"
-      sending={sending} sendingLabel={directSources.length ? '正在整理行动并核对来源约定' : '正在整理行动'} fallbackAIName={generation?.model} disabled={publishing || uploading || !local.ready || !contextValid} onInputChange={(input) => update({ input })} onSend={send} onBack={onBack}
+      sending={sending} sendingLabel={directSources.length ? '正在整理行动和引用态度' : '正在整理行动'} fallbackAIName={generation?.model} disabled={publishing || uploading || !local.ready || !contextValid} onInputChange={(input) => update({ input })} onSend={send} onBack={onBack}
       composerMode={composerMode} onComposerModeChange={setComposerMode} imageModeBadge={images.length}       imageComposer={<div className="grid gap-3">
         <div className="max-h-[min(38vh,320px)] overflow-y-auto overscroll-contain pr-1">
           <DraftImages images={images} ready={local.ready} disabled={sending || publishing || placing} onChange={changeImages} onBusyChange={setUploading} />
@@ -234,26 +224,40 @@ export function ActionWorkspace({ graphUuid, profileName, profile, draftScope, h
       action={{ markdown: document, images: actionImages, status: sourcesChanged && document ? '引用背景已更新，文档待重新整理' : undefined, empty: '在 AI 对话中描述这次行动' }}
       expression={{ markdown: effectiveExpression, images: inheritedExpressionImages, status: hasParent ? '沿用承接节点表达' : '暂无表达', empty: '暂无表达' }}
       guide={<DefaultEffectGuide workspace="action" onUse={fillPhrase} />}
-      agreement={<div className="px-6">
-        {inheritedAgreement.trim() ? <MarkdownContent markdown={inheritedAgreement} /> : <p className="py-5 text-sm text-muted">{hasParent ? '承接节点没有可继承的约定' : '暂无约定'}</p>}
-        <p className="mt-4 text-xs text-muted">发布后可在约定工作区单独整理向后传递的约定。</p>
-        {directSources.length > 0 && <section className="mt-5 border-t border-line pt-4">
-          <h3 className="mb-3 text-xs font-medium">本次来源约定核对</h3>
-          <div className="divide-y divide-line">{directSources.map((source) => {
-            const review = agreementReviews.find((item) => item.nodeNumber === source.nodeNumber)
-            const status = !source.markdown ? '无约定，自动通过' : review?.complies === true ? '满足约定' : '不满足约定'
-            return <div className="py-3" key={source.sourceUuid}>
-              <p className="mb-1 flex items-center justify-between gap-3 text-xs"><span>节点 #{source.nodeNumber}</span><span className={review?.complies === false ? 'text-coral' : review?.complies === true ? 'text-signal' : 'text-muted'}>{status}</span></p>
-              {source.markdown ? <MarkdownContent markdown={source.markdown} /> : <p className="text-xs text-muted">来源没有设置约定</p>}
-              {source.markdown && review?.complies !== true && <p className="mt-2 text-xs text-muted">不符合原因：{review?.reason || '未能证明满足约定'}</p>}
-            </div>
-          })}</div>
-        </section>}
-      </div>}
+      actionControls={directSources.length > 0 ? <CitationEditor sources={directSources} choiceFor={citationFor} onChange={changeCitation} /> : undefined}
       footer={viewingAction ? <div className="ml-auto flex items-center gap-3">{publishError && <p className="max-w-[320px] text-[11px] leading-4 text-coral">{publishError} <button className="text-button ml-1 text-[11px]" type="button" onClick={() => window.location.reload()}>刷新页面</button></p>}<button className="primary-button" type="button" onClick={publish} disabled={!canPublish}>{publishing ? '发布中…' : <><Check size={15} />发布行动</>}</button></div> : undefined} />
   )
 }
 
 function isSavedMessage(message: ChatMessage): boolean {
   return message.id !== 'welcome' && !message.id.startsWith('error-')
+}
+
+
+function CitationEditor({ sources, choiceFor, onChange }: {
+  sources: Array<{ sourceUuid: string; nodeNumber: number; markdown: string }>
+  choiceFor: (sourceUuid: string) => { stance: 'adopt' | 'doubt' | 'reject'; reason: string }
+  onChange: (sourceUuid: string, patch: Partial<{ stance: 'adopt' | 'doubt' | 'reject'; reason: string }>) => void
+}) {
+  return (
+    <section className="mb-4 rounded-md border border-line bg-surface px-3 py-3">
+      <h3 className="text-xs font-medium">引用与态度</h3>
+      <div className="mt-2 grid gap-3">
+        {sources.map((source) => {
+          const choice = choiceFor(source.sourceUuid)
+          return <div key={source.sourceUuid} className="grid gap-2">
+            <div className="flex items-center justify-between gap-3 text-xs">
+              <span>节点 #{source.nodeNumber}</span>
+              <select className="rounded border border-line bg-paper px-2 py-1 text-xs" value={choice.stance} onChange={(event) => onChange(source.sourceUuid, { stance: event.target.value as 'adopt' | 'doubt' | 'reject', reason: event.target.value === 'adopt' ? '' : choice.reason })} title="引用态度">
+                <option value="adopt">采纳</option>
+                <option value="doubt">存疑</option>
+                <option value="reject">不采纳</option>
+              </select>
+            </div>
+            {choice.stance !== 'adopt' && <input className="rounded border border-line bg-paper px-2 py-1 text-xs" maxLength={200} value={choice.reason} placeholder="说明存疑或不采纳的理由" onChange={(event) => onChange(source.sourceUuid, { reason: event.target.value })} title="引用理由" />}
+          </div>
+        })}
+      </div>
+    </section>
+  )
 }

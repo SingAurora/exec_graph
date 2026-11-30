@@ -197,6 +197,21 @@ func Migrate(ctx context.Context, db *gorm.DB) error {
 				return fmt.Errorf("记录图级提示词迁移版本: %w", err)
 			}
 		}
+		if applied < 25 {
+			// v24 的模型已移除 AgreementPrompt，HasColumn 无法再识别旧列；直接按 information_schema 删除。
+			var count int64
+			if err := conn.Raw("SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'graphs' AND column_name = 'agreement_prompt'").Scan(&count).Error; err != nil {
+				return fmt.Errorf("检查图约定提示词列: %w", err)
+			}
+			if count > 0 {
+				if err := conn.Exec("ALTER TABLE graphs DROP COLUMN agreement_prompt").Error; err != nil {
+					return fmt.Errorf("移除图约定提示词列: %w", err)
+				}
+			}
+			if err := conn.Create(&model.SchemaVersion{Version: 25, AppliedAt: time.Now().UTC()}).Error; err != nil {
+				return fmt.Errorf("记录图提示词清理迁移版本: %w", err)
+			}
+		}
 		if applied < 24 {
 			// 引用模型不再使用约定；旧测试数据已清空，重建 action_references。
 			for _, table := range []string{"ai_generation_sources", "ai_generation_messages", "ai_messages", "ai_generations", "ai_conversations", "action_document_versions", "action_document_states", "action_node_documents", "action_references"} {

@@ -12,7 +12,6 @@ import { ProfilePreview } from '../../../entities/profile/ui/ProfilePreview'
 import { MarkdownContent } from '../../../shared/ui/MarkdownContent'
 import { HelpPopover } from '../../../shared/ui/help/HelpPopover'
 import { DetailPanelControls } from '../../../shared/ui/DetailPanelControls'
-import { ActionSourceAgreements } from './ActionAgreements'
 import { ExpressionComments } from '../../comment/ui/ExpressionComments'
 import { ExpressionLikeButton } from '../../like/ui/ExpressionLikeButton'
 import type { NodeDocument } from '../../../features/action-generation/api/generation'
@@ -61,8 +60,8 @@ function ActionSources({ node, actions, users, onSelect }: { node: ActionNode; a
   )
 }
 
-/** 当前节点阅读区：行动、表达、约定三个平行文档 tab；草稿通过 AI 对话编辑。 */
-export function ActionDetail({ node, actions, users, author, isHighlightTip, onHighlight, onHide, onLocate, recordMode, onModeChange, onOpenArchive, onContinue, onSelect, onEditExpression, onEditAgreement, terminal = false, canDelete = false, onDelete, documents = [], documentsLoading = false, documentsError = '', onRegenerateDocuments, regenerating = false, isAuthor = false }: {
+/** 当前节点阅读区：行动与表达两个平行文档 tab；草稿通过 AI 对话编辑。 */
+export function ActionDetail({ node, actions, users, author, isHighlightTip, onHighlight, onHide, onLocate, recordMode, onModeChange, onOpenArchive, onContinue, onSelect, onEditExpression, terminal = false, canDelete = false, onDelete, documents = [], documentsLoading = false, documentsError = '', onRegenerateDocuments, regenerating = false, isAuthor = false }: {
   node: ActionNode
   actions: ActionNode[]
   users: UserProfile[]
@@ -77,7 +76,6 @@ export function ActionDetail({ node, actions, users, author, isHighlightTip, onH
   onContinue: () => void
   onSelect: (nodeUuid: string) => void
   onEditExpression: (node: ActionNode) => void
-  onEditAgreement: (node: ActionNode) => void
   terminal?: boolean
   canDelete?: boolean
   onDelete?: () => void
@@ -93,29 +91,28 @@ export function ActionDetail({ node, actions, users, author, isHighlightTip, onH
   const authorName = author?.name ?? node.authorUuid
   const [deleteOpen, setDeleteOpen] = useState(false)
   const nodeReady = node.nodeReady !== false
-  const documentFor = (kind: 'expression' | 'agreement') => documents.find((document) => document.kind === kind)
-  const statusFor = (kind: 'expression' | 'agreement') => documentFor(kind)?.status
-    ?? (kind === 'expression' ? node.expressionStatus : node.agreementStatus)
-    ?? ((kind === 'expression' ? node.expressionMarkdown : node.agreementMarkdown)?.trim() ? 'published' : 'pending')
+  const documentFor = (kind: 'expression') => documents.find((document) => document.kind === kind)
+  const statusFor = (kind: 'expression') => documentFor(kind)?.status
+    ?? node.expressionStatus
+    ?? (node.expressionMarkdown?.trim() ? 'published' : 'pending')
   const tabStatusClass = (status?: string) => status === 'failed' ? 'bg-coral' : status === 'published' || !status ? 'hidden' : status === 'pending' || status === 'generating' ? 'bg-warning animate-pulse' : 'bg-warning'
   const tabs: { key: ActionDocumentMode; label: string }[] = [
     { key: 'objective', label: '行动' },
     { key: 'expression', label: '表达' },
-    { key: 'agreement', label: '约定' },
   ]
-  const renderDocument = (kind: 'expression' | 'agreement') => {
-    const published = (kind === 'expression' ? node.expressionMarkdown : node.agreementMarkdown)?.trim() ?? ''
+  const renderDocument = (kind: 'expression') => {
+    const published = node.expressionMarkdown?.trim() ?? ''
     const document = documentFor(kind)
     const draft = document?.draftMarkdown?.trim() ?? ''
     const status = statusFor(kind)
     if (published) return <MarkdownContent markdown={published} showImageCaptions={false} />
-    if (!isAuthor) return <div className="flex min-h-40 items-center justify-center text-sm text-muted">作者正在完成{kind === 'expression' ? '表达' : '约定'}，尚未发布。</div>
+    if (!isAuthor) return <div className="flex min-h-40 items-center justify-center text-sm text-muted">作者正在完成表达，尚未发布。</div>
     if (documentsError) return <p className="py-5 text-sm text-coral">{documentsError}</p>
-    if (documentsLoading && !document) return <div className="flex min-h-40 items-center justify-center gap-2 text-sm text-muted"><LoaderCircle size={16} className="animate-spin" />正在读取{kind === 'expression' ? '表达' : '约定'}状态…</div>
-    if (status === 'failed' || document?.status === 'failed') return <div className="min-h-40 py-5"><p className="text-sm font-medium text-coral">AI 生成失败</p><p className="mt-2 text-sm leading-6 text-muted">{document?.errorMessage ?? '请稍后重试生成。'}</p>{isAuthor && onRegenerateDocuments && <button className="quiet-button mt-4" type="button" disabled={regenerating} onClick={onRegenerateDocuments}>{regenerating ? '重新生成中…' : '重新生成表达和约定'}</button>}</div>
+    if (documentsLoading && !document) return <div className="flex min-h-40 items-center justify-center gap-2 text-sm text-muted"><LoaderCircle size={16} className="animate-spin" />正在读取表达状态…</div>
+    if (status === 'failed' || document?.status === 'failed') return <div className="min-h-40 py-5"><p className="text-sm font-medium text-coral">AI 生成失败</p><p className="mt-2 text-sm leading-6 text-muted">{document?.errorMessage ?? '请稍后重试生成。'}</p>{isAuthor && onRegenerateDocuments && <button className="quiet-button mt-4" type="button" disabled={regenerating} onClick={onRegenerateDocuments}>{regenerating ? '重新生成中…' : '重新生成表达'}</button>}</div>
     if (draft) return <div><div className="mb-4 flex flex-wrap items-center gap-2"><span className="inline-flex items-center gap-2 rounded-md bg-signal-soft px-2.5 py-1 text-xs font-medium text-signal">AI 草案 · 尚未发布</span>{isAuthor && onRegenerateDocuments && <button className="text-button text-xs" type="button" disabled={regenerating} onClick={onRegenerateDocuments}>{regenerating ? '重新生成中…' : '重新生成'}</button>}</div><MarkdownContent markdown={draft} showImageCaptions={false} /></div>
-    if (status === 'pending' || status === 'generating') return <div className="flex min-h-40 items-center justify-center gap-2 text-sm text-muted"><LoaderCircle size={16} className="animate-spin" />AI 正在生成{kind === 'expression' ? '表达' : '约定'}草稿…</div>
-    return <p className="py-5 text-sm text-muted">还没有{kind === 'expression' ? '表达' : '约定'}。</p>
+    if (status === 'pending' || status === 'generating') return <div className="flex min-h-40 items-center justify-center gap-2 text-sm text-muted"><LoaderCircle size={16} className="animate-spin" />AI 正在生成表达草稿…</div>
+    return <p className="py-5 text-sm text-muted">还没有表达。</p>
   }
   const menuItemClass = 'flex w-full cursor-default select-none items-center gap-2 rounded px-2.5 py-2 text-left text-sm text-ink outline-none data-[highlighted]:bg-soft data-[highlighted]:text-signal'
   const moreMenu = (showDelete = false) => <DropdownMenu.Root>
@@ -128,7 +125,7 @@ export function ActionDetail({ node, actions, users, author, isHighlightTip, onH
   const renderFooter = () => {
     if (recordMode === 'objective') {
       if (!nodeReady) return <>
-        <span className="text-xs text-muted">{isAuthor ? '表达和约定都发布后，节点才能被接续' : '表达或约定尚未发布，节点暂不可接续'}</span>
+        <span className="text-xs text-muted">{isAuthor ? '表达发布后，节点才能被接续' : '表达尚未发布，节点暂不可接续'}</span>
         {moreMenu(false)}
       </>
       return <>
@@ -137,16 +134,16 @@ export function ActionDetail({ node, actions, users, author, isHighlightTip, onH
       </>
     }
     const kind = recordMode
-    const published = (kind === 'expression' ? node.expressionMarkdown : node.agreementMarkdown)?.trim() ?? ''
+    const published = (kind === 'expression' ? node.expressionMarkdown : '')?.trim() ?? ''
     const document = documentFor(kind)
     const draft = document?.draftMarkdown?.trim() ?? ''
     if (published) return <>
-      {terminal && <button className="quiet-button" type="button" onClick={() => kind === 'expression' ? onEditExpression(node) : onEditAgreement(node)}>编辑{kind === 'expression' ? '表达' : '约定'}</button>}
+      {terminal && <button className="quiet-button" type="button" onClick={() => onEditExpression(node)}>编辑表达</button>}
       {moreMenu(false)}
     </>
-    if (!isAuthor) return <span className="text-xs text-muted">作者尚未发布{kind === 'expression' ? '表达' : '约定'}</span>
-    if (document?.status === 'failed' || draft) return <button className="primary-button" type="button" onClick={() => kind === 'expression' ? onEditExpression(node) : onEditAgreement(node)}>编辑{kind === 'expression' ? '表达' : '约定'}</button>
-    return <span className="text-xs text-muted">AI 正在生成{kind === 'expression' ? '表达' : '约定'}草稿…</span>
+    if (!isAuthor) return <span className="text-xs text-muted">作者尚未发布表达</span>
+    if (document?.status === 'failed' || draft) return <button className="primary-button" type="button" onClick={() => onEditExpression(node)}>编辑表达</button>
+    return <span className="text-xs text-muted">AI 正在生成表达草稿…</span>
   }
   const effectiveExpression = getActionExpression(actions, node.uuid)
   const expressionSourceUuid = effectiveExpression.sourceNode?.uuid ?? node.uuid
@@ -183,7 +180,6 @@ export function ActionDetail({ node, actions, users, author, isHighlightTip, onH
         {recordMode === 'objective' ? <MarkdownContent markdown={objectiveMarkdown} images={node.images} showImageCaptions={false} /> : renderDocument(recordMode)}
         {recordMode === 'expression' && <div className="mt-6 flex items-center"><ExpressionLikeButton nodeUuid={expressionSourceUuid} /></div>}
         {recordMode === 'expression' && <ExpressionComments nodeUuid={expressionSourceUuid} />}
-        {recordMode === 'agreement' && <div className="mt-8 border-t border-line pt-4"><ActionSourceAgreements node={node} actions={actions} users={users} onSelect={onSelect} /></div>}
       </div>
       <footer className="flex flex-wrap items-center gap-x-5 gap-y-3 px-6 pb-6 pt-1">{renderFooter()}</footer>
       <AlertDialog.Root open={deleteOpen} onOpenChange={setDeleteOpen}>
@@ -191,7 +187,7 @@ export function ActionDetail({ node, actions, users, author, isHighlightTip, onH
           <AlertDialog.Overlay className="fixed inset-0 z-50 bg-black/35 backdrop-blur-[2px]" />
           <AlertDialog.Content className="fixed left-1/2 top-1/2 z-50 w-[420px] max-w-[calc(100vw-32px)] -translate-x-1/2 -translate-y-1/2 rounded-xl border border-line bg-surface p-6 text-ink shadow-app outline-none">
             <AlertDialog.Title className="text-base font-semibold">删除这个行动节点？</AlertDialog.Title>
-            <AlertDialog.Description className="mt-3 break-words text-sm leading-[1.8] text-muted">将删除这个行动节点及其表达和约定。该节点必须尚未被接续；删除后无法恢复。</AlertDialog.Description>
+            <AlertDialog.Description className="mt-3 break-words text-sm leading-[1.8] text-muted">将删除这个行动节点及其表达。该节点必须尚未被接续；删除后无法恢复。</AlertDialog.Description>
             <div className="mt-6 flex justify-end gap-2"><AlertDialog.Cancel asChild><button className="quiet-button" type="button">取消</button></AlertDialog.Cancel><AlertDialog.Action asChild><button className="primary-button !bg-coral !text-white" type="button" onClick={onDelete}>确认删除</button></AlertDialog.Action></div>
           </AlertDialog.Content>
         </AlertDialog.Portal>
