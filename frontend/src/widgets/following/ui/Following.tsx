@@ -111,8 +111,8 @@ export function Following({ scope, active, initialTab = 'expressions', sources: 
       <div className="sticky top-0 z-20 mt-[23px] flex flex-wrap items-center justify-between gap-2 bg-paper">
         <TabsList showDivider={false} compact>
           <TabsTrigger value="expressions"><span className="inline-flex items-center gap-1.5"><MessageCircle size={16} />表达{unreadExpression > 0 && <span className="rounded-full bg-signal-soft px-1.5 text-[10px] tabular-nums text-signal">{unreadExpression}</span>}</span></TabsTrigger>
-          <TabsTrigger value="citations"><span className="inline-flex items-center gap-1.5"><Link2 size={16} />引用{unreadCitation > 0 && <span className="rounded-full bg-signal-soft px-1.5 text-[10px] tabular-nums text-signal">{unreadCitation}</span>}</span></TabsTrigger>
-          <TabsTrigger value="graphs" className="ml-5"><span className="inline-flex items-center gap-1.5"><Bookmark size={16} />图<span className="ml-0.5 text-xs tabular-nums text-muted">{source.graphUuids.length}</span></span></TabsTrigger>
+          <TabsTrigger value="graphs"><span className="inline-flex items-center gap-1.5"><Bookmark size={16} />图<span className="ml-0.5 text-xs tabular-nums text-muted">{source.graphUuids.length}</span></span></TabsTrigger>
+          <TabsTrigger value="citations" className="ml-5"><span className="inline-flex items-center gap-1.5"><Link2 size={16} />引用{unreadCitation > 0 && <span className="rounded-full bg-signal-soft px-1.5 text-[10px] tabular-nums text-signal">{unreadCitation}</span>}</span></TabsTrigger>
           <TabsTrigger value="users"><span className="inline-flex items-center gap-1.5"><UsersRound size={16} />用户<span className="ml-0.5 text-xs tabular-nums text-muted">{source.userUuids.length}</span></span></TabsTrigger>
         </TabsList>
         <button className="text-button text-xs" type="button" disabled={readAll.isPending || (!unreadExpression && !unreadCitation)} onClick={() => readAll.mutate()}>全部已读</button>
