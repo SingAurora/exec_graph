@@ -33,6 +33,7 @@ type Props = {
 /** 关注图带来新表达，关注用户带来新引用。 */
 export function Following({ scope, active, initialTab = 'expressions', sources: sourcesProp, onOpenGraph, onOpenNode, onSetGraphFollow, onSetUserFollow }: Props) {
   const [tab, setTab] = useState<FollowingTab>(initialTab)
+  const client = useQueryClient()
   const scrollPositions = useRef<Partial<Record<FollowingTab, number>>>({})
   const pendingScroll = useRef<number | undefined>(undefined)
 
@@ -78,6 +79,11 @@ export function Following({ scope, active, initialTab = 'expressions', sources: 
     scrollPositions.current[tab] = window.scrollY
     pendingScroll.current = scrollPositions.current[next] ?? 0
     setTab(next)
+    // 关注状态即时更新，但列表内容只在切换栏目时重新读取。
+    const key = next === 'expressions' ? followingTabKeys.expressions(scope)
+      : next === 'citations' ? followingTabKeys.citations(scope)
+        : next === 'graphs' ? followingTabKeys.graphs(scope) : followingTabKeys.users(scope)
+    void client.invalidateQueries({ queryKey: key })
   }
 
   const graphTrailing = (node: ActionNode) => {
@@ -90,7 +96,6 @@ export function Following({ scope, active, initialTab = 'expressions', sources: 
     return <div className="flex max-w-[220px] items-center justify-end gap-2"><span className="truncate text-xs text-muted">{user?.name ?? reference.target.authorUuid}</span><FollowButton kind="user" name={user?.name ?? reference.target.authorUuid} following={source.userUuids.includes(reference.target.authorUuid)} onChange={(next) => onSetUserFollow(reference.target.authorUuid, next)} /></div>
   }
 
-  const client = useQueryClient()
   const markRead = useMutation({ mutationFn: (uuid: string) => setNotificationRead(uuid, true), onSuccess: () => client.invalidateQueries({ queryKey: ['notifications'] }) })
   const readAll = useMutation({ mutationFn: readAllNotifications, onSuccess: () => client.invalidateQueries({ queryKey: ['notifications'] }) })
   const markCitationRead = (reference: ReturnType<typeof getActionReferences>[number]) => {
