@@ -45,7 +45,7 @@ func (t *actionTransaction) Graph(uuid string) (app.Graph, error) {
 	if err != nil {
 		return app.Graph{}, err
 	}
-	graph := app.Graph{ID: uuid, Guide: "", ActionPrompt: row.ActionPrompt, ExpressionPrompt: row.ExpressionPrompt, AgreementPrompt: row.AgreementPrompt, NextNumber: row.NextNodeNumber}
+	graph := app.Graph{ID: uuid, Guide: "", ActionPrompt: row.ActionPrompt, ExpressionPrompt: row.ExpressionPrompt, NextNumber: row.NextNodeNumber}
 	var nodes []model.ActionNode
 	var edges []model.ActionReference
 	var states []model.DocumentState
@@ -102,14 +102,14 @@ func (t *actionTransaction) Graph(uuid string) (app.Graph, error) {
 	}
 	for _, node := range nodes {
 		status := statuses[node.UUID]
-		expressionStatus, agreementStatus := "", ""
+		expressionStatus := ""
 		if status != nil {
-			expressionStatus, agreementStatus = status["expression"], status["agreement"]
+			expressionStatus = status["expression"]
 		}
-		graph.Nodes = append(graph.Nodes, app.Node{ID: node.UUID, AuthorID: node.AuthorUUID, Version: node.Version, Number: node.NodeNumber, Level: node.NodeLevel, Title: node.Title, Objective: node.ObjectiveMarkdown, Expression: byNode[node.UUID]["expression"], Agreement: byNode[node.UUID]["agreement"], ExpressionStatus: expressionStatus, AgreementStatus: agreementStatus})
+		graph.Nodes = append(graph.Nodes, app.Node{ID: node.UUID, AuthorID: node.AuthorUUID, Version: node.Version, Number: node.NodeNumber, Level: node.NodeLevel, Title: node.Title, Objective: node.ObjectiveMarkdown, Expression: byNode[node.UUID]["expression"], ExpressionStatus: expressionStatus})
 	}
 	for _, edge := range edges {
-		graph.Edges = append(graph.Edges, app.Edge{SourceID: edge.SourceNodeUUID, TargetID: edge.TargetNodeUUID, Kind: edge.Kind})
+		graph.Edges = append(graph.Edges, app.Edge{SourceID: edge.SourceNodeUUID, TargetID: edge.TargetNodeUUID, Kind: edge.Kind, Stance: edge.Stance, Reason: reasonValue(edge.Reason), Snapshot: edge.Snapshot})
 	}
 	return graph, nil
 }
@@ -123,4 +123,11 @@ func pointer(value string) *string {
 		return nil
 	}
 	return &value
+}
+
+func reasonValue(value *string) string {
+	if value == nil {
+		return ""
+	}
+	return *value
 }

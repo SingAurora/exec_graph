@@ -53,7 +53,6 @@ type GraphView struct {
 	BackgroundAssetID *string    `json:"backgroundAssetUuid"`
 	ActionPrompt      string     `json:"actionPrompt"`
 	ExpressionPrompt  string     `json:"expressionPrompt"`
-	AgreementPrompt   string     `json:"agreementPrompt"`
 	ContextGuide      string     `json:"-"`
 	Version           uint32     `json:"version"`
 	CreatedAt         time.Time  `json:"createdAt"`
@@ -83,11 +82,14 @@ type Revision struct {
 	Kind      string    `json:"kind"`
 }
 
-// Assessment 区分未知、满足和不满足；未知不得转换成满足。
-type Assessment struct {
-	SourceID        string  `json:"sourceUuid"`
-	Complies        *bool   `json:"complies"`
-	ExceptionReason *string `json:"exceptionReason,omitempty"`
+// CitationView 是 Paper 对一个被引用 Action 的快照与态度。
+type CitationView struct {
+	SourceID      string    `json:"sourceUuid"`
+	SourceVersion uint32    `json:"sourceVersion"`
+	Stance        string    `json:"stance"`
+	Reason        *string   `json:"reason,omitempty"`
+	Snapshot      string    `json:"snapshot"`
+	CreatedAt     time.Time `json:"createdAt"`
 }
 
 // ContextSnapshot 描述本行动的真实引用背景。
@@ -114,18 +116,14 @@ type ActionView struct {
 	Markdown                 string           `json:"markdown"`
 	ObjectiveMarkdown        string           `json:"objectiveMarkdown"`
 	ExpressionMarkdown       *string          `json:"expressionMarkdown,omitempty"`
-	AgreementMarkdown        *string          `json:"agreementMarkdown,omitempty"`
 	ExpressionStatus         string           `json:"expressionStatus,omitempty"`
-	AgreementStatus          string           `json:"agreementStatus,omitempty"`
 	NodeReady                bool             `json:"nodeReady"`
 	ExpressionSupplement     *Revision        `json:"expressionSupplement,omitempty"`
-	AgreementSupplement      *Revision        `json:"agreementSupplement,omitempty"`
-	ReferenceAgreements      []Assessment     `json:"referenceAgreements"`
+	Citations                []CitationView   `json:"citations"`
 	ContextSnapshot          *ContextSnapshot `json:"contextSnapshot,omitempty"`
 	Images                   []Image          `json:"images"`
 	Conversation             []Message        `json:"conversation"`
 	ExpressionConversation   []Message        `json:"expressionConversation,omitempty"`
-	AgreementConversation    []Message        `json:"agreementConversation,omitempty"`
 	Version                  uint32           `json:"version"`
 	CreatedAt                time.Time        `json:"createdAt"`
 }
@@ -134,7 +132,6 @@ type ActionView struct {
 type ProfileStatsView struct {
 	Actions     int `json:"actions"`
 	Expressions int `json:"expressions"`
-	Agreements  int `json:"agreements"`
 }
 
 // FollowingView 是当前账户的显式关注集合。

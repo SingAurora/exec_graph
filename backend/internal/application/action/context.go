@@ -75,95 +75,87 @@ func HistoryNodeIDs(graph Graph, sources []string) map[string]bool {
 	return ids
 }
 
-// ResolveSources 只采用当前主要链和合法合入终点的历史并集，不接收客户端历史数量。
+// ResolveSources 解析主路线和引用 Action；引用默认 adopt，doubt/reject 需显式。
 func ResolveSources(graph Graph, input CreateActionInput) ([]GenerationSource, uint32, uint32, error) {
-	if input.MergedParentIDs == nil || input.SourceVersions == nil || input.ReferenceAgreements == nil || len(input.MergedParentIDs)+1 > constants.DirectSourceLimit {
-		return nil, 0, 0, fault.New(fault.Invalid, "来源及核对列表不完整")
+	if input.MergedParentIDs == nil || input.SourceVersions == nil || input.Citations == nil || len(input.MergedParentIDs)+1 > constants.DirectSourceLimit {
+		return nil, 0, 0, fault.New(fault.Invalid, "来源、版本或引用态度列表不完整")
 	}
-	if input.ParentID == "" {
-		if len(graph.Nodes) != 0 || len(input.MergedParentIDs) != 0 || len(input.SourceVersions) != 0 || len(input.ReferenceAgreements) != 0 {
-			return nil, 0, 0, fault.New(fault.Conflict, "此图已有起点或首次行动携带了来源")
-		}
+	ids := []string{}
+	if input.ParentID != "" {
+		ids = append(ids, input.ParentID)
+	}
+	ids = append(ids, input.MergedParentIDs...)
+	if len(ids) == 0 {
 		return []GenerationSource{}, 0, 1, nil
 	}
 	byID := map[string]Node{}
 	for _, node := range graph.Nodes {
 		byID[node.ID] = node
 	}
-	parent, found := byID[input.ParentID]
-	if !found {
-		return nil, 0, 0, fault.New(fault.Conflict, "主要来源不属于当前图或已不可用")
-	}
-	primaryHistory := known(graph, parent.ID)
-	ids := append([]string{input.ParentID}, input.MergedParentIDs...)
-	if len(input.SourceVersions) != len(ids) || len(input.ReferenceAgreements) != len(ids) {
-		return nil, 0, 0, fault.New(fault.Invalid, "每个直接来源都需要版本和明确核对状态")
+	if len(input.SourceVersions) != len(ids) {
+		return nil, 0, 0, fault.New(fault.Invalid, "每个引用 Action 都需要版本")
 	}
 	versions := map[string]uint32{}
-	for _, v := range input.SourceVersions {
-		if !id.Valid(v.NodeID) || v.Version == 0 || versions[v.NodeID] != 0 {
-			return nil, 0, 0, fault.New(fault.Invalid, "来源版本不合法或重复")
+	for _, item := range input.SourceVersions {
+		if !id.Valid(item.NodeID) || item.Version == 0 || versions[item.NodeID] != 0 {
+			return nil, 0, 0, fault.New(fault.Invalid, "引用版本不合法或重复")
 		}
-		versions[v.NodeID] = v.Version
+		versions[item.NodeID] = item.Version
 	}
-	reviews := map[string]SourceAssessment{}
-	for _, review := range input.ReferenceAgreements {
-		if _, exists := reviews[review.SourceID]; exists || !review.Provided {
-			return nil, 0, 0, fault.New(fault.Invalid, "来源核对重复或未明确提供 complies")
+	stances := map[string]CitationStance{}
+	for _, citation := range input.Citations {
+		if _, exists := stances[citation.SourceID]; exists {
+			return nil, 0, 0, fault.New(fault.Invalid, "引用态度重复")
 		}
-		if review.ExceptionReason != nil {
-			reason := strings.TrimSpace(*review.ExceptionReason)
+		stance := citation.Stance
+		if stance == "" {
+			stance = "adopt"
+		}
+		if stance != "adopt" && stance != "doubt" && stance != "reject" {
+			return nil, 0, 0, fault.New(fault.Invalid, "引用态度只能是 adopt、doubt 或 reject")
+		}
+		if stance != "adopt" && citation.Reason != nil {
+			reason := strings.TrimSpace(*citation.Reason)
 			if reason == "" || utf8.RuneCountInString(reason) > constants.ContextGuideLimit {
-				review.ExceptionReason = nil
-			} else {
-				review.ExceptionReason = &reason
+				return nil, 0, 0, fault.New(fault.Invalid, "引用理由不合法")
 			}
+			citation.Reason = &reason
+		} else {
+			citation.Reason = nil
 		}
-		if review.Complies != nil && *review.Complies {
-			review.ExceptionReason = nil
-		}
-		reviews[review.SourceID] = review
+		stances[citation.SourceID] = citation
 	}
-	seen, history := map[string]bool{}, map[string]bool{}
+	seen := map[string]bool{}
 	sources := make([]GenerationSource, 0, len(ids))
+	history := map[string]bool{}
 	level := uint32(1)
 	for index, uuid := range ids {
 		node, ok := byID[uuid]
-		if !ok || seen[uuid] || (index > 0 && (primaryHistory[uuid] || !terminal(graph, uuid))) {
-			return nil, 0, 0, fault.New(fault.Conflict, "合入来源必须是同图且不在主要历史中的其他路线终点")
+		if !ok || seen[uuid] {
+			return nil, 0, 0, fault.New(fault.Conflict, "引用 Action 不属于当前图或重复")
 		}
 		seen[uuid] = true
-		if versions[uuid] == 0 {
-			return nil, 0, 0, fault.New(fault.Invalid, "来源版本与引用列表不一致")
-		}
 		if versions[uuid] != node.Version {
-			return nil, 0, 0, fault.New(fault.Conflict, "来源版本已变化，请重新核对")
-		}
-		review, ok := reviews[uuid]
-		if !ok {
-			return nil, 0, 0, fault.New(fault.Invalid, "来源核对与引用列表不一致")
+			return nil, 0, 0, fault.New(fault.Conflict, "引用版本已变化，请重新确认")
 		}
 		if !nodeDocumentsPublished(node) {
-			return nil, 0, 0, fault.New(fault.Conflict, "来源节点的表达或约定尚未发布，暂不能接续")
+			return nil, 0, 0, fault.New(fault.Conflict, "引用节点的表达尚未发布，暂不能引用")
 		}
-		kind := "merged"
-		if index == 0 {
-			kind = "primary"
-		}
-		status := "unrestricted"
-		var exceptionReason *string
-		if node.Agreement.Mode == "update" && strings.TrimSpace(node.Agreement.Markdown) != "" {
-			status = "exception"
-			defaultReason := "未能证明满足约定"
-			exceptionReason = &defaultReason
-			if review.Complies != nil && *review.Complies {
-				status = "satisfied"
-				exceptionReason = nil
-			} else if review.ExceptionReason != nil {
-				exceptionReason = review.ExceptionReason
+		stance := "adopt"
+		reason := ""
+		if citation, exists := stances[uuid]; exists {
+			if citation.Stance != "" {
+				stance = citation.Stance
+			}
+			if citation.Reason != nil {
+				reason = *citation.Reason
 			}
 		}
-		sources = append(sources, GenerationSource{GraphID: graph.ID, NodeID: uuid, Kind: kind, Version: node.Version, ExpressionID: node.Expression.ID, AgreementID: node.Agreement.ID, ExpressionText: node.Expression.Markdown, AgreementText: node.Agreement.Markdown, AgreementStatus: status, Complies: review.Complies, ExceptionReason: exceptionReason})
+		kind := "citation"
+		if index == 0 && input.ParentID != "" {
+			kind = "primary"
+		}
+		sources = append(sources, GenerationSource{GraphID: graph.ID, NodeID: uuid, Kind: kind, Version: node.Version, ExpressionID: node.Expression.ID, ExpressionText: node.Expression.Markdown, Stance: stance, Reason: reason, Snapshot: node.Objective})
 		for ancestor := range known(graph, uuid) {
 			history[ancestor] = true
 		}
@@ -180,21 +172,14 @@ func sameSources(left, right []GenerationSource) bool {
 	}
 	for i, a := range left {
 		b := right[i]
-		if a.NodeID != b.NodeID || a.Kind != b.Kind || a.Version != b.Version || a.ExpressionID != b.ExpressionID || a.AgreementID != b.AgreementID || !sameBool(a.Complies, b.Complies) || !sameString(a.ExceptionReason, b.ExceptionReason) {
+		if a.NodeID != b.NodeID || a.Kind != b.Kind || a.Version != b.Version || a.ExpressionID != b.ExpressionID || a.Stance != b.Stance || a.Reason != b.Reason || a.Snapshot != b.Snapshot {
 			return false
 		}
 	}
 	return true
 }
 
-func sameBool(a, b *bool) bool { return (a == nil && b == nil) || (a != nil && b != nil && *a == *b) }
-func sameString(a, b *string) bool {
-	return (a == nil && b == nil) || (a != nil && b != nil && *a == *b)
-}
-
-// nodeDocumentsPublished 要求节点自己的表达和约定都已发布；空状态用于兼容还没有
-// action_node_documents 行的旧节点。
+// nodeDocumentsPublished 只要求引用节点的表达已发布；空状态用于没有 node_documents 行的旧节点。
 func nodeDocumentsPublished(node Node) bool {
-	return (node.ExpressionStatus == "" || node.ExpressionStatus == "published") &&
-		(node.AgreementStatus == "" || node.AgreementStatus == "published")
+	return node.ExpressionStatus == "" || node.ExpressionStatus == "published"
 }

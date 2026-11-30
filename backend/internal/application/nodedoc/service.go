@@ -1,4 +1,4 @@
-// Package nodedoc 为已发布的行动节点生成独立的表达和约定草案。
+// Package nodedoc 为已发布的行动节点生成独立的表达草案。
 package nodedoc
 
 import (
@@ -34,7 +34,6 @@ const rules = generationapp.DefaultNodeDocumentRules
 type promptInput struct {
 	ActorID          string         `json:"actorUuid"`
 	ExpressionPrompt string         `json:"expressionPrompt,omitempty"`
-	AgreementPrompt  string         `json:"agreementPrompt,omitempty"`
 	Action           promptAction   `json:"action"`
 	Facts            []promptFact   `json:"facts"`
 	SourceDocs       []promptSource `json:"sourceDocuments"`
@@ -56,16 +55,14 @@ type promptFact struct {
 type promptSource struct {
 	NodeID     string `json:"nodeUuid"`
 	Expression string `json:"expression"`
-	Agreement  string `json:"agreement"`
 }
 
 type output struct {
 	Expression string `json:"expression"`
-	Agreement  string `json:"agreement"`
 	Reply      string `json:"reply"`
 }
 
-// Generate 生成并保存表达/约定草案；失败时把两个文档标记为 failed，等待重试。
+// Generate 生成并保存表达草案；失败时标记为 failed，等待重试。
 func (s *Service) Generate(ctx context.Context, actor identity.Actor, nodeID string) ([]actionapp.NodeDocument, error) {
 	// 节点文档生成也由服务端继续完成，不跟随浏览器离开而取消。
 	ctx = context.WithoutCancel(ctx)
@@ -92,13 +89,13 @@ func (s *Service) Generate(ctx context.Context, actor identity.Actor, nodeID str
 			return err
 		}
 		if !terminal(graph, nodeID) {
-			return fault.New(fault.Conflict, "节点已被接续，不能修改表达或约定")
+			return fault.New(fault.Conflict, "节点已被接续，不能修改表达")
 		}
 		documents, err := tx.NodeDocuments(nodeID)
 		if err != nil {
 			return err
 		}
-		if len(documents) == 2 && documents[0].Status == "published" && documents[1].Status == "published" {
+		if len(documents) == 1 && documents[0].Status == "published" {
 			existing = documents
 			return nil
 		}
@@ -123,13 +120,13 @@ func (s *Service) Generate(ctx context.Context, actor identity.Actor, nodeID str
 			facts = append(facts, promptFact{NodeID: item.ID, Number: item.Number, AuthorID: item.AuthorID, Title: item.Title, Objective: item.Objective})
 		}
 		sort.Slice(facts, func(i, j int) bool { return facts[i].Number < facts[j].Number })
-		input = promptInput{ActorID: actor.UserID, ExpressionPrompt: graph.ExpressionPrompt, AgreementPrompt: graph.AgreementPrompt, Action: promptAction{Title: node.Title, Objective: node.Objective}, Facts: facts}
+		input = promptInput{ActorID: actor.UserID, ExpressionPrompt: graph.ExpressionPrompt, Action: promptAction{Title: node.Title, Objective: node.Objective}, Facts: facts}
 		for _, parent := range parents {
 			item, ok := byID[parent]
 			if !ok {
 				continue
 			}
-			input.SourceDocs = append(input.SourceDocs, promptSource{NodeID: item.ID, Expression: item.Expression.Markdown, Agreement: item.Agreement.Markdown})
+			input.SourceDocs = append(input.SourceDocs, promptSource{NodeID: item.ID, Expression: item.Expression.Markdown})
 		}
 		return nil
 	})
@@ -150,9 +147,6 @@ func (s *Service) Generate(ctx context.Context, actor identity.Actor, nodeID str
 	if value := strings.TrimSpace(input.ExpressionPrompt); value != "" {
 		system += "\n\n【本图表达提示词】\n" + value
 	}
-	if value := strings.TrimSpace(input.AgreementPrompt); value != "" {
-		system += "\n\n【本图约定提示词】\n" + value
-	}
 	completion, err := s.provider.Complete(modelCtx, []generationapp.Message{{Role: "system", Content: system}, {Role: "user", Content: string(encoded)}})
 	if err != nil {
 		_ = s.fail(ctx, actor, nodeID, "provider_failed", "AI 生成失败，请稍后重试")
@@ -163,10 +157,7 @@ func (s *Service) Generate(ctx context.Context, actor identity.Actor, nodeID str
 		_ = s.fail(ctx, actor, nodeID, "invalid_output", "AI 返回的文档不完整，请重试")
 		return nil, err
 	}
-	documents := []actionapp.NodeDocument{
-		{Kind: "expression", Status: "draft", DraftMarkdown: parsed.Expression},
-		{Kind: "agreement", Status: "draft", DraftMarkdown: parsed.Agreement},
-	}
+	documents := []actionapp.NodeDocument{{Kind: "expression", Status: "draft", DraftMarkdown: parsed.Expression}}
 	err = s.store.Within(ctx, actor, func(tx actionapp.Transaction) error {
 		graphID, err := tx.NodeGraph(nodeID)
 		if err != nil {
@@ -193,10 +184,7 @@ func (s *Service) Generate(ctx context.Context, actor identity.Actor, nodeID str
 
 func (s *Service) fail(ctx context.Context, actor identity.Actor, nodeID, code, message string) error {
 	return s.store.Within(ctx, actor, func(tx actionapp.Transaction) error {
-		return tx.SaveNodeDocuments(nodeID, []actionapp.NodeDocument{
-			{Kind: "expression", Status: "failed", ErrorCode: code, ErrorMessage: message},
-			{Kind: "agreement", Status: "failed", ErrorCode: code, ErrorMessage: message},
-		})
+		return tx.SaveNodeDocuments(nodeID, []actionapp.NodeDocument{{Kind: "expression", Status: "failed", ErrorCode: code, ErrorMessage: message}})
 	})
 }
 
@@ -215,11 +203,11 @@ func parse(content string) (output, error) {
 	if err := decoder.Decode(&extra); err != io.EOF {
 		return output{}, fault.New(fault.Invalid, "AI 返回格式不正确，请重试")
 	}
-	value.Expression, value.Agreement = strings.TrimSpace(value.Expression), strings.TrimSpace(value.Agreement)
-	if value.Expression == "" || value.Agreement == "" {
-		return output{}, fault.New(fault.Invalid, "AI 没有生成完整的表达和约定，请重试")
+	value.Expression = strings.TrimSpace(value.Expression)
+	if value.Expression == "" {
+		return output{}, fault.New(fault.Invalid, "AI 没有生成完整的表达，请重试")
 	}
-	if utf8.RuneCountInString(value.Expression) > constants.ActionContentLimit || utf8.RuneCountInString(value.Agreement) > constants.ActionContentLimit {
+	if utf8.RuneCountInString(value.Expression) > constants.ActionContentLimit {
 		return output{}, fault.New(fault.Invalid, "AI 生成的文档过长，请重试")
 	}
 	return value, nil

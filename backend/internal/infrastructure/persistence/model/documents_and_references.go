@@ -5,7 +5,7 @@ import "time"
 
 // DocumentVersion 对应 action_document_versions，业务规则由 application 用例校验。
 type DocumentVersion struct {
-	ID                  uint64    `gorm:"column:id;type:bigint unsigned;primaryKey;autoIncrement;not null;index:ix_document_versions_actor,priority:4,sort:desc;check:ck_action_document_versions,(kind IN ('expression', 'agreement')) AND (revision_number > 0) AND ((mode = 'update' AND CHAR_LENGTH(TRIM(markdown)) > 0 AND change_kind IN ('initial', 'supplement', 'modify')) OR (mode = 'clear' AND OCTET_LENGTH(markdown) = 0 AND change_kind = 'clear'))"`
+	ID                  uint64    `gorm:"column:id;type:bigint unsigned;primaryKey;autoIncrement;not null;index:ix_document_versions_actor,priority:4,sort:desc;check:ck_action_document_versions,(kind IN ('expression')) AND (revision_number > 0) AND ((mode = 'update' AND CHAR_LENGTH(TRIM(markdown)) > 0 AND change_kind IN ('initial', 'supplement', 'modify')) OR (mode = 'clear' AND OCTET_LENGTH(markdown) = 0 AND change_kind = 'clear'))"`
 	UUID                string    `gorm:"column:uuid;type:char(36) CHARACTER SET ascii COLLATE ascii_bin;not null;uniqueIndex:uq_document_versions_uuid,priority:1"`
 	GraphUUID           string    `gorm:"column:graph_uuid;type:char(36) CHARACTER SET ascii COLLATE ascii_bin;not null;index:ix_document_versions_graph,priority:1"`
 	NodeUUID            string    `gorm:"column:node_uuid;type:char(36) CHARACTER SET ascii COLLATE ascii_bin;not null;uniqueIndex:uq_document_versions_revision,priority:1;comment:明确写入或清空文档的节点，不是仅继承的节点"`
@@ -25,7 +25,7 @@ func (DocumentVersion) TableName() string { return "action_document_versions" }
 
 // DocumentState 对应 action_document_states，业务规则由 application 用例校验。
 type DocumentState struct {
-	ID                   uint64    `gorm:"column:id;type:bigint unsigned;primaryKey;autoIncrement;not null;check:ck_action_document_states,(kind IN ('expression', 'agreement')) AND ((mode = 'inherit' AND local_version_uuid IS NULL) OR (mode IN ('update', 'clear') AND local_version_uuid IS NOT NULL AND effective_version_uuid IS NOT NULL AND effective_version_uuid = local_version_uuid))"`
+	ID                   uint64    `gorm:"column:id;type:bigint unsigned;primaryKey;autoIncrement;not null;check:ck_action_document_states,(kind IN ('expression')) AND ((mode = 'inherit' AND local_version_uuid IS NULL) OR (mode IN ('update', 'clear') AND local_version_uuid IS NOT NULL AND effective_version_uuid IS NOT NULL AND effective_version_uuid = local_version_uuid))"`
 	GraphUUID            string    `gorm:"column:graph_uuid;type:char(36) CHARACTER SET ascii COLLATE ascii_bin;not null;index:ix_document_states_graph,priority:1"`
 	NodeUUID             string    `gorm:"column:node_uuid;type:char(36) CHARACTER SET ascii COLLATE ascii_bin;not null;uniqueIndex:uq_document_states_node,priority:1"`
 	Kind                 string    `gorm:"column:kind;type:varchar(16) CHARACTER SET ascii COLLATE ascii_bin;not null;uniqueIndex:uq_document_states_node,priority:2"`
@@ -38,20 +38,19 @@ type DocumentState struct {
 // TableName 固定表名，避免依赖 ORM 复数推断。
 func (DocumentState) TableName() string { return "action_document_states" }
 
-// ActionReference 对应 action_references，业务规则由 application 用例校验。
+// ActionReference 对应 action_references，是被引用 Action 与引用它的 Paper 之间的关系。
 type ActionReference struct {
-	ID                   uint64    `gorm:"column:id;type:bigint unsigned;primaryKey;autoIncrement;not null;index:ix_action_references_feed,priority:3,sort:desc;index:ix_action_references_graph_feed,priority:4,sort:desc;check:ck_action_references,(kind IN ('primary', 'merged')) AND (source_node_version > 0) AND (agreement_status IN ('unrestricted', 'satisfied', 'exception') AND (agreement_status = 'unrestricted' OR agreement_version_uuid IS NOT NULL)) AND ((agreement_status = 'exception' AND exception_reason IS NOT NULL AND CHAR_LENGTH(TRIM(exception_reason)) > 0) OR (agreement_status <> 'exception' AND exception_reason IS NULL))"`
-	UUID                 string    `gorm:"column:uuid;type:char(36) CHARACTER SET ascii COLLATE ascii_bin;not null;uniqueIndex:uq_action_references_uuid,priority:1"`
-	GraphUUID            string    `gorm:"column:graph_uuid;type:char(36) CHARACTER SET ascii COLLATE ascii_bin;not null;index:ix_action_references_graph_feed,priority:1"`
-	SourceNodeUUID       string    `gorm:"column:source_node_uuid;type:char(36) CHARACTER SET ascii COLLATE ascii_bin;not null;uniqueIndex:uq_action_references_edge,priority:2;index:ix_action_references_source,priority:1;comment:被引用的旧行动"`
-	TargetNodeUUID       string    `gorm:"column:target_node_uuid;type:char(36) CHARACTER SET ascii COLLATE ascii_bin;not null;uniqueIndex:uq_action_references_edge,priority:1;uniqueIndex:uq_action_references_primary,priority:1;index:ix_action_references_source,priority:2;comment:本次发布的后续行动"`
-	Kind                 string    `gorm:"column:kind;type:varchar(8) CHARACTER SET ascii COLLATE ascii_bin;not null"`
-	PrimarySlot          *int8     `gorm:"column:primary_slot;type:tinyint GENERATED ALWAYS AS (CASE WHEN kind = 'primary' THEN 1 ELSE NULL END) STORED;->;uniqueIndex:uq_action_references_primary,priority:2"`
-	SourceNodeVersion    uint32    `gorm:"column:source_node_version;type:int unsigned;not null;comment:本次发布实际采用的来源节点版本"`
-	AgreementVersionUUID *string   `gorm:"column:agreement_version_uuid;type:char(36) CHARACTER SET ascii COLLATE ascii_bin;index:ix_action_references_agreement,priority:1;comment:固定采用的来源约定版本，包括可能的 clear 版本"`
-	AgreementStatus      string    `gorm:"column:agreement_status;type:varchar(16) CHARACTER SET ascii COLLATE ascii_bin;not null;index:ix_action_references_feed,priority:1;index:ix_action_references_graph_feed,priority:2;comment:无约定、满足、不满足三态"`
-	ExceptionReason      *string   `gorm:"column:exception_reason;type:text"`
-	CreatedAt            time.Time `gorm:"column:created_at;type:datetime(6);not null;default:CURRENT_TIMESTAMP(6);index:ix_action_references_feed,priority:2,sort:desc;index:ix_action_references_graph_feed,priority:3,sort:desc"`
+	ID                uint64    `gorm:"column:id;type:bigint unsigned;primaryKey;autoIncrement;not null;index:ix_action_references_feed,priority:3,sort:desc;index:ix_action_references_graph_feed,priority:4,sort:desc;check:ck_action_references,(kind IN ('primary', 'citation')) AND (source_node_version > 0) AND (stance IN ('adopt', 'doubt', 'reject')) AND ((stance = 'adopt' AND reason IS NULL) OR (stance IN ('doubt', 'reject') AND reason IS NOT NULL AND CHAR_LENGTH(TRIM(reason)) > 0))"`
+	UUID              string    `gorm:"column:uuid;type:char(36) CHARACTER SET ascii COLLATE ascii_bin;not null;uniqueIndex:uq_action_references_uuid,priority:1"`
+	GraphUUID         string    `gorm:"column:graph_uuid;type:char(36) CHARACTER SET ascii COLLATE ascii_bin;not null;index:ix_action_references_graph_feed,priority:1"`
+	SourceNodeUUID    string    `gorm:"column:source_node_uuid;type:char(36) CHARACTER SET ascii COLLATE ascii_bin;not null;uniqueIndex:uq_action_references_edge,priority:2;index:ix_action_references_source,priority:1;comment:被引用的 Action 节点"`
+	TargetNodeUUID    string    `gorm:"column:target_node_uuid;type:char(36) CHARACTER SET ascii COLLATE ascii_bin;not null;uniqueIndex:uq_action_references_edge,priority:1;index:ix_action_references_source,priority:2;comment:引用方 Paper"`
+	Kind              string    `gorm:"column:kind;type:varchar(8) CHARACTER SET ascii COLLATE ascii_bin;not null"`
+	SourceNodeVersion uint32    `gorm:"column:source_node_version;type:int unsigned;not null;comment:引用时的来源节点版本"`
+	Stance            string    `gorm:"column:stance;type:varchar(8) CHARACTER SET ascii COLLATE ascii_bin;not null;default:'adopt';index:ix_action_references_feed,priority:1;index:ix_action_references_graph_feed,priority:2"`
+	Reason            *string   `gorm:"column:reason;type:text"`
+	Snapshot          string    `gorm:"column:snapshot;type:mediumtext;not null;comment:引用时的行动原文快照"`
+	CreatedAt         time.Time `gorm:"column:created_at;type:datetime(6);not null;default:CURRENT_TIMESTAMP(6);index:ix_action_references_feed,priority:2,sort:desc;index:ix_action_references_graph_feed,priority:3,sort:desc"`
 }
 
 // TableName 固定表名，避免依赖 ORM 复数推断。

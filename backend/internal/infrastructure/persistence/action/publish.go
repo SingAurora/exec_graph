@@ -22,15 +22,12 @@ func (t *actionTransaction) Publish(p app.Publication) error {
 		return err
 	}
 	for _, source := range p.Sources {
-		reason := source.ExceptionReason
-		if source.AgreementStatus != "exception" {
-			reason = nil
+		var reason *string
+		if source.Stance != "adopt" && source.Reason != "" {
+			value := source.Reason
+			reason = &value
 		}
-		var agreementVersion *string
-		if source.AgreementStatus != "unrestricted" {
-			agreementVersion = pointer(source.AgreementID)
-		}
-		row := model.ActionReference{UUID: id.New(), GraphUUID: p.GraphID, SourceNodeUUID: source.NodeID, TargetNodeUUID: p.ID, Kind: source.Kind, SourceNodeVersion: source.Version, AgreementVersionUUID: agreementVersion, AgreementStatus: source.AgreementStatus, ExceptionReason: reason, CreatedAt: p.CreatedAt}
+		row := model.ActionReference{UUID: id.New(), GraphUUID: p.GraphID, SourceNodeUUID: source.NodeID, TargetNodeUUID: p.ID, Kind: source.Kind, SourceNodeVersion: source.Version, Stance: source.Stance, Reason: reason, Snapshot: source.Snapshot, CreatedAt: p.CreatedAt}
 		if err := t.DB.Create(&row).Error; err != nil {
 			return err
 		}
@@ -45,36 +42,15 @@ func (t *actionTransaction) Publish(p app.Publication) error {
 	return media.BindAssets(t.DB, p.ActorID, "action", p.ID, assetIDs)
 }
 
-// documentInheritanceTarget 是一种文档的继承目标；空版本表示该文档需要重新生成。
-type documentInheritanceTarget struct{ kind, versionID string }
-
-func documentInheritanceTargets(expressionVersionID, agreementVersionID string) []documentInheritanceTarget {
-	return []documentInheritanceTarget{
-		{"expression", expressionVersionID},
-		{"agreement", agreementVersionID},
-	}
-}
-
-// InitializeNodeDocuments 继承主要来源的已发布文档；表达和约定各自独立继承，
-// 某一种没有可继承版本时只把该种创建为待生成，不能把另一种也重置。
-func (t *actionTransaction) InitializeNodeDocuments(graphID, nodeID, expressionVersionID, agreementVersionID string) error {
+// InitializeNodeDocuments 继承主要来源的已发布表达；没有可继承版本时创建待生成文档。
+func (t *actionTransaction) InitializeNodeDocuments(graphID, nodeID, expressionVersionID string) error {
 	now := time.Now().UTC()
-	for _, inherited := range documentInheritanceTargets(expressionVersionID, agreementVersionID) {
-		if inherited.versionID == "" {
-			row := model.NodeDocument{UUID: id.New(), GraphUUID: graphID, NodeUUID: nodeID, Kind: inherited.kind, Status: "pending", CreatedAt: now, UpdatedAt: now}
-			if err := t.DB.Create(&row).Error; err != nil {
-				return err
-			}
-			continue
-		}
-		state := model.DocumentState{GraphUUID: graphID, NodeUUID: nodeID, Kind: inherited.kind, Mode: "inherit", EffectiveVersionUUID: &inherited.versionID, UpdatedAt: now}
-		if err := t.DB.Create(&state).Error; err != nil {
-			return err
-		}
-		row := model.NodeDocument{UUID: id.New(), GraphUUID: graphID, NodeUUID: nodeID, Kind: inherited.kind, Status: "published", PublishedVersion: &inherited.versionID, CreatedAt: now, UpdatedAt: now}
-		if err := t.DB.Create(&row).Error; err != nil {
-			return err
-		}
+	if expressionVersionID == "" {
+		return t.DB.Create(&model.NodeDocument{UUID: id.New(), GraphUUID: graphID, NodeUUID: nodeID, Kind: "expression", Status: "pending", CreatedAt: now, UpdatedAt: now}).Error
 	}
-	return nil
+	state := model.DocumentState{GraphUUID: graphID, NodeUUID: nodeID, Kind: "expression", Mode: "inherit", EffectiveVersionUUID: &expressionVersionID, UpdatedAt: now}
+	if err := t.DB.Create(&state).Error; err != nil {
+		return err
+	}
+	return t.DB.Create(&model.NodeDocument{UUID: id.New(), GraphUUID: graphID, NodeUUID: nodeID, Kind: "expression", Status: "published", PublishedVersion: &expressionVersionID, CreatedAt: now, UpdatedAt: now}).Error
 }

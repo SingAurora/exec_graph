@@ -170,7 +170,7 @@ func (t *generationTransaction) view(row model.AIGeneration) (app.View, error) {
 	if row.Status != "succeeded" {
 		return out, nil
 	}
-	draft := &app.Draft{Reviews: []appaction.SourceAssessment{}}
+	draft := &app.Draft{}
 	if row.ExpressionMode != nil {
 		draft.Expression.Mode = *row.ExpressionMode
 	}
@@ -186,13 +186,6 @@ func (t *generationTransaction) view(row model.AIGeneration) (app.View, error) {
 	if row.ObjectiveMarkdown != nil {
 		draft.Objective = *row.ObjectiveMarkdown
 	}
-	if row.AgreementMode != nil {
-		agreement := appaction.DocumentUpdate{Mode: *row.AgreementMode}
-		if agreement.Mode == "update" {
-			agreement.Markdown = row.AgreementMarkdown
-		}
-		draft.Agreement = &agreement
-	}
 	var message model.AIMessage
 	if err := t.DB.Where("uuid = ?", row.OutputMessageUUID).Take(&message).Error; err != nil {
 		return out, err
@@ -202,21 +195,15 @@ func (t *generationTransaction) view(row model.AIGeneration) (app.View, error) {
 	if err := t.DB.Where("generation_uuid = ?", row.UUID).Order("CASE WHEN kind = 'primary' THEN 0 ELSE 1 END, id").Find(&sources).Error; err != nil {
 		return out, err
 	}
-	confirmation := &appaction.CreateActionInput{GraphID: row.GraphUUID, GenerationID: row.UUID, MergedParentIDs: []string{}, SourceVersions: []appaction.SourceVersion{}, ReferenceAgreements: []appaction.SourceAssessment{}, Images: []appaction.ImageInput{}}
+	confirmation := &appaction.CreateActionInput{GraphID: row.GraphUUID, GenerationID: row.UUID, MergedParentIDs: []string{}, SourceVersions: []appaction.SourceVersion{}, Citations: []appaction.CitationStance{}, Images: []appaction.ImageInput{}}
 	for _, source := range sources {
-		review := appaction.SourceAssessment{SourceID: source.SourceNodeUUID, ExceptionReason: source.ExceptionReason, Provided: true}
-		if source.Complies != nil {
-			value := *source.Complies == 1
-			review.Complies = &value
-		}
-		draft.Reviews = append(draft.Reviews, review)
 		if source.Kind == "primary" {
 			confirmation.ParentID = source.SourceNodeUUID
 		} else {
 			confirmation.MergedParentIDs = append(confirmation.MergedParentIDs, source.SourceNodeUUID)
 		}
 		confirmation.SourceVersions = append(confirmation.SourceVersions, appaction.SourceVersion{NodeID: source.SourceNodeUUID, Version: source.SourceNodeVersion})
-		confirmation.ReferenceAgreements = append(confirmation.ReferenceAgreements, review)
+		confirmation.Citations = append(confirmation.Citations, appaction.CitationStance{SourceID: source.SourceNodeUUID, Stance: source.Stance, Reason: source.Reason})
 	}
 	if row.Mode == "action" {
 		draft.Images = app.ImagesFromMarkdown(draft.Objective)
@@ -233,11 +220,7 @@ func (t *generationTransaction) view(row model.AIGeneration) (app.View, error) {
 		if conversation.NodeUUID == nil || row.BaseNodeVersion == nil {
 			return out, fault.New(fault.Unavailable, "生成节点信息不完整")
 		}
-		if row.Mode == "agreement" {
-			out.UpdateAgreement = &appaction.UpdateAgreementInput{NodeID: *conversation.NodeUUID, ExpectedVersion: *row.BaseNodeVersion, GenerationID: row.UUID}
-		} else {
-			out.UpdateExpression = &appaction.UpdateExpressionInput{NodeID: *conversation.NodeUUID, ExpectedVersion: *row.BaseNodeVersion, GenerationID: row.UUID}
-		}
+		out.UpdateExpression = &appaction.UpdateExpressionInput{NodeID: *conversation.NodeUUID, ExpectedVersion: *row.BaseNodeVersion, GenerationID: row.UUID}
 	}
 	return out, nil
 }

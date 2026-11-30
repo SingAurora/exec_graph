@@ -31,7 +31,7 @@ func (t *actionTransaction) Generation(uuid string) (app.Generation, error) {
 	if err := t.DB.Where("generation_uuid = ?", uuid).Order("CASE WHEN kind = 'primary' THEN 0 ELSE 1 END, id").Find(&snapshots).Error; err != nil {
 		return app.Generation{}, err
 	}
-	result := app.Generation{ID: uuid, GraphID: row.GraphUUID, RequesterID: row.RequestedByUUID, Mode: row.Mode, ConversationOwnerID: conversation.OwnerUUID, Guide: row.ContextGuideSnapshot, Agreement: app.DocumentUpdate{Mode: row.DownstreamAgreementMode}, Status: row.Status, Confirmed: row.ConfirmedAt != nil, Completed: row.CompletedAt != nil, HasExpression: row.ExpressionMode != nil && row.ExpressionMarkdown != nil, ConversationID: conversation.UUID, ConversationGraphID: conversation.GraphUUID, NextMessageSequence: conversation.NextMessageSequence, InputThroughSequence: row.InputThroughSequence}
+	result := app.Generation{ID: uuid, GraphID: row.GraphUUID, RequesterID: row.RequestedByUUID, Mode: row.Mode, ConversationOwnerID: conversation.OwnerUUID, Guide: row.ContextGuideSnapshot, Status: row.Status, Confirmed: row.ConfirmedAt != nil, Completed: row.CompletedAt != nil, HasExpression: row.ExpressionMode != nil && row.ExpressionMarkdown != nil, ConversationID: conversation.UUID, ConversationGraphID: conversation.GraphUUID, NextMessageSequence: conversation.NextMessageSequence, InputThroughSequence: row.InputThroughSequence}
 	result.PromptVersion = row.PromptVersion
 	if row.ExpressionMode != nil {
 		result.Expression.Mode = *row.ExpressionMode
@@ -57,29 +57,16 @@ func (t *actionTransaction) Generation(uuid string) (app.Generation, error) {
 	if result.Expression.Mode == "update" {
 		result.Expression.Markdown = row.ExpressionMarkdown
 	}
-	if result.Agreement.Mode == "update" {
-		result.Agreement.Markdown = row.DownstreamAgreementMarkdown
-	}
-	if row.AgreementMode != nil {
-		result.GeneratedAgreement.Mode = *row.AgreementMode
-	}
-	if result.GeneratedAgreement.Mode == "update" {
-		result.GeneratedAgreement.Markdown = row.AgreementMarkdown
-	}
 	for _, source := range snapshots {
-		var complies *bool
-		if source.Complies != nil {
-			value := *source.Complies == 1
-			complies = &value
-		}
-		expressionID, agreementID := "", ""
+		expressionID := ""
 		if source.SourceExpressionVersionUUID != nil {
 			expressionID = *source.SourceExpressionVersionUUID
 		}
-		if source.SourceAgreementVersionUUID != nil {
-			agreementID = *source.SourceAgreementVersionUUID
+		reason := ""
+		if source.Reason != nil {
+			reason = *source.Reason
 		}
-		result.Sources = append(result.Sources, app.GenerationSource{GraphID: source.GraphUUID, NodeID: source.SourceNodeUUID, Kind: source.Kind, Version: source.SourceNodeVersion, ExpressionID: expressionID, AgreementID: agreementID, Complies: complies, ExceptionReason: source.ExceptionReason})
+		result.Sources = append(result.Sources, app.GenerationSource{GraphID: source.GraphUUID, NodeID: source.SourceNodeUUID, Kind: source.Kind, Version: source.SourceNodeVersion, ExpressionID: expressionID, Stance: source.Stance, Reason: reason, Snapshot: source.Snapshot})
 	}
 	if err := t.messages(row, &result); err != nil {
 		return result, err

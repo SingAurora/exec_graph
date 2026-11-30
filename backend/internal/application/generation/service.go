@@ -33,30 +33,24 @@ func New(store Store, draftProvider, analysisProvider Provider, limits Limits) *
 // Generate 首次调用同步生成；重复键只读取原任务，不再次计费或重复写消息。
 func (s *Service) Generate(ctx context.Context, actor identity.Actor, key string, input GenerateInput) (View, error) {
 	var out View
-	if !id.Valid(key) || !id.Valid(input.GraphID) || (input.ConversationID != "" && !id.Valid(input.ConversationID)) || !validInputMessages(input) || input.MergedParentIDs == nil || input.SourceVersions == nil || (input.Mode != "action" && input.Mode != "expression" && input.Mode != "agreement") {
+	if !id.Valid(key) || !id.Valid(input.GraphID) || (input.ConversationID != "" && !id.Valid(input.ConversationID)) || !validInputMessages(input) || input.MergedParentIDs == nil || input.SourceVersions == nil || (input.Mode != "action" && input.Mode != "expression") {
 		return out, fault.New(fault.Invalid, "生成输入、来源列表或提交键不合法")
 	}
 	if !validInputImages(input) || (input.Mode != "action" && len(input.Images) != 0) {
 		return out, fault.New(fault.Invalid, "请为每张图片填写备注，图片最多 12 张且备注不超过 30 字")
 	}
 	initialProvider := s.draftProvider
-	if input.Mode == "expression" || input.Mode == "agreement" {
+	if input.Mode == "expression" {
 		initialProvider = s.analysisProvider
 	}
 	if initialProvider == nil || initialProvider.Model() == "" || s.analysisProvider == nil || s.analysisProvider.Model() == "" {
 		return out, fault.New(fault.Unavailable, "平台 AI 暂未启用")
 	}
-	if (input.Mode == "expression" || input.Mode == "agreement") && (!id.Valid(input.NodeID) || input.ExpectedVersion == 0 || input.ParentID != "" || len(input.MergedParentIDs) != 0 || len(input.SourceVersions) != 0) {
+	if input.Mode == "expression" && (!id.Valid(input.NodeID) || input.ExpectedVersion == 0 || input.ParentID != "" || len(input.MergedParentIDs) != 0 || len(input.SourceVersions) != 0) {
 		return out, fault.New(fault.Invalid, "表达或约定生成需要当前节点与版本，不能改变引用")
 	}
 	if input.Mode == "action" && (input.NodeID != "" || input.ExpectedVersion != 0) {
 		return out, fault.New(fault.Invalid, "新行动不能携带已有节点身份")
-	}
-	if err := action.ValidateDocument(input.Agreement, input.ParentID != "" || input.Mode == "expression" || input.Mode == "agreement"); err != nil {
-		return out, err
-	}
-	if input.Mode == "agreement" && input.Agreement.Mode == "inherit" {
-		return out, fault.New(fault.Invalid, "约定对话必须提交当前约定快照")
 	}
 	encoded, err := json.Marshal(input)
 	if err != nil {
@@ -144,9 +138,6 @@ func (s *Service) process(ctx context.Context, actor identity.Actor, mode string
 	}
 	// 生成阶段只产出草稿，用户确认后再发布。
 	if callError == nil && mode == "action" {
-		reviewCtx, cancelReview := context.WithTimeout(ctx, constants.AITimeout)
-		draft.Reviews = s.reviewActionAgreements(reviewCtx, pending.Sources, draft.Objective, draft.Reviews)
-		cancelReview()
 		callError = applyImages(&draft, pending.Images)
 	}
 	finishCtx, cancelFinish := context.WithTimeout(context.WithoutCancel(ctx), constants.HTTPRequestTimeout)
@@ -185,7 +176,7 @@ func (s *Service) process(ctx context.Context, actor identity.Actor, mode string
 }
 
 func prepare(tx Transaction, actor identity.Actor, key string, input GenerateInput, digest []byte, model string, now time.Time) (Pending, []Message, error) {
-	batch := Pending{ID: id.New(), RequestKey: key, ActorID: actor.UserID, Mode: input.Mode, GraphID: input.GraphID, NodeID: input.NodeID, ExpectedVersion: input.ExpectedVersion, Model: model, Digest: digest, InputMessages: trimMessages(input.Messages), Images: trimImages(input.Images), Agreement: input.Agreement, CreatedAt: now}
+	batch := Pending{ID: id.New(), RequestKey: key, ActorID: actor.UserID, Mode: input.Mode, GraphID: input.GraphID, NodeID: input.NodeID, ExpectedVersion: input.ExpectedVersion, Model: model, Digest: digest, InputMessages: trimMessages(input.Messages), Images: trimImages(input.Images), CreatedAt: now}
 	for _, image := range batch.Images {
 		if err := tx.CheckAssets(&image.AssetID); err != nil {
 			return batch, nil, err
@@ -201,20 +192,14 @@ func prepare(tx Transaction, actor identity.Actor, key string, input GenerateInp
 		batch.Prompt = graph.ActionPrompt
 	case "expression":
 		batch.Prompt = graph.ExpressionPrompt
-	case "agreement":
-		batch.Prompt = graph.AgreementPrompt
 	}
 	starts := []string{}
 	if input.Mode == "action" {
-		reviews := []action.SourceAssessment{}
 		if input.ParentID != "" {
 			starts = append(starts, input.ParentID)
 		}
 		starts = append(starts, input.MergedParentIDs...)
-		for _, uuid := range starts {
-			reviews = append(reviews, action.SourceAssessment{SourceID: uuid, Provided: true})
-		}
-		batch.Sources, _, _, err = action.ResolveSources(graph, action.CreateActionInput{ParentID: input.ParentID, MergedParentIDs: input.MergedParentIDs, SourceVersions: input.SourceVersions, ReferenceAgreements: reviews})
+		batch.Sources, _, _, err = action.ResolveSources(graph, action.CreateActionInput{ParentID: input.ParentID, MergedParentIDs: input.MergedParentIDs, SourceVersions: input.SourceVersions, Citations: input.Citations})
 		if err != nil {
 			return batch, nil, err
 		}
@@ -227,24 +212,10 @@ func prepare(tx Transaction, actor identity.Actor, key string, input GenerateInp
 			return batch, nil, err
 		}
 		if node.AuthorID != actor.UserID {
-			return batch, nil, fault.New(fault.Forbidden, "只能修改自己的表达或约定")
-		}
-		if input.Mode == "agreement" {
-			current := action.DocumentUpdate{Mode: "clear"}
-			if strings.TrimSpace(node.Agreement.Markdown) != "" {
-				markdown := node.Agreement.Markdown
-				current = action.DocumentUpdate{Mode: "update", Markdown: &markdown}
-			}
-			if !sameDocumentUpdate(current, input.Agreement) {
-				return batch, nil, fault.New(fault.Conflict, "约定已变化，请重新打开对话")
-			}
+			return batch, nil, fault.New(fault.Forbidden, "只能修改自己的表达")
 		}
 		batch.InheritedExpressionID, starts = node.Expression.ID, []string{node.ID}
-		if input.Mode == "expression" {
-			batch.Initial = node.ExpressionStatus != "published"
-		} else {
-			batch.Initial = node.AgreementStatus != "published"
-		}
+		batch.Initial = node.ExpressionStatus != "published"
 		batch.CurrentDocument = strings.TrimSpace(input.CurrentDocument)
 		if batch.CurrentDocument != "" {
 			batch.Initial = false

@@ -197,6 +197,32 @@ func Migrate(ctx context.Context, db *gorm.DB) error {
 				return fmt.Errorf("记录图级提示词迁移版本: %w", err)
 			}
 		}
+		if applied < 24 {
+			// 引用模型不再使用约定；旧测试数据已清空，重建 action_references。
+			if err := conn.Exec("DROP TABLE IF EXISTS action_references").Error; err != nil {
+				return fmt.Errorf("重建引用表: %w", err)
+			}
+			if err := conn.Session(&gorm.Session{NewDB: true}).Set("gorm:table_options", "ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_as_cs").AutoMigrate(&model.ActionReference{}); err != nil {
+				return fmt.Errorf("创建引用表: %w", err)
+			}
+			if conn.Migrator().HasColumn(&model.Graph{}, "AgreementPrompt") {
+				if err := conn.Migrator().DropColumn(&model.Graph{}, "AgreementPrompt"); err != nil {
+					return fmt.Errorf("移除图约定提示词: %w", err)
+				}
+			}
+			for _, statement := range []string{
+				"DELETE FROM action_document_versions WHERE kind = 'agreement'",
+				"DELETE FROM action_document_states WHERE kind = 'agreement'",
+				"DELETE FROM action_node_documents WHERE kind = 'agreement'",
+			} {
+				if err := conn.Exec(statement).Error; err != nil {
+					return fmt.Errorf("清理约定文档: %w", err)
+				}
+			}
+			if err := conn.Create(&model.SchemaVersion{Version: 24, AppliedAt: time.Now().UTC()}).Error; err != nil {
+				return fmt.Errorf("记录引用模型迁移版本: %w", err)
+			}
+		}
 		if applied < 23 {
 			if err := conn.Exec("UPDATE action_references SET agreement_status = 'exception', exception_reason = COALESCE(NULLIF(TRIM(exception_reason), ''), '未能证明满足约定') WHERE agreement_status = 'unreviewed'").Error; err != nil {
 				return fmt.Errorf("把未核对引用改为不满足: %w", err)

@@ -98,9 +98,9 @@ type GenerationSource struct {
 	Kind                        string  `gorm:"column:kind;type:varchar(8) CHARACTER SET ascii COLLATE ascii_bin;not null"`
 	PrimarySlot                 *int8   `gorm:"column:primary_slot;type:tinyint GENERATED ALWAYS AS (CASE WHEN kind = 'primary' THEN 1 ELSE NULL END) STORED;->;uniqueIndex:uq_generation_sources_primary,priority:2"`
 	SourceExpressionVersionUUID *string `gorm:"column:source_expression_version_uuid;type:char(36) CHARACTER SET ascii COLLATE ascii_bin;index:ix_generation_sources_expression,priority:1;comment:固定本轮读取版本，不以事后最新文档重建生成请求"`
-	SourceAgreementVersionUUID  *string `gorm:"column:source_agreement_version_uuid;type:char(36) CHARACTER SET ascii COLLATE ascii_bin;index:ix_generation_sources_agreement,priority:1"`
-	Complies                    *uint8  `gorm:"column:complies;type:tinyint unsigned;comment:NULL 无约定，1 满足，0 不满足；有约定时必须由应用明确判定"`
-	ExceptionReason             *string `gorm:"column:exception_reason;type:text"`
+	Stance                      string  `gorm:"column:stance;type:varchar(8) CHARACTER SET ascii COLLATE ascii_bin;not null;default:'adopt'"`
+	Reason                      *string `gorm:"column:reason;type:text"`
+	Snapshot                    string  `gorm:"column:snapshot;type:mediumtext;not null"`
 }
 
 // TableName 固定表名，避免依赖 ORM 复数推断。

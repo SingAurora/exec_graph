@@ -70,9 +70,6 @@ func (s *Service) Update(ctx context.Context, actor identity.Actor, input Update
 	if input.ExpressionPrompt, ok = normalizePrompt(input.ExpressionPrompt); !ok {
 		return out, fault.New(fault.Invalid, "表达提示词过长")
 	}
-	if input.AgreementPrompt, ok = normalizePrompt(input.AgreementPrompt); !ok {
-		return out, fault.New(fault.Invalid, "约定提示词过长")
-	}
 	input.Title, input.Description = strings.TrimSpace(input.Title), strings.TrimSpace(input.Description)
 	err := s.store.Within(ctx, actor, func(tx Transaction) error {
 		current, err := tx.Lock(input.GraphID)
@@ -92,10 +89,6 @@ func (s *Service) Update(ctx context.Context, actor identity.Actor, input Update
 		if input.ExpressionPrompt == nil {
 			value := current.View.ExpressionPrompt
 			input.ExpressionPrompt = &value
-		}
-		if input.AgreementPrompt == nil {
-			value := current.View.AgreementPrompt
-			input.AgreementPrompt = &value
 		}
 		// 保留图的现有图片不视为重新使用他人资产；新换入的图片仍需属于当前编辑者。
 		if !sameAsset(input.AvatarAssetID, current.AvatarAssetID) {

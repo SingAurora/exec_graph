@@ -47,8 +47,6 @@ func (r *Repository) List(ctx context.Context, recipient, filter string, page, s
 		switch row.Type {
 		case "expression_published":
 			out.UnreadExpressionCount = row.Count
-		case "agreement_reply":
-			out.UnreadAgreementCount = row.Count
 		}
 	}
 	var rows []model.Notification
@@ -141,60 +139,7 @@ func WriteExpressionPublished(tx *gorm.DB, nodeID string) error {
 		if recipient == version.ActorUUID {
 			continue
 		}
-		// 已经是某条约定的回应时，不再重复生成普通新表达通知。
-		var existing int64
-		if err := tx.Model(&model.Notification{}).Where("recipient_uuid = ? AND node_uuid = ? AND type = ?", recipient, node.UUID, "agreement_reply").Count(&existing).Error; err != nil {
-			return err
-		}
-		if existing > 0 {
-			continue
-		}
 		if err := create(tx, model.Notification{RecipientUUID: recipient, ActorUUID: version.ActorUUID, Type: "expression_published", GraphUUID: node.GraphUUID, NodeUUID: node.UUID, ExpressionVersionUUID: &version.UUID, Title: limit(title, 120), Excerpt: limit(excerpt(version.Markdown), 240), DedupeKey: dedupe}); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-// WriteAgreementReplies 把回应来源约定的事实通知给约定作者。
-func WriteAgreementReplies(tx *gorm.DB, targetNodeID string) error {
-	var target model.ActionNode
-	if err := tx.Select("uuid", "graph_uuid", "author_uuid", "expression_title", "objective_markdown").Where("uuid = ?", targetNodeID).Take(&target).Error; err != nil {
-		return err
-	}
-	var refs []model.ActionReference
-	if err := tx.Where("target_node_uuid = ? AND agreement_status IN ?", targetNodeID, []string{"satisfied", "exception"}).Find(&refs).Error; err != nil {
-		return err
-	}
-	for _, ref := range refs {
-		if ref.AgreementVersionUUID == nil {
-			continue
-		}
-		var agreement model.DocumentVersion
-		if err := tx.Where("uuid = ?", *ref.AgreementVersionUUID).Take(&agreement).Error; err != nil {
-			continue
-		}
-		recipient := agreement.ActorUUID
-		if recipient == "" || recipient == target.AuthorUUID {
-			continue
-		}
-		var state model.DocumentState
-		if err := tx.Where("node_uuid = ? AND kind = ?", targetNodeID, "expression").Take(&state).Error; err != nil || state.EffectiveVersionUUID == nil {
-			continue
-		}
-		var version model.DocumentVersion
-		if err := tx.Where("uuid = ?", *state.EffectiveVersionUUID).Take(&version).Error; err != nil || version.Mode != "update" || strings.TrimSpace(version.Markdown) == "" {
-			continue
-		}
-		title := strings.TrimSpace(target.ExpressionTitle)
-		if title == "" {
-			title = firstLine(version.Markdown)
-		}
-		if title == "" {
-			title = "回应了约定"
-		}
-		dedupe := "agreement:" + targetNodeID + ":" + ref.SourceNodeUUID + ":" + *ref.AgreementVersionUUID
-		if err := create(tx, model.Notification{RecipientUUID: recipient, ActorUUID: target.AuthorUUID, Type: "agreement_reply", GraphUUID: target.GraphUUID, NodeUUID: target.UUID, SourceNodeUUID: &ref.SourceNodeUUID, SourceAgreementVersionUUID: ref.AgreementVersionUUID, Title: limit(title, 120), Excerpt: limit(excerpt(version.Markdown), 240), DedupeKey: dedupe}); err != nil {
 			return err
 		}
 	}

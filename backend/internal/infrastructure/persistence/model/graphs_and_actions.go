@@ -15,7 +15,6 @@ type Graph struct {
 	ContextGuide     string     `gorm:"column:context_guide;type:text;not null;comment:历史 AI 整理指引，已停用"`
 	ActionPrompt     string     `gorm:"column:action_prompt;type:text;not null;comment:图级行动提示词；空表示使用平台默认"`
 	ExpressionPrompt string     `gorm:"column:expression_prompt;type:text;not null;comment:图级表达提示词；空表示使用平台默认"`
-	AgreementPrompt  string     `gorm:"column:agreement_prompt;type:text;not null;comment:图级约定提示词；空表示使用平台默认"`
 	NextNodeNumber   uint32     `gorm:"column:next_node_number;type:int unsigned;not null;default:1;comment:持有图行锁后分配，禁止用 MAX(number)+1"`
 	Version          uint32     `gorm:"column:version;type:int unsigned;not null;default:1;comment:图资料版本；节点计数仍需在删除事务中重查"`
 	CreatedAt        time.Time  `gorm:"column:created_at;type:datetime(6);not null;default:CURRENT_TIMESTAMP(6);index:ix_graphs_owner,priority:3;index:ix_graphs_directory,priority:2"`
@@ -41,7 +40,7 @@ type ActionNode struct {
 	ContextGuideSnapshot string    `gorm:"column:context_guide_snapshot;type:text;not null;comment:发布整理时采用的图级指引"`
 	HistoryNodeCount     uint32    `gorm:"column:history_node_count;type:int unsigned;not null;comment:全部直接来源的历史并集数量，不含本节点"`
 	NodeLevel            uint32    `gorm:"column:node_level;type:int unsigned;not null;comment:所有直接来源最大层级加一，可由关系重建"`
-	Version              uint32    `gorm:"column:version;type:int unsigned;not null;default:1;comment:表达或约定确认更新后递增"`
+	Version              uint32    `gorm:"column:version;type:int unsigned;not null;default:1;comment:表达确认更新后递增"`
 	CreatedAt            time.Time `gorm:"column:created_at;type:datetime(6);not null;default:CURRENT_TIMESTAMP(6);index:ix_action_nodes_graph_time,priority:2,sort:desc;index:ix_action_nodes_author_time,priority:2,sort:desc;index:ix_action_nodes_graph_author,priority:3"`
 	UpdatedAt            time.Time `gorm:"column:updated_at;type:datetime(6);not null;default:CURRENT_TIMESTAMP(6)"`
 }

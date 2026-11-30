@@ -28,23 +28,15 @@ func (t *generationTransaction) Reserve(p app.Pending) error {
 		ids = append(ids, user.UUID)
 	}
 	var base *uint32
-	if p.Mode == "expression" || p.Mode == "agreement" {
+	if p.Mode == "expression" {
 		base = &p.ExpectedVersion
 	}
-	var agreement *string
-	if p.Agreement.Mode != "inherit" {
-		empty := ""
-		agreement = &empty
-		if p.Agreement.Markdown != nil {
-			agreement = p.Agreement.Markdown
-		}
-	}
-	row := model.AIGeneration{UUID: p.ID, ConversationUUID: p.Conversation.ID, GraphUUID: p.GraphID, RequestedByUUID: p.ActorID, RequestKey: p.RequestKey, Mode: p.Mode, Status: "pending", InputThroughSequence: p.InputThroughSequence, BaseNodeVersion: base, InheritedExpressionVersionUUID: pointer(p.InheritedExpressionID), DownstreamAgreementMode: p.Agreement.Mode, DownstreamAgreementMarkdown: agreement, ContextGuideSnapshot: p.Guide, ContextSHA256: p.ContextDigest, Model: p.Model, PromptVersion: app.PromptVersion, CreatedAt: p.CreatedAt}
+	row := model.AIGeneration{UUID: p.ID, ConversationUUID: p.Conversation.ID, GraphUUID: p.GraphID, RequestedByUUID: p.ActorID, RequestKey: p.RequestKey, Mode: p.Mode, Status: "pending", InputThroughSequence: p.InputThroughSequence, BaseNodeVersion: base, InheritedExpressionVersionUUID: pointer(p.InheritedExpressionID), ContextGuideSnapshot: p.Guide, ContextSHA256: p.ContextDigest, Model: p.Model, PromptVersion: app.PromptVersion, CreatedAt: p.CreatedAt}
 	if err := t.DB.Create(&row).Error; err != nil {
 		return err
 	}
 	for _, source := range p.Sources {
-		if err := t.DB.Create(&model.GenerationSource{GraphUUID: p.GraphID, GenerationUUID: p.ID, SourceNodeUUID: source.NodeID, SourceNodeVersion: source.Version, Kind: source.Kind, SourceExpressionVersionUUID: pointer(source.ExpressionID), SourceAgreementVersionUUID: pointer(source.AgreementID)}).Error; err != nil {
+		if err := t.DB.Create(&model.GenerationSource{GraphUUID: p.GraphID, GenerationUUID: p.ID, SourceNodeUUID: source.NodeID, SourceNodeVersion: source.Version, Kind: source.Kind, SourceExpressionVersionUUID: pointer(source.ExpressionID), Stance: source.Stance, Reason: pointer(source.Reason), Snapshot: source.Snapshot}).Error; err != nil {
 			return err
 		}
 	}
@@ -77,35 +69,11 @@ func (t *generationTransaction) Complete(uuid string, draft app.Draft, inputToke
 	if err := t.DB.Create(&output).Error; err != nil {
 		return err
 	}
-	for _, review := range draft.Reviews {
-		var complies *uint8
-		if review.Complies != nil {
-			value := uint8(0)
-			if *review.Complies {
-				value = 1
-			}
-			complies = &value
-		}
-		if err := t.DB.Model(&model.GenerationSource{}).Where("generation_uuid = ? AND source_node_uuid = ?", uuid, review.SourceID).Select("Complies", "ExceptionReason").Updates(model.GenerationSource{Complies: complies, ExceptionReason: review.ExceptionReason}).Error; err != nil {
-			return err
-		}
-	}
 	update := model.AIGeneration{Status: "succeeded", OutputMessageUUID: &output.UUID, ExpressionMode: &draft.Expression.Mode, ExpressionMarkdown: &text, CompletedAt: &now, InputTokens: &inputTokens, OutputTokens: &outputTokens}
 	columns := []string{"Status", "OutputMessageUUID", "ExpressionMode", "ExpressionMarkdown", "CompletedAt", "InputTokens", "OutputTokens"}
 	if draft.Expression.Title != "" {
 		update.ExpressionTitle = &draft.Expression.Title
 		columns = append(columns, "ExpressionTitle")
-	}
-	if row.Mode == "agreement" {
-		agreementText := ""
-		if draft.Agreement != nil && draft.Agreement.Markdown != nil {
-			agreementText = *draft.Agreement.Markdown
-		}
-		if draft.Agreement == nil {
-			return fault.New(fault.Invalid, "约定生成结果缺失")
-		}
-		update.AgreementMode, update.AgreementMarkdown = &draft.Agreement.Mode, &agreementText
-		columns = append(columns, "AgreementMode", "AgreementMarkdown")
 	}
 	if row.Mode == "action" {
 		update.GeneratedTitle, update.ObjectiveMarkdown = &draft.Title, &draft.Objective

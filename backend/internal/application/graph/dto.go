@@ -24,7 +24,6 @@ type UpdateGraphInput struct {
 	BackgroundAssetID *string `json:"backgroundAssetUuid"`
 	ActionPrompt      *string `json:"actionPrompt"`
 	ExpressionPrompt  *string `json:"expressionPrompt"`
-	AgreementPrompt   *string `json:"agreementPrompt"`
 }
 
 // DeleteGraphInput 同时确认图资料版本及用户已看到的行动数量。

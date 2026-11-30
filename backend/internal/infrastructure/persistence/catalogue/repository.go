@@ -257,7 +257,7 @@ func (r *Repository) graphs(ctx context.Context, graphs []model.Graph) ([]app.Gr
 			china := timezone.InChina(*value)
 			lastActionAt = &china
 		}
-		result = append(result, app.GraphView{ID: g.UUID, OwnerID: g.OwnerUUID, ParticipantIDs: people, ActionCount: actionCounts[g.UUID], ExpressionCount: expressionCounts[g.UUID], ParticipantCount: len(people), LastActionAt: lastActionAt, Title: g.Title, Description: g.Description, Avatar: MediaURL(g.AvatarAssetUUID), BackgroundImage: MediaURL(g.CoverAssetUUID), AvatarAssetID: g.AvatarAssetUUID, BackgroundAssetID: g.CoverAssetUUID, ActionPrompt: g.ActionPrompt, ExpressionPrompt: g.ExpressionPrompt, AgreementPrompt: g.AgreementPrompt, ContextGuide: "", Version: g.Version, CreatedAt: timezone.InChina(g.CreatedAt), UpdatedAt: timezone.InChina(g.UpdatedAt)})
+		result = append(result, app.GraphView{ID: g.UUID, OwnerID: g.OwnerUUID, ParticipantIDs: people, ActionCount: actionCounts[g.UUID], ExpressionCount: expressionCounts[g.UUID], ParticipantCount: len(people), LastActionAt: lastActionAt, Title: g.Title, Description: g.Description, Avatar: MediaURL(g.AvatarAssetUUID), BackgroundImage: MediaURL(g.CoverAssetUUID), AvatarAssetID: g.AvatarAssetUUID, BackgroundAssetID: g.CoverAssetUUID, ActionPrompt: g.ActionPrompt, ExpressionPrompt: g.ExpressionPrompt, ContextGuide: "", Version: g.Version, CreatedAt: timezone.InChina(g.CreatedAt), UpdatedAt: timezone.InChina(g.UpdatedAt)})
 	}
 	return result, nil
 }
@@ -279,18 +279,6 @@ func (r *Repository) ProfileStats(ctx context.Context, userUUID string) (app.Pro
 		return out, err
 	}
 	out.Expressions = int(expressions)
-	var agreements int64
-	if err := r.db.WithContext(ctx).Table("action_references AS r").
-		Joins("JOIN action_nodes AS target ON target.uuid = r.target_node_uuid").
-		Joins("JOIN action_nodes AS source ON source.uuid = r.source_node_uuid").
-		Joins("JOIN action_document_states AS s ON s.node_uuid = source.uuid AND s.kind = 'agreement'").
-		Joins("JOIN action_document_versions AS v ON v.uuid = s.effective_version_uuid").
-		Where("r.agreement_status = 'satisfied' AND source.author_uuid <> target.author_uuid AND TRIM(v.markdown) <> ''").
-		Where("target.author_uuid = ? OR source.author_uuid = ?", userUUID, userUUID).
-		Count(&agreements).Error; err != nil {
-		return out, err
-	}
-	out.Agreements = int(agreements)
 	return out, nil
 }
 

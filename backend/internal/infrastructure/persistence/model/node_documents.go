@@ -3,14 +3,14 @@ package model
 
 import "time"
 
-// NodeDocument 对应 action_node_documents，保存节点表达/约定草案、生成状态和当前发布版本。
+// NodeDocument 对应 action_node_documents，保存节点表达草案、生成状态和当前发布版本。
 // 表达和约定是节点自己的文档，不再通过继承状态解析。
 type NodeDocument struct {
 	ID               uint64    `gorm:"column:id;type:bigint unsigned;primaryKey;autoIncrement;not null;index:ix_node_documents_status,priority:2"`
 	UUID             string    `gorm:"column:uuid;type:char(36) CHARACTER SET ascii COLLATE ascii_bin;not null;uniqueIndex:uq_node_documents_uuid,priority:1"`
 	GraphUUID        string    `gorm:"column:graph_uuid;type:char(36) CHARACTER SET ascii COLLATE ascii_bin;not null;index:ix_node_documents_graph,priority:1"`
 	NodeUUID         string    `gorm:"column:node_uuid;type:char(36) CHARACTER SET ascii COLLATE ascii_bin;not null;uniqueIndex:uq_node_documents_node_kind,priority:1"`
-	Kind             string    `gorm:"column:kind;type:varchar(16) CHARACTER SET ascii COLLATE ascii_bin;not null;uniqueIndex:uq_node_documents_node_kind,priority:2;check:ck_node_documents,(kind IN ('expression', 'agreement'))"`
+	Kind             string    `gorm:"column:kind;type:varchar(16) CHARACTER SET ascii COLLATE ascii_bin;not null;uniqueIndex:uq_node_documents_node_kind,priority:2;check:ck_node_documents,(kind IN ('expression'))"`
 	Status           string    `gorm:"column:status;type:varchar(12) CHARACTER SET ascii COLLATE ascii_bin;not null;default:'pending';index:ix_node_documents_status,priority:1;check:ck_node_documents_status,status IN ('pending', 'generating', 'draft', 'published', 'failed')"`
 	DraftMarkdown    *string   `gorm:"column:draft_markdown;type:mediumtext;comment:AI 生成或修改后的待发布草案；发布后清空"`
 	PublishedVersion *string   `gorm:"column:published_version_uuid;type:char(36) CHARACTER SET ascii COLLATE ascii_bin;index:ix_node_documents_published,priority:1;comment:当前生效的 action_document_versions.uuid"`

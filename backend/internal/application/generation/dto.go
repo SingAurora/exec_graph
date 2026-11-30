@@ -12,31 +12,29 @@ import (
 
 // GenerateInput 只提交本轮输入和引用选择，历史事实及已有对话由服务端读取。
 type GenerateInput struct {
-	Mode            string                 `json:"mode"`
-	GraphID         string                 `json:"graphUuid"`
-	ConversationID  string                 `json:"conversationUuid,omitempty"`
-	NodeID          string                 `json:"nodeUuid,omitempty"`
-	ExpectedVersion uint32                 `json:"expectedVersion,omitempty"`
-	Messages        []string               `json:"messages"`
-	ParentID        string                 `json:"parentUuid,omitempty"`
-	MergedParentIDs []string               `json:"mergedParentUuids"`
-	SourceVersions  []action.SourceVersion `json:"sourceVersions"`
-	Agreement       action.DocumentUpdate  `json:"agreement"`
-	Images          []action.ImageInput    `json:"images"`
-	// CurrentDocument 是作者正在调整的私有表达/约定草案；仅 expression/agreement 模式使用。
+	Mode            string                  `json:"mode"`
+	GraphID         string                  `json:"graphUuid"`
+	ConversationID  string                  `json:"conversationUuid,omitempty"`
+	NodeID          string                  `json:"nodeUuid,omitempty"`
+	ExpectedVersion uint32                  `json:"expectedVersion,omitempty"`
+	Messages        []string                `json:"messages"`
+	ParentID        string                  `json:"parentUuid,omitempty"`
+	MergedParentIDs []string                `json:"mergedParentUuids"`
+	SourceVersions  []action.SourceVersion  `json:"sourceVersions"`
+	Citations       []action.CitationStance `json:"citations"`
+	Images          []action.ImageInput     `json:"images"`
+	// CurrentDocument 是作者正在调整的私有表达草案；仅 expression 模式使用。
 	CurrentDocument string `json:"currentDocument,omitempty"`
 }
 
 // Draft 是平台模型输出的可确认草稿，约定核对必须区分 null 和 false。
 type Draft struct {
-	Reply         string                    `json:"reply"`
-	Title         string                    `json:"title"`
-	Objective     string                    `json:"objective"`
-	Expression    action.DocumentUpdate     `json:"expression"`
-	Agreement     *action.DocumentUpdate    `json:"agreement,omitempty"`
-	Reviews       []action.SourceAssessment `json:"reviews"`
-	Images        []action.ImageInput       `json:"images,omitempty"`
-	InvalidImages []ImageIssue              `json:"invalidImages,omitempty"`
+	Reply         string                `json:"reply"`
+	Title         string                `json:"title"`
+	Objective     string                `json:"objective"`
+	Expression    action.DocumentUpdate `json:"expression"`
+	Images        []action.ImageInput   `json:"images,omitempty"`
+	InvalidImages []ImageIssue          `json:"invalidImages,omitempty"`
 }
 
 // ImageIssue 说明本轮没有放入正文的图片及原因。
@@ -71,7 +69,6 @@ type View struct {
 	Draft            *Draft                        `json:"draft,omitempty"`
 	CreateAction     *action.CreateActionInput     `json:"createAction,omitempty"`
 	UpdateExpression *action.UpdateExpressionInput `json:"updateExpression,omitempty"`
-	UpdateAgreement  *action.UpdateAgreementInput  `json:"updateAgreement,omitempty"`
 }
 
 // Message 描述实际传给模型的角色和正文。
@@ -104,7 +101,6 @@ type Pending struct {
 	InputThroughSequence                                                 uint32
 	ExpectedVersion                                                      uint32
 	InheritedExpressionID                                                string
-	Agreement                                                            action.DocumentUpdate
 	Sources                                                              []action.GenerationSource
 	CreatedAt                                                            time.Time
 	snapshot                                                             contextSnapshot

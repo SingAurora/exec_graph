@@ -3,8 +3,6 @@ package action
 
 import (
 	"context"
-	"encoding/json"
-	"fmt"
 	"time"
 
 	"github.com/singaurora/exec-graph/backend/internal/application/catalogue"
@@ -25,33 +23,11 @@ type SourceVersion struct {
 	Version uint32 `json:"version"`
 }
 
-// SourceAssessment 要求明确提供 complies；null 只表示来源没有约定。
-type SourceAssessment struct {
-	SourceID        string  `json:"sourceUuid"`
-	Complies        *bool   `json:"complies"`
-	ExceptionReason *string `json:"exceptionReason,omitempty"`
-	Provided        bool    `json:"-"`
-}
-
-// UnmarshalJSON 保留 complies 的缺省与显式 null 区别，并拒绝未知嵌套字段。
-func (s *SourceAssessment) UnmarshalJSON(body []byte) error {
-	var fields map[string]json.RawMessage
-	if err := json.Unmarshal(body, &fields); err != nil {
-		return err
-	}
-	for key := range fields {
-		if key != "sourceUuid" && key != "complies" && key != "exceptionReason" {
-			return fmt.Errorf("未知约定核对字段")
-		}
-	}
-	type plain SourceAssessment
-	var value plain
-	if err := json.Unmarshal(body, &value); err != nil {
-		return err
-	}
-	*s = SourceAssessment(value)
-	_, s.Provided = fields["complies"]
-	return nil
+// CitationStance 是引用一个来源 Action 时的态度；缺省 adopt。
+type CitationStance struct {
+	SourceID string  `json:"sourceUuid"`
+	Stance   string  `json:"stance,omitempty"`
+	Reason   *string `json:"reason,omitempty"`
 }
 
 // ImageInput 只引用当前用户的站内已就绪图片。
@@ -62,13 +38,13 @@ type ImageInput struct {
 
 // CreateActionInput 只确认服务器生成结果，不接收浏览器伪造的事实或对话。
 type CreateActionInput struct {
-	GraphID             string             `json:"graphUuid"`
-	GenerationID        string             `json:"generationUuid"`
-	ParentID            string             `json:"parentUuid,omitempty"`
-	MergedParentIDs     []string           `json:"mergedParentUuids"`
-	SourceVersions      []SourceVersion    `json:"sourceVersions"`
-	ReferenceAgreements []SourceAssessment `json:"referenceAgreements"`
-	Images              []ImageInput       `json:"images"`
+	GraphID         string           `json:"graphUuid"`
+	GenerationID    string           `json:"generationUuid"`
+	ParentID        string           `json:"parentUuid,omitempty"`
+	MergedParentIDs []string         `json:"mergedParentUuids"`
+	SourceVersions  []SourceVersion  `json:"sourceVersions"`
+	Citations       []CitationStance `json:"citations"`
+	Images          []ImageInput     `json:"images"`
 }
 
 // UpdateExpressionInput 确认当前节点连续对话中形成的新表达。
@@ -79,15 +55,7 @@ type UpdateExpressionInput struct {
 	ExpressionTitle string `json:"expressionTitle,omitempty"`
 }
 
-// UpdateAgreementInput 修改向后传递的约定，不改变原有引用核对。
-type UpdateAgreementInput struct {
-	NodeID          string         `json:"nodeUuid"`
-	ExpectedVersion uint32         `json:"expectedVersion"`
-	GenerationID    string         `json:"generationUuid,omitempty"`
-	Document        DocumentUpdate `json:"document"`
-}
-
-// NodeDocument 是节点自己的表达或约定草案及发布状态。
+// NodeDocument 是节点自己的表达草案及发布状态。
 type NodeDocument struct {
 	Kind             string `json:"kind"`
 	Status           string `json:"status"`
@@ -97,7 +65,7 @@ type NodeDocument struct {
 	ErrorMessage     string `json:"errorMessage,omitempty"`
 }
 
-// DocumentVersionView 是节点已发布表达/约定的一次不可变版本。
+// DocumentVersionView 是节点已发布表达的一次不可变版本。
 type DocumentVersionView struct {
 	Kind         string    `json:"kind"`
 	Revision     uint32    `json:"revision"`
@@ -142,13 +110,14 @@ type Node struct {
 	Title            string
 	Objective        string
 	Expression       Document
-	Agreement        Document
 	ExpressionStatus string
-	AgreementStatus  string
 }
 
-// Edge 是由旧行动指向新行动的引用关系。
-type Edge struct{ SourceID, TargetID, Kind string }
+// Edge 是引用一个来源 Action 的边；Stance 缺省为 adopt。
+type Edge struct {
+	SourceID, TargetID, Kind string
+	Stance, Reason, Snapshot string
+}
 
 // Graph 是持有图锁后的完整一致上下文。
 type Graph struct {
@@ -156,25 +125,22 @@ type Graph struct {
 	Guide            string
 	ActionPrompt     string
 	ExpressionPrompt string
-	AgreementPrompt  string
 	NextNumber       uint32
 	Nodes            []Node
 	Edges            []Edge
 }
 
-// GenerationSource 固定生成时使用的直接来源及约定核对。
+// GenerationSource 固定生成时使用的直接来源 Action 与引用态度。
 type GenerationSource struct {
-	GraphID         string
-	NodeID          string
-	Kind            string
-	Version         uint32
-	ExpressionID    string
-	AgreementID     string
-	ExpressionText  string
-	AgreementText   string
-	AgreementStatus string
-	Complies        *bool
-	ExceptionReason *string
+	GraphID        string
+	NodeID         string
+	Kind           string
+	Version        uint32
+	ExpressionID   string
+	ExpressionText string
+	Stance         string
+	Reason         string
+	Snapshot       string
 }
 
 // Generation 是服务端存储的成功输出及它实际使用的上下文，不来自发布请求。
@@ -190,8 +156,6 @@ type Generation struct {
 	Title                  string
 	Objective              string
 	Expression             DocumentUpdate
-	Agreement              DocumentUpdate
-	GeneratedAgreement     DocumentUpdate
 	Sources                []GenerationSource
 	Status                 string
 	PromptVersion          string
@@ -265,14 +229,13 @@ type Transaction interface {
 	Generation(string) (Generation, error)
 	CheckAssets(...*string) error
 	Publish(Publication) error
-	InitializeNodeDocuments(graphID, nodeID, expressionVersionID, agreementVersionID string) error
+	InitializeNodeDocuments(graphID, nodeID, expressionVersionID string) error
 	NodeDocuments(nodeID string) ([]NodeDocument, error)
 	DocumentHistory(nodeID string) ([]DocumentVersionView, error)
 	SaveNodeDocuments(nodeID string, documents []NodeDocument) error
 	DeleteNode(graphID, nodeID string) error
 	Revise(Revision) error
 	NotifyExpressionPublished(nodeID string) error
-	NotifyAgreementReplies(nodeID string) error
 	Confirm(generationID, nodeID string, initial bool) error
 	View(string) (catalogue.ActionView, error)
 }

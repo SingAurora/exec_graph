@@ -70,13 +70,10 @@ func (h *Handler) Documents(c *gin.Context) {
 	common.Reply(c, out)
 }
 
-// PublishDocument 发布节点当前的表达/约定草案。
+// PublishDocument 发布节点当前的表达草案。
 func (h *Handler) PublishDocument(c *gin.Context) {
 	common.Mutation(c, h.auth, h.service.PublishNodeDocument)
 }
 
 // Expression 确认当前终点的表达生成结果。
 func (h *Handler) Expression(c *gin.Context) { common.Mutation(c, h.auth, h.service.UpdateExpression) }
-
-// Agreement 更新当前终点向后传递的约定。
-func (h *Handler) Agreement(c *gin.Context) { common.Mutation(c, h.auth, h.service.UpdateAgreement) }

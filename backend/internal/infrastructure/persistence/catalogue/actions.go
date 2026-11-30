@@ -157,17 +157,16 @@ func (r *Repository) actions(ctx context.Context, nodes []model.ActionNode) ([]a
 	byID := map[string]*app.ActionView{}
 	expressionSources := map[string]string{}
 	for _, n := range nodes {
-		result = append(result, app.ActionView{ID: n.UUID, GraphID: n.GraphUUID, Number: n.NodeNumber, AuthorID: n.AuthorUUID, Author: byAuthor[n.AuthorUUID], Title: n.Title, ExpressionTitle: n.ExpressionTitle, Markdown: n.ObjectiveMarkdown, ObjectiveMarkdown: n.ObjectiveMarkdown, Version: n.Version, CreatedAt: timezone.InChina(n.CreatedAt), Images: []app.Image{}, Conversation: []app.Message{}, ExpressionConversation: []app.Message{}, AgreementConversation: []app.Message{}, ReferenceAgreements: []app.Assessment{}, ContextSnapshot: &app.ContextSnapshot{DirectNodeIDs: []string{}, HistoryNodeCount: n.HistoryNodeCount, Guide: ""}})
+		result = append(result, app.ActionView{ID: n.UUID, GraphID: n.GraphUUID, Number: n.NodeNumber, AuthorID: n.AuthorUUID, Author: byAuthor[n.AuthorUUID], Title: n.Title, ExpressionTitle: n.ExpressionTitle, Markdown: n.ObjectiveMarkdown, ObjectiveMarkdown: n.ObjectiveMarkdown, Version: n.Version, CreatedAt: timezone.InChina(n.CreatedAt), Images: []app.Image{}, Conversation: []app.Message{}, ExpressionConversation: []app.Message{}, Citations: []app.CitationView{}, ContextSnapshot: &app.ContextSnapshot{DirectNodeIDs: []string{}, HistoryNodeCount: n.HistoryNodeCount, Guide: ""}})
 	}
 	for i := range result {
 		byID[result[i].ID] = &result[i]
 		statuses := byNodeDocument[result[i].ID]
 		if statuses == nil {
-			// 旧节点没有节点文档行，按已发布兼容。
-			result[i].ExpressionStatus, result[i].AgreementStatus, result[i].NodeReady = "published", "published", true
+			result[i].ExpressionStatus, result[i].NodeReady = "published", true
 		} else {
-			result[i].ExpressionStatus, result[i].AgreementStatus = statuses["expression"].Status, statuses["agreement"].Status
-			result[i].NodeReady = result[i].ExpressionStatus == "published" && result[i].AgreementStatus == "published"
+			result[i].ExpressionStatus = statuses["expression"].Status
+			result[i].NodeReady = result[i].ExpressionStatus == "published"
 		}
 	}
 	for _, edge := range references {
@@ -178,15 +177,7 @@ func (r *Repository) actions(ctx context.Context, nodes []model.ActionNode) ([]a
 			node.MergedParentIDs = append(node.MergedParentIDs, edge.SourceNodeUUID)
 		}
 		node.ContextSnapshot.DirectNodeIDs = append(node.ContextSnapshot.DirectNodeIDs, edge.SourceNodeUUID)
-		var complies *bool
-		if edge.AgreementStatus == "satisfied" || edge.AgreementStatus == "exception" {
-			value := edge.AgreementStatus == "satisfied"
-			complies = &value
-		}
-		// 当前 UI 的过渡节点模型用“没有核对记录”表示未知；不能发送 null 后被当成 false。
-		if complies != nil {
-			node.ReferenceAgreements = append(node.ReferenceAgreements, app.Assessment{SourceID: edge.SourceNodeUUID, Complies: complies, ExceptionReason: edge.ExceptionReason})
-		}
+		node.Citations = append(node.Citations, app.CitationView{SourceID: edge.SourceNodeUUID, SourceVersion: edge.SourceNodeVersion, Stance: edge.Stance, Reason: edge.Reason, Snapshot: edge.Snapshot, CreatedAt: timezone.InChina(edge.CreatedAt)})
 	}
 	for _, s := range states {
 		if s.EffectiveVersionUUID == nil {
@@ -207,9 +198,6 @@ func (r *Repository) actions(ctx context.Context, nodes []model.ActionNode) ([]a
 			node.ExpressionMarkdown = &text
 			expressionSources[s.NodeUUID] = document.NodeUUID
 			node.ExpressionSupplement = revision
-		} else {
-			node.AgreementMarkdown = &text
-			node.AgreementSupplement = revision
 		}
 	}
 	for _, image := range images {
@@ -234,8 +222,6 @@ func (r *Repository) actions(ctx context.Context, nodes []model.ActionNode) ([]a
 		switch conv.Kind {
 		case "expression":
 			node.ExpressionConversation = append(node.ExpressionConversation, view)
-		case "agreement":
-			node.AgreementConversation = append(node.AgreementConversation, view)
 		case "action":
 			node.Conversation = append(node.Conversation, view)
 		}

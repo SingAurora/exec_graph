@@ -32,13 +32,6 @@ func (h *Handler) PlaceImages(c *gin.Context) {
 	})
 }
 
-// RevalidateExpression 在表达修改后重新核对直接来源约定。
-func (h *Handler) RevalidateExpression(c *gin.Context) {
-	common.CommandWithTimeout(c, h.auth, constants.AIRequestTimeout, func(ctx context.Context, actor identity.Actor, _ string, input app.RevalidateInput) (struct{}, error) {
-		return struct{}{}, h.service.RevalidateExpression(ctx, actor, input)
-	})
-}
-
 // Get 只向当前会话返回本人发起的生成。
 func (h *Handler) Get(c *gin.Context) {
 	uuid, err := common.Query(c, "generationUuid")

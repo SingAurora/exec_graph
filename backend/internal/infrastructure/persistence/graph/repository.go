@@ -53,12 +53,12 @@ func (t *graphTransaction) Create(view catalogue.GraphView) error {
 }
 
 func (t *graphTransaction) Update(input app.UpdateGraphInput) error {
-	columns := []string{"Title", "Description", "AvatarAssetUUID", "CoverAssetUUID", "ActionPrompt", "ExpressionPrompt", "AgreementPrompt", "Version", "UpdatedAt"}
+	columns := []string{"Title", "Description", "AvatarAssetUUID", "CoverAssetUUID", "ActionPrompt", "ExpressionPrompt", "Version", "UpdatedAt"}
 	var previous model.Graph
 	if err := t.DB.Select("avatar_asset_uuid", "cover_asset_uuid").Where("uuid = ?", input.GraphID).Take(&previous).Error; err != nil {
 		return err
 	}
-	row := model.Graph{Title: input.Title, Description: input.Description, AvatarAssetUUID: input.AvatarAssetID, CoverAssetUUID: input.BackgroundAssetID, ActionPrompt: promptValue(input.ActionPrompt), ExpressionPrompt: promptValue(input.ExpressionPrompt), AgreementPrompt: promptValue(input.AgreementPrompt), Version: input.ExpectedVersion + 1, UpdatedAt: time.Now().UTC()}
+	row := model.Graph{Title: input.Title, Description: input.Description, AvatarAssetUUID: input.AvatarAssetID, CoverAssetUUID: input.BackgroundAssetID, ActionPrompt: promptValue(input.ActionPrompt), ExpressionPrompt: promptValue(input.ExpressionPrompt), Version: input.ExpectedVersion + 1, UpdatedAt: time.Now().UTC()}
 	if err := t.DB.Model(&model.Graph{}).Where("uuid = ?", input.GraphID).Select(columns).Updates(row).Error; err != nil {
 		return err
 	}
