@@ -17,17 +17,11 @@ export function FollowButton({ kind, name, following, disabledReason, variant = 
   const { showToast } = useToast()
   const pending = useRef(false)
   const [saving, setSaving] = useState(false)
-  const change = async (next: boolean, undo = false) => {
+  const change = async (next: boolean) => {
     if (disabledReason || pending.current) return
     pending.current = true; setSaving(true)
     try {
-      if (!await onChange(next)) { if (undo) showToast({ kind: 'warning', message: '对象已不可关注' }); return }
-      if (undo) return
-      if (next) return
-      showToast({ message: `已取消关注「${name}」`,
-      duration: 4000,
-      action: { label: '撤销', onClick: () => { void change(true, true) } },
-      })
+      await onChange(next)
     } catch (error) { showToast({ kind: 'error', message: error instanceof Error ? error.message : '关注操作失败，请重试' }) }
     finally { pending.current = false; setSaving(false) }
   }

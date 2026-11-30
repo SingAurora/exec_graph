@@ -46,14 +46,14 @@ export function FollowedDirectory({ kind, graphs, users, actions, onOpenGraph, o
         <ul>
           {kind === 'graphs' ? activities.filter(({ graph }) => matches(graph.title)).map(({ graph }) => <li key={graph.uuid} className="flex items-start gap-4 py-5">
             <button type="button" className="group flex min-w-0 flex-1 items-start gap-3.5 rounded-md border-0 bg-transparent p-0 text-left focus-visible:outline-signal" onClick={() => onOpenGraph(graph.uuid)}>
-              <GraphAvatar graph={graph} />
-              <span className="grid min-w-0 flex-1 gap-1.5"><strong className="text-base font-semibold leading-6 group-hover:text-signal">{graph.title}</strong><span className="line-clamp-2 text-sm leading-6 text-copy">{getMarkdownSummary(graph.description) || '暂无简介'}</span></span>
+              <GraphAvatar graph={graph} size="card" />
+              <span className="grid min-w-0 flex-1 gap-0"><strong className="truncate text-base font-semibold leading-6 group-hover:text-signal">{graph.title}</strong><span className="truncate text-sm leading-6 text-copy">{getMarkdownSummary(graph.description) || '暂无简介'}</span></span>
             </button>
             <FollowButton kind="graph" name={graph.title} following onChange={(next) => onSetGraphFollow(graph.uuid, next)} />
           </li>) : people.filter((user) => matches(user.name)).map((user) => <li key={user.uuid} className="flex items-start gap-4 py-5">
             <div className="flex min-w-0 flex-1 items-start gap-3.5">
-              <ProfilePreview profile={user} userUuid={user.uuid} className="inline-flex shrink-0 rounded-lg focus-visible:outline-2 focus-visible:outline-signal"><Avatar profile={user} size="medium" /></ProfilePreview>
-              <div className="grid min-w-0 flex-1 gap-1.5"><ProfilePreview profile={user} userUuid={user.uuid} className="min-w-0 rounded-sm hover:text-signal focus-visible:outline-2 focus-visible:outline-signal"><strong className="text-base font-semibold leading-6">{user.name}</strong></ProfilePreview><p className="line-clamp-2 text-sm leading-6 text-copy">{getMarkdownSummary(user.bio) || '暂无简介'}</p></div>
+              <ProfilePreview profile={user} userUuid={user.uuid} className="inline-flex shrink-0 rounded-lg focus-visible:outline-2 focus-visible:outline-signal"><Avatar profile={user} size="profile" /></ProfilePreview>
+              <div className="grid min-w-0 flex-1 gap-0"><ProfilePreview profile={user} userUuid={user.uuid} className="min-w-0 rounded-sm hover:text-signal focus-visible:outline-2 focus-visible:outline-signal"><strong className="block truncate text-base font-semibold leading-6">{user.name}</strong></ProfilePreview><p className="truncate text-sm leading-6 text-copy">{getMarkdownSummary(user.bio) || '暂无简介'}</p></div>
             </div>
             <FollowButton kind="user" name={user.name} following onChange={(next) => onSetUserFollow(user.uuid, next)} />
           </li>)}
