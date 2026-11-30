@@ -35,7 +35,7 @@ export function Following({ scope, active, initialTab = 'expressions', sources: 
   const [tab, setTab] = useState<FollowingTab>(initialTab)
   const client = useQueryClient()
   const scrollPositions = useRef<Partial<Record<FollowingTab, number>>>({})
-  const pendingScroll = useRef<number | undefined>(undefined)
+  const contentRef = useRef<HTMLDivElement>(null)
   const previousTab = useRef<FollowingTab>(initialTab)
 
   const sources = useQuery({ queryKey: followingKeys.sources(scope), queryFn: ({ signal }) => readFollowing(signal), enabled: active && !sourcesProp, ...firstLevelPageCache })
@@ -69,16 +69,15 @@ export function Following({ scope, active, initialTab = 'expressions', sources: 
   const graphsById = useMemo(() => new Map(activeGraphs.map((graph) => [graph.uuid, graph])), [activeGraphs])
 
   useLayoutEffect(() => {
-    if (!active || pendingScroll.current === undefined) return
-    const top = pendingScroll.current
-    pendingScroll.current = undefined
-    const frame = requestAnimationFrame(() => window.scrollTo({ top, behavior: 'instant' }))
+    if (!active) return
+    const frame = requestAnimationFrame(() => {
+      if (contentRef.current) contentRef.current.scrollTop = scrollPositions.current[tab] ?? 0
+    })
     return () => cancelAnimationFrame(frame)
   }, [tab, active])
   const switchTab = (next: FollowingTab) => {
     if (next === tab) return
-    scrollPositions.current[tab] = window.scrollY
-    pendingScroll.current = scrollPositions.current[next] ?? 0
+    if (contentRef.current) scrollPositions.current[tab] = contentRef.current.scrollTop
     setTab(next)
     // 列表内容在目标栏目真正激活后刷新；关注操作本身不触发这里。
   }
@@ -118,8 +117,9 @@ export function Following({ scope, active, initialTab = 'expressions', sources: 
     : state.isError ? <p className="empty-state">{(state.error as Error)?.message ?? '加载失败'}</p> : null
 
   return (
-    <TabsRoot value={tab} onValueChange={(value) => switchTab(value as FollowingTab)}>
-      <div className="sticky top-0 z-20 mt-[23px] flex flex-wrap items-center justify-between gap-2 bg-paper">
+    <section className="h-[calc(100dvh-176px)] min-h-[420px] max-[800px]:h-auto max-[800px]:min-h-0">
+      <TabsRoot value={tab} onValueChange={(value) => switchTab(value as FollowingTab)} className="flex h-full min-h-0 flex-col">
+      <div className="mt-[23px] flex shrink-0 flex-wrap items-center justify-between gap-2 bg-paper">
         <TabsList showDivider={false} compact>
           <TabsTrigger value="expressions"><span className="inline-flex items-center gap-1.5"><MessageCircle size={16} />表达{unreadExpression > 0 && <span className="rounded-full bg-signal-soft px-1.5 text-[10px] tabular-nums text-signal">{unreadExpression}</span>}</span></TabsTrigger>
           <TabsTrigger value="graphs"><span className="inline-flex items-center gap-1.5"><Bookmark size={16} />图<span className="ml-0.5 text-xs tabular-nums text-muted">{source.graphUuids.length}</span></span></TabsTrigger>
@@ -128,10 +128,13 @@ export function Following({ scope, active, initialTab = 'expressions', sources: 
         </TabsList>
         <button className="text-button text-xs" type="button" disabled={readAll.isPending || (!unreadExpression && !unreadCitation)} onClick={() => readAll.mutate()}>全部已读</button>
       </div>
+      <div ref={contentRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-2 max-[800px]:overflow-visible">
       <TabsContent value="expressions" keepMounted className="pt-2">{loading(expressions) ?? <ActionPostList nodes={visibleExpressionNodes} actions={expressionActions} users={displayUsers} mode="expression" infinite={false} active={active && tab === 'expressions'} unreadNodeUuids={unreadExpressionNodes} onExplore={(node, mode) => { markNodeRead(node); onOpenNode(node, mode) }} renderTrailing={graphTrailing} />}</TabsContent>
       <TabsContent value="citations" keepMounted className="pt-2">{loading(citations) ?? <CitationList references={citationReferences} users={displayUsers} active={active && tab === 'citations'} infinite={false} unreadTargetUuids={unreadCitationNodes} onExplore={(reference) => { markCitationRead(reference); onOpenNode(reference.target, 'expression') }} renderTrailing={userTrailing} />}</TabsContent>
       <TabsContent value="graphs" keepMounted>{loading(graphsQuery) ?? <FollowedDirectory kind="graphs" graphs={graphsQuery.data?.items ?? []} users={followedUsers} actions={expressionActions} onOpenGraph={onOpenGraph} onSetGraphFollow={onSetGraphFollow} onSetUserFollow={onSetUserFollow} followingGraphUuids={source.graphUuids} followingUserUuids={source.userUuids} />}</TabsContent>
       <TabsContent value="users" keepMounted>{loading(usersQuery) ?? <FollowedDirectory kind="users" graphs={graphsQuery.data?.items ?? []} users={followedUsers} actions={expressionActions} onOpenGraph={onOpenGraph} onSetGraphFollow={onSetGraphFollow} onSetUserFollow={onSetUserFollow} followingGraphUuids={source.graphUuids} followingUserUuids={source.userUuids} />}</TabsContent>
-    </TabsRoot>
+      </div>
+      </TabsRoot>
+    </section>
   )
 }
