@@ -38,10 +38,11 @@ type ActionWorkspaceProps = {
 /** 行动发布工作区：同一条 AI 对话整理行动事实与表达，并记录引用态度。 */
 export function ActionWorkspace({ graphUuid, profileName, profile, draftScope, hasParent, inheritedExpression = '', inheritedExpressionImages = [], sourceNodeUuid, sourceNodeNumber, actions, historyFacts = [], initialDocument = '', initialMessages, onBack, onConfirm }: ActionWorkspaceProps) {
   const { generate, chat } = useGeneration()
+  const [extraCitationIds, setExtraCitationIds] = useState<string[]>([])
   // 背景签名用于判断草稿是否仍对应当前引用事实；来源变化后必须再对话核实，不能直接发布旧结果。
   const signatureFor = (mergedIds: string[]) => {
     const context = actions && sourceNodeUuid ? getActionContinuationContext(actions, sourceNodeUuid, mergedIds) : undefined
-    return JSON.stringify({ sourceNodeUuid, mergedIds, inheritedExpression,
+    return JSON.stringify({ sourceNodeUuid, mergedIds, extraCitationIds, inheritedExpression,
       facts: context?.facts ?? historyFacts, sources: context?.sources.map(({ node }) => [node.uuid, actions?.find((item) => item.uuid === node.uuid)?.version]) })
   }
   // 对话、文档和预览位置作为一份本地草稿保存；恢复完成前禁止编辑，避免初始空值覆盖旧草稿。
@@ -86,6 +87,12 @@ export function ActionWorkspace({ graphUuid, profileName, profile, draftScope, h
   const parentNode = actions?.find((node) => node.uuid === sourceNodeUuid)
   const directSources = continuation?.sources.map(({ node }) => ({ sourceUuid: node.uuid, nodeNumber: node.number, authorUuid: node.authorUuid, markdown: node.objectiveMarkdown ?? node.markdown }))
     ?? (hasParent && sourceNodeUuid && sourceNodeNumber !== undefined ? [{ sourceUuid: sourceNodeUuid, nodeNumber: sourceNodeNumber, authorUuid: parentNode?.authorUuid, markdown: parentNode?.objectiveMarkdown ?? parentNode?.markdown ?? '' }] : [])
+  const extraSources = extraCitationIds.flatMap((uuid) => {
+    const node = actions?.find((item) => item.uuid === uuid)
+    return node ? [{ sourceUuid: node.uuid, nodeNumber: node.number, authorUuid: node.authorUuid, markdown: node.objectiveMarkdown ?? node.markdown }] : []
+  })
+  const citationSources = [...directSources, ...extraSources]
+  const citationCandidates = (actions ?? []).filter((node) => node.expressionStatus !== 'draft' && node.expressionStatus !== 'pending' && !citationSources.some((source) => source.sourceUuid === node.uuid))
   const effectiveExpression = inheritedExpression
   const actionImages: PostImage[] = (generation?.draft?.images ?? []).flatMap(({ assetUuid, alt }) => {
     const image = images.find((item) => item.assetUuid === assetUuid)
@@ -93,7 +100,7 @@ export function ActionWorkspace({ graphUuid, profileName, profile, draftScope, h
   })
   const contextValid = !actions || !hasParent || Boolean(continuation)
   // 发布只要求本轮生成了完整草稿；AI 的编辑意见不构成发布门槛。
-  const citationsValid = directSources.every(({ sourceUuid }) => { const choice = citationFor(sourceUuid); return choice.stance === 'adopt' || Boolean(choice.reason.trim()) })
+  const citationsValid = citationSources.every(({ sourceUuid }) => { const choice = citationFor(sourceUuid); return choice.stance === 'adopt' || Boolean(choice.reason.trim()) })
   const canPublish = local.ready && Boolean(document.trim()) && generated && Boolean(generation?.createAction) && citationsValid && !input.trim() && !sending && !publishing && !uploading && contextValid && !imagePlacementPending
   // 发布按钮只属于“行动”栏目；AI 对话下方只保留状态和切栏提示。
   const viewingAction = local.value.view.tab === 'objective'
@@ -105,7 +112,7 @@ export function ActionWorkspace({ graphUuid, profileName, profile, draftScope, h
     if (local.value.contextSignature !== current && (generated || !sourcesChanged)) {
       updateRef.current({ generated: false, sourcesChanged: true })
     }
-  }, [actions, generated, inheritedExpression, mergedParentUuids, sourcesChanged, local.ready, local.value.contextSignature])
+  }, [actions, extraCitationIds, generated, inheritedExpression, mergedParentUuids, sourcesChanged, local.ready, local.value.contextSignature])
 
   const publish = async () => {
     if (!canPublish) return
@@ -113,7 +120,7 @@ export function ActionWorkspace({ graphUuid, profileName, profile, draftScope, h
     try {
       // 父层确认业务写入成功后才能删除草稿；失败时对话和文档继续保留，允许重试。
       const input = generation?.createAction
-      if (input && await onConfirm({ ...input, citations: directSources.map(({ sourceUuid }) => ({ sourceUuid, ...citationFor(sourceUuid) })) })) local.remove()
+      if (input && await onConfirm({ ...input, mergedParentUuids: [...input.mergedParentUuids.filter((uuid) => !extraCitationIds.includes(uuid)), ...extraCitationIds], sourceVersions: citationSources.map(({ sourceUuid }) => ({ nodeUuid: sourceUuid, version: actions?.find((node) => node.uuid === sourceUuid)?.version ?? 0 })), citations: citationSources.map(({ sourceUuid }) => ({ sourceUuid, ...citationFor(sourceUuid) })) })) local.remove()
       else setPublishError('节点状态已变化，无法发布行动')
     } catch (error) {
       const message = error instanceof Error ? error.message : '发布失败，请重试'
@@ -164,7 +171,7 @@ export function ActionWorkspace({ graphUuid, profileName, profile, draftScope, h
     if (!local.ready || !clean || sending || publishing || uploading || !contextValid) return
     const next = [...messages.filter((message) => !message.id.startsWith('error-')), { id: 'user-' + Date.now(), speaker: 'user' as const, body: clean }]
     const requestInput: GenerateInput = { mode: 'action', graphUuid, messages: [clean], conversationUuid: generation?.conversationUuid,
-      parentUuid: sourceNodeUuid, mergedParentUuids: [], sourceVersions: directSources.map(({ sourceUuid }) => ({ nodeUuid: sourceUuid, version: actions?.find((node) => node.uuid === sourceUuid)?.version ?? 0 })), citations: directSources.map(({ sourceUuid }) => ({ sourceUuid, ...citationFor(sourceUuid) })) }
+      parentUuid: sourceNodeUuid, mergedParentUuids: extraCitationIds, sourceVersions: citationSources.map(({ sourceUuid }) => ({ nodeUuid: sourceUuid, version: actions?.find((node) => node.uuid === sourceUuid)?.version ?? 0 })), citations: citationSources.map(({ sourceUuid }) => ({ sourceUuid, ...citationFor(sourceUuid) })) }
     const request: GenerationRequest = !generated && generationRequest && generation?.status !== 'failed' && JSON.stringify(generationRequest.input) === JSON.stringify(requestInput)
       ? generationRequest : { key: crypto.randomUUID(), input: requestInput }
     update({ messages: next, input: '', generated: false, generationRequest: request })
@@ -224,7 +231,7 @@ export function ActionWorkspace({ graphUuid, profileName, profile, draftScope, h
       action={{ markdown: document, images: actionImages, status: sourcesChanged && document ? '引用背景已更新，文档待重新整理' : undefined, empty: '在 AI 对话中描述这次行动' }}
       expression={{ markdown: effectiveExpression, images: inheritedExpressionImages, status: hasParent ? '沿用承接节点表达' : '暂无表达', empty: '暂无表达' }}
       guide={<DefaultEffectGuide workspace="action" onUse={fillPhrase} />}
-      actionControls={directSources.length > 0 ? <CitationEditor sources={directSources} choiceFor={citationFor} onChange={changeCitation} /> : undefined}
+      actionControls={<CitationEditor sources={citationSources.map((source) => ({ ...source, removable: extraCitationIds.includes(source.sourceUuid) }))} candidates={citationCandidates.map((node) => ({ sourceUuid: node.uuid, nodeNumber: node.number, authorUuid: node.authorUuid, markdown: node.objectiveMarkdown ?? node.markdown }))} choiceFor={citationFor} onChange={changeCitation} onAdd={(uuid) => setExtraCitationIds((current) => current.includes(uuid) ? current : [...current, uuid])} onRemove={(uuid) => setExtraCitationIds((current) => current.filter((id) => id !== uuid))} />}
       footer={viewingAction ? <div className="ml-auto flex items-center gap-3">{publishError && <p className="max-w-[320px] text-[11px] leading-4 text-coral">{publishError} <button className="text-button ml-1 text-[11px]" type="button" onClick={() => window.location.reload()}>刷新页面</button></p>}<button className="primary-button" type="button" onClick={publish} disabled={!canPublish}>{publishing ? '发布中…' : <><Check size={15} />发布行动</>}</button></div> : undefined} />
   )
 }
@@ -234,29 +241,42 @@ function isSavedMessage(message: ChatMessage): boolean {
 }
 
 
-function CitationEditor({ sources, choiceFor, onChange }: {
-  sources: Array<{ sourceUuid: string; nodeNumber: number; markdown: string }>
+function CitationEditor({ sources, candidates, choiceFor, onChange, onAdd, onRemove }: {
+  sources: Array<{ sourceUuid: string; nodeNumber: number; markdown: string; removable?: boolean }>
+  candidates: Array<{ sourceUuid: string; nodeNumber: number; markdown: string }>
   choiceFor: (sourceUuid: string) => { stance: 'adopt' | 'doubt' | 'reject'; reason: string }
   onChange: (sourceUuid: string, patch: Partial<{ stance: 'adopt' | 'doubt' | 'reject'; reason: string }>) => void
+  onAdd: (sourceUuid: string) => void
+  onRemove: (sourceUuid: string) => void
 }) {
   return (
     <section className="mb-4 rounded-md border border-line bg-surface px-3 py-3">
       <h3 className="text-xs font-medium">引用与态度</h3>
       <div className="mt-2 grid gap-3">
+        {sources.length === 0 && <p className="text-xs text-muted">没有引用，这是一篇独立表达。</p>}
         {sources.map((source) => {
           const choice = choiceFor(source.sourceUuid)
           return <div key={source.sourceUuid} className="grid gap-2">
             <div className="flex items-center justify-between gap-3 text-xs">
               <span>节点 #{source.nodeNumber}</span>
-              <select className="rounded border border-line bg-paper px-2 py-1 text-xs" value={choice.stance} onChange={(event) => onChange(source.sourceUuid, { stance: event.target.value as 'adopt' | 'doubt' | 'reject', reason: event.target.value === 'adopt' ? '' : choice.reason })} title="引用态度">
-                <option value="adopt">采纳</option>
-                <option value="doubt">存疑</option>
-                <option value="reject">不采纳</option>
-              </select>
+              <div className="flex items-center gap-2">
+                <select className="rounded border border-line bg-paper px-2 py-1 text-xs" value={choice.stance} onChange={(event) => onChange(source.sourceUuid, { stance: event.target.value as 'adopt' | 'doubt' | 'reject', reason: event.target.value === 'adopt' ? '' : choice.reason })} title="引用态度">
+                  <option value="adopt">采纳</option>
+                  <option value="doubt">存疑</option>
+                  <option value="reject">不采纳</option>
+                </select>
+                {source.removable && <button className="text-button text-xs" type="button" onClick={() => onRemove(source.sourceUuid)} title="移除引用">移除</button>}
+              </div>
             </div>
             {choice.stance !== 'adopt' && <input className="rounded border border-line bg-paper px-2 py-1 text-xs" maxLength={200} value={choice.reason} placeholder="说明存疑或不采纳的理由" onChange={(event) => onChange(source.sourceUuid, { reason: event.target.value })} title="引用理由" />}
           </div>
         })}
+        {candidates.length > 0 && <label className="flex items-center justify-between gap-3 border-t border-line pt-2 text-xs text-muted">添加引用
+          <select className="max-w-[65%] rounded border border-line bg-paper px-2 py-1 text-xs text-ink" value="" onChange={(event) => { if (event.target.value) onAdd(event.target.value) }} title="选择要引用的行动">
+            <option value="">选择同一图内的 Action</option>
+            {candidates.map((candidate) => <option key={candidate.sourceUuid} value={candidate.sourceUuid}>#{candidate.nodeNumber} · {candidate.markdown.slice(0, 28)}</option>)}
+          </select>
+        </label>}
       </div>
     </section>
   )
