@@ -7,7 +7,7 @@ import "strings"
 // 记录格式为 "draft=<行动模型>;analysis=<分析模型>"；无法识别时返回空字符串，由调用方回退到通用名称。
 func ResponseModel(mode, stored string) string {
 	target := "draft"
-	if mode == "expression" || mode == "agreement" {
+	if mode == "expression" {
 		target = "analysis"
 	}
 	for _, part := range strings.Split(stored, ";") {

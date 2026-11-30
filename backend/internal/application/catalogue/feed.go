@@ -21,7 +21,7 @@ const (
 
 // Feed 读取表达或约定内容流；先选出本页节点，再只返回节点和所需祖先。
 func (s *Service) Feed(ctx context.Context, kind string, page, limit int) (FeedView, error) {
-	if kind != "expressions" && kind != "agreements" {
+	if kind != "expressions" {
 		return FeedView{}, fault.New(fault.Invalid, "内容流类型不合法")
 	}
 	if page < 1 {

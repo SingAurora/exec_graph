@@ -50,7 +50,7 @@ func (s *Service) Delete(ctx context.Context, actor identity.Actor, input Delete
 }
 
 func validateScope(scope Scope) error {
-	if scope.Type != "action" && scope.Type != "expression" && scope.Type != "agreement" {
+	if scope.Type != "action" && scope.Type != "expression" {
 		return fault.New(fault.Invalid, "草稿类型不合法")
 	}
 	if !id.Valid(scope.GraphUUID) {

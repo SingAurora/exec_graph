@@ -110,7 +110,7 @@ func (s *Service) Get(ctx context.Context, actor identity.Actor, uuid string) (V
 }
 
 func validInputMessages(input GenerateInput) bool {
-	if len(input.Messages) == 0 || len(input.Messages) > constants.AIMessageBatchLimit || ((input.Mode == "expression" || input.Mode == "agreement") && len(input.Messages) != 1) {
+	if len(input.Messages) == 0 || len(input.Messages) > constants.AIMessageBatchLimit || (input.Mode == "expression" && len(input.Messages) != 1) {
 		return false
 	}
 	count := 0

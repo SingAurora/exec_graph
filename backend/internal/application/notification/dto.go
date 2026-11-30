@@ -28,7 +28,6 @@ type Page struct {
 	Total                 int64  `json:"total"`
 	UnreadCount           int64  `json:"unreadCount"`
 	UnreadExpressionCount int64  `json:"unreadExpressionCount"`
-	UnreadAgreementCount  int64  `json:"unreadAgreementCount"`
 	Page                  int    `json:"page"`
 	PageSize              int    `json:"pageSize"`
 }

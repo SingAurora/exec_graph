@@ -213,7 +213,7 @@ func revise(tx Transaction, actor identity.Actor, graphID string, node Node, kin
 // PublishNodeDocument 将终端节点的 AI 草案发布为当前版本；被接续后不可再发布。
 func (s *Service) PublishNodeDocument(ctx context.Context, actor identity.Actor, input PublishNodeDocumentInput) (catalogue.ActionView, error) {
 	var out catalogue.ActionView
-	if !id.Valid(input.NodeID) || input.ExpectedVersion == 0 || (input.Kind != "expression" && input.Kind != "agreement") {
+	if !id.Valid(input.NodeID) || input.ExpectedVersion == 0 || input.Kind != "expression" {
 		return out, fault.New(fault.Invalid, "节点或文档类型不合法")
 	}
 	err := s.store.Within(ctx, actor, func(tx Transaction) error {

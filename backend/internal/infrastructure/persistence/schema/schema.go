@@ -199,11 +199,16 @@ func Migrate(ctx context.Context, db *gorm.DB) error {
 		}
 		if applied < 24 {
 			// 引用模型不再使用约定；旧测试数据已清空，重建 action_references。
-			if err := conn.Exec("DROP TABLE IF EXISTS action_references").Error; err != nil {
-				return fmt.Errorf("重建引用表: %w", err)
+			for _, table := range []string{"ai_generation_sources", "ai_generation_messages", "ai_messages", "ai_generations", "ai_conversations", "action_document_versions", "action_document_states", "action_node_documents", "action_references"} {
+				if err := conn.Exec("DROP TABLE IF EXISTS `" + table + "`").Error; err != nil {
+					return fmt.Errorf("重建引用模型表 %s: %w", table, err)
+				}
 			}
-			if err := conn.Session(&gorm.Session{NewDB: true}).Set("gorm:table_options", "ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_as_cs").AutoMigrate(&model.ActionReference{}); err != nil {
-				return fmt.Errorf("创建引用表: %w", err)
+			if err := conn.Session(&gorm.Session{NewDB: true}).Set("gorm:table_options", "ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_as_cs").AutoMigrate(
+				&model.ActionReference{}, &model.DocumentVersion{}, &model.DocumentState{}, &model.NodeDocument{},
+				&model.AIConversation{}, &model.AIMessage{}, &model.AIGeneration{}, &model.GenerationMessage{}, &model.GenerationSource{},
+			); err != nil {
+				return fmt.Errorf("创建引用模型表: %w", err)
 			}
 			if conn.Migrator().HasColumn(&model.Graph{}, "AgreementPrompt") {
 				if err := conn.Migrator().DropColumn(&model.Graph{}, "AgreementPrompt"); err != nil {
@@ -221,23 +226,6 @@ func Migrate(ctx context.Context, db *gorm.DB) error {
 			}
 			if err := conn.Create(&model.SchemaVersion{Version: 24, AppliedAt: time.Now().UTC()}).Error; err != nil {
 				return fmt.Errorf("记录引用模型迁移版本: %w", err)
-			}
-		}
-		if applied < 23 {
-			if err := conn.Exec("UPDATE action_references SET agreement_status = 'exception', exception_reason = COALESCE(NULLIF(TRIM(exception_reason), ''), '未能证明满足约定') WHERE agreement_status = 'unreviewed'").Error; err != nil {
-				return fmt.Errorf("把未核对引用改为不满足: %w", err)
-			}
-			if conn.Migrator().HasConstraint(&model.ActionReference{}, "ck_action_references") {
-				if err := conn.Migrator().DropConstraint(&model.ActionReference{}, "ck_action_references"); err != nil {
-					return fmt.Errorf("移除旧引用约束: %w", err)
-				}
-			}
-			check := "((kind IN ('primary', 'merged')) AND (source_node_version > 0) AND (agreement_status IN ('unrestricted', 'satisfied', 'exception')) AND (agreement_status = 'unrestricted' OR agreement_version_uuid IS NOT NULL) AND ((agreement_status = 'exception' AND exception_reason IS NOT NULL AND CHAR_LENGTH(TRIM(exception_reason)) > 0) OR (agreement_status <> 'exception' AND exception_reason IS NULL)))"
-			if err := conn.Exec("ALTER TABLE `action_references` ADD CONSTRAINT `ck_action_references` CHECK " + check).Error; err != nil {
-				return fmt.Errorf("添加二值引用约束: %w", err)
-			}
-			if err := conn.Create(&model.SchemaVersion{Version: 23, AppliedAt: time.Now().UTC()}).Error; err != nil {
-				return fmt.Errorf("记录二值引用迁移版本: %w", err)
 			}
 		}
 		if applied < 19 {

@@ -142,11 +142,6 @@ func (h *Handler) FollowingSourceList(c *gin.Context) {
 	common.Reply(c, out)
 }
 
-// FeedExpressionList 读取首页表达流。
-func (h *Handler) FeedExpressionList(c *gin.Context) { h.feed(c, "expressions") }
-
-// FeedAgreementList 读取首页约定流。
-func (h *Handler) FeedAgreementList(c *gin.Context) { h.feed(c, "agreements") }
 func (h *Handler) feed(c *gin.Context, kind string) {
 	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
 	limit, _ := strconv.Atoi(c.DefaultQuery("pageSize", "20"))
@@ -158,11 +153,11 @@ func (h *Handler) feed(c *gin.Context, kind string) {
 	common.Reply(c, out)
 }
 
+// FeedExpressionList 读取首页表达流。
+func (h *Handler) FeedExpressionList(c *gin.Context) { h.feed(c, "expressions") }
+
 // ProfileExpressionList 读取用户表达列表。
 func (h *Handler) ProfileExpressionList(c *gin.Context) { h.profileResource(c, "expression") }
-
-// ProfileAgreementList 读取用户约定列表。
-func (h *Handler) ProfileAgreementList(c *gin.Context) { h.profileResource(c, "agreement") }
 
 // ProfileActionList 读取用户行动列表。
 func (h *Handler) ProfileActionList(c *gin.Context) { h.profileResource(c, "action") }
@@ -197,9 +192,6 @@ func (h *Handler) profileResource(c *gin.Context, resource string) {
 
 // FollowingExpressionList 读取关注表达列表。
 func (h *Handler) FollowingExpressionList(c *gin.Context) { h.followingResource(c, "expression") }
-
-// FollowingAgreementList 读取关注约定列表。
-func (h *Handler) FollowingAgreementList(c *gin.Context) { h.followingResource(c, "agreement") }
 
 // FollowingGraphList 读取关注图列表。
 func (h *Handler) FollowingGraphList(c *gin.Context) { h.followingResource(c, "graph") }

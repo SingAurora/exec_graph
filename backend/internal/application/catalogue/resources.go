@@ -83,7 +83,7 @@ func (s *Service) ProfileInfo(ctx context.Context, userUUID string) (ProfileView
 // ProfileActionPage 按资源读取用户表达、约定或行动页，只加载种子节点和祖先。
 func (s *Service) ProfileActionPage(ctx context.Context, userUUID, resource string, page, size int) (ActionPageView, error) {
 	page, size = normalizePage(page, size)
-	if resource != "action" && resource != "expression" && resource != "agreement" {
+	if resource != "action" && resource != "expression" {
 		return ActionPageView{}, fault.New(fault.Invalid, "个人主页资源类型不合法")
 	}
 	ids, total, err := s.repository.ProfileResourceNodeIDs(ctx, userUUID, resource, (page-1)*size, size)
@@ -124,7 +124,7 @@ type ProfileListPage struct {
 // FollowingActionPage 按资源读取关注表达或约定页，只加载种子节点和祖先。
 func (s *Service) FollowingActionPage(ctx context.Context, userUUID, resource string, page, size int) (ActionPageView, error) {
 	page, size = normalizePage(page, size)
-	if resource != "expression" && resource != "agreement" {
+	if resource != "expression" {
 		return ActionPageView{}, fault.New(fault.Invalid, "关注资源类型不合法")
 	}
 	ids, total, err := s.repository.FollowingResourceNodeIDs(ctx, userUUID, resource, (page-1)*size, size)
