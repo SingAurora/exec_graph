@@ -23,7 +23,10 @@ export function createQueryClient(): QueryClient {
   const client: QueryClient = new QueryClient({ queryCache: new QueryCache({ onError: expired }), mutationCache: new MutationCache({
     onError: expired,
     // 一级页面缓存不自动过期；写入成功后统一失效，切回时读取新内容。
-    onSuccess: () => invalidateFirstLevelPages(client),
+    onSuccess: (_data, _variables, _context, mutation) => {
+      if (mutation.options.meta?.skipFirstLevelInvalidate) return
+      invalidateFirstLevelPages(client)
+    },
   }), defaultOptions: {
     queries: { staleTime: 0, gcTime: 0, refetchOnMount: 'always', refetchOnWindowFocus: false, retry: retryBusinessQuery },
     mutations: { retry: false },

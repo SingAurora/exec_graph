@@ -89,6 +89,7 @@ export function useAppCommands(scope: string) {
         }) => publishNodeDocument(input.nodeUuid, input.expectedVersion, input.kind), onSuccess: updateNode
     })
     const followUpdate = useMutation({
+        meta: { skipFirstLevelInvalidate: true },
         mutationFn: (input: Parameters<typeof setFollowing>[0]) => setFollowing(input, {}),
         onSuccess(sources) {
             // 关注状态立即更新，但列表内容等切换栏目时再刷新，允许用户马上反向操作。
