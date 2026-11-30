@@ -1,5 +1,5 @@
 import { Bookmark, Link2, MessageCircle, UsersRound } from 'lucide-react'
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { ActionNode, ActionDocumentMode } from '../../../entities/action/model/types'
 import { getActionExpression } from '../../../entities/action/lib/expressions'
@@ -36,6 +36,7 @@ export function Following({ scope, active, initialTab = 'expressions', sources: 
   const client = useQueryClient()
   const scrollPositions = useRef<Partial<Record<FollowingTab, number>>>({})
   const pendingScroll = useRef<number | undefined>(undefined)
+  const previousTab = useRef<FollowingTab>(initialTab)
 
   const sources = useQuery({ queryKey: followingKeys.sources(scope), queryFn: ({ signal }) => readFollowing(signal), enabled: active && !sourcesProp, ...firstLevelPageCache })
   const expressions = useQuery({ queryKey: followingTabKeys.expressions(scope), queryFn: ({ signal }) => readFollowingExpressions(signal), enabled: active && tab === 'expressions', ...firstLevelPageCache })
@@ -79,12 +80,17 @@ export function Following({ scope, active, initialTab = 'expressions', sources: 
     scrollPositions.current[tab] = window.scrollY
     pendingScroll.current = scrollPositions.current[next] ?? 0
     setTab(next)
-    // 关注状态即时更新，但列表内容只在切换栏目时重新读取。
-    const key = next === 'expressions' ? followingTabKeys.expressions(scope)
-      : next === 'citations' ? followingTabKeys.citations(scope)
-        : next === 'graphs' ? followingTabKeys.graphs(scope) : followingTabKeys.users(scope)
-    void client.invalidateQueries({ queryKey: key })
+    // 列表内容在目标栏目真正激活后刷新；关注操作本身不触发这里。
   }
+
+  useEffect(() => {
+    if (!active || previousTab.current === tab) return
+    previousTab.current = tab
+    const key = tab === 'expressions' ? followingTabKeys.expressions(scope)
+      : tab === 'citations' ? followingTabKeys.citations(scope)
+        : tab === 'graphs' ? followingTabKeys.graphs(scope) : followingTabKeys.users(scope)
+    void client.refetchQueries({ queryKey: key, exact: true })
+  }, [active, client, scope, tab])
 
   const graphTrailing = (node: ActionNode) => {
     const graph = graphsById.get(node.graphUuid)
