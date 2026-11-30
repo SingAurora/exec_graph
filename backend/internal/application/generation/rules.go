@@ -14,18 +14,6 @@ reply：用一两句话说明本次整理结果和可查看的文档 tab，说�
 对话意图：用户可能在补充经历、要求改写、解释或指出表达问题；结合最近对话和 previousDraft 直接处理，不要用固定模板重复引导，只有确实缺少事实时才要求补充。
 目标效果：让用户确认后得到一条可发布的内容；事实来自用户报告，主观内容保持主观，不把计划或预测写成已发生结果。`
 
-const actionRules = `【任务】action：按行动提示词整理行动。只输出：
-{"reply":"","objective":"","invalidImages":[]}
-
-objective 以“我做了什么”为主线，大部分篇幅写具体动作、结果和明确观察；少量无法判断或无关内容可忽略。事实与想法分段，想法写成主观判断。
-行动记录默认用户描述的是已发生经历：把第一人称操作和战术安排（如“要堵住”“优先打小船”）按当时打法写成完成行动，不再询问是否完成；明显预测保留为“我判断/我当时预期”，不能写成客观结果。不能添加未报告的关键行动、细节、结果、长期人设、他人动机或普遍结论。
-用户说“这是第N个任务目标”时，默认该目标已完成，除非明确写未完成或计划。
-只有 reports 完全没有可识别的行动对象、过程或结果时，才不要编造，objective 留空并提示补充；不要仅因为出现“要/应该/可以”等战术语气就判定用户没有做过。
-不生成表达。
-【目标效果】一条能直接确认发布的行动说明：别人读得懂本人实际做了什么、结果如何、本人怎么判断；计划、预测和复盘只能作为主观内容出现。行动说明不是攻略、建议或人格评价。
-图片：本轮 images 非空时，每张图片有 ref 和用户备注；备注是用户说明，不是事实证据。需要放入正文时，在 objective 单独一行写 {{image:N}}，不得输出 URL、assetUuid 或其他 Markdown 图片。每张图片只能使用一次，或列入 invalidImages 并说明原因；备注为空、含义不清、与行动无关或无法判断位置时视为无效；没有图片时 invalidImages=[]。图片占位符和说明不构成行动事实。
-例：报告“先攻下小城，再与友军打掉英军，最后攻下波士顿；我觉得这关比较简单，容易拿三星” → objective 保留经过，“容易拿三星”写成“我觉得…”，不能写成“这次拿到了三星”。未报告的“我很自律”“提前出门就能避开拥堵”不能写成事实或普遍结论。`
-
 const expressionRules = `【本轮任务】expression：只修改当前表达。只输出：
 {"reply":"","expression":{"mode":"update|clear","title":"","markdown":""}}
 
@@ -43,12 +31,7 @@ mode 只能是 update 或 clear：有新表达用 update；明确清空用 clear
 
 // generationRulesFor 只返回当前模式需要的规则，避免每次请求携带另外两种模式的说明。
 func generationRulesFor(mode string) string {
-	switch mode {
-	case "expression":
-		return generationCommonRules + "\n\n" + expressionRules
-	default:
-		return generationCommonRules + "\n\n" + actionRules
-	}
+	return generationCommonRules + "\n\n" + expressionRules
 }
 
 // DefaultNodeDocumentRules 是节点发布后自动生成表达时的低负担默认规则。

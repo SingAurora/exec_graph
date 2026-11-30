@@ -22,7 +22,6 @@ type UpdateGraphInput struct {
 	Description       string  `json:"description"`
 	AvatarAssetID     *string `json:"avatarAssetUuid"`
 	BackgroundAssetID *string `json:"backgroundAssetUuid"`
-	ActionPrompt      *string `json:"actionPrompt"`
 	ExpressionPrompt  *string `json:"expressionPrompt"`
 }
 

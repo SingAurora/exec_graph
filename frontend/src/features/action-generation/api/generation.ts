@@ -1,16 +1,19 @@
 import { getAPI, postAPI } from '../../../shared/api/client'
 import type { ActionContextNode } from '../../../entities/action/api/context'
-import type { CitationInput, CreateActionInput, DocumentUpdate } from '../../action/api/commands'
+import type { DocumentUpdate } from '../../action/api/commands'
 
 /** 本轮上传的图片及用户备注；备注用于 AI 判断正文位置。 */
 export type GeneratedImage = { assetUuid: string; alt: string }
 
-/** 浏览器只提交本轮输入与选择；历史事实、图指引和对话由服务端读取。 */
+/** 表达生成只提交当前节点、版本和表达对话。 */
 export type GenerateInput = {
-  mode: 'action' | 'expression'; graphUuid: string; conversationUuid?: string
-  nodeUuid?: string; expectedVersion?: number; messages: string[]; parentUuid?: string
-  mergedParentUuids: string[]; sourceVersions: { nodeUuid: string; version: number }[]; citations: CitationInput[]
-  /** 作者正在调整的私有表达草案；仅 expression 模式。 */
+  mode: 'expression'
+  graphUuid: string
+  conversationUuid?: string
+  nodeUuid: string
+  expectedVersion: number
+  messages: string[]
+  /** 作者正在调整的私有表达草案。 */
   currentDocument?: string
 }
 /** 保留提交身份以便响应丢失后重试，不重复调用平台模型。 */
@@ -18,8 +21,7 @@ export type GenerationRequest = { key: string; input: GenerateInput }
 /** 生成结果与发布参数成套返回，前端不重新拼装 AI 正文。 */
 export type GenerationView = {
   generationUuid: string; conversationUuid: string; status: 'pending' | 'succeeded' | 'failed'; model?: string; errorCode?: string
-  draft?: { reply: string; title: string; objective: string; expression: DocumentUpdate; images?: GeneratedImage[]; invalidImages?: { ref: string; reason: string }[] }
-  createAction?: CreateActionInput
+  draft?: { reply: string; expression: DocumentUpdate; invalidImages?: { ref: string; reason: string }[] }
   updateExpression?: { nodeUuid: string; expectedVersion: number; generationUuid: string; expressionTitle?: string }
 }
 

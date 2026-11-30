@@ -1,9 +1,8 @@
-import { ArrowRight, BookOpen, CheckCircle2, MessageCircle, Sparkles } from 'lucide-react'
+import { ArrowRight, BookOpen, MessageCircle, Sparkles } from 'lucide-react'
 
-type GuideWorkspace = 'action' | 'expression'
+type GuideWorkspace = 'expression'
 
 const phrases: Record<GuideWorkspace, { phrase: string; title: string; effect: string; icon: typeof Sparkles }> = {
-  action: { phrase: '帮我整理成可发布的行动', title: '整理行动草稿', effect: '按行动提示词把经历整理成可确认的事实说明；你可以在对话里继续解释。', icon: CheckCircle2 },
   expression: { phrase: '给我一个默认效果的表达', title: '生成默认表达', effect: '2～4 句，说明这些行动和引用表达的关系；保留推理，不写成最终结论。', icon: MessageCircle },
 }
 
@@ -24,22 +23,6 @@ export function DefaultEffectGuide({ workspace, onUse }: { workspace: GuideWorks
             <p className="mt-2 text-xs leading-5 text-muted">{current.effect}</p>
             <button className="quiet-button mt-3" type="button" onClick={() => onUse(current.phrase)}>填入对话<ArrowRight size={14} /></button>
           </div>
-        </div>
-      </section>
-      <section className="mt-6">
-        <h3 className="text-xs font-medium text-muted">其他工作区</h3>
-        <div className="mt-3 divide-y divide-line rounded-lg border border-line bg-paper">
-          {(['action', 'expression'] as const).filter((key) => key !== workspace).map((key) => {
-            const item = phrases[key]
-            const OtherIcon = item.icon
-            return <div className="flex items-start gap-3 px-4 py-3" key={key}>
-              <OtherIcon size={15} className="mt-0.5 shrink-0 text-muted" />
-              <div className="min-w-0 flex-1">
-                <p className="text-sm text-ink">{item.title}</p>
-                <code className="mt-1 inline-block text-xs text-muted">“{item.phrase}”</code>
-              </div>
-            </div>
-          })}
         </div>
       </section>
       <p className="mt-5 text-xs leading-5 text-muted">所有结果都是待确认草稿：不会自动发布，也不会因为填入说法而跳过你的确认。</p>

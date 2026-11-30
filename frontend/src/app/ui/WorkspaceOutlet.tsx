@@ -1,8 +1,5 @@
-import { ActionWorkspace } from '../../widgets/ai/ActionWorkspace'
+import { NodeComposer } from '../../widgets/ai/NodeComposer'
 import { ExpressionWorkspace } from '../../widgets/ai/ExpressionWorkspace'
-import { getActionDraftKey } from '../../entities/action/lib/draft-key'
-import { getActionExpressionContext } from '../../entities/action/lib/expression-context'
-import { getActionExpression } from '../../entities/action/lib/expressions'
 import type { ActionNode } from '../../entities/action/model/types'
 import type { GenerationView } from '../../features/action-generation/api/generation'
 import type { CreateActionInput } from '../../features/action/api/commands'
@@ -49,18 +46,13 @@ export function WorkspaceOutlet({ mode, graph, parent, parentUuid, node, actions
   if (!graph || (parentUuid && !parent)) return <WorkspaceFallback />
 
   return (
-    <ActionWorkspace
+    <NodeComposer
       graphUuid={graph.uuid}
-      key={getActionDraftKey(profile.uuid, graph.uuid, 'action', parent?.uuid)}
-      draftScope={{ type: 'action', graphUuid: graph.uuid, parentUuid: parent?.uuid } satisfies DraftScope}
-      profileName={profile.name} profile={profile} hasParent={Boolean(parent)}
-      sourceNodeUuid={parent?.uuid}
-      sourceNodeNumber={parent?.number}
+      parent={parent}
       actions={graphActions}
-      inheritedExpression={parent ? getActionExpression(actions, parent.uuid).markdown : ''}
-      inheritedExpressionImages={parent ? getActionExpression(actions, parent.uuid).sourceNode?.images : []}
-      historyFacts={parent ? getActionExpressionContext(actions, parent.uuid)?.facts : []}
-      onBack={() => onBack(graph.uuid)} onConfirm={onConfirmAction}
+      profile={profile}
+      onBack={() => onBack(graph.uuid)}
+      onConfirm={onConfirmAction}
     />
   )
 }

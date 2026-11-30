@@ -96,10 +96,9 @@ function isGenerationState(value: Record<string, unknown>): boolean {
   const request = value.generationRequest, generation = value.generation
   if (request !== undefined) {
     if (!isRecord(request) || typeof request.key !== 'string' || !isRecord(request.input)
-      || !['action', 'expression'].includes(String(request.input.mode)) || typeof request.input.graphUuid !== 'string'
+      || String(request.input.mode) !== 'expression' || typeof request.input.graphUuid !== 'string'
       || !(Array.isArray(request.input.messages) || typeof request.input.message === 'string')
       || (Array.isArray(request.input.messages) && !request.input.messages.every((message) => typeof message === 'string'))
-      || !Array.isArray(request.input.sourceVersions) || !Array.isArray(request.input.mergedParentUuids)
 ) return false
   }
   if (generation !== undefined && (!isRecord(generation) || typeof generation.generationUuid !== 'string'

@@ -106,13 +106,13 @@ export function ActionDetail({ node, actions, users, author, isHighlightTip, onH
     const draft = document?.draftMarkdown?.trim() ?? ''
     const status = statusFor(kind)
     if (published) return <MarkdownContent markdown={published} showImageCaptions={false} />
-    if (!isAuthor) return <div className="flex min-h-40 items-center justify-center text-sm text-muted">作者正在完成表达，尚未发布。</div>
+    if (!isAuthor) return <div className="flex min-h-40 items-center justify-center text-sm text-muted">作者还没有生成表达。</div>
     if (documentsError) return <p className="py-5 text-sm text-coral">{documentsError}</p>
     if (documentsLoading && !document) return <div className="flex min-h-40 items-center justify-center gap-2 text-sm text-muted"><LoaderCircle size={16} className="animate-spin" />正在读取表达状态…</div>
     if (status === 'failed' || document?.status === 'failed') return <div className="min-h-40 py-5"><p className="text-sm font-medium text-coral">AI 生成失败</p><p className="mt-2 text-sm leading-6 text-muted">{document?.errorMessage ?? '请稍后重试生成。'}</p>{isAuthor && onRegenerateDocuments && <button className="quiet-button mt-4" type="button" disabled={regenerating} onClick={onRegenerateDocuments}>{regenerating ? '重新生成中…' : '重新生成表达'}</button>}</div>
     if (draft) return <div><div className="mb-4 flex flex-wrap items-center gap-2"><span className="inline-flex items-center gap-2 rounded-md bg-signal-soft px-2.5 py-1 text-xs font-medium text-signal">AI 草案 · 尚未发布</span>{isAuthor && onRegenerateDocuments && <button className="text-button text-xs" type="button" disabled={regenerating} onClick={onRegenerateDocuments}>{regenerating ? '重新生成中…' : '重新生成'}</button>}</div><MarkdownContent markdown={draft} showImageCaptions={false} /></div>
     if (status === 'pending' || status === 'generating') return <div className="flex min-h-40 items-center justify-center gap-2 text-sm text-muted"><LoaderCircle size={16} className="animate-spin" />AI 正在生成表达草稿…</div>
-    return <p className="py-5 text-sm text-muted">还没有表达。</p>
+    return <div className="min-h-40 py-5"><p className="text-sm text-muted">还没有表达。</p><button className="quiet-button mt-4" type="button" onClick={() => onEditExpression(node)}>生成表达</button></div>
   }
   const menuItemClass = 'flex w-full cursor-default select-none items-center gap-2 rounded px-2.5 py-2 text-left text-sm text-ink outline-none data-[highlighted]:bg-soft data-[highlighted]:text-signal'
   const moreMenu = (showDelete = false) => <DropdownMenu.Root>
@@ -143,7 +143,7 @@ export function ActionDetail({ node, actions, users, author, isHighlightTip, onH
     </>
     if (!isAuthor) return <span className="text-xs text-muted">作者尚未发布表达</span>
     if (document?.status === 'failed' || draft) return <button className="primary-button" type="button" onClick={() => onEditExpression(node)}>编辑表达</button>
-    return <span className="text-xs text-muted">AI 正在生成表达草稿…</span>
+    return <button className="primary-button" type="button" onClick={() => onEditExpression(node)}>生成表达</button>
   }
   const effectiveExpression = getActionExpression(actions, node.uuid)
   const expressionSourceUuid = effectiveExpression.sourceNode?.uuid ?? node.uuid

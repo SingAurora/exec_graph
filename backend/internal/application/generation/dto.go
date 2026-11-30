@@ -67,7 +67,6 @@ type View struct {
 	Model            string                        `json:"model,omitempty"`
 	ErrorCode        string                        `json:"errorCode,omitempty"`
 	Draft            *Draft                        `json:"draft,omitempty"`
-	CreateAction     *action.CreateActionInput     `json:"createAction,omitempty"`
 	UpdateExpression *action.UpdateExpressionInput `json:"updateExpression,omitempty"`
 }
 

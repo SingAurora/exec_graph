@@ -14,7 +14,6 @@ export type Graph = {
   avatarAssetUuid?: string | null
   backgroundAssetUuid?: string | null
   backgroundImage?: string
-  actionPrompt?: string
   expressionPrompt?: string
   createdAt: string
   updatedAt: string

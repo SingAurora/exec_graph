@@ -64,9 +64,6 @@ func (s *Service) Update(ctx context.Context, actor identity.Actor, input Update
 		return out, fault.New(fault.Invalid, "图资料或版本不合法")
 	}
 	var ok bool
-	if input.ActionPrompt, ok = normalizePrompt(input.ActionPrompt); !ok {
-		return out, fault.New(fault.Invalid, "行动提示词过长")
-	}
 	if input.ExpressionPrompt, ok = normalizePrompt(input.ExpressionPrompt); !ok {
 		return out, fault.New(fault.Invalid, "表达提示词过长")
 	}
@@ -81,10 +78,6 @@ func (s *Service) Update(ctx context.Context, actor identity.Actor, input Update
 		}
 		if current.View.Version != input.ExpectedVersion {
 			return fault.New(fault.Conflict, "图资料已变化，请刷新后重试")
-		}
-		if input.ActionPrompt == nil {
-			value := current.View.ActionPrompt
-			input.ActionPrompt = &value
 		}
 		if input.ExpressionPrompt == nil {
 			value := current.View.ExpressionPrompt

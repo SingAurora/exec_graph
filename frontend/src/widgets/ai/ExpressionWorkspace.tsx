@@ -116,8 +116,7 @@ export function ExpressionWorkspace({ node, draftScope, actions, profileName, pr
     if (!local.ready || !clean || sending || saving || !canEdit || !context) return
     const savedMessages = messages.filter(isConversationMessage)
     const next = [...savedMessages, { id: `expression-user-${Date.now()}`, speaker: 'user' as const, body: clean, authorUuid: profileUuid }]
-    const requestInput: GenerateInput = { mode: 'expression', graphUuid: node.graphUuid, nodeUuid: node.uuid, expectedVersion: node.version, messages: [clean],
-      conversationUuid: generation?.conversationUuid, mergedParentUuids: [], sourceVersions: [], citations: [], currentDocument: document }
+    const requestInput: GenerateInput = { mode: 'expression', graphUuid: node.graphUuid, nodeUuid: node.uuid, expectedVersion: node.version, messages: [clean], conversationUuid: generation?.conversationUuid, currentDocument: document }
     const request: GenerationRequest = !generated && generationRequest && generation?.status !== 'failed' && JSON.stringify(generationRequest.input) === JSON.stringify(requestInput)
       ? generationRequest : { key: crypto.randomUUID(), input: requestInput }
     update({ messages: next, input: '', generated: false, generationRequest: request })

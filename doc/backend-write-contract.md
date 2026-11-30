@@ -17,56 +17,44 @@
 | 路径 | 请求 | 成功 data |
 | --- | --- | --- |
 | `/graphs/create` | `title`、`description` | `GraphView`，空图，版本 1 |
-| `/graphs/update` | `graphUuid`、`expectedVersion`、`title`、`description`、`avatarAssetUuid`、`backgroundAssetUuid`、`actionPrompt`、`expressionPrompt`（每份最多 512 字，空字符串表示使用平台默认） | 更新后的 `GraphView` |
+| `/graphs/update` | `graphUuid`、`expectedVersion`、`title`、`description`、`avatarAssetUuid`、`backgroundAssetUuid`、`expressionPrompt`（最多 512 字，空字符串表示使用平台默认） | 更新后的 `GraphView` |
 | `/graphs/delete` | `graphUuid`、`expectedVersion`、`expectedNodeCount` | `null` |
 
 - 名称最多 32 个字符；简介最多 512 个字符，按 Markdown 原文保存并渲染。
 - 创建者和行动贡献数量前三位用户可以修改图资料；没有权限返回 403。
 - 头像和背景只能使用当前用户拥有的 ready 资产 UUID；不能传 data URL、第三方 URL 或新引用他人资产。`null` 或省略表示移除图片。
-- 图级提示词只有行动和表达两份，可编辑，留空时使用平台默认。
+- 图级提示词只有表达一份，可编辑，留空时使用平台默认。
 - 删除要求当前用户是唯一参与者。重新检查资料版本和确认过的行动数量；已有他人参与返回 403，版本或数量变化返回 409。删除只隐藏图并清理关注、精选关系，不级联删除行动和文档。
 
-## 行动发布
+## 创建节点
 
-`POST /actions/create` 只确认服务端生成结果：
+`POST /actions/create` 直接创建节点，不经过 AI：
 
 ```ts
 type CitationInput = {
   sourceUuid: string
+  version: number
   stance?: 'adopt' | 'doubt' | 'reject'
   opinion?: string
 }
 
 type CreateActionInput = {
   graphUuid: string
-  generationUuid: string
   parentUuid?: string
-  mergedParentUuids: string[]
-  sourceVersions: { nodeUuid: string; version: number }[]
+  parentVersion?: number
+  actionMarkdown: string
   citations: CitationInput[]
-  images: { assetUuid: string; alt: string }[]
 }
 ```
 
-标题、行动正文、表达和形成对话全部从 `generationUuid` 指向的服务端记录读取。发布请求不能指定标题、正文、对话、作者、编号或时间；只能补充引用态度和图片。
-
-确认前检查：
-
-- 生成成功且未确认，属于当前提交者和当前图；不能确认他人的草稿，也不能重复使用已确认生成。
-- 输入消息和输出完整；生成后本人没有追加新消息。共享对话中的他人私有消息不能进入公开形成过程。
-- 生成快照中的来源、版本、表达和引用态度未变化；变化返回 409，要求重新生成。
-- 一个行动节点就是一个 Action，同时承载一份 Paper（表达）；可以没有引用，也可以引用同图其他人的已发布表达。
-- 主要来源和引用表达都必须出现在 `sourceVersions`；每个来源都带版本，版本变化返回 409。
-- 引用只能指向其他人的表达，不能引用自己的表达；来源作者由服务端校验，不能只信客户端。
-- 引用默认 `adopt`，`doubt`／`reject` 必须提供非空 `opinion`；`adopt` 也可以写观点。
-- 引用快照由服务端从被引用表达的当前已发布版本生成并随引用保存；客户端不能提交或改写快照。
-- 来源必须是同图节点；最多 50 个直接来源；重复来源、图外来源、表达尚未发布或空表达都拒绝。
-- 服务端沿直接来源重建历史并去重，节点编号在图锁内分配，层级为最大直接来源层级加一。
-- 引用态度不阻止发布，不引入申请、作者批准或管理员审核。
-- 表达沿主要来源继承；主要来源没有可继承表达时创建待生成文档，不退回祖先表达。
-- 配图最多 12 张，使用当前用户已就绪的资产；每张备注必填且最多 30 个字符，不能重复。图片必须与生成正文中的占位符一致。
-
-行动、文档状态和版本、引用快照与观点、编号、配图、生成确认和幂等回执在同一事务提交；失败全部回滚，编号不消耗。
+- 行动正文必须非空，最多 100000 字符；节点编号在图锁内分配。
+- 有 `parentUuid` 时必须同时提供 `parentVersion`，只能接续同图终点；没有父节点也可以创建独立 Action。
+- 表达不在创建请求中提交，节点创建时表达为空；之后由作者用 AI 生成或修改。
+- 引用可以没有；最多 50 条。每条引用必须指向同图其他人的已发布、非空表达，并携带当前版本。
+- 引用默认 `adopt`；`doubt`／`reject` 必须有非空 `opinion`；`adopt` 也可以写观点。
+- 引用快照由服务端从被引用表达的当前已发布版本生成；客户端不能提交或改写快照。
+- 一个行动节点就是一个 Action，同时承载一份 Paper（表达）；节点编号、层级、父引用、引用快照和幂等回执在同一事务提交。
+- 行动非空即可发布；表达为空不阻塞节点接续。
 
 ## 表达修改
 

@@ -162,12 +162,11 @@ func (r *Repository) actions(ctx context.Context, nodes []model.ActionNode) ([]a
 	for i := range result {
 		byID[result[i].ID] = &result[i]
 		statuses := byNodeDocument[result[i].ID]
-		if statuses == nil {
-			result[i].ExpressionStatus, result[i].NodeReady = "published", true
-		} else {
+		if statuses != nil {
 			result[i].ExpressionStatus = statuses["expression"].Status
-			result[i].NodeReady = result[i].ExpressionStatus == "published"
 		}
+		// 行动非空即可创建和接续；表达允许为空，不再阻塞节点。
+		result[i].NodeReady = true
 	}
 	for _, edge := range references {
 		node := byID[edge.TargetNodeUUID]

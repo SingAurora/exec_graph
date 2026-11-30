@@ -23,9 +23,10 @@ type SourceVersion struct {
 	Version uint32 `json:"version"`
 }
 
-// CitationStance 是引用另一个人的表达时的态度和观点；缺省 adopt。
+// CitationStance 是引用另一个人的表达时的版本、态度和观点；缺省 adopt。
 type CitationStance struct {
 	SourceID string  `json:"sourceUuid"`
+	Version  uint32  `json:"version"`
 	Stance   string  `json:"stance,omitempty"`
 	Opinion  *string `json:"opinion,omitempty"`
 }
@@ -36,15 +37,13 @@ type ImageInput struct {
 	Alt     string `json:"alt"`
 }
 
-// CreateActionInput 只确认服务器生成结果，不接收浏览器伪造的事实或对话。
+// CreateActionInput 直接创建节点；行动和引用由用户输入，不经过 AI 生成。
 type CreateActionInput struct {
-	GraphID         string           `json:"graphUuid"`
-	GenerationID    string           `json:"generationUuid"`
-	ParentID        string           `json:"parentUuid,omitempty"`
-	MergedParentIDs []string         `json:"mergedParentUuids"`
-	SourceVersions  []SourceVersion  `json:"sourceVersions"`
-	Citations       []CitationStance `json:"citations"`
-	Images          []ImageInput     `json:"images"`
+	GraphID        string           `json:"graphUuid"`
+	ParentID       string           `json:"parentUuid,omitempty"`
+	ParentVersion  uint32           `json:"parentVersion,omitempty"`
+	ActionMarkdown string           `json:"actionMarkdown"`
+	Citations      []CitationStance `json:"citations"`
 }
 
 // UpdateExpressionInput 确认当前节点连续对话中形成的新表达。
@@ -123,7 +122,6 @@ type Edge struct {
 type Graph struct {
 	ID               string
 	Guide            string
-	ActionPrompt     string
 	ExpressionPrompt string
 	NextNumber       uint32
 	Nodes            []Node
@@ -229,7 +227,6 @@ type Transaction interface {
 	Generation(string) (Generation, error)
 	CheckAssets(...*string) error
 	Publish(Publication) error
-	InitializeNodeDocuments(graphID, nodeID, expressionVersionID string) error
 	NodeDocuments(nodeID string) ([]NodeDocument, error)
 	DocumentHistory(nodeID string) ([]DocumentVersionView, error)
 	SaveNodeDocuments(nodeID string, documents []NodeDocument) error

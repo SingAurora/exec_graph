@@ -36,7 +36,7 @@ export type GraphDetailProps = {
     onCreateAction: (graphUuid: string) => void
     onContinueAction: (node: ActionNode, mode: BranchMode) => void
     onOpenActionArchive: (node: ActionNode) => void
-    onUpdateGraph: (graphUuid: string, patch: Pick<Graph, 'title' | 'description' | 'avatar' | 'backgroundImage' | 'actionPrompt' | 'expressionPrompt'>) => void | Promise<void>
+    onUpdateGraph: (graphUuid: string, patch: Pick<Graph, 'title' | 'description' | 'avatar' | 'backgroundImage' | 'expressionPrompt'>) => void | Promise<void>
     onEditExpression: (node: ActionNode) => void
     onPublishNodeDocument: (nodeUuid: string, expectedVersion: number, kind: 'expression') => Promise<void>
     onDeleteNode: (node: ActionNode) => Promise<void>
@@ -374,9 +374,8 @@ export function GraphDetail({
                          actions={<div className="flex items-center gap-2">
                              <FollowButton kind="graph" name={graph.title} following={following} variant="header"
                                            onChange={(next) => onSetGraphFollow(graph.uuid, next)}/>
-                             {!actions.length &&
-                                 <button className="header-action font-semibold" type="button" onClick={createAction}><Plus size={16}/>记录第一次行动
-                                 </button>}
+                             <button className="header-action font-semibold" type="button" onClick={createAction}><Plus size={16}/>创建新节点
+                             </button>
                          </div>}/>
             <TabsRoot value={activeTab} onValueChange={(value) => switchTab(value as GraphTab)}>
                 <div ref={headerRef} className="sticky top-0 z-20 mt-[23px] bg-paper">

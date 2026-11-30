@@ -29,7 +29,7 @@ export function CreateGraphDialog({ onClose, onCreate, returnFocusRef }: CreateG
   }
 
   return (
-    <Dialog open title="发起行动图" description="创建一个公开的行动图，之后记录第一次行动。" className="w-[min(calc(100%-40px),480px)] rounded-lg p-[26px]" returnFocusRef={returnFocusRef} onOpenChange={(open) => { if (!open && !saving) onClose() }}>
+    <Dialog open title="发起行动图" description="创建一个公开的行动图，之后可以随时创建新节点。" className="w-[min(calc(100%-40px),480px)] rounded-lg p-[26px]" returnFocusRef={returnFocusRef} onOpenChange={(open) => { if (!open && !saving) onClose() }}>
       <form className="mt-[23px] grid gap-2" noValidate onSubmit={(event) => { event.preventDefault(); submit() }}>
         <fieldset className="contents" disabled={saving}>
         <div className="mt-2 grid gap-1.5">

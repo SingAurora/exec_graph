@@ -37,34 +37,25 @@ API 启动时以及每小时扫描最多一百个过期候选，管理命令 `go
 
 ## 平台 AI 生成
 
+行动和引用由 `POST /actions/create` 直接写入，不经过 AI。只有表达使用平台 AI。
+
 POST `/ai/generate`：Bearer token 和 UUID 格式的 `Idempotency-Key`。浏览器离开或断开只会中止等待，已受理的生成在服务端继续完成并落库；重新进入工作区时用同一幂等键恢复读取或轮询。当前不是持久任务队列，服务进程重启仍会丢失正在处理的 pending 任务，需要重新发起。
 
-POST `/ai/chat`：Bearer token，提交与 `/ai/generate` 相同的生成输入，并额外带当前 `generationUuid`。每次对话都在同一上下文中继续生成或修订草稿，返回 `{kind:"generation", generation}`。
+POST `/ai/chat`：Bearer token，提交与 `/ai/generate` 相同的表达生成输入，并额外带当前 `generationUuid`。每次对话都在同一上下文中继续生成或修订表达草稿，返回 `{kind:"generation", generation}`。
 
 ```ts
-type CitationInput = {
-  sourceUuid: string
-  stance?: 'adopt' | 'doubt' | 'reject'
-  opinion?: string
-}
-
 type GenerateInput = {
-  mode: 'action' | 'expression'
+  mode: 'expression'
   graphUuid: string
   conversationUuid?: string
-  nodeUuid?: string
-  expectedVersion?: number
+  nodeUuid: string
+  expectedVersion: number
   messages: string[]
-  parentUuid?: string
-  mergedParentUuids: string[]
-  sourceVersions: { nodeUuid: string; version: number }[]
-  citations: CitationInput[]
-  /** 仅 action 模式；备注必填，AI 用它决定图片在正文中的位置。 */
-  images: { assetUuid: string; alt: string }[]
+  currentDocument?: string
 }
 ```
 
-行动和表达使用按节点隔离的两类 AI 对话。行动提交引用其他人的表达及版本，整理本次行动、结果、明确观察和用户对此次行动的个人想法；引用默认 `adopt`，`doubt`／`reject` 必须带观点。表达修改提交当前节点及版本，不改变引用；表达说明行动链和引用表达与“我在意什么、如何理解自己”的关系，不是行动流水账或普遍建议。行动发布时表达默认继承主要来源的已发布版本；主要来源没有可继承表达时才自动生成。每条用户消息最多 1000 字符，每轮合计最多一万字符、最多 50 条。行动图片最多 12 张，每条备注必填且最多 30 字符；图片通过独立的图片放置请求处理，AI 看不到图片像素，只能根据备注和正文语义选择位置。可达历史事实、有效表达、直接引用和图级提示词由服务端读取，不接受浏览器提供 system prompt、平台 key 或任意上游地址。
+表达生成读取当前节点、当前分支中本人已发布的行动、当前节点引用其他人的表达及观点、引用态度和图级表达提示词。引用只作关系背景，不会继承被引用表达；表达不会从父节点继承。每条用户消息最多 1000 字符，每轮合计最多一万字符、最多 50 条。浏览器不能提供 system prompt、平台 key 或上游地址。
 
 首次请求短事务登记 pending，事务外调用平台模型，再短事务保存输出；重复键同输入只读取原任务，同键不同输入返回 409。返回：
 
@@ -77,38 +68,30 @@ type GenerationView = {
   errorCode?: string
   draft?: {
     reply: string
-    title: string
-    objective: string
     expression: DocumentUpdate
-    images?: { assetUuid: string; alt: string }[]
     invalidImages?: { ref: string; reason: string }[]
   }
-  createAction?: CreateActionInput
   updateExpression?: { nodeUuid: string; expectedVersion: number; generationUuid: string }
 }
 ```
 
-POST `/ai/node-documents`：token，JSON `{nodeUuid: UUID}`。只为作者尚未被接续的终端节点生成缺失的表达草稿；已发布表达不调用模型。失败返回业务错误并把文档标记为 `failed`，不伪造空文档。
+生成成功后，客户端用 `updateExpression` 确认表达；确认不创建新行动。表达可以为空，节点不以表达完整作为存在或接续条件。
 
 GET `/actions/node-documents?nodeUuid=UUID`：只向节点作者返回表达状态和 AI 草案。
 
-POST `/actions/publish-document`：token，JSON `{nodeUuid, expectedVersion, kind: 'expression'}`。把当前 AI 草案发布为不可变文档版本；只有终端节点、作者版本匹配且草案非空时成功。
+POST `/actions/publish-document`：token，JSON `{nodeUuid, expectedVersion, kind: 'expression'}`。把当前 AI 草案发布为不可变表达版本；只有作者版本匹配且草案非空时成功。
 
 GET `/actions/document-history?nodeUuid=UUID`：返回节点自己发布过的表达版本，不沿祖先继承。
 
 POST `/actions/delete`：token，JSON `{nodeUuid, expectedVersion}`。只允许作者删除尚未被接续的终端节点；删除节点文档、引用和图片关系。
 
-POST `/ai/place-images`：token，JSON `{generationUuid: UUID, images: {assetUuid, alt}[]}`。只对当前账号已成功且未确认的行动草稿做图片放置；服务端读取当前正文，AI 只返回图片位置和无效图片说明，正文文字必须保持不变。该请求不重新生成行动，返回更新后的 `GenerationView`。图片备注仍必填，最多 12 张、每张 30 字；`images` 为空数组时只清除正文已有图片引用，不调用图片放置模型。当前实现不要求幂等键，重复点击可能重复调用图片放置模型。
-
 GET `/ai/generation?generationUuid=UUID` 只返回本人发起的任务。pending 时客户端轮询；响应丢失重试复用原请求键。明确失败后新一轮生成使用新键。单次生成模型调用最多六十秒；HTTP 用例一百秒，前端生成请求一百一十秒；进程中断遗留 pending 两分钟后释放对话占用。超时和取消不代表既有数据库写入被撤销。
 
-模型输出通过结构和业务规则校验，损坏、截断或无效文档返回失败，不假装生成成功。引用态度只能是 `adopt`、`doubt`、`reject`；后两者要求非空观点，`adopt` 也可以带观点。引用只允许指向其他人的已发布表达。生成规则版本为 `action-evidence-v30`。表达快照包含从根到当前节点的完整 `branch`；表达默认 2～4 句、1～3 个行动例子。用户说“给我一个默认效果的表达”时按默认效果生成。AI 只生成和修订草稿，不设置发布核验门槛。表达工作区及自动节点文档生成使用 Thinking 模型。模型角色只在服务端配置，用户不能选择。行动工作区默认用户提交的是已发生经历，不再询问是否完成；第一人称操作、战术安排和“第N个任务目标”按回顾性经历处理，明显预测保留为主观判断。行动正文只整理本人报告的已发生经过、结果、明确观察和对本次行动的个人想法，不添加未经报告的关键行动、细节或结果；内部标题由正文首行生成且不向用户展示。行动图片使用 `{{image:N}}` 占位符，由服务端映射为站内 asset 引用；模型不得输出图片 URL、assetUuid 或外部 Markdown 图片。备注为空、含义不清或与行动无关时视为无效图片，不放入正文，并在 `invalidImages` 和回复中说明；模型漏放的图片由服务端补记为无效并提示。新表达只能基于可达行动；单独编辑表达时聊天中新补充的经历不能代替已发布行动。行动正文不要求逐句引用；引用表达只作关系背景，不会继承对方的表达。语义判断仍依赖模型，不能视为现实真实性证明或零误判保证。
+模型输出通过结构和业务规则校验，损坏、截断或无效文档返回失败，不假装生成成功。生成规则版本为 `action-evidence-v30`。表达快照包含从根到当前节点的完整 `branch`；表达默认 2～4 句、1～3 个行动例子。用户说“给我一个默认效果的表达”时按默认效果生成。AI 只生成和修订表达草稿，不设置发布核验门槛。表达工作区使用 Thinking 模型。模型角色只在服务端配置，用户不能选择。表达生成基于本人报告和已发布行动；不添加未报告的行动、结果或普遍结论。引用表达只作关系背景。语义判断仍依赖模型，不能视为现实真实性证明或零误判保证。
 
-生成成功仍未发布。浏览器展示草稿，确认时提交返回的 `createAction`／`updateExpression`；行动配图必须与生成正文的 asset 引用一致，不能追加、删除或换序。不重新提交 AI 正文。服务端检查生成、节点版本和引用表达快照，变化时拒绝确认。公开形成过程只包含该生成实际采用的消息；其他人的未确认输入既不进入模型，也不随确认公开。生成后本人追加输入会使旧结果不可确认。
+生成成功仍未发布。浏览器展示草稿，确认时提交返回的 `updateExpression`。服务端检查生成、节点版本和引用快照，变化时拒绝确认。公开形成过程只包含该生成实际采用的消息；其他人的未确认输入既不进入模型，也不随确认公开。生成后本人追加输入会使旧结果不可确认。
 
-`reply` 是形成过程里可见的 AI 发言，只需用一两句话概括本轮整理，并提示到对应的“行动／表达”tab 查看完整草稿；不要复述标题、正文或逐项细节，也不能只写“已记录/已收到”。回复应明确这是待确认草稿，不声称已发布。已经发布的旧记录保留当时的回复，不会因提示词更新而回溯改写；完整正文仍在形成过程下方的文档结果中读取。
-
-旧规则生成但尚未发布的草稿必须重新生成后才能确认；已发布的行动和表达保留历史读取，不追溯改写。
+`reply` 是形成过程里可见的 AI 发言，只需用一两句话概括本轮整理，并提示到表达 tab 查看完整草稿；不要复述标题或逐项细节，也不能只写“已记录/已收到”。回复应明确这是待确认草稿，不声称已发布。
 
 ## 账号限流与用量配额
 
@@ -133,7 +116,7 @@ GET `/ai/generation?generationUuid=UUID` 只返回本人发起的任务。pendin
 
 ## 前端与部署边界
 
-前端只连接真实后端，Vite 开发服务器固定将 `/api` 转发到 `http://127.0.0.1:8080`。密钥保存在被 Git 忽略的服务端配置或 `DEEPSEEK_API_KEY` 环境变量中，没有个人 key 配置，也不注入前端构建。服务端 AI 配置使用 `ai.draft_model` 和 `ai.analysis_model`，分别控制行动整理和表达整理；未设置时均使用 `deepseek-flash`，行动整理关闭 thinking，分析和核验开启 thinking。旧配置中的 `ai.model` 仍可读取，但不会覆盖新的默认模型。
+前端只连接真实后端，Vite 开发服务器固定将 `/api` 转发到 `http://127.0.0.1:8080`。密钥保存在被 Git 忽略的服务端配置或 `DEEPSEEK_API_KEY` 环境变量中，没有个人 key 配置，也不注入前端构建。服务端 AI 配置使用 `ai.analysis_model` 生成表达；未设置时使用 `deepseek-flash` 并开启 thinking。旧配置中的 `ai.draft_model` 和 `ai.model` 不再参与行动或引用创建，只作为兼容配置保留。
 
 登录、退出、账户安全成功及统一 401 边界清理旧账号查询；保留活跃会话查询订阅。网络／数据库错误不能被视为匿名或退回模拟数据。真实响应 ID 为 UUID；不再接受或返回旧短 ID、`legacyId` 或别名映射。
 

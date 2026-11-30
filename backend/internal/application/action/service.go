@@ -20,77 +20,94 @@ type Service struct{ store Store }
 // New 注入行动事务仓储。
 func New(store Store) *Service { return &Service{store: store} }
 
-// Create 在图锁内校验来源、生成归属、编号和文档后发布；幂等记录与事实原子提交。
+// Create 直接创建节点；行动和引用由用户输入，只有表达生成使用 AI。
 func (s *Service) Create(ctx context.Context, actor identity.Actor, key string, input CreateActionInput) (catalogue.ActionView, error) {
 	var out catalogue.ActionView
-	if !id.Valid(input.GraphID) || !id.Valid(input.GenerationID) || len(input.Images) > constants.ActionImageLimit {
-		return out, fault.New(fault.Invalid, "发布参数不合法")
+	action := strings.TrimSpace(input.ActionMarkdown)
+	if !id.Valid(input.GraphID) || (input.ParentID != "" && !id.Valid(input.ParentID)) || action == "" || utf8.RuneCountInString(action) > constants.ActionContentLimit {
+		return out, fault.New(fault.Invalid, "行动正文不能为空且不能超过长度限制")
+	}
+	if len(input.Citations) > constants.DirectSourceLimit {
+		return out, fault.New(fault.Invalid, "引用表达过多")
 	}
 	err := s.store.Within(ctx, actor, func(tx Transaction) error {
 		var err error
 		out, err = submission.Run(tx, "actions/create", key, input, func() (catalogue.ActionView, error) {
-			return publish(tx, actor, input)
+			return createNode(tx, actor, input)
 		})
 		return err
 	})
 	return out, err
 }
 
-func publish(tx Transaction, actor identity.Actor, input CreateActionInput) (catalogue.ActionView, error) {
+func createNode(tx Transaction, actor identity.Actor, input CreateActionInput) (catalogue.ActionView, error) {
 	var zero catalogue.ActionView
 	graph, err := tx.Graph(input.GraphID)
 	if err != nil {
 		return zero, err
 	}
-	sources, count, level, err := ResolveSources(graph, input, actor.UserID)
+	action := strings.TrimSpace(input.ActionMarkdown)
+	level, count := uint32(1), uint32(0)
+	if input.ParentID != "" {
+		parent, ok := nodeByID(graph, input.ParentID)
+		if !ok {
+			return zero, fault.New(fault.Conflict, "承接节点不属于当前图")
+		}
+		if input.ParentVersion == 0 || parent.Version != input.ParentVersion {
+			return zero, fault.New(fault.Conflict, "承接节点已变化，请刷新后重试")
+		}
+		if !terminal(graph, parent.ID) {
+			return zero, fault.New(fault.Conflict, "只能接续当前终点")
+		}
+		level = parent.Level + 1
+		count = uint32(len(HistoryNodeIDs(graph, []string{parent.ID})))
+	}
+	sources, err := ResolveCitations(graph, input.Citations, actor.UserID)
 	if err != nil {
 		return zero, err
 	}
-	generation, err := tx.Generation(input.GenerationID)
-	if err != nil {
-		return zero, err
+	if input.ParentID != "" {
+		parent, _ := nodeByID(graph, input.ParentID)
+		sources = append([]GenerationSource{{
+			GraphID: graph.ID, NodeID: parent.ID, Kind: "primary", Version: parent.Version,
+			ExpressionID: parent.Expression.ID, ExpressionText: parent.Expression.Markdown,
+			Stance: "adopt", Snapshot: parent.Expression.Markdown,
+		}}, sources...)
 	}
-	if err := validateGeneration(generation, actor.UserID); err != nil {
-		return zero, err
+	node := Publication{
+		ID: id.New(), ActorID: actor.UserID, GraphID: graph.ID,
+		Number: publicationNumber(graph, nil), Level: level, HistoryCount: count,
+		Generation: Generation{Title: actionTitle(action), Objective: action},
+		Sources:    sources, CreatedAt: time.Now().UTC(),
 	}
-	if generation.RequesterID != actor.UserID || generation.ConversationOwnerID != actor.UserID {
-		return zero, fault.New(fault.Forbidden, "不能确认他人的生成结果")
-	}
-	if generation.GraphID != graph.ID || generation.Mode != "action" || generation.ConversationNodeID != "" || generation.Guide != graph.Guide || !sameSources(sources, generation.Sources) {
-		return zero, fault.New(fault.Conflict, "生成结果与当前发布背景不一致，请重新生成")
-	}
-	if strings.TrimSpace(generation.Title) == "" || utf8.RuneCountInString(generation.Title) > constants.ActionTitleLimit || strings.TrimSpace(generation.Objective) == "" || utf8.RuneCountInString(generation.Objective) > constants.ActionContentLimit {
-		return zero, fault.New(fault.Conflict, "生成文稿不完整或超过长度限制")
-	}
-	if err := validateGenerationImages(generation.Objective, input.Images); err != nil {
-		return zero, err
-	}
-	seen := map[string]bool{}
-	for _, image := range input.Images {
-		if seen[image.AssetID] || utf8.RuneCountInString(image.Alt) > constants.ImageAltLimit {
-			return zero, fault.New(fault.Invalid, "配图重复或备注过长")
-		}
-		seen[image.AssetID] = true
-		if err := tx.CheckAssets(&image.AssetID); err != nil {
-			return zero, err
-		}
-	}
-	node := Publication{ID: id.New(), ActorID: actor.UserID, GraphID: graph.ID, Number: publicationNumber(graph, sources), Level: level, HistoryCount: count, Guide: "", Generation: generation, Sources: sources, Images: input.Images, CreatedAt: time.Now().UTC()}
 	if err := tx.Publish(node); err != nil {
 		return zero, err
 	}
-	// 有主要来源时继承其已发布表达；行动节点自己的 Action 独立存在。
-	expressionVersionID := inheritedDocumentID(sources)
-	if err := tx.InitializeNodeDocuments(graph.ID, node.ID, expressionVersionID); err != nil {
-		return zero, err
-	}
-	if err := tx.NotifyExpressionPublished(node.ID); err != nil {
-		return zero, err
-	}
-	if err := tx.Confirm(generation.ID, node.ID, true); err != nil {
-		return zero, err
-	}
 	return tx.View(node.ID)
+}
+
+func actionTitle(markdown string) string {
+	for _, line := range strings.Split(markdown, "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" {
+			continue
+		}
+		runes := []rune(line)
+		if len(runes) > constants.ActionTitleLimit {
+			runes = runes[:constants.ActionTitleLimit]
+		}
+		return string(runes)
+	}
+	return "行动"
+}
+
+func nodeByID(graph Graph, uuid string) (Node, bool) {
+	for _, node := range graph.Nodes {
+		if node.ID == uuid {
+			return node, true
+		}
+	}
+	return Node{}, false
 }
 
 // publicationNumber 在整张图被删空后重新从 1 开始根节点编号，避免 next_node_number

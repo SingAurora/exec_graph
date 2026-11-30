@@ -1,15 +1,15 @@
 import { CircleHelp, X } from 'lucide-react'
 import { useId } from 'react'
 import { Popover } from 'radix-ui'
-import { HELP_CONTENT, type HelpContext, type HelpKey } from './help-content'
+import { HELP_CONTENT, type HelpKey } from './help-content'
 
-type HelpPopoverProps = { name: HelpKey; context?: HelpContext }
+type HelpPopoverProps = { name: HelpKey }
 
 /** Click-to-open contextual help with keyboard dismissal and focus restoration. */
-export function HelpPopover({ name, context }: HelpPopoverProps) {
+export function HelpPopover({ name }: HelpPopoverProps) {
   const titleId = useId()
   const entry = HELP_CONTENT[name]
-  const content = typeof entry.content === 'function' ? entry.content(context) : entry.content
+  const content = entry.content
   return (
     <Popover.Root>
       <Popover.Trigger asChild>

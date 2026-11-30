@@ -1,8 +1,6 @@
 package action
 
 import (
-	"time"
-
 	app "github.com/singaurora/exec-graph/backend/internal/application/action"
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/media"
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/model"
@@ -45,17 +43,4 @@ func (t *actionTransaction) Publish(p app.Publication) error {
 		assetIDs = append(assetIDs, image.AssetID)
 	}
 	return media.BindAssets(t.DB, p.ActorID, "action", p.ID, assetIDs)
-}
-
-// InitializeNodeDocuments 继承主要来源的已发布表达；没有可继承版本时创建待生成文档。
-func (t *actionTransaction) InitializeNodeDocuments(graphID, nodeID, expressionVersionID string) error {
-	now := time.Now().UTC()
-	if expressionVersionID == "" {
-		return t.DB.Create(&model.NodeDocument{UUID: id.New(), GraphUUID: graphID, NodeUUID: nodeID, Kind: "expression", Status: "pending", CreatedAt: now, UpdatedAt: now}).Error
-	}
-	state := model.DocumentState{GraphUUID: graphID, NodeUUID: nodeID, Kind: "expression", Mode: "inherit", EffectiveVersionUUID: &expressionVersionID, UpdatedAt: now}
-	if err := t.DB.Create(&state).Error; err != nil {
-		return err
-	}
-	return t.DB.Create(&model.NodeDocument{UUID: id.New(), GraphUUID: graphID, NodeUUID: nodeID, Kind: "expression", Status: "published", PublishedVersion: &expressionVersionID, CreatedAt: now, UpdatedAt: now}).Error
 }

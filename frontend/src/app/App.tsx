@@ -10,7 +10,6 @@ import { ListSkeleton } from '../shared/ui/ListSkeleton'
 import { useImageAssets } from '../features/media-upload/model/useImageAssets'
 import { useAppNavigation } from './model/useAppNavigation'
 import { actionWorkspaceHash, readActionWorkspaceRoute } from './model/action-workspace-route'
-import { generateNodeDocuments } from '../features/action-generation/api/generation'
 import type { FollowedSources } from '../entities/following/model/types'
 import type { AccountProfile } from '../entities/profile/api/profiles'
 import type { UserProfile } from '../entities/profile/model/types'
@@ -204,7 +203,7 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
 
   const startAction = (graphUuid: string, parent?: ActionNode) => {
     const nodes = actions.filter((node) => node.graphUuid === graphUuid)
-    if (!graphs.some((graph) => graph.uuid === graphUuid) || (parent ? !nodes.some((node) => node.uuid === parent.uuid) : nodes.length > 0)) {
+    if (!graphs.some((graph) => graph.uuid === graphUuid) || (parent && !nodes.some((node) => node.uuid === parent.uuid))) {
       return
     }
     setLastGraphUuid(graphUuid)
@@ -242,14 +241,14 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
     openGraph(workspaceGraphUuid)
     return true
   }
-  const updateGraph = async (graphUuid: string, patch: Pick<Graph, 'title' | 'description' | 'avatar' | 'backgroundImage' | 'actionPrompt' | 'expressionPrompt'>) => {
+  const updateGraph = async (graphUuid: string, patch: Pick<Graph, 'title' | 'description' | 'avatar' | 'backgroundImage' | 'expressionPrompt'>) => {
     const graph = graphs.find((item) => item.uuid === graphUuid)
     if (!graph) {
       throw new Error('行动图不存在')
     }
     const avatarAssetUuid = await imageAsset(patch.avatar, graph.avatar, graph.avatarAssetUuid, 'graph:' + graphUuid)
     const backgroundAssetUuid = await imageAsset(patch.backgroundImage, graph.backgroundImage, graph.backgroundAssetUuid, 'graph:' + graphUuid)
-    await commands.graphUpdate.mutateAsync({ graphUuid: graphUuid, expectedVersion: graph.version, title: patch.title, description: patch.description, avatarAssetUuid, backgroundAssetUuid, actionPrompt: patch.actionPrompt, expressionPrompt: patch.expressionPrompt })
+    await commands.graphUpdate.mutateAsync({ graphUuid: graphUuid, expectedVersion: graph.version, title: patch.title, description: patch.description, avatarAssetUuid, backgroundAssetUuid, expressionPrompt: patch.expressionPrompt })
   }
   const deleteGraph = async (graphUuid: string, expectedNodeCount: number) => {
     const graph = graphs.find((item) => item.uuid === graphUuid)
@@ -269,7 +268,6 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
     if (input.graphUuid !== workspaceGraph.uuid || input.parentUuid !== workspaceParent?.uuid) return false
     const action = await commands.actionCreate.mutateAsync(input)
     openNode({ ...action, graphUuid: action.graphUuid }, 'objective')
-    if (action.expressionStatus === 'pending') void generateNodeDocuments(action.uuid).catch(() => undefined)
     return true
   }
   const setUserFollow = async (id: string, following: boolean) => {

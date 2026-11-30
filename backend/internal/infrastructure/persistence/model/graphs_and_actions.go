@@ -13,7 +13,6 @@ type Graph struct {
 	AvatarAssetUUID  *string    `gorm:"column:avatar_asset_uuid;type:char(36) CHARACTER SET ascii COLLATE ascii_bin;index:ix_graphs_avatar,priority:1"`
 	CoverAssetUUID   *string    `gorm:"column:cover_asset_uuid;type:char(36) CHARACTER SET ascii COLLATE ascii_bin;index:ix_graphs_cover,priority:1"`
 	ContextGuide     string     `gorm:"column:context_guide;type:text;not null;comment:历史 AI 整理指引，已停用"`
-	ActionPrompt     string     `gorm:"column:action_prompt;type:text;not null;comment:图级行动提示词；空表示使用平台默认"`
 	ExpressionPrompt string     `gorm:"column:expression_prompt;type:text;not null;comment:图级表达提示词；空表示使用平台默认"`
 	NextNodeNumber   uint32     `gorm:"column:next_node_number;type:int unsigned;not null;default:1;comment:持有图行锁后分配，禁止用 MAX(number)+1"`
 	Version          uint32     `gorm:"column:version;type:int unsigned;not null;default:1;comment:图资料版本；节点计数仍需在删除事务中重查"`

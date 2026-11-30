@@ -33,24 +33,18 @@ func New(store Store, draftProvider, analysisProvider Provider, limits Limits) *
 // Generate 首次调用同步生成；重复键只读取原任务，不再次计费或重复写消息。
 func (s *Service) Generate(ctx context.Context, actor identity.Actor, key string, input GenerateInput) (View, error) {
 	var out View
-	if !id.Valid(key) || !id.Valid(input.GraphID) || (input.ConversationID != "" && !id.Valid(input.ConversationID)) || !validInputMessages(input) || input.MergedParentIDs == nil || input.SourceVersions == nil || (input.Mode != "action" && input.Mode != "expression") {
+	if !id.Valid(key) || !id.Valid(input.GraphID) || (input.ConversationID != "" && !id.Valid(input.ConversationID)) || !validInputMessages(input) || input.Mode != "expression" {
 		return out, fault.New(fault.Invalid, "生成输入、来源列表或提交键不合法")
 	}
-	if !validInputImages(input) || (input.Mode != "action" && len(input.Images) != 0) {
-		return out, fault.New(fault.Invalid, "请为每张图片填写备注，图片最多 12 张且备注不超过 30 字")
+	if !validInputImages(input) || len(input.Images) != 0 {
+		return out, fault.New(fault.Invalid, "表达生成不能提交图片")
 	}
-	initialProvider := s.draftProvider
-	if input.Mode == "expression" {
-		initialProvider = s.analysisProvider
-	}
-	if initialProvider == nil || initialProvider.Model() == "" || s.analysisProvider == nil || s.analysisProvider.Model() == "" {
+	initialProvider := s.analysisProvider
+	if initialProvider == nil || initialProvider.Model() == "" {
 		return out, fault.New(fault.Unavailable, "平台 AI 暂未启用")
 	}
-	if input.Mode == "expression" && (!id.Valid(input.NodeID) || input.ExpectedVersion == 0 || input.ParentID != "" || len(input.MergedParentIDs) != 0 || len(input.SourceVersions) != 0) {
-		return out, fault.New(fault.Invalid, "表达或约定生成需要当前节点与版本，不能改变引用")
-	}
-	if input.Mode == "action" && (input.NodeID != "" || input.ExpectedVersion != 0) {
-		return out, fault.New(fault.Invalid, "新行动不能携带已有节点身份")
+	if !id.Valid(input.NodeID) || input.ExpectedVersion == 0 || input.ParentID != "" || len(input.MergedParentIDs) != 0 || len(input.SourceVersions) != 0 {
+		return out, fault.New(fault.Invalid, "表达生成需要当前节点与版本，不能改变引用")
 	}
 	encoded, err := json.Marshal(input)
 	if err != nil {
@@ -186,40 +180,20 @@ func prepare(tx Transaction, actor identity.Actor, key string, input GenerateInp
 	if err != nil {
 		return batch, nil, err
 	}
-	batch.Guide = ""
-	switch input.Mode {
-	case "action":
-		batch.Prompt = graph.ActionPrompt
-	case "expression":
-		batch.Prompt = graph.ExpressionPrompt
+	batch.Prompt = graph.ExpressionPrompt
+	node, err := action.EditableNode(graph, input.NodeID, input.ExpectedVersion)
+	if err != nil {
+		return batch, nil, err
 	}
-	starts := []string{}
-	if input.Mode == "action" {
-		if input.ParentID != "" {
-			starts = append(starts, input.ParentID)
-		}
-		starts = append(starts, input.MergedParentIDs...)
-		batch.Sources, _, _, err = action.ResolveSources(graph, action.CreateActionInput{ParentID: input.ParentID, MergedParentIDs: input.MergedParentIDs, SourceVersions: input.SourceVersions, Citations: input.Citations}, actor.UserID)
-		if err != nil {
-			return batch, nil, err
-		}
-		if len(batch.Sources) > 0 {
-			batch.InheritedExpressionID = batch.Sources[0].ExpressionID
-		}
-	} else {
-		node, err := action.EditableNode(graph, input.NodeID, input.ExpectedVersion)
-		if err != nil {
-			return batch, nil, err
-		}
-		if node.AuthorID != actor.UserID {
-			return batch, nil, fault.New(fault.Forbidden, "只能修改自己的表达")
-		}
-		batch.InheritedExpressionID, starts = node.Expression.ID, []string{node.ID}
-		batch.Initial = node.ExpressionStatus != "published"
-		batch.CurrentDocument = strings.TrimSpace(input.CurrentDocument)
-		if batch.CurrentDocument != "" {
-			batch.Initial = false
-		}
+	if node.AuthorID != actor.UserID {
+		return batch, nil, fault.New(fault.Forbidden, "只能修改自己的表达")
+	}
+	starts := []string{node.ID}
+	batch.InheritedExpressionID = node.Expression.ID
+	batch.Initial = node.ExpressionStatus != "published"
+	batch.CurrentDocument = strings.TrimSpace(input.CurrentDocument)
+	if batch.CurrentDocument != "" {
+		batch.Initial = false
 	}
 	batch.Conversation, err = tx.Conversation(input)
 	if err != nil {
@@ -230,7 +204,7 @@ func prepare(tx Transaction, actor identity.Actor, key string, input GenerateInp
 	if err != nil {
 		return batch, nil, err
 	}
-	batch.snapshot = snapshotFor(graph, action.HistoryNodeIDs(graph, starts), facts, batch, input.ParentID != "")
+	batch.snapshot = snapshotFor(graph, action.HistoryNodeIDs(graph, starts), facts, batch, false)
 	request, err := prompt(batch.snapshot, batch)
 	if err == nil {
 		encoded, encodeError := json.Marshal(request)

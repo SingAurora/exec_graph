@@ -197,6 +197,20 @@ func Migrate(ctx context.Context, db *gorm.DB) error {
 				return fmt.Errorf("记录图级提示词迁移版本: %w", err)
 			}
 		}
+		if applied < 27 {
+			var count int64
+			if err := conn.Raw("SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'graphs' AND column_name = 'action_prompt'").Scan(&count).Error; err != nil {
+				return fmt.Errorf("检查行动提示词列: %w", err)
+			}
+			if count > 0 {
+				if err := conn.Exec("ALTER TABLE graphs DROP COLUMN action_prompt").Error; err != nil {
+					return fmt.Errorf("移除行动提示词列: %w", err)
+				}
+			}
+			if err := conn.Create(&model.SchemaVersion{Version: 27, AppliedAt: time.Now().UTC()}).Error; err != nil {
+				return fmt.Errorf("记录表达提示词迁移版本: %w", err)
+			}
+		}
 		if applied < 26 {
 			// 引用从 Action 改为其他人的表达：保存来源表达版本、表达快照和观点。
 			if !conn.Migrator().HasColumn(&model.ActionReference{}, "SourceExpressionVersionUUID") {

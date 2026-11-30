@@ -1,8 +1,7 @@
 import type { ReactNode } from 'react'
 
 /** 所有问号帮助的标题和内容集中在这里，便于统一调整文案。 */
-export type HelpContext = { hasParent?: boolean }
-export type HelpEntry = { title: string; content: ReactNode | ((context: HelpContext) => ReactNode) }
+export type HelpEntry = { title: string; content: ReactNode }
 
 export const HELP_CONTENT = {
   'graph-description': {
@@ -39,7 +38,7 @@ export const HELP_CONTENT = {
   },
   'action-workspace': {
     title: '行动',
-    content: ({ hasParent } = {}) => <><p>这里记录本次实际行动。AI 会按行动提示词整理，删除或改写它认为不符合行动说明要求的内容；你可以在对话里解释，最终由你确认发布。</p><p>{hasParent ? '新节点默认沿用承接节点的表达。' : '首次行动暂时没有可继承的表达。'}引用其他人的表达时可以选择采纳、存疑或不采纳，并写一段观点。</p></>,
+    content: <><p>这里直接填写本次实际行动，不经过 AI。行动非空就可以发布；引用可以没有，表达也可以留空。</p><p>发布后可以在节点里用 AI 生成表达。引用其他人的表达时可以选择采纳、存疑或不采纳，并写一段观点。</p></>,
   },
   'expression-workspace': {
     title: '表达的背景',

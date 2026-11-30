@@ -171,36 +171,14 @@ func (t *generationTransaction) view(row model.AIGeneration) (app.View, error) {
 		return out, err
 	}
 	draft.Reply = message.Body
-	var sources []model.GenerationSource
-	if err := t.DB.Where("generation_uuid = ?", row.UUID).Order("CASE WHEN kind = 'primary' THEN 0 ELSE 1 END, id").Find(&sources).Error; err != nil {
+	out.Draft = draft
+	var conversation model.AIConversation
+	if err := t.DB.Where("uuid = ?", row.ConversationUUID).Take(&conversation).Error; err != nil {
 		return out, err
 	}
-	confirmation := &appaction.CreateActionInput{GraphID: row.GraphUUID, GenerationID: row.UUID, MergedParentIDs: []string{}, SourceVersions: []appaction.SourceVersion{}, Citations: []appaction.CitationStance{}, Images: []appaction.ImageInput{}}
-	for _, source := range sources {
-		if source.Kind == "primary" {
-			confirmation.ParentID = source.SourceNodeUUID
-		} else {
-			confirmation.MergedParentIDs = append(confirmation.MergedParentIDs, source.SourceNodeUUID)
-		}
-		confirmation.SourceVersions = append(confirmation.SourceVersions, appaction.SourceVersion{NodeID: source.SourceNodeUUID, Version: source.SourceNodeVersion})
-		confirmation.Citations = append(confirmation.Citations, appaction.CitationStance{SourceID: source.SourceNodeUUID, Stance: source.Stance, Opinion: source.Opinion})
+	if conversation.NodeUUID == nil || row.BaseNodeVersion == nil {
+		return out, fault.New(fault.Unavailable, "生成节点信息不完整")
 	}
-	if row.Mode == "action" {
-		draft.Images = app.ImagesFromMarkdown(draft.Objective)
-		confirmation.Images = draft.Images
-	}
-	out.Draft = draft
-	if row.Mode == "action" {
-		out.CreateAction = confirmation
-	} else {
-		var conversation model.AIConversation
-		if err := t.DB.Where("uuid = ?", row.ConversationUUID).Take(&conversation).Error; err != nil {
-			return out, err
-		}
-		if conversation.NodeUUID == nil || row.BaseNodeVersion == nil {
-			return out, fault.New(fault.Unavailable, "生成节点信息不完整")
-		}
-		out.UpdateExpression = &appaction.UpdateExpressionInput{NodeID: *conversation.NodeUUID, ExpectedVersion: *row.BaseNodeVersion, GenerationID: row.UUID}
-	}
+	out.UpdateExpression = &appaction.UpdateExpressionInput{NodeID: *conversation.NodeUUID, ExpectedVersion: *row.BaseNodeVersion, GenerationID: row.UUID}
 	return out, nil
 }
