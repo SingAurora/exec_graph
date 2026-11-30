@@ -21,14 +21,16 @@ type Props = {
   infinite?: boolean
   searchQuery?: string
   showEnd?: boolean
+  unreadTargetUuids?: Set<string>
   onExplore: (reference: ActionReference) => void
   renderContext?: (reference: ActionReference) => ReactNode
+  renderTrailing?: (reference: ActionReference) => ReactNode
 }
 
 const stanceLabels = { adopt: '采纳', doubt: '存疑', reject: '不采纳' } as const
 
 /** 引用栏目展示“谁引用了谁的表达、态度和观点”。 */
-export function CitationList({ references, users, active, infinite = true, searchQuery, showEnd, onExplore, renderContext }: Props) {
+export function CitationList({ references, users, active, infinite = true, searchQuery, showEnd, unreadTargetUuids, onExplore, renderContext, renderTrailing }: Props) {
   const citations = useMemo(() => references.filter((reference) => reference.isCitation), [references])
   const usersById = useMemo(() => new Map(users.map((user) => [user.uuid, user])), [users])
   const { visibleCount, endRef, hasMore } = useInfiniteList({ itemCount: citations.length, infinite, active })
@@ -50,11 +52,13 @@ export function CitationList({ references, users, active, infinite = true, searc
               title={`查看引用：节点 ${getNodeCode(reference.source)} → ${getNodeCode(reference.target)}`} onClick={() => onExplore(reference)} />
             <div className="pointer-events-none relative">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-2 text-sm leading-6">
+                {unreadTargetUuids?.has(reference.target.uuid) && <span className="size-1.5 shrink-0 rounded-full bg-signal" title="未读通知" />}
                 <ProfileLink id={reference.target.authorUuid} profile={targetAuthor} />
                 <span className="text-muted">引用了</span>
                 <ProfileLink id={reference.source.authorUuid} profile={sourceAuthor} />
                 <span className="text-muted">的表达</span>
                 {reference.stance && <span className={`rounded-full border px-1.5 py-0.5 text-[10px] leading-4 ${reference.stance === 'reject' ? 'border-coral/30 text-coral' : reference.stance === 'doubt' ? 'border-warning/30 text-warning' : 'border-signal/30 text-signal'}`}>{stanceLabels[reference.stance]}</span>}
+                {renderTrailing && <div className="pointer-events-auto relative z-10 ml-auto">{renderTrailing(reference)}</div>}
               </div>
               <p className="mt-2 break-words text-sm font-medium leading-6">{sourceTitle}</p>
               <blockquote className="mt-2 border-l-2 border-signal/25 pl-3">

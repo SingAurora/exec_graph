@@ -193,6 +193,23 @@ func (h *Handler) profileResource(c *gin.Context, resource string) {
 // FollowingExpressionList 读取关注表达列表。
 func (h *Handler) FollowingExpressionList(c *gin.Context) { h.followingResource(c, "expression") }
 
+// FollowingCitationList 读取关注用户新建的引用。
+func (h *Handler) FollowingCitationList(c *gin.Context) {
+	session, err := h.identity.Session(c.Request.Context(), auth.Token(c))
+	if err != nil {
+		common.Fail(c, err)
+		return
+	}
+	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
+	size, _ := strconv.Atoi(c.DefaultQuery("pageSize", "20"))
+	out, err := h.service.FollowingCitationPage(c.Request.Context(), session.User.ID, page, size)
+	if err != nil {
+		common.Fail(c, err)
+		return
+	}
+	common.Reply(c, out)
+}
+
 // FollowingGraphList 读取关注图列表。
 func (h *Handler) FollowingGraphList(c *gin.Context) { h.followingResource(c, "graph") }
 

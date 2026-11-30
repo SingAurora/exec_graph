@@ -83,6 +83,9 @@ func createNode(tx Transaction, actor identity.Actor, input CreateActionInput) (
 	if err := tx.Publish(node); err != nil {
 		return zero, err
 	}
+	if err := tx.NotifyCitationsPublished(node.ID); err != nil {
+		return zero, err
+	}
 	return tx.View(node.ID)
 }
 

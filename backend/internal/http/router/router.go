@@ -67,6 +67,7 @@ func New(auth *identity.Handler, read *catalogue.Handler, drafts *draft.Handler,
 	// 关注页资源。
 	group.GET("/following/source/getList", read.FollowingSourceList)
 	group.GET("/following/expression/getList", read.FollowingExpressionList)
+	group.GET("/following/citation/getList", read.FollowingCitationList)
 	group.GET("/following/graph/getList", read.FollowingGraphList)
 	group.GET("/following/user/getList", read.FollowingUserList)
 	// 首页内容流。

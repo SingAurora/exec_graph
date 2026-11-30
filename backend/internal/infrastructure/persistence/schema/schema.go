@@ -254,6 +254,19 @@ func Migrate(ctx context.Context, db *gorm.DB) error {
 				return fmt.Errorf("记录节点标识迁移版本: %w", err)
 			}
 		}
+		if applied < 30 {
+			if conn.Migrator().HasConstraint(&model.Notification{}, "ck_notifications") {
+				if err := conn.Migrator().DropConstraint(&model.Notification{}, "ck_notifications"); err != nil {
+					return fmt.Errorf("移除旧通知约束: %w", err)
+				}
+			}
+			if err := conn.Exec("ALTER TABLE `notifications` ADD CONSTRAINT `ck_notifications` CHECK (type IN ('expression_published', 'citation_created'))").Error; err != nil {
+				return fmt.Errorf("添加引用通知约束: %w", err)
+			}
+			if err := conn.Create(&model.SchemaVersion{Version: 30, AppliedAt: time.Now().UTC()}).Error; err != nil {
+				return fmt.Errorf("记录引用通知迁移版本: %w", err)
+			}
+		}
 		if applied < 29 {
 			// 统一重新生成所有节点标识，保证每个标识同时包含大写、小写和数字。
 			var nodes []struct{ UUID string }

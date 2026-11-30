@@ -47,6 +47,8 @@ func (r *Repository) List(ctx context.Context, recipient, filter string, page, s
 		switch row.Type {
 		case "expression_published":
 			out.UnreadExpressionCount = row.Count
+		case "citation_created":
+			out.UnreadCitationCount = row.Count
 		}
 	}
 	var rows []model.Notification
@@ -109,7 +111,7 @@ func (r *Repository) ReadAll(ctx context.Context, recipient string) error {
 	return r.db.WithContext(ctx).Model(&model.Notification{}).Where("recipient_uuid = ? AND read_at IS NULL", recipient).Update("read_at", time.Now().UTC()).Error
 }
 
-// WriteExpressionPublished 向关注表达作者或图的用户分发新表达通知。
+// WriteExpressionPublished 只向关注图的用户分发新表达通知；关注用户用于引用。
 func WriteExpressionPublished(tx *gorm.DB, nodeID string) error {
 	var node model.ActionNode
 	if err := tx.Select("uuid", "graph_uuid", "expression_title", "objective_markdown").Where("uuid = ?", nodeID).Take(&node).Error; err != nil {
@@ -126,7 +128,7 @@ func WriteExpressionPublished(tx *gorm.DB, nodeID string) error {
 	if version.Mode != "update" || strings.TrimSpace(version.Markdown) == "" {
 		return nil
 	}
-	recipients, err := recipientsFor(tx, version.ActorUUID, node.GraphUUID)
+	recipients, err := recipientsFor(tx, node.GraphUUID)
 	if err != nil {
 		return err
 	}
@@ -152,9 +154,9 @@ func create(tx *gorm.DB, row model.Notification) error {
 	return tx.Clauses(clause.OnConflict{Columns: []clause.Column{{Name: "recipient_uuid"}, {Name: "dedupe_key"}}, DoNothing: true}).Create(&row).Error
 }
 
-func recipientsFor(tx *gorm.DB, actor, graph string) ([]string, error) {
+func recipientsFor(tx *gorm.DB, graph string) ([]string, error) {
 	var rows []struct{ UUID string }
-	if err := tx.Raw("SELECT follower_uuid AS uuid FROM user_follows WHERE followed_user_uuid = ? UNION SELECT user_uuid AS uuid FROM graph_follows WHERE graph_uuid = ?", actor, graph).Scan(&rows).Error; err != nil {
+	if err := tx.Raw("SELECT user_uuid AS uuid FROM graph_follows WHERE graph_uuid = ?", graph).Scan(&rows).Error; err != nil {
 		return nil, err
 	}
 	out := make([]string, 0, len(rows))
@@ -186,4 +188,56 @@ func limit(value string, max int) string {
 		runes = runes[:max]
 	}
 	return string(runes)
+}
+
+// WriteCitationsPublished 把一次新节点的引用通知给关注引用作者的用户。
+func WriteCitationsPublished(tx *gorm.DB, nodeID string) error {
+	var target model.ActionNode
+	if err := tx.Select("uuid", "graph_uuid", "author_uuid").Where("uuid = ?", nodeID).Take(&target).Error; err != nil {
+		return err
+	}
+	var refs []model.ActionReference
+	if err := tx.Where("target_node_uuid = ? AND kind = 'citation'", nodeID).Order("id").Find(&refs).Error; err != nil {
+		return err
+	}
+	if len(refs) == 0 {
+		return nil
+	}
+	var recipients []string
+	if err := tx.Raw("SELECT follower_uuid FROM user_follows WHERE followed_user_uuid = ?", target.AuthorUUID).Scan(&recipients).Error; err != nil {
+		return err
+	}
+	for _, ref := range refs {
+		var source model.ActionNode
+		if err := tx.Select("uuid", "expression_title", "objective_markdown").Where("uuid = ?", ref.SourceNodeUUID).Take(&source).Error; err != nil {
+			continue
+		}
+		title := strings.TrimSpace(source.ExpressionTitle)
+		if title == "" {
+			title = firstLine(source.ObjectiveMarkdown)
+		}
+		summary := ""
+		if ref.Opinion != nil {
+			summary = excerpt(*ref.Opinion)
+		}
+		if summary == "" {
+			summary = excerpt(ref.Snapshot)
+		}
+		if title == "" {
+			title = "引用了表达"
+		}
+		for _, recipient := range recipients {
+			if recipient == target.AuthorUUID {
+				continue
+			}
+			if err := create(tx, model.Notification{
+				RecipientUUID: recipient, ActorUUID: target.AuthorUUID, Type: "citation_created",
+				GraphUUID: target.GraphUUID, NodeUUID: target.UUID, SourceNodeUUID: &ref.SourceNodeUUID,
+				Title: limit("引用："+title, 120), Excerpt: limit(summary, 240), DedupeKey: "citation:" + ref.UUID,
+			}); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }

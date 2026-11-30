@@ -142,6 +142,51 @@ func (s *Service) FollowingActionPage(ctx context.Context, userUUID, resource st
 	return ActionPageView{Items: buildActionItems(ids, actions), Actions: actions, Graphs: graphs, Page: page, PageSize: size, Total: total, HasMore: page*size < total}, nil
 }
 
+// FollowingCitationPage 读取关注用户新建的引用，并带上双方节点供前端展示。
+func (s *Service) FollowingCitationPage(ctx context.Context, userUUID string, page, size int) (ActionPageView, error) {
+	page, size = normalizePage(page, size)
+	ids, total, err := s.repository.FollowingCitationTargetIDs(ctx, userUUID, (page-1)*size, size)
+	if err != nil {
+		return ActionPageView{}, err
+	}
+	targets, err := s.repository.NodeContext(ctx, ids)
+	if err != nil {
+		return ActionPageView{}, err
+	}
+	sourceIDs := make([]string, 0)
+	seen := map[string]bool{}
+	for _, target := range targets {
+		for _, citation := range target.Citations {
+			if !seen[citation.SourceID] {
+				seen[citation.SourceID] = true
+				sourceIDs = append(sourceIDs, citation.SourceID)
+			}
+		}
+	}
+	sources, err := s.repository.NodeContext(ctx, sourceIDs)
+	if err != nil {
+		return ActionPageView{}, err
+	}
+	actions := append([]ActionView{}, targets...)
+	for _, source := range sources {
+		found := false
+		for _, action := range actions {
+			if action.ID == source.ID {
+				found = true
+				break
+			}
+		}
+		if !found {
+			actions = append(actions, source)
+		}
+	}
+	graphs, err := s.graphsForActions(ctx, actions)
+	if err != nil {
+		return ActionPageView{}, err
+	}
+	return ActionPageView{Items: buildActionItems(ids, actions), Actions: actions, Graphs: graphs, Page: page, PageSize: size, Total: total, HasMore: page*size < total}, nil
+}
+
 // FollowingGraphPage 读取关注的图。
 func (s *Service) FollowingGraphPage(ctx context.Context, userUUID string, page, size int) (GraphPageView, error) {
 	page, size = normalizePage(page, size)

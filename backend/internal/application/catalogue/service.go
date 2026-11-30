@@ -17,6 +17,7 @@ type Repository interface {
 	NodeContext(context.Context, []string) ([]ActionView, error)
 	ProfileResourceNodeIDs(context.Context, string, string, int, int) ([]string, int, error)
 	FollowingResourceNodeIDs(context.Context, string, string, int, int) ([]string, int, error)
+	FollowingCitationTargetIDs(context.Context, string, int, int) ([]string, int, error)
 }
 
 // Service 是目录读取用例入口。

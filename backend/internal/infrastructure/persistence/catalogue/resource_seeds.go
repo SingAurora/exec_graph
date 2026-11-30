@@ -53,7 +53,7 @@ func (r *Repository) ProfileResourceNodeIDs(ctx context.Context, userUUID, resou
 func (r *Repository) FollowingResourceNodeIDs(ctx context.Context, userUUID, resource string, offset, limit int) ([]string, int, error) {
 	db := r.db.WithContext(ctx)
 	scope := func(q *gorm.DB) *gorm.DB {
-		return q.Where("(n.graph_uuid IN (SELECT graph_uuid FROM graph_follows WHERE user_uuid = ?) OR n.author_uuid IN (SELECT followed_user_uuid FROM user_follows WHERE follower_uuid = ?))", userUUID, userUUID)
+		return q.Where("n.graph_uuid IN (SELECT graph_uuid FROM graph_follows WHERE user_uuid = ?)", userUUID)
 	}
 	switch resource {
 	case "expression":
@@ -67,4 +67,33 @@ func (r *Repository) FollowingResourceNodeIDs(ctx context.Context, userUUID, res
 	default:
 		return nil, 0, fault.New(fault.Invalid, "关注资源类型不合法")
 	}
+}
+
+// FollowingCitationTargetIDs 选出被关注用户新建引用所指向的 Paper。
+func (r *Repository) FollowingCitationTargetIDs(ctx context.Context, userUUID string, offset, limit int) ([]string, int, error) {
+	q := r.db.WithContext(ctx).Table("action_references AS r").
+		Joins("JOIN action_nodes AS target ON target.uuid = r.target_node_uuid").
+		Joins("JOIN graphs g ON g.uuid = r.graph_uuid AND g.deleted_at IS NULL").
+		Where("r.kind = 'citation'").
+		Where("target.author_uuid IN (SELECT followed_user_uuid FROM user_follows WHERE follower_uuid = ?)", userUUID)
+	var total int64
+	if err := q.Distinct("r.target_node_uuid").Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+	rows, err := q.Select("target.uuid").Group("target.uuid").Order("MAX(r.created_at) DESC, target.uuid DESC").Offset(offset).Limit(limit).Rows()
+	if err != nil {
+		return nil, 0, err
+	}
+	defer rows.Close()
+	ids := make([]string, 0, limit)
+	for rows.Next() {
+		var value string
+		if err := rows.Scan(&value); err != nil {
+			return nil, 0, err
+		}
+		if value != "" {
+			ids = append(ids, value)
+		}
+	}
+	return ids, int(total), rows.Err()
 }

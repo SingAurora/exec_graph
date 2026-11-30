@@ -28,10 +28,11 @@ type ActionPostListProps = {
   unreadNodeUuids?: Set<string>
   onExplore: (node: ActionNode, mode: ActionDocumentMode) => void
   renderContext?: (node: ActionNode) => ReactNode
+  renderTrailing?: (node: ActionNode) => ReactNode
 }
 
 /** 表达／行动共用内容条目；文档、用户资料和图片各有独立入口，不互相触发跳转。 */
-export function ActionPostList({ nodes, actions, users, mode, searchQuery, infinite = false, active = true, showEnd, unreadNodeUuids, onExplore, renderContext }: ActionPostListProps) {
+export function ActionPostList({ nodes, actions, users, mode, searchQuery, infinite = false, active = true, showEnd, unreadNodeUuids, onExplore, renderContext, renderTrailing }: ActionPostListProps) {
   const contextCounts = useMemo(() => mode === 'expression'
     ? new Map(nodes.map((node) => [node.uuid, getActionContextIds(actions.filter((action) => action.graphUuid === node.graphUuid), node.uuid).size]))
     : new Map<string, number>(), [actions, nodes, mode])
@@ -43,14 +44,14 @@ export function ActionPostList({ nodes, actions, users, mode, searchQuery, infin
   return (
     <div className="min-w-0">
       <section>
-        {(infinite ? nodes.slice(0, visibleCount) : nodes).map((node) => <ActionPostItem key={node.uuid} node={node} contextCount={contextCounts.get(node.uuid)} unread={unreadNodeUuids?.has(getActionExpression(actions, node.uuid).sourceNode?.uuid ?? node.uuid)} actions={actions} users={users} mode={mode} searchQuery={searchQuery} onExplore={onExplore} renderContext={renderContext} />)}
+        {(infinite ? nodes.slice(0, visibleCount) : nodes).map((node) => <ActionPostItem key={node.uuid} node={node} contextCount={contextCounts.get(node.uuid)} unread={unreadNodeUuids?.has(getActionExpression(actions, node.uuid).sourceNode?.uuid ?? node.uuid)} actions={actions} users={users} mode={mode} searchQuery={searchQuery} onExplore={onExplore} renderContext={renderContext} renderTrailing={renderTrailing} />)}
       </section>
       {(showEnd ?? infinite) && <ListEnd ref={endRef} hasMore={infinite && hasMore} className="py-8" />}
     </div>
   )
 }
 
-function ActionPostItem({ node, contextCount, unread, actions, users, mode, searchQuery, onExplore, renderContext }: Omit<ActionPostListProps, 'nodes' | 'infinite' | 'active'> & { node: ActionNode; contextCount?: number; unread?: boolean }) {
+function ActionPostItem({ node, contextCount, unread, actions, users, mode, searchQuery, onExplore, renderContext, renderTrailing }: Omit<ActionPostListProps, 'nodes' | 'infinite' | 'active'> & { node: ActionNode; contextCount?: number; unread?: boolean }) {
   const author = users.find((user) => user.uuid === node.authorUuid)
   const expression = mode === 'expression' ? getActionExpression(actions, node.uuid) : undefined
   const sourceAuthorUuid = expression?.sourceNode?.expressionSupplement?.authorUuid ?? expression?.sourceNode?.authorUuid
@@ -72,6 +73,7 @@ function ActionPostItem({ node, contextCount, unread, actions, users, mode, sear
           </ProfilePreview>
           {unread && <span className="pointer-events-none size-1.5 shrink-0 rounded-full bg-signal" title="未读通知"/>}
           <time className="pointer-events-auto relative z-10 cursor-text" dateTime={node.createdAt} title={formatFullPublicationTime(node.createdAt)}>{formatPublicationTime(node.createdAt)}</time>
+          {renderTrailing && <div className="pointer-events-auto relative z-10 ml-auto">{renderTrailing(node)}</div>}
         </div>
         {mode === 'expression' && expressionTitle && <h3 className="mt-2 truncate text-base font-semibold leading-[1.6] tracking-[-.02em] group-hover:text-signal" title={expressionTitle}><HighlightedText text={expressionTitle} query={searchQuery} /></h3>}
         <div className={`${mode === 'expression' && expressionTitle ? 'mt-2' : 'mt-3'}`}>

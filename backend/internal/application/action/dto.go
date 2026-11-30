@@ -233,6 +233,7 @@ type Transaction interface {
 	DeleteNode(graphID, nodeID string) error
 	Revise(Revision) error
 	NotifyExpressionPublished(nodeID string) error
+	NotifyCitationsPublished(nodeID string) error
 	Confirm(generationID, nodeID string, initial bool) error
 	View(string) (catalogue.ActionView, error)
 }
