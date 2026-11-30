@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { ActionNode, ActionDocumentMode } from '../../../entities/action/model/types'
 import { getActionExpression } from '../../../entities/action/lib/expressions'
 import { getActionReferences } from '../../../entities/action/lib/references'
-import { prioritizeUnread } from '../../../entities/following/lib/prioritize'
+import { prioritizeUnreadNewestFirst } from '../../../entities/following/lib/prioritize'
 import type { Graph } from '../../../entities/graph/model/types'
 import { GraphContextLink } from '../../../entities/graph/ui/GraphContextLink'
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from '../../../shared/ui/tabs/Tabs'
@@ -53,10 +53,10 @@ export function Following({ scope, active, initialTab = 'expressions', sources: 
 
   const expressionActions = useMemo(() => expressions.data?.actions ?? [], [expressions.data?.actions])
   const expressionNodes = useMemo(() => expressions.data?.items ?? [], [expressions.data?.items])
-  const visibleExpressionNodes = useMemo(() => prioritizeUnread(expressionNodes, (node) => unreadExpressionNodes.has(getActionExpression(expressionActions, node.uuid).sourceNode?.uuid ?? node.uuid)), [expressionNodes, expressionActions, unreadExpressionNodes])
+  const visibleExpressionNodes = useMemo(() => prioritizeUnreadNewestFirst(expressionNodes, (node) => unreadExpressionNodes.has(getActionExpression(expressionActions, node.uuid).sourceNode?.uuid ?? node.uuid), (node) => Date.parse(node.createdAt) || 0), [expressionNodes, expressionActions, unreadExpressionNodes])
   const citationActions = useMemo(() => citations.data?.actions ?? [], [citations.data?.actions])
   const citationTargets = useMemo(() => new Set((citations.data?.items ?? []).map((item) => item.uuid)), [citations.data?.items])
-  const citationReferences = useMemo(() => prioritizeUnread(getActionReferences(citationActions).filter((reference) => reference.isCitation && citationTargets.has(reference.target.uuid)), (reference) => unreadCitationNodes.has(reference.target.uuid)), [citationActions, citationTargets, unreadCitationNodes])
+  const citationReferences = useMemo(() => prioritizeUnreadNewestFirst(getActionReferences(citationActions).filter((reference) => reference.isCitation && citationTargets.has(reference.target.uuid)), (reference) => unreadCitationNodes.has(reference.target.uuid), (reference) => Date.parse(reference.target.createdAt) || 0), [citationActions, citationTargets, unreadCitationNodes])
   const displayUsers = useMemo(() => {
     const byId = new Map(followedUsers.map((user) => [user.uuid, user]))
     for (const node of [...expressionActions, ...citationActions]) if (node.author && !byId.has(node.author.uuid)) byId.set(node.author.uuid, node.author)
