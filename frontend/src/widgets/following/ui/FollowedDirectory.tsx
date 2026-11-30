@@ -21,10 +21,12 @@ type Props = {
   onOpenGraph: (id: string) => void
   onSetGraphFollow: (id: string, following: boolean) => boolean | Promise<boolean>
   onSetUserFollow: (id: string, following: boolean) => boolean | Promise<boolean>
+  followingGraphUuids: string[]
+  followingUserUuids: string[]
 }
 
 /** Searchable followed objects with independent navigation and unsubscribe controls. */
-export function FollowedDirectory({ kind, graphs, users, actions, onOpenGraph, onSetGraphFollow, onSetUserFollow }: Props) {
+export function FollowedDirectory({ kind, graphs, users, actions, onOpenGraph, onSetGraphFollow, onSetUserFollow, followingGraphUuids, followingUserUuids }: Props) {
   const [query, setQuery] = useState('')
   const matches = (name: string) => name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())
   const activities = useMemo(() => graphs.map((graph) => getGraphActivity(graph, actions))
@@ -49,13 +51,13 @@ export function FollowedDirectory({ kind, graphs, users, actions, onOpenGraph, o
               <GraphAvatar graph={graph} size="card" />
               <span className="grid min-w-0 flex-1 gap-0"><strong className="truncate text-base font-semibold leading-6 group-hover:text-signal">{graph.title}</strong><span className="truncate text-sm leading-6 text-copy">{getMarkdownSummary(graph.description) || '暂无简介'}</span></span>
             </button>
-            <FollowButton kind="graph" name={graph.title} following onChange={(next) => onSetGraphFollow(graph.uuid, next)} />
+            <FollowButton kind="graph" name={graph.title} following={followingGraphUuids.includes(graph.uuid)} onChange={(next) => onSetGraphFollow(graph.uuid, next)} />
           </li>) : people.filter((user) => matches(user.name)).map((user) => <li key={user.uuid} className="flex items-start gap-4 py-5">
             <div className="flex min-w-0 flex-1 items-start gap-3.5">
               <ProfilePreview profile={user} userUuid={user.uuid} className="inline-flex shrink-0 rounded-lg focus-visible:outline-2 focus-visible:outline-signal"><Avatar profile={user} size="profile" /></ProfilePreview>
               <div className="grid min-w-0 flex-1 gap-0"><ProfilePreview profile={user} userUuid={user.uuid} className="min-w-0 rounded-sm hover:text-signal focus-visible:outline-2 focus-visible:outline-signal"><strong className="block truncate text-base font-semibold leading-6">{user.name}</strong></ProfilePreview><p className="truncate text-sm leading-6 text-copy">{getMarkdownSummary(user.bio) || '暂无简介'}</p></div>
             </div>
-            <FollowButton kind="user" name={user.name} following onChange={(next) => onSetUserFollow(user.uuid, next)} />
+            <FollowButton kind="user" name={user.name} following={followingUserUuids.includes(user.uuid)} onChange={(next) => onSetUserFollow(user.uuid, next)} />
           </li>)}
         </ul>
         <ListEnd hasMore={false} className="py-6" />
