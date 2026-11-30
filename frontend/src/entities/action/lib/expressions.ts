@@ -1,15 +1,17 @@
 import type { ActionDocumentRevision, ActionExpression, ActionExpressionOrigin, ActionNode } from '../model/types'
 import type { ChatMessage } from '../../../shared/model/content'
-import { canEditActionDocument, getInheritedActionDocument, getInheritedActionDocumentOrigin, updateActionDocument } from './inherited-document'
+import { canEditActionDocument, getInheritedActionDocument, updateActionDocument } from './inherited-document'
 
 /** 取得节点的有效表达，只沿主要承接来源继承，主动清空即停止。 */
 export function getActionExpression(nodes: ActionNode[], nodeUuid: string): ActionExpression {
   return getInheritedActionDocument(nodes, nodeUuid, 'expressionMarkdown')
 }
 
-/** 跳过仅传递表达的中间节点，识别实际来源；空表达和首次表达不额外标来源。 */
+/** 表达不再继承父节点，因此没有来源节点。 */
 export function getActionExpressionOrigin(nodes: ActionNode[], nodeUuid: string): ActionExpressionOrigin | undefined {
-  return getInheritedActionDocumentOrigin(nodes, nodeUuid, 'expressionMarkdown')
+  void nodes
+  void nodeUuid
+  return undefined
 }
 
 /** 检查节点是否尚未被引用，从而允许补充、修改或清空有效表达。 */
