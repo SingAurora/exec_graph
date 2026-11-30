@@ -80,6 +80,22 @@ func TestResolveSourcesRejectsInvalidCitations(t *testing.T) {
 	}
 }
 
+func TestResolveSourcesSupportsAdditionalCitations(t *testing.T) {
+	reason := "other branch is only comparison"
+	input := CreateActionInput{
+		GraphID: "graph", ParentID: rootID, MergedParentIDs: []string{otherID},
+		SourceVersions: []SourceVersion{{NodeID: rootID, Version: 2}, {NodeID: otherID, Version: 1}},
+		Citations:      []CitationStance{{SourceID: rootID}, {SourceID: otherID, Stance: "doubt", Reason: &reason}},
+	}
+	sources, _, _, err := ResolveSources(citationGraph(), input)
+	if err != nil || len(sources) != 2 {
+		t.Fatalf("additional citation: %+v err=%v", sources, err)
+	}
+	if sources[0].Kind != "primary" || sources[0].Stance != "adopt" || sources[1].Kind != "citation" || sources[1].Stance != "doubt" || sources[1].Reason != reason {
+		t.Fatalf("unexpected sources: %+v", sources)
+	}
+}
+
 func TestResolveSourcesRequiresPublishedExpression(t *testing.T) {
 	graph := citationGraph()
 	graph.Nodes[0].ExpressionStatus = "draft"
