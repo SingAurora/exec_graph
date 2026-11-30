@@ -23,11 +23,11 @@ type SourceVersion struct {
 	Version uint32 `json:"version"`
 }
 
-// CitationStance 是引用一个来源 Action 时的态度；缺省 adopt。
+// CitationStance 是引用另一个人的表达时的态度和观点；缺省 adopt。
 type CitationStance struct {
 	SourceID string  `json:"sourceUuid"`
 	Stance   string  `json:"stance,omitempty"`
-	Reason   *string `json:"reason,omitempty"`
+	Opinion  *string `json:"opinion,omitempty"`
 }
 
 // ImageInput 只引用当前用户的站内已就绪图片。
@@ -113,10 +113,10 @@ type Node struct {
 	ExpressionStatus string
 }
 
-// Edge 是引用一个来源 Action 的边；Stance 缺省为 adopt。
+// Edge 是表达之间的引用边；Stance 缺省为 adopt。
 type Edge struct {
-	SourceID, TargetID, Kind string
-	Stance, Reason, Snapshot string
+	SourceID, TargetID, Kind  string
+	Stance, Opinion, Snapshot string
 }
 
 // Graph 是持有图锁后的完整一致上下文。
@@ -130,7 +130,7 @@ type Graph struct {
 	Edges            []Edge
 }
 
-// GenerationSource 固定生成时使用的直接来源 Action 与引用态度。
+// GenerationSource 固定生成时使用的直接来源表达与引用态度。
 type GenerationSource struct {
 	GraphID        string
 	NodeID         string
@@ -139,7 +139,7 @@ type GenerationSource struct {
 	ExpressionID   string
 	ExpressionText string
 	Stance         string
-	Reason         string
+	Opinion        string
 	Snapshot       string
 }
 

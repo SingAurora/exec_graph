@@ -183,7 +183,7 @@ func (t *generationTransaction) view(row model.AIGeneration) (app.View, error) {
 			confirmation.MergedParentIDs = append(confirmation.MergedParentIDs, source.SourceNodeUUID)
 		}
 		confirmation.SourceVersions = append(confirmation.SourceVersions, appaction.SourceVersion{NodeID: source.SourceNodeUUID, Version: source.SourceNodeVersion})
-		confirmation.Citations = append(confirmation.Citations, appaction.CitationStance{SourceID: source.SourceNodeUUID, Stance: source.Stance, Reason: source.Reason})
+		confirmation.Citations = append(confirmation.Citations, appaction.CitationStance{SourceID: source.SourceNodeUUID, Stance: source.Stance, Opinion: source.Opinion})
 	}
 	if row.Mode == "action" {
 		draft.Images = app.ImagesFromMarkdown(draft.Objective)

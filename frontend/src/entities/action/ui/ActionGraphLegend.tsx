@@ -8,7 +8,7 @@ export function ActionGraphLegend({ compact = false }: { compact?: boolean } = {
   return (
     <div className={`flex flex-wrap ${compact ? 'gap-x-2 text-[10px]' : 'gap-x-3 text-[11px]'} gap-y-1.5 leading-4 text-muted`}>
       <span className={itemClass}><i className={`${lineClass} border-t-2 border-muted`} />行动接续</span>
-      <span className={itemClass}><i className={`${lineClass} border-t-2 border-dashed border-muted`} />引用其他</span>
+      <span className={itemClass}><i className={`${lineClass} border-t-2 border-dashed border-muted`} />引用表达</span>
       <span className={itemClass}><b className={`inline-grid ${markerClass} place-items-center text-signal`}><Check size={compact ? 10 : 12} strokeWidth={3}/></b>采纳</span>
       <span className={itemClass}><b className={`inline-grid ${markerClass} place-items-center text-warning`}><CircleHelp size={compact ? 10 : 12} strokeWidth={3}/></b>存疑</span>
       <span className={itemClass}><b className={`inline-grid ${markerClass} place-items-center text-coral`}><CircleX size={compact ? 10 : 12} strokeWidth={3}/></b>不采纳</span>

@@ -25,7 +25,7 @@ type source struct {
 	NodeID     string `json:"nodeUuid"`
 	Expression string `json:"expression"`
 	Stance     string `json:"stance"`
-	Reason     string `json:"reason,omitempty"`
+	Opinion    string `json:"opinion,omitempty"`
 	Snapshot   string `json:"snapshot"`
 }
 type branchNode struct {
@@ -88,7 +88,7 @@ func snapshotFor(graph action.Graph, history map[string]bool, nodes []catalogue.
 	}
 	for _, s := range p.Sources {
 		n := byNode[s.NodeID]
-		snapshot.Sources = append(snapshot.Sources, source{s.NodeID, n.Expression.Markdown, s.Stance, s.Reason, s.Snapshot})
+		snapshot.Sources = append(snapshot.Sources, source{s.NodeID, n.Expression.Markdown, s.Stance, s.Opinion, s.Snapshot})
 		if s.Kind == "primary" {
 			snapshot.CurrentExpression = n.Expression.Markdown
 		}
@@ -100,7 +100,7 @@ func snapshotFor(graph action.Graph, history map[string]bool, nodes []catalogue.
 		for _, edge := range graph.Edges {
 			if edge.TargetID == p.NodeID {
 				n := byNode[edge.SourceID]
-				snapshot.OriginalSources = append(snapshot.OriginalSources, source{n.ID, n.Expression.Markdown, edge.Stance, edge.Reason, edge.Snapshot})
+				snapshot.OriginalSources = append(snapshot.OriginalSources, source{n.ID, n.Expression.Markdown, edge.Stance, edge.Opinion, edge.Snapshot})
 			}
 		}
 		for _, node := range graph.Nodes {

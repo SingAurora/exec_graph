@@ -27,12 +27,12 @@ func (t *actionTransaction) Publish(p app.Publication) error {
 		return err
 	}
 	for _, source := range p.Sources {
-		var reason *string
-		if source.Stance != "adopt" && source.Reason != "" {
-			value := source.Reason
-			reason = &value
+		var opinion *string
+		if source.Opinion != "" {
+			value := source.Opinion
+			opinion = &value
 		}
-		row := model.ActionReference{UUID: id.New(), GraphUUID: p.GraphID, SourceNodeUUID: source.NodeID, TargetNodeUUID: p.ID, Kind: source.Kind, SourceNodeVersion: source.Version, Stance: source.Stance, Reason: reason, Snapshot: source.Snapshot, CreatedAt: p.CreatedAt}
+		row := model.ActionReference{UUID: id.New(), GraphUUID: p.GraphID, SourceNodeUUID: source.NodeID, TargetNodeUUID: p.ID, Kind: source.Kind, SourceNodeVersion: source.Version, SourceExpressionVersionUUID: pointer(source.ExpressionID), Stance: source.Stance, Opinion: opinion, Snapshot: source.Snapshot, CreatedAt: p.CreatedAt}
 		if err := t.DB.Create(&row).Error; err != nil {
 			return err
 		}

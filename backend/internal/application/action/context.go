@@ -75,8 +75,8 @@ func HistoryNodeIDs(graph Graph, sources []string) map[string]bool {
 	return ids
 }
 
-// ResolveSources 解析主路线和引用 Action；引用默认 adopt，doubt/reject 需显式。
-func ResolveSources(graph Graph, input CreateActionInput) ([]GenerationSource, uint32, uint32, error) {
+// ResolveSources 解析主路线和引用表达；引用默认 adopt，doubt/reject 需显式观点。
+func ResolveSources(graph Graph, input CreateActionInput, actorID string) ([]GenerationSource, uint32, uint32, error) {
 	if input.MergedParentIDs == nil || input.SourceVersions == nil || input.Citations == nil || len(input.MergedParentIDs)+1 > constants.DirectSourceLimit {
 		return nil, 0, 0, fault.New(fault.Invalid, "来源、版本或引用态度列表不完整")
 	}
@@ -93,7 +93,7 @@ func ResolveSources(graph Graph, input CreateActionInput) ([]GenerationSource, u
 		byID[node.ID] = node
 	}
 	if len(input.SourceVersions) != len(ids) {
-		return nil, 0, 0, fault.New(fault.Invalid, "每个引用 Action 都需要版本")
+		return nil, 0, 0, fault.New(fault.Invalid, "每个引用表达都需要版本")
 	}
 	versions := map[string]uint32{}
 	for _, item := range input.SourceVersions {
@@ -114,23 +114,21 @@ func ResolveSources(graph Graph, input CreateActionInput) ([]GenerationSource, u
 		if stance != "adopt" && stance != "doubt" && stance != "reject" {
 			return nil, 0, 0, fault.New(fault.Invalid, "引用态度只能是 adopt、doubt 或 reject")
 		}
-		if stance != "adopt" {
-			if citation.Reason == nil {
-				return nil, 0, 0, fault.New(fault.Invalid, "存疑或不采纳必须说明理由")
+		if citation.Opinion != nil {
+			opinion := strings.TrimSpace(*citation.Opinion)
+			if opinion == "" || utf8.RuneCountInString(opinion) > constants.ContextGuideLimit {
+				return nil, 0, 0, fault.New(fault.Invalid, "引用观点不合法")
 			}
-			reason := strings.TrimSpace(*citation.Reason)
-			if reason == "" || utf8.RuneCountInString(reason) > constants.ContextGuideLimit {
-				return nil, 0, 0, fault.New(fault.Invalid, "引用理由不合法")
-			}
-			citation.Reason = &reason
-		} else {
-			citation.Reason = nil
+			citation.Opinion = &opinion
+		}
+		if stance != "adopt" && citation.Opinion == nil {
+			return nil, 0, 0, fault.New(fault.Invalid, "存疑或不采纳必须说明观点")
 		}
 		stances[citation.SourceID] = citation
 	}
 	for sourceID := range stances {
 		if versions[sourceID] == 0 {
-			return nil, 0, 0, fault.New(fault.Invalid, "引用态度指向了未引用的 Action")
+			return nil, 0, 0, fault.New(fault.Invalid, "引用态度指向了未引用的表达")
 		}
 	}
 	seen := map[string]bool{}
@@ -140,7 +138,7 @@ func ResolveSources(graph Graph, input CreateActionInput) ([]GenerationSource, u
 	for index, uuid := range ids {
 		node, ok := byID[uuid]
 		if !ok || seen[uuid] {
-			return nil, 0, 0, fault.New(fault.Conflict, "引用 Action 不属于当前图或重复")
+			return nil, 0, 0, fault.New(fault.Conflict, "引用表达不属于当前图或重复")
 		}
 		seen[uuid] = true
 		if versions[uuid] != node.Version {
@@ -149,21 +147,27 @@ func ResolveSources(graph Graph, input CreateActionInput) ([]GenerationSource, u
 		if !nodeDocumentsPublished(node) {
 			return nil, 0, 0, fault.New(fault.Conflict, "引用节点的表达尚未发布，暂不能引用")
 		}
+		if strings.TrimSpace(node.Expression.Markdown) == "" {
+			return nil, 0, 0, fault.New(fault.Conflict, "不能引用空表达")
+		}
 		stance := "adopt"
-		reason := ""
+		opinion := ""
 		if citation, exists := stances[uuid]; exists {
 			if citation.Stance != "" {
 				stance = citation.Stance
 			}
-			if citation.Reason != nil {
-				reason = *citation.Reason
+			if citation.Opinion != nil {
+				opinion = *citation.Opinion
 			}
 		}
 		kind := "citation"
 		if index == 0 && input.ParentID != "" {
 			kind = "primary"
 		}
-		sources = append(sources, GenerationSource{GraphID: graph.ID, NodeID: uuid, Kind: kind, Version: node.Version, ExpressionID: node.Expression.ID, ExpressionText: node.Expression.Markdown, Stance: stance, Reason: reason, Snapshot: node.Objective})
+		if kind == "citation" && node.AuthorID == actorID {
+			return nil, 0, 0, fault.New(fault.Invalid, "引用只能指向其他人的表达")
+		}
+		sources = append(sources, GenerationSource{GraphID: graph.ID, NodeID: uuid, Kind: kind, Version: node.Version, ExpressionID: node.Expression.ID, ExpressionText: node.Expression.Markdown, Stance: stance, Opinion: opinion, Snapshot: node.Expression.Markdown})
 		for ancestor := range known(graph, uuid) {
 			history[ancestor] = true
 		}
@@ -180,7 +184,7 @@ func sameSources(left, right []GenerationSource) bool {
 	}
 	for i, a := range left {
 		b := right[i]
-		if a.NodeID != b.NodeID || a.Kind != b.Kind || a.Version != b.Version || a.ExpressionID != b.ExpressionID || a.Stance != b.Stance || a.Reason != b.Reason || a.Snapshot != b.Snapshot {
+		if a.NodeID != b.NodeID || a.Kind != b.Kind || a.Version != b.Version || a.ExpressionID != b.ExpressionID || a.Stance != b.Stance || a.Opinion != b.Opinion || a.Snapshot != b.Snapshot {
 			return false
 		}
 	}

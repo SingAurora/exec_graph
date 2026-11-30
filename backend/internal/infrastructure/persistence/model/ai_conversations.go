@@ -86,7 +86,7 @@ func (GenerationMessage) TableName() string { return "ai_generation_messages" }
 
 // GenerationSource 对应 ai_generation_sources，业务规则由 application 用例校验。
 type GenerationSource struct {
-	ID                          uint64  `gorm:"column:id;type:bigint unsigned;primaryKey;autoIncrement;not null;check:ck_ai_generation_sources,(kind IN ('primary', 'citation')) AND (source_node_version > 0) AND (stance IN ('adopt', 'doubt', 'reject')) AND ((stance = 'adopt' AND reason IS NULL) OR (stance IN ('doubt', 'reject') AND reason IS NOT NULL AND CHAR_LENGTH(TRIM(reason)) > 0))"`
+	ID                          uint64  `gorm:"column:id;type:bigint unsigned;primaryKey;autoIncrement;not null;check:ck_ai_generation_sources,(kind IN ('primary', 'citation')) AND (source_node_version > 0) AND (stance IN ('adopt', 'doubt', 'reject')) AND (stance = 'adopt' OR (opinion IS NOT NULL AND CHAR_LENGTH(TRIM(opinion)) > 0))"`
 	GraphUUID                   string  `gorm:"column:graph_uuid;type:char(36) CHARACTER SET ascii COLLATE ascii_bin;not null;index:ix_generation_sources_graph,priority:1"`
 	GenerationUUID              string  `gorm:"column:generation_uuid;type:char(36) CHARACTER SET ascii COLLATE ascii_bin;not null;uniqueIndex:uq_generation_sources_node,priority:1;uniqueIndex:uq_generation_sources_primary,priority:1"`
 	SourceNodeUUID              string  `gorm:"column:source_node_uuid;type:char(36) CHARACTER SET ascii COLLATE ascii_bin;not null;uniqueIndex:uq_generation_sources_node,priority:2;index:ix_generation_sources_node,priority:1"`
@@ -95,7 +95,7 @@ type GenerationSource struct {
 	PrimarySlot                 *int8   `gorm:"column:primary_slot;type:tinyint GENERATED ALWAYS AS (CASE WHEN kind = 'primary' THEN 1 ELSE NULL END) STORED;->;uniqueIndex:uq_generation_sources_primary,priority:2"`
 	SourceExpressionVersionUUID *string `gorm:"column:source_expression_version_uuid;type:char(36) CHARACTER SET ascii COLLATE ascii_bin;index:ix_generation_sources_expression,priority:1;comment:固定本轮读取版本，不以事后最新文档重建生成请求"`
 	Stance                      string  `gorm:"column:stance;type:varchar(8) CHARACTER SET ascii COLLATE ascii_bin;not null;default:'adopt'"`
-	Reason                      *string `gorm:"column:reason;type:text"`
+	Opinion                     *string `gorm:"column:opinion;type:text"`
 	Snapshot                    string  `gorm:"column:snapshot;type:mediumtext;not null"`
 }
 

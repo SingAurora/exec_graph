@@ -4,7 +4,7 @@ import { getActionContextIds } from '../../../entities/action/lib/graph'
 import { getActionReferences } from '../../../entities/action/lib/references'
 import type { ActionReference } from '../../../entities/action/lib/references'
 
-const stanceLabels: Record<ActionReference['stance'], string> = {
+const stanceLabels: Record<NonNullable<ActionReference['stance']>, string> = {
   adopt: '采纳', doubt: '存疑', reject: '不采纳',
 }
 
@@ -33,11 +33,11 @@ export function ArchiveBackground({ node, actions, onSelectSource }: { node: Act
         <div className="divide-y divide-line">
           {references.map((reference) => <section className="py-4" key={reference.uuid}>
             <div className="flex items-baseline gap-2 text-sm">
-              <span className="shrink-0 text-xs text-muted">{reference.incorporated ? '合入' : '承接'}</span>
-              <button className="border-0 bg-transparent p-0 text-left text-sm text-signal hover:underline" type="button" onClick={() => onSelectSource(reference.source.uuid)} title={`查看来源节点 #${reference.source.number}的形成过程`}>#{reference.source.number}</button>
+              <span className="shrink-0 text-xs text-muted">{reference.isCitation ? '引用' : reference.incorporated ? '合入' : '承接'}</span>
+              <button className="border-0 bg-transparent p-0 text-left text-sm text-signal hover:underline" type="button" onClick={() => onSelectSource(reference.source.uuid)} title={`查看被引用表达 #${reference.source.number}的形成过程`}>#{reference.source.number}</button>
             </div>
-            <p className={`mt-2 text-xs ${reference.stance === 'reject' ? 'text-coral' : 'text-muted'}`}>{stanceLabels[reference.stance]}</p>
-            {reference.reason?.trim() && <p className="mt-1 text-xs leading-6 text-muted">理由：{reference.reason}</p>}
+            <p className={`mt-2 text-xs ${reference.stance === 'reject' ? 'text-coral' : 'text-muted'}`}>{reference.isCitation && reference.stance ? `引用 · ${stanceLabels[reference.stance]}` : '行动接续'}</p>
+            {reference.opinion?.trim() && <p className="mt-1 text-xs leading-6 text-muted">观点：{reference.opinion}</p>}
             {reference.snapshot.trim() && <p className="mt-2 line-clamp-3 whitespace-pre-wrap rounded-md bg-surface/70 px-3 py-2 text-xs leading-6 text-muted">{reference.snapshot}</p>}
           </section>)}
         </div>

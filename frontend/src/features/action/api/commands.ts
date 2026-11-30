@@ -4,8 +4,8 @@ import type { ActionContextNode } from '../../../entities/action/api/context'
 /** 请求显式传递文档处理意图；JSON 无法保留 undefined，必须区分继承、更新和清空。 */
 export type DocumentUpdate = { mode: 'inherit' } | { mode: 'clear' } | { mode: 'update'; title?: string; markdown: string }
 
-/** 对一个来源 Action 的引用态度；缺省 adopt。 */
-export type CitationInput = { sourceUuid: string; stance?: 'adopt' | 'doubt' | 'reject'; reason?: string }
+/** 对另一个人的表达的引用态度；缺省 adopt。 */
+export type CitationInput = { sourceUuid: string; stance?: 'adopt' | 'doubt' | 'reject'; opinion?: string }
 
 /** 发布参数携带引用来源版本，节点编号由服务分配；表达声明处理方式。 */
 export type CreateActionInput = {

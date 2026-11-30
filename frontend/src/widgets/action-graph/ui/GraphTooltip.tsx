@@ -35,12 +35,12 @@ export function GraphTooltip({ id, hover, node, reference, users, levels }: Prop
         <div className="action-graph-tooltip-preview"><p className="post-summary-clamp">{getMarkdownSummary(node.objectiveMarkdown ?? node.markdown)}</p>{node.images[0] && <img src={node.images[0].url} alt={node.images[0].alt} />}</div>
       </>}
       {reference && <>
-        <div className="action-graph-tooltip-kicker">{reference.incorporated ? '合入背景' : '承接行动'} · {reference.sameAuthor ? '同一作者引用' : '跨作者引用'}</div>
+        <div className="action-graph-tooltip-kicker">{reference.isCitation ? '引用表达' : reference.incorporated ? '合入背景' : '承接行动'} · {reference.sameAuthor ? '同一作者' : '跨作者'}</div>
         <h4>#{reference.source.number} → #{reference.target.number}</h4>
         <p className="action-graph-tooltip-meta">节点 #{reference.source.number} → #{reference.target.number}</p>
         <p className="action-graph-tooltip-meta">{users.get(reference.source.authorUuid)?.name ?? reference.source.authorUuid} → {users.get(reference.target.authorUuid)?.name ?? reference.target.authorUuid}</p>
         <div className={`action-graph-tooltip-status ${status === 'reject' ? 'is-exception' : status === 'adopt' ? 'is-satisfied' : ''}`}>
-          {status === 'reject' ? '不采纳这个行动' : status === 'adopt' ? '采纳这个行动' : '对这个行动存疑'}
+          {!reference.isCitation ? '行动接续' : status === 'reject' ? '不采纳这条表达' : status === 'adopt' ? '采纳这条表达' : '对这条表达存疑'}
         </div>
       </>}
     </div>, document.body)

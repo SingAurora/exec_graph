@@ -82,14 +82,15 @@ type Revision struct {
 	Kind      string    `json:"kind"`
 }
 
-// CitationView 是 Paper 对一个被引用 Action 的快照与态度。
+// CitationView 是 Paper 对被引用表达的态度、观点和原文快照。
 type CitationView struct {
-	SourceID      string    `json:"sourceUuid"`
-	SourceVersion uint32    `json:"sourceVersion"`
-	Stance        string    `json:"stance"`
-	Reason        *string   `json:"reason,omitempty"`
-	Snapshot      string    `json:"snapshot"`
-	CreatedAt     time.Time `json:"createdAt"`
+	SourceID                  string    `json:"sourceUuid"`
+	SourceVersion             uint32    `json:"sourceVersion"`
+	SourceExpressionVersionID string    `json:"sourceExpressionVersionUuid"`
+	Stance                    string    `json:"stance"`
+	Opinion                   *string   `json:"opinion,omitempty"`
+	Snapshot                  string    `json:"snapshot"`
+	CreatedAt                 time.Time `json:"createdAt"`
 }
 
 // ContextSnapshot 描述本行动的真实引用背景。

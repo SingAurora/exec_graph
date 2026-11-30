@@ -38,19 +38,20 @@ type DocumentState struct {
 // TableName 固定表名，避免依赖 ORM 复数推断。
 func (DocumentState) TableName() string { return "action_document_states" }
 
-// ActionReference 对应 action_references，是被引用 Action 与引用它的 Paper 之间的关系。
+// ActionReference 对应 action_references，是被引用表达与引用它的 Paper 之间的关系。
 type ActionReference struct {
-	ID                uint64    `gorm:"column:id;type:bigint unsigned;primaryKey;autoIncrement;not null;index:ix_action_references_feed,priority:3,sort:desc;index:ix_action_references_graph_feed,priority:4,sort:desc;check:ck_action_references,(kind IN ('primary', 'citation')) AND (source_node_version > 0) AND (stance IN ('adopt', 'doubt', 'reject')) AND ((stance = 'adopt' AND reason IS NULL) OR (stance IN ('doubt', 'reject') AND reason IS NOT NULL AND CHAR_LENGTH(TRIM(reason)) > 0))"`
-	UUID              string    `gorm:"column:uuid;type:char(36) CHARACTER SET ascii COLLATE ascii_bin;not null;uniqueIndex:uq_action_references_uuid,priority:1"`
-	GraphUUID         string    `gorm:"column:graph_uuid;type:char(36) CHARACTER SET ascii COLLATE ascii_bin;not null;index:ix_action_references_graph_feed,priority:1"`
-	SourceNodeUUID    string    `gorm:"column:source_node_uuid;type:char(36) CHARACTER SET ascii COLLATE ascii_bin;not null;uniqueIndex:uq_action_references_edge,priority:2;index:ix_action_references_source,priority:1;comment:被引用的 Action 节点"`
-	TargetNodeUUID    string    `gorm:"column:target_node_uuid;type:char(36) CHARACTER SET ascii COLLATE ascii_bin;not null;uniqueIndex:uq_action_references_edge,priority:1;index:ix_action_references_source,priority:2;comment:引用方 Paper"`
-	Kind              string    `gorm:"column:kind;type:varchar(8) CHARACTER SET ascii COLLATE ascii_bin;not null"`
-	SourceNodeVersion uint32    `gorm:"column:source_node_version;type:int unsigned;not null;comment:引用时的来源节点版本"`
-	Stance            string    `gorm:"column:stance;type:varchar(8) CHARACTER SET ascii COLLATE ascii_bin;not null;default:'adopt';index:ix_action_references_feed,priority:1;index:ix_action_references_graph_feed,priority:2"`
-	Reason            *string   `gorm:"column:reason;type:text"`
-	Snapshot          string    `gorm:"column:snapshot;type:mediumtext;not null;comment:引用时的行动原文快照"`
-	CreatedAt         time.Time `gorm:"column:created_at;type:datetime(6);not null;default:CURRENT_TIMESTAMP(6);index:ix_action_references_feed,priority:2,sort:desc;index:ix_action_references_graph_feed,priority:3,sort:desc"`
+	ID                          uint64    `gorm:"column:id;type:bigint unsigned;primaryKey;autoIncrement;not null;index:ix_action_references_feed,priority:3,sort:desc;index:ix_action_references_graph_feed,priority:4,sort:desc;check:ck_action_references,(kind IN ('primary', 'citation')) AND (source_node_version > 0) AND (stance IN ('adopt', 'doubt', 'reject')) AND (kind <> 'citation' OR source_expression_version_uuid IS NOT NULL) AND (stance = 'adopt' OR (opinion IS NOT NULL AND CHAR_LENGTH(TRIM(opinion)) > 0))"`
+	UUID                        string    `gorm:"column:uuid;type:char(36) CHARACTER SET ascii COLLATE ascii_bin;not null;uniqueIndex:uq_action_references_uuid,priority:1"`
+	GraphUUID                   string    `gorm:"column:graph_uuid;type:char(36) CHARACTER SET ascii COLLATE ascii_bin;not null;index:ix_action_references_graph_feed,priority:1"`
+	SourceNodeUUID              string    `gorm:"column:source_node_uuid;type:char(36) CHARACTER SET ascii COLLATE ascii_bin;not null;uniqueIndex:uq_action_references_edge,priority:2;index:ix_action_references_source,priority:1;comment:被引用的 Action 节点"`
+	TargetNodeUUID              string    `gorm:"column:target_node_uuid;type:char(36) CHARACTER SET ascii COLLATE ascii_bin;not null;uniqueIndex:uq_action_references_edge,priority:1;index:ix_action_references_source,priority:2;comment:引用方 Paper"`
+	Kind                        string    `gorm:"column:kind;type:varchar(8) CHARACTER SET ascii COLLATE ascii_bin;not null"`
+	SourceNodeVersion           uint32    `gorm:"column:source_node_version;type:int unsigned;not null;comment:引用时的来源节点版本"`
+	SourceExpressionVersionUUID *string   `gorm:"column:source_expression_version_uuid;type:char(36) CHARACTER SET ascii COLLATE ascii_bin;index:ix_action_references_expression,priority:1;comment:引用时的来源表达版本"`
+	Stance                      string    `gorm:"column:stance;type:varchar(8) CHARACTER SET ascii COLLATE ascii_bin;not null;default:'adopt';index:ix_action_references_feed,priority:1;index:ix_action_references_graph_feed,priority:2"`
+	Opinion                     *string   `gorm:"column:opinion;type:text;comment:引用者对这条表达的观点"`
+	Snapshot                    string    `gorm:"column:snapshot;type:mediumtext;not null;comment:引用时的表达原文快照"`
+	CreatedAt                   time.Time `gorm:"column:created_at;type:datetime(6);not null;default:CURRENT_TIMESTAMP(6);index:ix_action_references_feed,priority:2,sort:desc;index:ix_action_references_graph_feed,priority:3,sort:desc"`
 }
 
 // TableName 固定表名，避免依赖 ORM 复数推断。

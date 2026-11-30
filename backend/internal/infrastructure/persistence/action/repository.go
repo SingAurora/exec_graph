@@ -109,7 +109,7 @@ func (t *actionTransaction) Graph(uuid string) (app.Graph, error) {
 		graph.Nodes = append(graph.Nodes, app.Node{ID: node.UUID, AuthorID: node.AuthorUUID, Version: node.Version, Number: node.NodeNumber, Level: node.NodeLevel, Title: node.Title, Objective: node.ObjectiveMarkdown, Expression: byNode[node.UUID]["expression"], ExpressionStatus: expressionStatus})
 	}
 	for _, edge := range edges {
-		graph.Edges = append(graph.Edges, app.Edge{SourceID: edge.SourceNodeUUID, TargetID: edge.TargetNodeUUID, Kind: edge.Kind, Stance: edge.Stance, Reason: reasonValue(edge.Reason), Snapshot: edge.Snapshot})
+		graph.Edges = append(graph.Edges, app.Edge{SourceID: edge.SourceNodeUUID, TargetID: edge.TargetNodeUUID, Kind: edge.Kind, Stance: edge.Stance, Opinion: opinionValue(edge.Opinion), Snapshot: edge.Snapshot})
 	}
 	return graph, nil
 }
@@ -125,7 +125,7 @@ func pointer(value string) *string {
 	return &value
 }
 
-func reasonValue(value *string) string {
+func opinionValue(value *string) string {
 	if value == nil {
 		return ""
 	}

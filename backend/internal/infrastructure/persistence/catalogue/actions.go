@@ -177,7 +177,13 @@ func (r *Repository) actions(ctx context.Context, nodes []model.ActionNode) ([]a
 			node.MergedParentIDs = append(node.MergedParentIDs, edge.SourceNodeUUID)
 		}
 		node.ContextSnapshot.DirectNodeIDs = append(node.ContextSnapshot.DirectNodeIDs, edge.SourceNodeUUID)
-		node.Citations = append(node.Citations, app.CitationView{SourceID: edge.SourceNodeUUID, SourceVersion: edge.SourceNodeVersion, Stance: edge.Stance, Reason: edge.Reason, Snapshot: edge.Snapshot, CreatedAt: timezone.InChina(edge.CreatedAt)})
+		if edge.Kind == "citation" {
+			expressionVersionID := ""
+			if edge.SourceExpressionVersionUUID != nil {
+				expressionVersionID = *edge.SourceExpressionVersionUUID
+			}
+			node.Citations = append(node.Citations, app.CitationView{SourceID: edge.SourceNodeUUID, SourceVersion: edge.SourceNodeVersion, SourceExpressionVersionID: expressionVersionID, Stance: edge.Stance, Opinion: edge.Opinion, Snapshot: edge.Snapshot, CreatedAt: timezone.InChina(edge.CreatedAt)})
+		}
 	}
 	for _, s := range states {
 		if s.EffectiveVersionUUID == nil {

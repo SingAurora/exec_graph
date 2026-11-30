@@ -1,11 +1,11 @@
-import {ArrowUpDown, Footprints, Maximize2, MessageCircle, Plus, Search, Settings2, Sparkles} from 'lucide-react'
+import {ArrowUpDown, Footprints, Link2, Maximize2, MessageCircle, Plus, Search, Settings2, Sparkles} from 'lucide-react'
 import {type CSSProperties, type ReactNode, type RefObject, useCallback, useLayoutEffect, useMemo, useRef, useState} from 'react'
 import type {ActionDocumentMode, ActionNode, BranchMode} from '../../../entities/action/model/types'
 import {getActionParentUuids, getAncestors} from '../../../entities/action/lib/graph'
 import {getActionExpressionNodes, sortActionsNewestFirst} from '../../../entities/action/lib/expressions'
 import {getPublishedExpressions} from '../../../entities/action/lib/published'
-import {getActionReferences} from '../../../entities/action/lib/references'
-import {searchActions, searchExpressions} from '../../../entities/action/lib/search'
+import {getActionReferences, type ActionReference} from '../../../entities/action/lib/references'
+import {searchActions, searchCitationReferences, searchExpressions} from '../../../entities/action/lib/search'
 import {ActionGraph} from '../../action-graph/ui/ActionGraph'
 import {ActionDetail} from '../../action-detail/ui/ActionDetail'
 import {useNodeDocuments} from '../../../features/action-generation/model/useNodeDocuments'
@@ -18,6 +18,7 @@ import {GraphSettingsPanel} from '../../../features/graph/ui/GraphSettingsPanel'
 import {DeleteGraph} from '../../../features/graph/ui/DeleteGraph'
 import {getGraphDeletionDisabledReason, isGraphParticipant} from '../../../entities/graph/lib/permissions'
 import {ActionPostList} from '../../action-posts/ui/ActionPostList'
+import {CitationList} from '../../citation-list/ui/CitationList'
 import {GraphHeader} from '../../../entities/graph/ui/GraphHeader'
 import {GraphDetailsAside} from '../../graph-details/ui/GraphDetailsAside'
 import {FollowButton} from '../../../features/follow/ui/FollowButton'
@@ -45,7 +46,7 @@ export type GraphDetailProps = {
 }
 
 type GraphSelection = { kind: 'node' | 'reference'; id: string }
-type GraphTab = 'expressions' | 'facts' | 'explore' | 'settings'
+type GraphTab = 'expressions' | 'citations' | 'facts' | 'explore' | 'settings'
 
 /** 图详情各列表 Tab 共用的两栏布局：左侧内容，右侧图信息。 */
 const listLayoutClass = 'grid h-[var(--graph-panel-height)] min-h-0 grid-cols-[minmax(0,1fr)_220px] items-start gap-7 max-[800px]:h-auto max-[800px]:grid-cols-1'
@@ -139,6 +140,7 @@ export function GraphDetail({
     const headerRef = useRef<HTMLDivElement>(null)
     const [headerHeight, setHeaderHeight] = useState(44)
     const expressionsScroll = useRef<HTMLDivElement>(null)
+    const citationsScroll = useRef<HTMLDivElement>(null)
     const factsScroll = useRef<HTMLDivElement>(null)
     const settingsScroll = useRef<HTMLDivElement>(null)
     const tabScroll = useRef<Partial<Record<GraphTab, number>>>({})
@@ -163,6 +165,7 @@ export function GraphDetail({
     const highlightedPath = useMemo(() => highlightTipId ? getAncestors(actions, highlightTipId) : [], [actions, highlightTipId])
     const references = useMemo(() => getActionReferences(actions), [actions])
     const visibleExpressions = useMemo(() => searchExpressions(expressionNodes, actions, users, listQuery), [expressionNodes, actions, users, listQuery])
+    const visibleCitations = useMemo(() => searchCitationReferences(references, users, listQuery), [references, users, listQuery])
     const visibleFacts = useMemo(() => searchActions(facts, users, listQuery), [facts, users, listQuery])
     const participantUuids = [...new Set(actions.map((action) => action.authorUuid))]
     const contributorIds = useMemo(() => {
@@ -198,6 +201,7 @@ export function GraphDetail({
     // ── Tab 与阅读位置：列表在固定面板内滚动，只记录各自内容区的 scrollTop ──
     const listScroll = useCallback((tab: GraphTab) => {
         if (tab === 'expressions') return expressionsScroll.current
+        if (tab === 'citations') return citationsScroll.current
         if (tab === 'facts') return factsScroll.current
         if (tab === 'settings') return settingsScroll.current
         return null
@@ -249,7 +253,14 @@ export function GraphDetail({
         pendingLocate.current = true
         switchTab('explore')
     }
-    // 引用条目定位具体箭头，两端 Action、引用态度和快照在右侧一起展示。
+    const openCitationInExplore = (reference: ActionReference) => {
+        setDetailsVisible(true)
+        setSelection({kind: 'reference', id: reference.uuid})
+        setFocusRequest((value) => value + 1)
+        pendingLocate.current = true
+        switchTab('explore')
+    }
+    // 引用条目定位具体箭头，两端表达、引用态度、观点和快照在右侧一起展示。
 
     const rememberPagePosition = () => {
         rememberTabScroll()
@@ -374,6 +385,8 @@ export function GraphDetail({
                         <TabsList flush showDivider={false}>
                             <TabsTrigger value="expressions"><span className="inline-flex items-center gap-1.5"><MessageCircle
                                 size={16}/>表达</span></TabsTrigger>
+                            <TabsTrigger value="citations"><span className="inline-flex items-center gap-1.5"><Link2
+                                size={16}/>引用</span></TabsTrigger>
                             <TabsTrigger value="facts"><span className="inline-flex items-center gap-1.5"><Footprints
                                 size={16}/>行动</span></TabsTrigger>
                             <TabsTrigger value="explore"><span className="inline-flex items-center gap-1.5"><Sparkles
@@ -390,13 +403,13 @@ export function GraphDetail({
                         <Maximize2 size={14}/>重新铺满
                     </button>
                     </div>
-                    {(activeTab === 'expressions' || activeTab === 'facts') &&
+                    {(activeTab === 'expressions' || activeTab === 'citations' || activeTab === 'facts') &&
                         <div className="mt-3 grid grid-cols-[minmax(0,1fr)_220px] gap-7 max-[800px]:grid-cols-1">
                             <label className="flex h-10 min-w-0 items-center gap-2 rounded-md border border-line bg-surface px-3 text-muted focus-within:border-signal">
                                 <Search size={16}/>
                                 <input className="min-w-0 flex-1 border-0 bg-transparent text-sm text-ink outline-none" type="search"
                                        title="搜索当前栏目"
-                                       placeholder={activeTab === 'facts' ? '搜索行动正文或作者' : '搜索表达标题、正文或作者'}
+                                       placeholder={activeTab === 'citations' ? '搜索引用观点或双方资料' : activeTab === 'facts' ? '搜索行动正文或作者' : '搜索表达标题、正文或作者'}
                                        value={listQuery} onChange={(event) => setListQuery(event.target.value)}/>
                             </label>
                         </div>}
@@ -406,6 +419,13 @@ export function GraphDetail({
                                     participantUuids={participantUuids} users={users} contentRef={expressionsScroll}>
                         <ActionPostList nodes={visibleExpressions} actions={actions} users={users} mode="expression" infinite searchQuery={listQuery}
                                         active={active && activeTab === 'expressions'} onExplore={openInExplore}/>
+                    </GraphListPanel>
+                </TabsContent>
+                <TabsContent value="citations" keepMounted>
+                    <GraphListPanel graph={graph} actionCount={actions.length} lastActionAt={facts[0]?.createdAt}
+                                    participantUuids={participantUuids} users={users} contentRef={citationsScroll}>
+                        <CitationList references={visibleCitations} users={users} active={active && activeTab === 'citations'}
+                                      infinite searchQuery={listQuery} onExplore={openCitationInExplore}/>
                     </GraphListPanel>
                 </TabsContent>
                 <TabsContent value="facts" keepMounted>

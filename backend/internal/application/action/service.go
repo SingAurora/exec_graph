@@ -42,7 +42,7 @@ func publish(tx Transaction, actor identity.Actor, input CreateActionInput) (cat
 	if err != nil {
 		return zero, err
 	}
-	sources, count, level, err := ResolveSources(graph, input)
+	sources, count, level, err := ResolveSources(graph, input, actor.UserID)
 	if err != nil {
 		return zero, err
 	}

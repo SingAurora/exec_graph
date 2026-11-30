@@ -197,6 +197,89 @@ func Migrate(ctx context.Context, db *gorm.DB) error {
 				return fmt.Errorf("记录图级提示词迁移版本: %w", err)
 			}
 		}
+		if applied < 26 {
+			// 引用从 Action 改为其他人的表达：保存来源表达版本、表达快照和观点。
+			if !conn.Migrator().HasColumn(&model.ActionReference{}, "SourceExpressionVersionUUID") {
+				if err := conn.Migrator().AddColumn(&model.ActionReference{}, "SourceExpressionVersionUUID"); err != nil {
+					return fmt.Errorf("添加引用表达版本列: %w", err)
+				}
+			}
+			if !conn.Migrator().HasColumn(&model.ActionReference{}, "Opinion") {
+				if err := conn.Migrator().AddColumn(&model.ActionReference{}, "Opinion"); err != nil {
+					return fmt.Errorf("添加引用观点列: %w", err)
+				}
+			}
+			if !conn.Migrator().HasColumn(&model.GenerationSource{}, "Opinion") {
+				if err := conn.Migrator().AddColumn(&model.GenerationSource{}, "Opinion"); err != nil {
+					return fmt.Errorf("添加生成来源观点列: %w", err)
+				}
+			}
+			for _, name := range []string{"ck_action_references", "ck_ai_generation_sources"} {
+				if conn.Migrator().HasConstraint(&model.ActionReference{}, name) {
+					if err := conn.Migrator().DropConstraint(&model.ActionReference{}, name); err != nil {
+						return fmt.Errorf("移除旧引用约束 %s: %w", name, err)
+					}
+				}
+			}
+			if conn.Migrator().HasConstraint(&model.GenerationSource{}, "ck_ai_generation_sources") {
+				if err := conn.Migrator().DropConstraint(&model.GenerationSource{}, "ck_ai_generation_sources"); err != nil {
+					return fmt.Errorf("移除旧生成来源约束: %w", err)
+				}
+			}
+			for _, statement := range []string{
+				`UPDATE action_references r
+				 JOIN action_document_states s ON s.node_uuid = r.source_node_uuid AND s.kind = 'expression'
+				 JOIN action_document_versions v ON v.uuid = s.effective_version_uuid
+				 SET r.source_expression_version_uuid = s.effective_version_uuid, r.snapshot = v.markdown`,
+				`UPDATE ai_generation_sources g
+				 JOIN action_document_states s ON s.node_uuid = g.source_node_uuid AND s.kind = 'expression'
+				 JOIN action_document_versions v ON v.uuid = s.effective_version_uuid
+				 SET g.source_expression_version_uuid = s.effective_version_uuid, g.snapshot = v.markdown`,
+			} {
+				if err := conn.Exec(statement).Error; err != nil {
+					return fmt.Errorf("迁移引用表达快照: %w", err)
+				}
+			}
+			for _, table := range []string{"action_references", "ai_generation_sources"} {
+				var count int64
+				if err := conn.Raw("SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = ? AND column_name = 'reason'", table).Scan(&count).Error; err != nil {
+					return fmt.Errorf("检查旧引用理由列: %w", err)
+				}
+				if count > 0 {
+					if err := conn.Exec("UPDATE `" + table + "` SET opinion = COALESCE(opinion, reason)").Error; err != nil {
+						return fmt.Errorf("迁移引用观点: %w", err)
+					}
+				}
+			}
+			for _, statement := range []string{
+				"UPDATE action_references SET opinion = '未填写观点' WHERE stance <> 'adopt' AND opinion IS NULL",
+				"UPDATE ai_generation_sources SET opinion = '未填写观点' WHERE stance <> 'adopt' AND opinion IS NULL",
+			} {
+				if err := conn.Exec(statement).Error; err != nil {
+					return fmt.Errorf("补齐旧引用观点: %w", err)
+				}
+			}
+			for _, table := range []string{"action_references", "ai_generation_sources"} {
+				var count int64
+				if err := conn.Raw("SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = ? AND column_name = 'reason'", table).Scan(&count).Error; err != nil {
+					return fmt.Errorf("检查旧引用理由列: %w", err)
+				}
+				if count > 0 {
+					if err := conn.Exec("ALTER TABLE `" + table + "` DROP COLUMN reason").Error; err != nil {
+						return fmt.Errorf("移除旧引用理由列: %w", err)
+					}
+				}
+			}
+			if err := conn.Exec("ALTER TABLE `action_references` ADD CONSTRAINT `ck_action_references` CHECK ((kind IN ('primary', 'citation')) AND (source_node_version > 0) AND (stance IN ('adopt', 'doubt', 'reject')) AND (kind <> 'citation' OR source_expression_version_uuid IS NOT NULL) AND (stance = 'adopt' OR (opinion IS NOT NULL AND CHAR_LENGTH(TRIM(opinion)) > 0)))").Error; err != nil {
+				return fmt.Errorf("添加表达引用约束: %w", err)
+			}
+			if err := conn.Exec("ALTER TABLE `ai_generation_sources` ADD CONSTRAINT `ck_ai_generation_sources` CHECK ((kind IN ('primary', 'citation')) AND (source_node_version > 0) AND (stance IN ('adopt', 'doubt', 'reject')) AND (stance = 'adopt' OR (opinion IS NOT NULL AND CHAR_LENGTH(TRIM(opinion)) > 0)))").Error; err != nil {
+				return fmt.Errorf("添加生成来源表达约束: %w", err)
+			}
+			if err := conn.Create(&model.SchemaVersion{Version: 26, AppliedAt: time.Now().UTC()}).Error; err != nil {
+				return fmt.Errorf("记录表达引用迁移版本: %w", err)
+			}
+		}
 		if applied < 25 {
 			// v24 的模型已移除 AgreementPrompt，HasColumn 无法再识别旧列；直接按 information_schema 删除。
 			var count int64

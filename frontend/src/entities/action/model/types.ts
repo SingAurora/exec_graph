@@ -14,19 +14,20 @@ export type ActionDocumentRevision = {
 /** 继续修改表达时的聊天消息，可记录实际参与该轮对话的用户。 */
 export type ActionExpressionMessage = ChatMessage & { authorUuid?: string }
 
-/** 对其他 Action 的一次引用；缺省态度是 adopt。 */
+/** 对其他人的一条表达（Paper）的引用；缺省态度是 adopt。 */
 export type ActionCitation = {
   sourceUuid: string
   sourceVersion: number
+  sourceExpressionVersionUuid: string
   stance: 'adopt' | 'doubt' | 'reject'
-  reason?: string
+  opinion?: string
   snapshot: string
   createdAt: string
 }
 
 /**
  * 已发布的行动节点：一个 Action 同时承载行动事实和作者的表达（Paper）。
- * 节点可以引用其他 Action；引用默认采纳，doubt/reject 才需要理由。
+ * 节点可以引用其他人的表达；引用默认采纳，doubt/reject 才需要观点。
  */
 export type ActionNode = {
   uuid: string

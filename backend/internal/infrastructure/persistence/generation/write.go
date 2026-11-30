@@ -36,7 +36,7 @@ func (t *generationTransaction) Reserve(p app.Pending) error {
 		return err
 	}
 	for _, source := range p.Sources {
-		if err := t.DB.Create(&model.GenerationSource{GraphUUID: p.GraphID, GenerationUUID: p.ID, SourceNodeUUID: source.NodeID, SourceNodeVersion: source.Version, Kind: source.Kind, SourceExpressionVersionUUID: pointer(source.ExpressionID), Stance: source.Stance, Reason: pointer(source.Reason), Snapshot: source.Snapshot}).Error; err != nil {
+		if err := t.DB.Create(&model.GenerationSource{GraphUUID: p.GraphID, GenerationUUID: p.ID, SourceNodeUUID: source.NodeID, SourceNodeVersion: source.Version, Kind: source.Kind, SourceExpressionVersionUUID: pointer(source.ExpressionID), Stance: source.Stance, Opinion: pointer(source.Opinion), Snapshot: source.Snapshot}).Error; err != nil {
 			return err
 		}
 	}

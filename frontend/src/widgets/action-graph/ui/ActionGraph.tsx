@@ -175,7 +175,7 @@ export function ActionGraph({ actions, highlightedPath, users, selectedId, selec
           <svg className="action-graph-edge-targets" width={GRAPH_WIDTH} height={layout.height}>
             {hitPaths.map((edge) => {
               const reference = referenceById.get(edge.id)!
-              const label = `节点 #${reference.source.number} → #${reference.target.number}，${reference.sameAuthor ? '同一作者引用' : '跨作者引用'}，${reference.stance === 'adopt' ? '采纳' : reference.stance === 'doubt' ? '存疑' : '不采纳'}`
+              const label = `节点 #${reference.source.number} → #${reference.target.number}，${reference.isCitation ? `引用表达，${reference.stance === 'adopt' ? '采纳' : reference.stance === 'doubt' ? '存疑' : '不采纳'}` : '行动接续'}`
               return (
                 <path key={edge.id} d={edge.path} tabIndex={0}
                   onClick={() => selectReference(edge.id)}

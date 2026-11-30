@@ -1,19 +1,20 @@
 import type { ActionCitation, ActionNode } from '../model/types'
 import { getActionParentUuids } from './graph'
 
-/** 一条引用边的展示模型：target Paper 引用 source Action。 */
+/** 一条图边：target Paper 引用 source 表达；isCitation=false 表示行动接续。 */
 export type ActionReference = {
   uuid: string
   source: ActionNode
   target: ActionNode
   sameAuthor: boolean
   incorporated: boolean
-  stance: 'adopt' | 'doubt' | 'reject'
-  reason?: string
+  isCitation: boolean
+  stance?: 'adopt' | 'doubt' | 'reject'
+  opinion?: string
   snapshot: string
 }
 
-/** 从节点 citations 还原箭头；缺省态度为 adopt。 */
+/** 从节点 citations 还原引用表达边；接续边没有引用态度。 */
 export function getActionReferences(actions: ActionNode[]): ActionReference[] {
   const byId = new Map(actions.map((node) => [node.uuid, node]))
   return actions.flatMap((target) => getActionParentUuids(target).flatMap((sourceUuid): ActionReference[] => {
@@ -26,14 +27,15 @@ export function getActionReferences(actions: ActionNode[]): ActionReference[] {
       target,
       sameAuthor: source.authorUuid === target.authorUuid,
       incorporated: source.uuid !== target.parentUuid,
-      stance: citation?.stance ?? 'adopt',
-      reason: citation?.reason,
-      snapshot: citation?.snapshot ?? source.objectiveMarkdown ?? source.markdown,
+      isCitation: Boolean(citation),
+      stance: citation?.stance,
+      opinion: citation?.opinion,
+      snapshot: citation?.snapshot ?? source.expressionMarkdown ?? '',
     }]
   }))
 }
 
-/** 当前节点直接引用的 Action。 */
+/** 当前 Paper 对其他人的表达的直接引用。 */
 export function getActionSourceCitations(actions: ActionNode[], nodeUuid: string): Array<ActionCitation & { source: ActionNode; incorporated: boolean }> {
   const byId = new Map(actions.map((node) => [node.uuid, node]))
   const target = byId.get(nodeUuid)

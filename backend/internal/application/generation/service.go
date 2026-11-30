@@ -199,7 +199,7 @@ func prepare(tx Transaction, actor identity.Actor, key string, input GenerateInp
 			starts = append(starts, input.ParentID)
 		}
 		starts = append(starts, input.MergedParentIDs...)
-		batch.Sources, _, _, err = action.ResolveSources(graph, action.CreateActionInput{ParentID: input.ParentID, MergedParentIDs: input.MergedParentIDs, SourceVersions: input.SourceVersions, Citations: input.Citations})
+		batch.Sources, _, _, err = action.ResolveSources(graph, action.CreateActionInput{ParentID: input.ParentID, MergedParentIDs: input.MergedParentIDs, SourceVersions: input.SourceVersions, Citations: input.Citations}, actor.UserID)
 		if err != nil {
 			return batch, nil, err
 		}

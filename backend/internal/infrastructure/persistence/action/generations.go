@@ -62,11 +62,11 @@ func (t *actionTransaction) Generation(uuid string) (app.Generation, error) {
 		if source.SourceExpressionVersionUUID != nil {
 			expressionID = *source.SourceExpressionVersionUUID
 		}
-		reason := ""
-		if source.Reason != nil {
-			reason = *source.Reason
+		opinion := ""
+		if source.Opinion != nil {
+			opinion = *source.Opinion
 		}
-		result.Sources = append(result.Sources, app.GenerationSource{GraphID: source.GraphUUID, NodeID: source.SourceNodeUUID, Kind: source.Kind, Version: source.SourceNodeVersion, ExpressionID: expressionID, Stance: source.Stance, Reason: reason, Snapshot: source.Snapshot})
+		result.Sources = append(result.Sources, app.GenerationSource{GraphID: source.GraphUUID, NodeID: source.SourceNodeUUID, Kind: source.Kind, Version: source.SourceNodeVersion, ExpressionID: expressionID, Stance: source.Stance, Opinion: opinion, Snapshot: source.Snapshot})
 	}
 	if err := t.messages(row, &result); err != nil {
 		return result, err
