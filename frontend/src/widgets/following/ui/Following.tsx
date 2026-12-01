@@ -10,7 +10,6 @@ import { GraphContextLink } from '../../../entities/graph/ui/GraphContextLink'
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from '../../../shared/ui/tabs/Tabs'
 import { ActionPostList } from '../../action-posts/ui/ActionPostList'
 import { CitationList } from '../../citation-list/ui/CitationList'
-import { FollowButton } from '../../../features/follow/ui/FollowButton'
 import { FollowedDirectory } from './FollowedDirectory'
 import { ListSkeleton } from '../../../shared/ui/ListSkeleton'
 import { firstLevelPageCache } from '../../../shared/lib/query-cache'
@@ -94,11 +93,11 @@ export function Following({ scope, active, initialTab = 'expressions', sources: 
   const graphTrailing = (node: ActionNode) => {
     const graph = graphsById.get(node.graphUuid)
     if (!graph) return null
-    return <div className="flex max-w-[280px] items-center justify-end gap-2"><GraphContextLink id={graph.uuid} title={graph.title} onOpen={onOpenGraph} /><FollowButton kind="graph" name={graph.title} following={source.graphUuids.includes(graph.uuid)} onChange={(next) => onSetGraphFollow(graph.uuid, next)} /></div>
+    return <GraphContextLink id={graph.uuid} title={graph.title} onOpen={onOpenGraph} />
   }
   const userTrailing = (reference: ReturnType<typeof getActionReferences>[number]) => {
     const user = displayUsers.find((item) => item.uuid === reference.target.authorUuid)
-    return <div className="flex max-w-[220px] items-center justify-end gap-2"><span className="truncate text-xs text-muted">{user?.name ?? reference.target.authorUuid}</span><FollowButton kind="user" name={user?.name ?? reference.target.authorUuid} following={source.userUuids.includes(reference.target.authorUuid)} onChange={(next) => onSetUserFollow(reference.target.authorUuid, next)} /></div>
+    return <span className="max-w-[220px] truncate text-xs text-muted">{user?.name ?? reference.target.authorUuid}</span>
   }
 
   const markRead = useMutation({ mutationFn: (uuid: string) => setNotificationRead(uuid, true), onSuccess: () => client.invalidateQueries({ queryKey: ['notifications'] }) })
