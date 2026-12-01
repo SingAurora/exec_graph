@@ -126,7 +126,7 @@ export function SettingsPanel({profile, onSave}: SettingsPanelProps) {
                                         <span
                                             className={`shrink-0 tabular-nums ${bioError ? 'text-coral' : 'text-muted'}`}>{bioLength}/{PROFILE_BIO_LIMIT}</span>
                                     </div>
-                                    <div className="flex items-center justify-between gap-3 text-xs leading-5 text-muted"><label htmlFor="profile-bio-markdown">按 Markdown 渲染个人简介</label><Switch id="profile-bio-markdown" checked={draft.bioMarkdown ?? false} onCheckedChange={(checked) => update('bioMarkdown', checked)} /></div>
+                                    <div className="flex items-center gap-2 text-xs leading-5 text-muted"><Switch id="profile-bio-markdown" checked={draft.bioMarkdown ?? false} onCheckedChange={(checked) => update('bioMarkdown', checked)} /><label htmlFor="profile-bio-markdown">markdown格式</label></div>
                                 </div>
                                 <div className="flex justify-end gap-2">
                                     <button className="quiet-button" type="button"
