@@ -7,7 +7,7 @@ const tone: Record<Stance, string> = {
   doubt: 'border-warning text-warning',
   reject: 'border-coral text-coral',
 }
-const label: Record<Stance, string> = { adopt: '采纳', doubt: '存疑', reject: '不采纳' }
+const label: Record<Stance, string> = { adopt: '认可', doubt: '质疑', reject: '反对' }
 
 /** 图例和详情统一使用的圆形引用态度标记；外圈与图内 SVG 标记保持同一尺寸。 */
 export function CitationStanceBadge({ stance, compact = false }: { stance: Stance; compact?: boolean }) {

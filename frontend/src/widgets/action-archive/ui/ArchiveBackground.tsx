@@ -6,7 +6,7 @@ import { getActionReferences } from '../../../entities/action/lib/references'
 import type { ActionReference } from '../../../entities/action/lib/references'
 
 const stanceLabels: Record<NonNullable<ActionReference['stance']>, string> = {
-  adopt: '采纳', doubt: '存疑', reject: '不采纳',
+  adopt: '认可', doubt: '质疑', reject: '反对',
 }
 
 /** 展示引用背景、引用态度和已保存的指引；图关系不等同于当时完整的 AI 请求日志。 */

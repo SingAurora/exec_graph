@@ -86,18 +86,18 @@ export function NodeComposer({ graphUuid, parent, actions, profile, onBack, onCo
             <h2 className="flex items-center gap-2 text-sm font-medium"><Link2 size={15} />引用其他人的表达 <span className="text-xs font-normal text-muted">可选</span></h2>
             <span className="text-xs text-muted">{citations.length} 条</span>
           </div>
-          <p className="text-xs leading-5 text-muted">引用用于和其他人的表达建立联系；表达本身不会继承。存疑或不采纳时必须写观点。</p>
+          <p className="text-xs leading-5 text-muted">引用用于和其他人的表达建立联系；表达本身不会继承。质疑或反对时必须写观点。</p>
           {citations.map((citation) => <div className="grid gap-2 rounded-lg border border-line bg-surface p-3" key={citation.sourceUuid}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs text-muted">{getNodeCode(citation.source)} · {citation.source.expressionTitle || getMarkdownSummary(citation.source.expressionMarkdown ?? '') || '表达'}</span>
               <div className="flex items-center gap-2">
                 <select className="rounded border border-line bg-paper px-2 py-1 text-xs" value={citation.stance} onChange={(event) => changeCitation(citation.sourceUuid, { stance: event.target.value as CitationInput['stance'], opinion: event.target.value === 'adopt' ? citation.opinion : citation.opinion })} title="引用态度">
-                  <option value="adopt">采纳</option><option value="doubt">存疑</option><option value="reject">不采纳</option>
+                  <option value="adopt">认可</option><option value="doubt">质疑</option><option value="reject">反对</option>
                 </select>
                 <button className="icon-button" type="button" onClick={() => removeCitation(citation.sourceUuid)} title="移除引用"><Trash2 size={15} /></button>
               </div>
             </div>
-            <textarea className="min-h-16 rounded border border-line bg-paper px-2 py-1.5 text-xs leading-5" maxLength={500} value={citation.opinion ?? ''} placeholder={citation.stance === 'adopt' ? '写一段对这条表达的观点（可选）' : '说明存疑或不采纳的观点'} onChange={(event) => changeCitation(citation.sourceUuid, { opinion: event.target.value })} title="引用观点" />
+            <textarea className="min-h-16 rounded border border-line bg-paper px-2 py-1.5 text-xs leading-5" maxLength={500} value={citation.opinion ?? ''} placeholder={citation.stance === 'adopt' ? '写一段对这条表达的观点（可选）' : '说明质疑或反对的观点'} onChange={(event) => changeCitation(citation.sourceUuid, { opinion: event.target.value })} title="引用观点" />
           </div>)}
           {candidates.length > 0 && <div className="flex flex-wrap items-center gap-2">
             <select className="min-w-0 flex-1 rounded border border-line bg-surface px-2 py-2 text-xs" value={selectedSource} onChange={(event) => addCitation(event.target.value)} title="添加引用">

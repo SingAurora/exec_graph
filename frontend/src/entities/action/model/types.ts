@@ -26,8 +26,8 @@ export type ActionCitation = {
 }
 
 /**
- * 已发布的行动节点：一个 Action 同时承载行动事实和作者的表达（Paper）。
- * 节点可以引用其他人的表达；引用默认采纳，doubt/reject 才需要观点。
+ * 已发布的行动节点：一个 Action 同时承载行动事实和作者的表达。
+ * 节点可以引用其他人的表达以建立联结；引用态度为认可（默认）、质疑或反对，doubt/reject 必须写观点。
  */
 export type ActionNode = {
   uuid: string

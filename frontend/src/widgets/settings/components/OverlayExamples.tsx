@@ -73,7 +73,7 @@ export function OverlayExamples() {
       <ShowcaseCard name="短时通知" term="Toast" source="项目封装 · Radix UI" description="操作后短暂出现并自动消失，适合保存结果、警告和失败反馈。">
         <div className="flex flex-wrap gap-2">
           <button className="quiet-button" type="button" onClick={() => showToast({ kind: 'info', message: '演示：记录已保存。' })}><Info size={13} className="mr-1.5" />提示</button>
-          <button className="quiet-button !text-warning" type="button" onClick={() => showToast({ kind: 'warning', message: '演示：引用不采纳。' })}>警告</button>
+          <button className="quiet-button !text-warning" type="button" onClick={() => showToast({ kind: 'warning', message: '演示：引用反对。' })}>警告</button>
           <button className="quiet-button !text-coral" type="button" onClick={() => showToast({ kind: 'error', message: '演示：保存失败，请重试。' })}>错误</button>
         </div>
         <p className="text-[11px] text-muted">通知出现在页面顶部，不打断当前操作</p>

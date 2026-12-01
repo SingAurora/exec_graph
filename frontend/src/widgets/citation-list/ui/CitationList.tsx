@@ -27,7 +27,7 @@ type Props = {
   renderTrailing?: (reference: ActionReference) => ReactNode
 }
 
-const stanceLabels = { adopt: '采纳', doubt: '存疑', reject: '不采纳' } as const
+const stanceLabels = { adopt: '认可', doubt: '质疑', reject: '反对' } as const
 
 /** 引用栏目展示“谁引用了谁的表达、态度和观点”。 */
 export function CitationList({ references, users, active, infinite = true, searchQuery, showEnd, unreadTargetUuids, onExplore, renderContext, renderTrailing }: Props) {

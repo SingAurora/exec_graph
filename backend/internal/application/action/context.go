@@ -121,7 +121,7 @@ func ResolveCitations(graph Graph, citations []CitationStance, actorID string) (
 			}
 		}
 		if stance != "adopt" && opinion == "" {
-			return nil, fault.New(fault.Invalid, "存疑或不采纳必须说明观点")
+			return nil, fault.New(fault.Invalid, "质疑或反对必须说明观点")
 		}
 		sources = append(sources, GenerationSource{GraphID: graph.ID, NodeID: node.ID, Kind: "citation", Version: node.Version, ExpressionID: node.Expression.ID, ExpressionText: node.Expression.Markdown, Stance: stance, Opinion: opinion, Snapshot: node.Expression.Markdown})
 	}

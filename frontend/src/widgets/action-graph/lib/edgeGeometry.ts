@@ -33,17 +33,17 @@ function getEdgeMarkers(graph: Core, className: string): EdgeMarker[] {
   })
 }
 
-/** 采纳的对勾位置。 */
+/** 认可的对勾位置。 */
 export function getSatisfiedEdgeMarkers(graph: Core): EdgeMarker[] {
   return getEdgeMarkers(graph, 'satisfied')
 }
 
-/** 不采纳的圆圈叉位置。 */
+/** 反对的圆圈叉位置。 */
 export function getExceptionEdgeMarkers(graph: Core): EdgeMarker[] {
   return getEdgeMarkers(graph, 'exception')
 }
 
-/** 存疑的问号位置。 */
+/** 质疑的问号位置。 */
 export function getDoubtEdgeMarkers(graph: Core): EdgeMarker[] {
   return getEdgeMarkers(graph, 'doubt')
 }

@@ -20,9 +20,9 @@ type Props = {
 }
 
 const stanceLabels: Record<NonNullable<ActionReference['stance']>, string> = {
-  adopt: '采纳这个行动',
-  doubt: '对这个行动存疑',
-  reject: '不采纳这个行动',
+  adopt: '认可这条表达',
+  doubt: '质疑这条表达',
+  reject: '反对这条表达',
 }
 
 /** 选中箭头的详情：引用双方、表达快照、态度和观点。 */
@@ -55,7 +55,7 @@ export function ActionReferenceDetail({ reference, actions, users, onSelectNode,
       <section className="px-6 py-4">
         <ReferenceNode label="被引用表达" node={source} actions={actions} author={userById.get(source.authorUuid)} onSelect={onSelectNode} />
         <div className="my-2 ml-4 h-5 border-l border-line" />
-        <ReferenceNode label="引用方 Paper" node={target} actions={actions} author={userById.get(target.authorUuid)} onSelect={onSelectNode} />
+        <ReferenceNode label="引用方行动" node={target} actions={actions} author={userById.get(target.authorUuid)} onSelect={onSelectNode} />
       </section>
 
       <section className="action-reading-document px-6 py-4">

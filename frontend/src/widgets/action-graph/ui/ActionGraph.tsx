@@ -34,7 +34,7 @@ type Props = {
   onClearHighlight: () => void
 }
 
-/** Cytoscape 行动图：实虚线表示作者关系，标记表示采纳、存疑或不采纳；React 管理选择和工具栏。 */
+/** Cytoscape 行动图：实虚线表示作者关系，标记表示认可、质疑或反对；React 管理选择和工具栏。 */
 export function ActionGraph({ actions, highlightedPath, users, selectedId, selectedReferenceUuid, showLegend, background, active = true, focusRequest = 0, locateRequest = 0, detailsVisible = true, onSelect, onSelectReference, onClearHighlight }: Props) {
   const container = useRef<HTMLDivElement>(null)
   const targets = useRef<HTMLDivElement>(null)
@@ -175,7 +175,7 @@ export function ActionGraph({ actions, highlightedPath, users, selectedId, selec
           <svg className="action-graph-edge-targets" width={GRAPH_WIDTH} height={layout.height}>
             {hitPaths.map((edge) => {
               const reference = referenceById.get(edge.id)!
-              const label = `节点 ${reference.source.code || reference.source.number} → ${reference.target.code || reference.target.number}，${reference.isCitation ? `引用表达，${reference.stance === 'adopt' ? '采纳' : reference.stance === 'doubt' ? '存疑' : '不采纳'}` : '行动接续'}`
+              const label = `节点 ${reference.source.code || reference.source.number} → ${reference.target.code || reference.target.number}，${reference.isCitation ? `引用表达，${reference.stance === 'adopt' ? '认可' : reference.stance === 'doubt' ? '质疑' : '反对'}` : '行动接续'}`
               return (
                 <path key={edge.id} d={edge.path} tabIndex={0}
                   onClick={() => selectReference(edge.id)}

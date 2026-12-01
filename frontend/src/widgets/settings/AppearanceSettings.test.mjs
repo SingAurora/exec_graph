@@ -38,7 +38,7 @@ describe('appearance preferences', () => {
   test('the preview shows the shared citation legend only when enabled', () => {
     expect(render()).not.toContain('行动接续')
     const html = render({ showActionGraphLegend: true })
-    for (const label of ['行动接续', '引用表达', '采纳', '存疑', '不采纳', '节点层级']) expect(html).toContain(label)
+    for (const label of ['行动接续', '引用表达', '认可', '质疑', '反对', '节点层级']) expect(html).toContain(label)
     expect(html).toContain('data-state="checked"')
   })
 
