@@ -5,8 +5,6 @@ import type { ActionNode, ActionDocumentMode } from '../../../entities/action/mo
 import { getActionExpression } from '../../../entities/action/lib/expressions'
 import { getActionReferences } from '../../../entities/action/lib/references'
 import { prioritizeUnreadNewestFirst } from '../../../entities/following/lib/prioritize'
-import type { Graph } from '../../../entities/graph/model/types'
-import { GraphContextLink } from '../../../entities/graph/ui/GraphContextLink'
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from '../../../shared/ui/tabs/Tabs'
 import { ActionPostList } from '../../action-posts/ui/ActionPostList'
 import { CitationList } from '../../citation-list/ui/CitationList'
@@ -64,8 +62,6 @@ export function Following({ scope, active, initialTab = 'expressions', sources: 
     return [...byId.values()]
   }, [expressionActions, citationActions, followedUsers])
 
-  const activeGraphs = useMemo<Graph[]>(() => tab === 'graphs' ? graphsQuery.data?.items ?? [] : [...(expressions.data?.graphs ?? []), ...(citations.data?.graphs ?? [])], [tab, graphsQuery.data?.items, expressions.data?.graphs, citations.data?.graphs])
-  const graphsById = useMemo(() => new Map(activeGraphs.map((graph) => [graph.uuid, graph])), [activeGraphs])
 
   useLayoutEffect(() => {
     if (!active) return
@@ -89,16 +85,6 @@ export function Following({ scope, active, initialTab = 'expressions', sources: 
         : tab === 'graphs' ? followingTabKeys.graphs(scope) : followingTabKeys.users(scope)
     void client.refetchQueries({ queryKey: key, exact: true })
   }, [active, client, scope, tab])
-
-  const graphTrailing = (node: ActionNode) => {
-    const graph = graphsById.get(node.graphUuid)
-    if (!graph) return null
-    return <GraphContextLink id={graph.uuid} title={graph.title} onOpen={onOpenGraph} />
-  }
-  const userTrailing = (reference: ReturnType<typeof getActionReferences>[number]) => {
-    const user = displayUsers.find((item) => item.uuid === reference.target.authorUuid)
-    return <span className="max-w-[220px] truncate text-xs text-muted">{user?.name ?? reference.target.authorUuid}</span>
-  }
 
   const markRead = useMutation({ mutationFn: (uuid: string) => setNotificationRead(uuid, true), onSuccess: () => client.invalidateQueries({ queryKey: ['notifications'] }) })
   const readAll = useMutation({ mutationFn: readAllNotifications, onSuccess: () => client.invalidateQueries({ queryKey: ['notifications'] }) })
@@ -128,8 +114,8 @@ export function Following({ scope, active, initialTab = 'expressions', sources: 
         <button className="text-button text-xs" type="button" disabled={readAll.isPending || (!unreadExpression && !unreadCitation)} onClick={() => readAll.mutate()}>全部已读</button>
       </div>
       <div ref={contentRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-2 max-[800px]:overflow-visible">
-      <TabsContent value="expressions" keepMounted className="pt-2">{loading(expressions) ?? <ActionPostList nodes={visibleExpressionNodes} actions={expressionActions} users={displayUsers} mode="expression" infinite={false} showEnd active={active && tab === 'expressions'} unreadNodeUuids={unreadExpressionNodes} onExplore={(node, mode) => { markNodeRead(node); onOpenNode(node, mode) }} renderTrailing={graphTrailing} />}</TabsContent>
-      <TabsContent value="citations" keepMounted className="pt-2">{loading(citations) ?? <CitationList references={citationReferences} users={displayUsers} active={active && tab === 'citations'} infinite={false} showEnd unreadTargetUuids={unreadCitationNodes} onExplore={(reference) => { markCitationRead(reference); onOpenNode(reference.target, 'expression') }} renderTrailing={userTrailing} />}</TabsContent>
+      <TabsContent value="expressions" keepMounted className="pt-2">{loading(expressions) ?? <ActionPostList nodes={visibleExpressionNodes} actions={expressionActions} users={displayUsers} mode="expression" infinite={false} showEnd active={active && tab === 'expressions'} unreadNodeUuids={unreadExpressionNodes} onExplore={(node, mode) => { markNodeRead(node); onOpenNode(node, mode) }} />}</TabsContent>
+      <TabsContent value="citations" keepMounted className="pt-2">{loading(citations) ?? <CitationList references={citationReferences} users={displayUsers} active={active && tab === 'citations'} infinite={false} showEnd unreadTargetUuids={unreadCitationNodes} onExplore={(reference) => { markCitationRead(reference); onOpenNode(reference.target, 'expression') }} />}</TabsContent>
       <TabsContent value="graphs" keepMounted>{loading(graphsQuery) ?? <FollowedDirectory kind="graphs" graphs={graphsQuery.data?.items ?? []} users={followedUsers} actions={expressionActions} onOpenGraph={onOpenGraph} onSetGraphFollow={onSetGraphFollow} onSetUserFollow={onSetUserFollow} followingGraphUuids={source.graphUuids} followingUserUuids={source.userUuids} />}</TabsContent>
       <TabsContent value="users" keepMounted>{loading(usersQuery) ?? <FollowedDirectory kind="users" graphs={graphsQuery.data?.items ?? []} users={followedUsers} actions={expressionActions} onOpenGraph={onOpenGraph} onSetGraphFollow={onSetGraphFollow} onSetUserFollow={onSetUserFollow} followingGraphUuids={source.graphUuids} followingUserUuids={source.userUuids} />}</TabsContent>
       </div>
