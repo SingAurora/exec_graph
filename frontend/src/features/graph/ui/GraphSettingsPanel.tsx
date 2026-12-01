@@ -8,6 +8,7 @@ import { defaultGraphBackground } from '../../../entities/graph/lib/appearance'
 import { useToast } from '../../../shared/ui/toast/useToast'
 import { ImageCropDialog, type ImageCropSource } from '../../../shared/ui/image-crop/ImageCropDialog'
 import { HelpPopover } from '../../../shared/ui/help/HelpPopover'
+import { Switch } from '../../../shared/ui/switch/Switch'
 import { validateGraphDescription, validateGraphTitle } from '../../../entities/graph/lib/validation'
 import { GRAPH_DESCRIPTION_LIMIT, GRAPH_DIRECTION_LIMIT } from '../../../entities/graph/model/limits'
 
@@ -92,7 +93,7 @@ export function GraphSettingsPanel({ id, graph, onSave, canEdit = true, deletion
             <span className="text-coral">{descriptionError}</span>
             <span className={`shrink-0 tabular-nums ${descriptionError ? 'text-coral' : 'text-muted'}`}>{descriptionLength}/{GRAPH_DESCRIPTION_LIMIT}</span>
           </div>
-          <label className="flex items-center gap-2 text-xs leading-5 text-muted"><input type="checkbox" checked={descriptionMarkdown} onChange={(event) => setDescriptionMarkdown(event.target.checked)} />按 Markdown 渲染图简介</label>
+          <div className="flex items-center justify-between gap-3 text-xs leading-5 text-muted"><label htmlFor="graph-description-markdown">按 Markdown 渲染图简介</label><Switch id="graph-description-markdown" checked={descriptionMarkdown} onCheckedChange={setDescriptionMarkdown} /></div>
         </div>
         <PromptSettings values={promptValues} onChange={setPromptValues} error={promptError} />
         <div className="mt-3 flex justify-end gap-2"><button className="quiet-button" type="button" disabled={saving || imageLoading} onClick={reset}>重置</button><button className="primary-button" type="submit" disabled={!title.trim() || Boolean(titleError || descriptionError)}>保存</button></div>

@@ -14,6 +14,7 @@ import {BIO_INPUT_PLACEHOLDER} from '../../entities/profile/model/defaults'
 import {validateNickname} from '../../entities/profile/lib/name-validation'
 import {stripUnsafeTextCharacters} from '../../shared/lib/text-input'
 import {validateBiography} from '../../entities/profile/lib/bio-validation'
+import { Switch } from '../../shared/ui/switch/Switch'
 import {PROFILE_BIO_LIMIT} from '../../entities/profile/model/limits'
 import {ComponentShowcase} from './components/ComponentShowcase'
 import {AppearanceSettings} from './AppearanceSettings'
@@ -125,7 +126,7 @@ export function SettingsPanel({profile, onSave}: SettingsPanelProps) {
                                         <span
                                             className={`shrink-0 tabular-nums ${bioError ? 'text-coral' : 'text-muted'}`}>{bioLength}/{PROFILE_BIO_LIMIT}</span>
                                     </div>
-                                    <label className="flex items-center gap-2 text-xs leading-5 text-muted"><input type="checkbox" checked={draft.bioMarkdown ?? false} onChange={(event) => update('bioMarkdown', event.target.checked)} />按 Markdown 渲染个人简介</label>
+                                    <div className="flex items-center justify-between gap-3 text-xs leading-5 text-muted"><label htmlFor="profile-bio-markdown">按 Markdown 渲染个人简介</label><Switch id="profile-bio-markdown" checked={draft.bioMarkdown ?? false} onCheckedChange={(checked) => update('bioMarkdown', checked)} /></div>
                                 </div>
                                 <div className="flex justify-end gap-2">
                                     <button className="quiet-button" type="button"

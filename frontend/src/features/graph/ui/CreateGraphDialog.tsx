@@ -1,5 +1,6 @@
 import { useState, type RefObject } from 'react'
 import { Dialog } from '../../../shared/ui/dialog/Dialog'
+import { Switch } from '../../../shared/ui/switch/Switch'
 import type { CreateGraphInput } from '../model/types'
 import { validateGraphDescription, validateGraphTitle } from '../../../entities/graph/lib/validation'
 import { GRAPH_DESCRIPTION_LIMIT } from '../../../entities/graph/model/limits'
@@ -45,7 +46,7 @@ export function CreateGraphDialog({ onClose, onCreate, returnFocusRef }: CreateG
             <span className="text-coral">{descriptionError}</span>
             <span className={`shrink-0 tabular-nums ${descriptionError ? 'text-coral' : 'text-muted'}`}>{descriptionLength}/{GRAPH_DESCRIPTION_LIMIT}</span>
           </div>
-          <label className="flex items-center gap-2 text-xs leading-5 text-muted"><input type="checkbox" checked={descriptionMarkdown} onChange={(event) => setDescriptionMarkdown(event.target.checked)} />按 Markdown 渲染简介</label>
+          <div className="flex items-center justify-between gap-3 text-xs leading-5 text-muted"><label htmlFor="graph-create-description-markdown">按 Markdown 渲染简介</label><Switch id="graph-create-description-markdown" checked={descriptionMarkdown} onCheckedChange={setDescriptionMarkdown} /></div>
         </div>
         <div className="mt-[15px] flex justify-end gap-[9px]"><button className="quiet-button" type="button" onClick={onClose}>取消</button><button className="primary-button" type="submit" disabled={!title.trim() || Boolean(titleError || descriptionError)}>发起行动图</button></div>
         </fieldset>
