@@ -79,7 +79,7 @@ type DocumentUpdate =
 | `/comments/expression/delete` | `commentUuid` | 空结果 |
 | `/likes/expression/set` | `expressionNodeUuid`、`liked` 布尔值 | 点赞状态和总数 |
 | `/notifications/set` | `notificationUuid`、`read` 布尔值 | 空结果 |
-| `/notifications/read-all` | 无业务参数 | 空结果 |
+| `/notifications/read-all` | `type`：`expression_published` 或 `citation_created` | 空结果 |
 
 ## 资料、精选与关注
 
@@ -93,6 +93,8 @@ type DocumentUpdate =
 - 图片资产规则与图资料相同；资料和精选分开保存，互不覆盖。
 - 精选最多 5 个，顺序按数组。只允许本人分支上的非空本人表达；不能精选他人表达、重复节点、已删除图或已清空表达。
 - 关注必须显式提供布尔值。不能关注自己、不可用用户或还没有行动的图；取消关注允许清理已不可见对象。
+- 关注图和关注用户互不替代：关注图只影响该图的新表达，关注用户只影响该用户发起的引用。
+- 全部已读必须指定通知类型，只清理当前表达或引用列表，不影响另一类未读通知。
 
 ## 原子性
 
