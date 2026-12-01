@@ -25,6 +25,6 @@ export function setNotificationRead(notificationUuid: string, read: boolean): Pr
   return postAPI('/api/commands/notifications/set', { notificationUuid, read })
 }
 
-export function readAllNotifications(): Promise<unknown> {
-  return postAPI('/api/commands/notifications/read-all', {})
+export function readAllNotifications(type: 'expression_published' | 'citation_created'): Promise<unknown> {
+  return postAPI('/api/commands/notifications/read-all', { type })
 }

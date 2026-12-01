@@ -41,7 +41,10 @@ func (s *Service) SetRead(ctx context.Context, actor identity.Actor, input SetIn
 	return s.store.SetRead(ctx, actor.UserID, input.NotificationUUID, input.Read)
 }
 
-// ReadAll 把当前用户全部未读通知标记为已读。
-func (s *Service) ReadAll(ctx context.Context, actor identity.Actor) error {
-	return s.store.ReadAll(ctx, actor.UserID)
+// ReadAll 把当前用户某一类未读通知标记为已读。
+func (s *Service) ReadAll(ctx context.Context, actor identity.Actor, input ReadAllInput) error {
+	if input.Type != "expression_published" && input.Type != "citation_created" {
+		return fault.New(fault.Invalid, "通知类型不合法")
+	}
+	return s.store.ReadAll(ctx, actor.UserID, input.Type)
 }

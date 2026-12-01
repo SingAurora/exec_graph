@@ -106,9 +106,9 @@ func (r *Repository) SetRead(ctx context.Context, recipient, notificationUUID st
 	return nil
 }
 
-// ReadAll 将当前用户全部未读通知标记为已读。
-func (r *Repository) ReadAll(ctx context.Context, recipient string) error {
-	return r.db.WithContext(ctx).Model(&model.Notification{}).Where("recipient_uuid = ? AND read_at IS NULL", recipient).Update("read_at", time.Now().UTC()).Error
+// ReadAll 将当前用户指定类型的未读通知标记为已读。
+func (r *Repository) ReadAll(ctx context.Context, recipient, notificationType string) error {
+	return r.db.WithContext(ctx).Model(&model.Notification{}).Where("recipient_uuid = ? AND type = ? AND read_at IS NULL", recipient, notificationType).Update("read_at", time.Now().UTC()).Error
 }
 
 // WriteExpressionPublished 只向关注图的用户分发新表达通知；关注用户用于引用。

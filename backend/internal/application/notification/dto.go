@@ -39,9 +39,14 @@ type SetInput struct {
 	Read             bool   `json:"read"`
 }
 
+// ReadAllInput 指定要整体标记已读的通知类型。
+type ReadAllInput struct {
+	Type string `json:"type"`
+}
+
 // Store 提供通知读取和已读写入。
 type Store interface {
 	List(context.Context, string, string, int, int) (Page, error)
 	SetRead(context.Context, string, string, bool) error
-	ReadAll(context.Context, string) error
+	ReadAll(context.Context, string, string) error
 }

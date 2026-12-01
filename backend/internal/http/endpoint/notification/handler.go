@@ -44,9 +44,9 @@ func (h *Handler) Set(c *gin.Context) {
 	})
 }
 
-// ReadAll 标记当前用户全部通知已读。
+// ReadAll 标记当前用户某一类通知已读。
 func (h *Handler) ReadAll(c *gin.Context) {
-	common.Mutation(c, h.auth, func(ctx context.Context, actor identity.Actor, _ struct{}) (struct{}, error) {
-		return struct{}{}, h.service.ReadAll(ctx, actor)
+	common.Mutation(c, h.auth, func(ctx context.Context, actor identity.Actor, input app.ReadAllInput) (struct{}, error) {
+		return struct{}{}, h.service.ReadAll(ctx, actor, input)
 	})
 }

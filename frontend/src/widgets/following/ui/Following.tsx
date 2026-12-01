@@ -91,7 +91,9 @@ export function Following({ scope, active, initialTab = 'expressions', sources: 
   const expressionContext = (node: ActionNode) => <GraphContextLink id={node.graphUuid} title={expressionGraphsById.get(node.graphUuid)?.title} onOpen={onOpenGraph} />
 
   const markRead = useMutation({ mutationFn: (uuid: string) => setNotificationRead(uuid, true), onSuccess: () => client.invalidateQueries({ queryKey: ['notifications'] }) })
-  const readAll = useMutation({ mutationFn: readAllNotifications, onSuccess: () => client.invalidateQueries({ queryKey: ['notifications'] }) })
+  const readAll = useMutation({ mutationFn: (type: 'expression_published' | 'citation_created') => readAllNotifications(type), onSuccess: () => client.invalidateQueries({ queryKey: ['notifications'] }) })
+  const currentNotificationType = tab === 'expressions' ? 'expression_published' : tab === 'citations' ? 'citation_created' : undefined
+  const currentUnread = currentNotificationType === 'expression_published' ? unreadExpression : currentNotificationType === 'citation_created' ? unreadCitation : 0
   const markCitationRead = (reference: ReturnType<typeof getActionReferences>[number]) => {
     const item = notifications.find((notification) => notification.type === 'citation_created' && notification.nodeUuid === reference.target.uuid)
     if (item) markRead.mutate(item.uuid)
@@ -115,7 +117,7 @@ export function Following({ scope, active, initialTab = 'expressions', sources: 
           <TabsTrigger value="citations" className="ml-5"><span className="inline-flex items-center gap-1.5"><Link2 size={16} />引用{unreadCitation > 0 && <span className="rounded-full bg-signal-soft px-1.5 text-[10px] tabular-nums text-signal">{unreadCitation}</span>}</span></TabsTrigger>
           <TabsTrigger value="users"><span className="inline-flex items-center gap-1.5"><UsersRound size={16} />用户<span className="ml-0.5 text-xs tabular-nums text-muted">{source.userUuids.length}</span></span></TabsTrigger>
         </TabsList>
-        <button className="text-button text-xs" type="button" disabled={readAll.isPending || (!unreadExpression && !unreadCitation)} onClick={() => readAll.mutate()}>全部已读</button>
+        {currentNotificationType && <button className="text-button text-xs" type="button" disabled={readAll.isPending || !currentUnread} onClick={() => readAll.mutate(currentNotificationType)}>全部已读</button>}
       </div>
       <div ref={contentRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-2 max-[800px]:overflow-visible">
       <TabsContent value="expressions" keepMounted className="pt-2">{loading(expressions) ?? <ActionPostList nodes={visibleExpressionNodes} actions={expressionActions} users={displayUsers} mode="expression" infinite={false} showEnd active={active && tab === 'expressions'} unreadNodeUuids={unreadExpressionNodes} onExplore={(node, mode) => { markNodeRead(node); onOpenNode(node, mode) }} renderContext={expressionContext} />}</TabsContent>
