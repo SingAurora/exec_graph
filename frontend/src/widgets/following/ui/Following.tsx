@@ -15,6 +15,7 @@ import { firstLevelPageCache } from '../../../shared/lib/query-cache'
 import { followingKeys, followingTabKeys, readFollowing, readFollowingCitations, readFollowingExpressions, readFollowingGraphs, readFollowingUsers } from '../../../entities/following/api/following'
 import { readAllNotifications, readNotifications, setNotificationRead } from '../../../entities/notification/api/notifications'
 import type { FollowedSources } from '../../../entities/following/model/types'
+import type { NotificationPage } from '../../../entities/notification/api/notifications'
 
 type FollowingTab = 'expressions' | 'citations' | 'graphs' | 'users'
 type Props = {
@@ -41,7 +42,8 @@ export function Following({ scope, active, initialTab = 'expressions', sources: 
   const citations = useQuery({ queryKey: followingTabKeys.citations(scope), queryFn: ({ signal }) => readFollowingCitations(signal), enabled: active && tab === 'citations', ...firstLevelPageCache })
   const graphsQuery = useQuery({ queryKey: followingTabKeys.graphs(scope), queryFn: ({ signal }) => readFollowingGraphs(signal), enabled: active && tab === 'graphs', ...firstLevelPageCache })
   const usersQuery = useQuery({ queryKey: followingTabKeys.users(scope), queryFn: ({ signal }) => readFollowingUsers(signal), enabled: active && tab === 'users', ...firstLevelPageCache })
-  const notificationQuery = useQuery({ queryKey: ['notifications', 'unread'], queryFn: ({ signal }) => readNotifications('unread', 1, signal), enabled: active })
+  const notificationKey = ['notifications', 'unread'] as const
+  const notificationQuery = useQuery({ queryKey: notificationKey, queryFn: ({ signal }) => readNotifications('unread', 1, signal), enabled: active })
   const notifications = useMemo(() => notificationQuery.data?.items ?? [], [notificationQuery.data?.items])
   const unreadExpression = notificationQuery.data?.unreadExpressionCount ?? 0
   const unreadCitation = notificationQuery.data?.unreadCitationCount ?? 0
@@ -90,8 +92,33 @@ export function Following({ scope, active, initialTab = 'expressions', sources: 
 
   const expressionContext = (node: ActionNode) => <GraphContextLink id={node.graphUuid} title={expressionGraphsById.get(node.graphUuid)?.title} onOpen={onOpenGraph} />
 
-  const markRead = useMutation({ mutationFn: (uuid: string) => setNotificationRead(uuid, true), onSuccess: () => client.invalidateQueries({ queryKey: ['notifications'] }) })
-  const readAll = useMutation({ mutationFn: (type: 'expression_published' | 'citation_created') => readAllNotifications(type), onSuccess: () => client.invalidateQueries({ queryKey: ['notifications'] }) })
+  const removeUnread = (predicate: (item: NotificationPage['items'][number]) => boolean) => {
+    const previous = client.getQueryData<NotificationPage>(notificationKey)
+    if (!previous) return { previous }
+    const removed = previous.items.filter(predicate)
+    const expressionRemoved = removed.filter((item) => item.type === 'expression_published').length
+    const citationRemoved = removed.filter((item) => item.type === 'citation_created').length
+    client.setQueryData<NotificationPage>(notificationKey, {
+      ...previous,
+      items: previous.items.filter((item) => !predicate(item)),
+      unreadCount: Math.max(0, previous.unreadCount - removed.length),
+      unreadExpressionCount: Math.max(0, previous.unreadExpressionCount - expressionRemoved),
+      unreadCitationCount: Math.max(0, previous.unreadCitationCount - citationRemoved),
+    })
+    return { previous }
+  }
+  const markRead = useMutation({
+    mutationFn: (uuid: string) => setNotificationRead(uuid, true),
+    onMutate: (uuid) => removeUnread((item) => item.uuid === uuid),
+    onError: (_error, _uuid, context) => { if (context?.previous) client.setQueryData(notificationKey, context.previous) },
+    onSettled: () => client.invalidateQueries({ queryKey: notificationKey }),
+  })
+  const readAll = useMutation({
+    mutationFn: (type: 'expression_published' | 'citation_created') => readAllNotifications(type),
+    onMutate: (type) => removeUnread((item) => item.type === type),
+    onError: (_error, _type, context) => { if (context?.previous) client.setQueryData(notificationKey, context.previous) },
+    onSettled: () => client.invalidateQueries({ queryKey: notificationKey }),
+  })
   const currentNotificationType = tab === 'expressions' ? 'expression_published' : tab === 'citations' ? 'citation_created' : undefined
   const currentUnread = currentNotificationType === 'expression_published' ? unreadExpression : currentNotificationType === 'citation_created' ? unreadCitation : 0
   const markCitationRead = (reference: ReturnType<typeof getActionReferences>[number]) => {
