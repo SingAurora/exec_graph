@@ -121,7 +121,7 @@ export function AppShell({
                 </div>
             </aside>
             {/* ── 主内容区 ── */}
-            <main className={'relative min-w-0 pt-[30px] ' + (activeView === 'graph' ? 'pb-0' : 'pb-20')} id="top">
+            <main className={'relative min-w-0 pt-[30px] ' + (activeView === 'graph' || activeView === 'following' ? 'pb-0' : 'pb-20')} id="top">
                 {activeView === 'graph' && backAction && <GraphBackButton action={backAction}/>}
                 {activeView !== 'graph' && activeView !== 'publish' &&
                     <PageHeader title={pageTitle[activeView]} backAction={backAction}/>}

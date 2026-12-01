@@ -135,7 +135,7 @@ export function Following({ scope, active, initialTab = 'expressions', sources: 
     : state.isError ? <p className="empty-state">{(state.error as Error)?.message ?? '加载失败'}</p> : null
 
   return (
-    <section className="h-[calc(100dvh-176px)] min-h-[420px] max-[800px]:h-auto max-[800px]:min-h-0">
+    <section className="h-[calc(100dvh-96px)] min-h-[420px] max-[800px]:h-auto max-[800px]:min-h-0 max-[800px]:pb-20">
       <TabsRoot value={tab} onValueChange={(value) => switchTab(value as FollowingTab)} className="flex h-full min-h-0 flex-col">
       <div className="mt-[23px] flex shrink-0 flex-wrap items-center justify-between gap-2 bg-paper">
         <TabsList showDivider={false} compact>
