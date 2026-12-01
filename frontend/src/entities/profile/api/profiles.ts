@@ -45,6 +45,7 @@ export type ProfileGraphPage = { items: GraphView[]; total: number; hasMore: boo
 export const profileTabKeys = {
   expressions: (userUuid: string) => ['profiles', userUuid, 'expressions'] as const,
   actions: (userUuid: string) => ['profiles', userUuid, 'actions'] as const,
+  citations: (userUuid: string) => ['profiles', userUuid, 'citations'] as const,
   graphs: (userUuid: string) => ['profiles', userUuid, 'graphs'] as const,
   graphCount: (userUuid: string) => ['profiles', userUuid, 'graphCount'] as const,
 }
@@ -64,6 +65,10 @@ export function readProfileExpressions(userUuid: string, signal?: AbortSignal): 
 
 export function readProfileActions(userUuid: string, signal?: AbortSignal): Promise<ProfileActionPage> {
   return actionPage('/api/commands/profiles/action/getList', userUuid, signal)
+}
+
+export function readProfileCitations(userUuid: string, signal?: AbortSignal): Promise<ProfileActionPage> {
+  return actionPage('/api/commands/profiles/citation/getList', userUuid, signal)
 }
 
 export function readProfileGraphs(userUuid: string, pageSize: number, signal?: AbortSignal): Promise<ProfileGraphPage> {

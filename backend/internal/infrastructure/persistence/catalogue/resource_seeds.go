@@ -71,11 +71,31 @@ func (r *Repository) FollowingResourceNodeIDs(ctx context.Context, userUUID, res
 
 // FollowingCitationTargetIDs 选出被关注用户新建引用所指向的 Paper。
 func (r *Repository) FollowingCitationTargetIDs(ctx context.Context, userUUID string, offset, limit int) ([]string, int, error) {
+	return r.citationTargetIDs(ctx, func(q *gorm.DB) *gorm.DB {
+		return q.Where("target.author_uuid IN (SELECT followed_user_uuid FROM user_follows WHERE follower_uuid = ?)", userUUID)
+	}, offset, limit)
+}
+
+// FeedCitationTargetIDs 选出全站引用流当前页的 Paper。
+func (r *Repository) FeedCitationTargetIDs(ctx context.Context, offset, limit int) ([]string, int, error) {
+	return r.citationTargetIDs(ctx, nil, offset, limit)
+}
+
+// ProfileCitationTargetIDs 选出指定用户作为引用作者的 Paper。
+func (r *Repository) ProfileCitationTargetIDs(ctx context.Context, userUUID string, offset, limit int) ([]string, int, error) {
+	return r.citationTargetIDs(ctx, func(q *gorm.DB) *gorm.DB {
+		return q.Where("target.author_uuid = ?", userUUID)
+	}, offset, limit)
+}
+
+func (r *Repository) citationTargetIDs(ctx context.Context, scope func(*gorm.DB) *gorm.DB, offset, limit int) ([]string, int, error) {
 	q := r.db.WithContext(ctx).Table("action_references AS r").
 		Joins("JOIN action_nodes AS target ON target.uuid = r.target_node_uuid").
 		Joins("JOIN graphs g ON g.uuid = r.graph_uuid AND g.deleted_at IS NULL").
-		Where("r.kind = 'citation'").
-		Where("target.author_uuid IN (SELECT followed_user_uuid FROM user_follows WHERE follower_uuid = ?)", userUUID)
+		Where("r.kind = 'citation'")
+	if scope != nil {
+		q = scope(q)
+	}
 	var total int64
 	if err := q.Distinct("r.target_node_uuid").Count(&total).Error; err != nil {
 		return nil, 0, err

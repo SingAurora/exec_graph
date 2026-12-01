@@ -149,6 +149,30 @@ func (s *Service) FollowingCitationPage(ctx context.Context, userUUID string, pa
 	if err != nil {
 		return ActionPageView{}, err
 	}
+	return s.citationActionPage(ctx, ids, total, page, size)
+}
+
+// FeedCitationPage 读取全站引用流。
+func (s *Service) FeedCitationPage(ctx context.Context, page, size int) (ActionPageView, error) {
+	page, size = normalizePage(page, size)
+	ids, total, err := s.repository.FeedCitationTargetIDs(ctx, (page-1)*size, size)
+	if err != nil {
+		return ActionPageView{}, err
+	}
+	return s.citationActionPage(ctx, ids, total, page, size)
+}
+
+// ProfileCitationPage 读取指定用户发起的引用。
+func (s *Service) ProfileCitationPage(ctx context.Context, userUUID string, page, size int) (ActionPageView, error) {
+	page, size = normalizePage(page, size)
+	ids, total, err := s.repository.ProfileCitationTargetIDs(ctx, userUUID, (page-1)*size, size)
+	if err != nil {
+		return ActionPageView{}, err
+	}
+	return s.citationActionPage(ctx, ids, total, page, size)
+}
+
+func (s *Service) citationActionPage(ctx context.Context, ids []string, total, page, size int) (ActionPageView, error) {
 	targets, err := s.repository.NodeContext(ctx, ids)
 	if err != nil {
 		return ActionPageView{}, err
