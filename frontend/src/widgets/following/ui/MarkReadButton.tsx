@@ -4,7 +4,7 @@ import { Check } from 'lucide-react'
 export function MarkReadButton({ onMarkRead }: { onMarkRead: () => void }) {
   return (
     <button
-      className="inline-flex h-6 shrink-0 items-center gap-1 rounded-md border border-transparent bg-transparent px-1.5 text-xs font-medium text-muted transition hover:border-line hover:bg-surface hover:text-signal focus-visible:outline-2 focus-visible:outline-signal"
+      className="inline-flex h-6 shrink-0 items-center gap-1 rounded-md border border-line bg-surface px-2 text-xs font-medium text-muted transition hover:border-signal hover:text-signal focus-visible:outline-2 focus-visible:outline-signal"
       type="button"
       title="标为已读"
       onClick={(event) => {
