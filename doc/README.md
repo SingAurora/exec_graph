@@ -5,7 +5,7 @@
 | 文档 | 用途 | 维护方式 |
 | --- | --- | --- |
 | [product-positioning.md](product-positioning.md) | 产品定位、目标用户、核心循环和取舍原则 | 产品方向变化时同步 |
-| [api-request-contract.md](api-request-contract.md) | 前后端请求边界、路由、查询和客户端约定 | 接口或交互变化时同步 |
+| [api-request-contract.md](api-request-contract.md) | 前后端请求边界、路由、查询和客户端规则 | 接口或交互变化时同步 |
 | [backend-write-contract.md](backend-write-contract.md) | 发布、图、行动、表达和引用的写入规则 | 事务、权限、DTO 变化时同步 |
 | [backend-external-contract.md](backend-external-contract.md) | 认证、图片、平台 AI 和外部能力 | 外部能力或 AI 流程变化时同步 |
 | [prompt-inventory.md](prompt-inventory.md) | 生成规则、默认提示词、上下文快照、版本 | 修改 `rules.go` 时同步 |
