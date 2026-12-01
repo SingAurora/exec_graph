@@ -16,20 +16,21 @@ describe('Markdown biographies', () => {
     expect(html).toContain('查看图片：晚饭')
   })
 
-  test('compact biographies render the complete content and all images', () => {
+  test('compact biographies use filtered plain text even when markdown is enabled', () => {
     const html = render('![封面][cover]\n\n🍅 **乔** [一起做饭][graph] ![配图](/extra.jpg)\n\n第二段不进卡片。\n\n[cover]: /cover.jpg\n[graph]: #graph?graphUuid=cooking', true)
-    expect(html).toContain('<strong>乔</strong>')
+    expect(html).toContain('乔')
     expect(html).toContain('一起做饭')
+    expect(html).not.toContain('<strong>')
     expect(html).not.toContain('<a ')
-    expect(html.match(/<img\b/g)).toHaveLength(2)
-    expect(html).toContain('src="/cover.jpg"')
-    expect(html).toContain('/extra.jpg')
+    expect(html).not.toContain('<img')
+    expect(html).not.toContain('**')
+    expect(html).not.toContain('[cover]')
     expect(html).toContain('第二段不进卡片')
   })
 
   test('image-only, plain-text and unset biographies remain valid', () => {
     const imageOnly = render('![封面][cover]\n\n[cover]: /cover.jpg', true)
-    expect(imageOnly).toContain('src="/cover.jpg"')
+    expect(imageOnly).not.toContain('<img')
     expect(imageOnly).not.toContain('[cover]')
     expect(render('普通简介', true)).toContain('普通简介')
     expect(render('   ')).toContain('该用户没有更多想表达的事情。')
@@ -55,8 +56,12 @@ describe('Markdown biographies', () => {
       expect(html).not.toContain('href=')
       expect(html).toContain('站内')
       expect(html).toContain('hello@example.com')
-      expect(html).toContain('src="/photo.jpg"')
-      expect(html).toContain('查看图片：配图')
+      if (compact) {
+        expect(html).not.toContain('<img')
+      } else {
+        expect(html).toContain('src="/photo.jpg"')
+        expect(html).toContain('查看图片：配图')
+      }
     }
   })
 })
