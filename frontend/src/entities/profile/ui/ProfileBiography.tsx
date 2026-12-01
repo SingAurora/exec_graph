@@ -4,12 +4,12 @@ import { getMarkdownSummary, getPlainMarkdownText } from '../../../shared/lib/ma
 import './profile-biography.css'
 
 /** Renders a complete biography or sidebar preview, retaining images but never navigable text links. */
-export function ProfileBiography({ biography, markdown = false, compact = false }: { biography: string; markdown?: boolean; compact?: boolean }) {
+export function ProfileBiography({ biography, markdown = false, compact = false, summary = false }: { biography: string; markdown?: boolean; compact?: boolean; summary?: boolean }) {
   if (!biography.trim()) {
     return <p className={'profile-biography profile-biography-placeholder' + (compact ? ' profile-biography-compact' : '')}>{EMPTY_BIO_DISPLAY}</p>
   }
-  // 概览只显示过滤后的纯文本；完整简介才按开关决定是否渲染 Markdown。
-  if (compact || !markdown) {
+  // 列表概览强制纯文本；资料卡和完整简介按 Markdown 开关决定。
+  if (summary || !markdown) {
     return <div className={'profile-biography' + (compact ? ' profile-biography-compact' : '')}>
       <p className={compact ? 'whitespace-pre-wrap text-[13px] leading-[1.5] text-muted' : 'whitespace-pre-wrap text-sm leading-[1.75] text-copy'}>{compact ? getMarkdownSummary(biography) : getPlainMarkdownText(biography)}</p>
     </div>

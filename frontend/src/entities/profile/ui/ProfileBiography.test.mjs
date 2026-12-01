@@ -3,7 +3,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { ProfileBiography } from './ProfileBiography.tsx'
 
-const render = (biography, compact = false, markdown = true) => renderToStaticMarkup(createElement(ProfileBiography, { biography, compact, markdown }))
+const render = (biography, compact = false, markdown = true, summary = false) => renderToStaticMarkup(createElement(ProfileBiography, { biography, compact, markdown, summary }))
 
 describe('Markdown biographies', () => {
   test('renders emoji, emphasis and pictures while keeping text links inert', () => {
@@ -16,8 +16,8 @@ describe('Markdown biographies', () => {
     expect(html).toContain('查看图片：晚饭')
   })
 
-  test('compact biographies use filtered plain text even when markdown is enabled', () => {
-    const html = render('![封面][cover]\n\n🍅 **乔** [一起做饭][graph] ![配图](/extra.jpg)\n\n第二段不进卡片。\n\n[cover]: /cover.jpg\n[graph]: #graph?graphUuid=cooking', true)
+  test('summary biographies use filtered plain text even when markdown is enabled', () => {
+    const html = render('![封面][cover]\n\n🍅 **乔** [一起做饭][graph] ![配图](/extra.jpg)\n\n第二段不进卡片。\n\n[cover]: /cover.jpg\n[graph]: #graph?graphUuid=cooking', true, true, true)
     expect(html).toContain('乔')
     expect(html).toContain('一起做饭')
     expect(html).not.toContain('<strong>')
@@ -28,8 +28,15 @@ describe('Markdown biographies', () => {
     expect(html).toContain('第二段不进卡片')
   })
 
+  test('compact profile cards render markdown when enabled', () => {
+    const html = render('**乔**\n\n[一起做饭](#graph?graphUuid=cooking)', true, true)
+    expect(html).toContain('<strong>乔</strong>')
+    expect(html).toContain('一起做饭')
+    expect(html).not.toContain('**')
+  })
+
   test('image-only, plain-text and unset biographies remain valid', () => {
-    const imageOnly = render('![封面][cover]\n\n[cover]: /cover.jpg', true)
+    const imageOnly = render('![封面][cover]\n\n[cover]: /cover.jpg', true, true, true)
     expect(imageOnly).not.toContain('<img')
     expect(imageOnly).not.toContain('[cover]')
     expect(render('普通简介', true)).toContain('普通简介')
@@ -56,12 +63,8 @@ describe('Markdown biographies', () => {
       expect(html).not.toContain('href=')
       expect(html).toContain('站内')
       expect(html).toContain('hello@example.com')
-      if (compact) {
-        expect(html).not.toContain('<img')
-      } else {
-        expect(html).toContain('src="/photo.jpg"')
-        expect(html).toContain('查看图片：配图')
-      }
+      expect(html).toContain('src="/photo.jpg"')
+      expect(html).toContain('查看图片：配图')
     }
   })
 })

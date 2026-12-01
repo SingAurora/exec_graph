@@ -27,6 +27,12 @@ describe('public profile preview', () => {
     expect(html).not.toContain(profile.email)
   })
 
+  test('renders markdown biography when the profile enables it', () => {
+    const html = renderCard({ profile: { ...profile, bioMarkdown: true } })
+    expect(html).toContain('<strong>认真吃饭</strong>')
+    expect(html).not.toContain('**认真吃饭**')
+  })
+
   test('preserves graph return context in both profile links', () => {
     const href = '#profile?userUuid=jo&fromGraph=cooking&fromTab=explore'
     expect(renderCard({ href }).split('href="' + href.replaceAll('&', '&amp;') + '"')).toHaveLength(3)
