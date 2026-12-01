@@ -254,6 +254,25 @@ func Migrate(ctx context.Context, db *gorm.DB) error {
 				return fmt.Errorf("记录节点标识迁移版本: %w", err)
 			}
 		}
+		if applied < 31 {
+			for _, item := range []struct{ table, column, comment string }{
+				{"users", "bio_markdown", "是否按 Markdown 渲染个人简介"},
+				{"graphs", "description_markdown", "是否按 Markdown 渲染图简介"},
+			} {
+				var count int64
+				if err := conn.Raw("SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = ? AND column_name = ?", item.table, item.column).Scan(&count).Error; err != nil {
+					return fmt.Errorf("检查 Markdown 开关列: %w", err)
+				}
+				if count == 0 {
+					if err := conn.Exec("ALTER TABLE `" + item.table + "` ADD COLUMN `" + item.column + "` tinyint(1) NOT NULL DEFAULT 0 COMMENT '" + item.comment + "'").Error; err != nil {
+						return fmt.Errorf("添加 Markdown 开关列: %w", err)
+					}
+				}
+			}
+			if err := conn.Create(&model.SchemaVersion{Version: 31, AppliedAt: time.Now().UTC()}).Error; err != nil {
+				return fmt.Errorf("记录 Markdown 开关迁移版本: %w", err)
+			}
+		}
 		if applied < 30 {
 			if conn.Migrator().HasConstraint(&model.Notification{}, "ck_notifications") {
 				if err := conn.Migrator().DropConstraint(&model.Notification{}, "ck_notifications"); err != nil {

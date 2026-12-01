@@ -241,14 +241,14 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
     openGraph(workspaceGraphUuid)
     return true
   }
-  const updateGraph = async (graphUuid: string, patch: Pick<Graph, 'title' | 'description' | 'avatar' | 'backgroundImage' | 'expressionPrompt'>) => {
+  const updateGraph = async (graphUuid: string, patch: Pick<Graph, 'title' | 'description' | 'descriptionMarkdown' | 'avatar' | 'backgroundImage' | 'expressionPrompt'>) => {
     const graph = graphs.find((item) => item.uuid === graphUuid)
     if (!graph) {
       throw new Error('行动图不存在')
     }
     const avatarAssetUuid = await imageAsset(patch.avatar, graph.avatar, graph.avatarAssetUuid, 'graph:' + graphUuid)
     const backgroundAssetUuid = await imageAsset(patch.backgroundImage, graph.backgroundImage, graph.backgroundAssetUuid, 'graph:' + graphUuid)
-    await commands.graphUpdate.mutateAsync({ graphUuid: graphUuid, expectedVersion: graph.version, title: patch.title, description: patch.description, avatarAssetUuid, backgroundAssetUuid, expressionPrompt: patch.expressionPrompt })
+    await commands.graphUpdate.mutateAsync({ graphUuid: graphUuid, expectedVersion: graph.version, title: patch.title, description: patch.description, avatarAssetUuid, backgroundAssetUuid, expressionPrompt: patch.expressionPrompt, descriptionMarkdown: patch.descriptionMarkdown })
   }
   const deleteGraph = async (graphUuid: string, expectedNodeCount: number) => {
     const graph = graphs.find((item) => item.uuid === graphUuid)
@@ -281,7 +281,7 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
   const saveProfile = async (value: UserProfile) => {
     const avatarAssetUuid = await imageAsset(value.avatar, profile.avatar, profile.avatarAssetUuid, 'profile:' + profile.uuid)
     const backgroundAssetUuid = await imageAsset(value.backgroundImage, profile.backgroundImage, profile.backgroundAssetUuid, 'profile:' + profile.uuid)
-    await commands.profileUpdate.mutateAsync({ name: value.name, bio: value.bio, gender: value.gender, locationCode: value.location?.code ?? null, avatarAssetUuid, backgroundAssetUuid, expectedVersion: profile.version })
+    await commands.profileUpdate.mutateAsync({ name: value.name, bio: value.bio, bioMarkdown: value.bioMarkdown ?? false, gender: value.gender, locationCode: value.location?.code ?? null, avatarAssetUuid, backgroundAssetUuid, expectedVersion: profile.version })
   }
   const profileReturnGraph = route === 'profile' ? query.get('fromGraph') : null
   const profileReturn = profileReturnGraph ? () => openGraph(profileReturnGraph) : () => navigate(profileBackHash)

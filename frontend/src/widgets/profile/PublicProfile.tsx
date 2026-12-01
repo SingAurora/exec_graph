@@ -45,7 +45,7 @@ export function PublicProfile({ profile, currentUserUuid, following, users, grap
           <h2 className="flex min-w-0 items-center gap-1.5 text-xl font-semibold" title={profile.name}><span className="min-w-0 truncate">{profile.name}</span><span className="shrink-0"><GenderMark gender={profile.gender} /></span></h2>
           {profile.location && <p className="text-sm text-muted">{formatMainlandLocation(profile.location.code)}</p>}
         </div>
-        <div className="mt-3 px-5"><ProfileBiography biography={profile.bio} /></div>
+        <div className="mt-3 px-5"><ProfileBiography biography={profile.bio} markdown={profile.bioMarkdown ?? false} /></div>
         <div className="mt-4 flex flex-wrap gap-x-7 gap-y-2 px-5 text-sm text-muted"><span><strong className="font-semibold text-ink">{expressionCount}</strong> 表达</span><span><strong className="font-semibold text-ink">{stats?.actions ?? authorActions.length}</strong> 行动</span><span><strong className="font-semibold text-ink">{graphCount ?? related.length}</strong> 图</span></div>
       </header>
       <ActivityFeed actions={actions} graphs={graphs} users={users} authorUuids={[profile.uuid]} graphItems={related} active={active} tabRequest={activityTabRequest} tab={tab} onTabChange={onTabChange}

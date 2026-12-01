@@ -39,7 +39,7 @@ func (t *profileTransaction) Update(input app.UpdateProfileInput) error {
 	if err := t.DB.Select("avatar_asset_uuid", "cover_asset_uuid").Where("uuid = ?", t.Actor.UserID).Take(&previous).Error; err != nil {
 		return err
 	}
-	if err := t.DB.Model(&model.User{}).Where("uuid = ?", t.Actor.UserID).Select("Name", "Gender", "BiographyMarkdown", "LocationCode", "AvatarAssetUUID", "CoverAssetUUID", "Version", "UpdatedAt").Updates(model.User{Name: input.Name, Gender: input.Gender, BiographyMarkdown: input.Bio, LocationCode: input.LocationCode.Value, AvatarAssetUUID: input.AvatarAssetID, CoverAssetUUID: input.BackgroundAssetID, Version: input.ExpectedVersion + 1, UpdatedAt: time.Now().UTC()}).Error; err != nil {
+	if err := t.DB.Model(&model.User{}).Where("uuid = ?", t.Actor.UserID).Select("Name", "Gender", "BiographyMarkdown", "BioMarkdown", "LocationCode", "AvatarAssetUUID", "CoverAssetUUID", "Version", "UpdatedAt").Updates(model.User{Name: input.Name, Gender: input.Gender, BiographyMarkdown: input.Bio, BioMarkdown: input.BioMarkdown, LocationCode: input.LocationCode.Value, AvatarAssetUUID: input.AvatarAssetID, CoverAssetUUID: input.BackgroundAssetID, Version: input.ExpectedVersion + 1, UpdatedAt: time.Now().UTC()}).Error; err != nil {
 		return err
 	}
 	assets := []string{}

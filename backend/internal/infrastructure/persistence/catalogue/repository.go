@@ -118,7 +118,7 @@ func (r *Repository) profiles(ctx context.Context, users []model.User) ([]app.Pr
 				profileLocation = &app.LocationView{Code: value.Code, ProvinceCode: value.ProvinceCode, Province: value.Province, CityCode: value.CityCode, City: value.City, DistrictCode: value.DistrictCode, District: value.District}
 			}
 		}
-		views = append(views, app.ProfileView{ID: u.UUID, Name: u.Name, Email: emails[u.UUID], Gender: u.Gender, Bio: u.BiographyMarkdown, Location: profileLocation, Avatar: avatar, BackgroundImage: MediaURL(u.CoverAssetUUID), AvatarAssetID: u.AvatarAssetUUID, BackgroundAssetID: u.CoverAssetUUID, ActiveDays: len(days[u.UUID]), RecentActionAt: recentActionAt, Highlights: app.Highlights{ExpressionNodeIDs: list}})
+		views = append(views, app.ProfileView{ID: u.UUID, Name: u.Name, Email: emails[u.UUID], Gender: u.Gender, Bio: u.BiographyMarkdown, BioMarkdown: u.BioMarkdown, Location: profileLocation, Avatar: avatar, BackgroundImage: MediaURL(u.CoverAssetUUID), AvatarAssetID: u.AvatarAssetUUID, BackgroundAssetID: u.CoverAssetUUID, ActiveDays: len(days[u.UUID]), RecentActionAt: recentActionAt, Highlights: app.Highlights{ExpressionNodeIDs: list}})
 	}
 	return views, nil
 }
@@ -257,7 +257,7 @@ func (r *Repository) graphs(ctx context.Context, graphs []model.Graph) ([]app.Gr
 			china := timezone.InChina(*value)
 			lastActionAt = &china
 		}
-		result = append(result, app.GraphView{ID: g.UUID, OwnerID: g.OwnerUUID, ParticipantIDs: people, ActionCount: actionCounts[g.UUID], ExpressionCount: expressionCounts[g.UUID], ParticipantCount: len(people), LastActionAt: lastActionAt, Title: g.Title, Description: g.Description, Avatar: MediaURL(g.AvatarAssetUUID), BackgroundImage: MediaURL(g.CoverAssetUUID), AvatarAssetID: g.AvatarAssetUUID, BackgroundAssetID: g.CoverAssetUUID, ExpressionPrompt: g.ExpressionPrompt, ContextGuide: "", Version: g.Version, CreatedAt: timezone.InChina(g.CreatedAt), UpdatedAt: timezone.InChina(g.UpdatedAt)})
+		result = append(result, app.GraphView{ID: g.UUID, OwnerID: g.OwnerUUID, ParticipantIDs: people, ActionCount: actionCounts[g.UUID], ExpressionCount: expressionCounts[g.UUID], ParticipantCount: len(people), LastActionAt: lastActionAt, Title: g.Title, Description: g.Description, DescriptionMarkdown: g.DescriptionMarkdown, Avatar: MediaURL(g.AvatarAssetUUID), BackgroundImage: MediaURL(g.CoverAssetUUID), AvatarAssetID: g.AvatarAssetUUID, BackgroundAssetID: g.CoverAssetUUID, ExpressionPrompt: g.ExpressionPrompt, ContextGuide: "", Version: g.Version, CreatedAt: timezone.InChina(g.CreatedAt), UpdatedAt: timezone.InChina(g.UpdatedAt)})
 	}
 	return result, nil
 }

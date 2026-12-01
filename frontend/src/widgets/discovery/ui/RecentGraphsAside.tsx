@@ -8,6 +8,7 @@ import { GraphAvatar } from '../../../entities/graph/ui/GraphAvatar'
 import { DiscoverySearch } from '../../../features/search-discovery/ui/DiscoverySearch'
 import { formatFullPublicationTime, formatPublicationTime } from '../../../shared/lib/date'
 import { getSearchExcerpt } from '../../../shared/lib/search'
+import { getMarkdownSummary } from '../../../shared/lib/markdownSummary'
 import { HighlightedText } from '../../../shared/ui/HighlightedText'
 import { ListEmptyState } from '../../../shared/ui/empty-state/EmptyState'
 import { ListSkeleton } from '../../../shared/ui/ListSkeleton'
@@ -42,7 +43,7 @@ export function RecentGraphsAside({ items, onOpen, onSearchAll }: Props) {
             <GraphAvatar graph={graph} size="compact" />
             <span className="grid min-w-0 flex-1 gap-1">
               <strong className="line-clamp-2 text-[13px] font-medium leading-5 group-hover:text-signal"><HighlightedText text={graph.title} query={query} /></strong>
-              {query && graph.description && <span className="line-clamp-2 text-xs leading-5 text-copy"><HighlightedText text={getSearchExcerpt(graph.description, query)} query={query} /></span>}
+              {query && graph.description && <span className="line-clamp-2 text-xs leading-5 text-copy"><HighlightedText text={getSearchExcerpt(getMarkdownSummary(graph.description), query)} query={query} /></span>}
               <span className="text-xs leading-5 text-muted">{participantCount} 人参与</span>
               {!query && lastActionAt && <time className="text-[11px] leading-5 text-muted" dateTime={lastActionAt} title={formatFullPublicationTime(lastActionAt)}>最近行动 {formatPublicationTime(lastActionAt)}</time>}
             </span>

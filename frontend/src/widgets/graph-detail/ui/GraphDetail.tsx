@@ -36,7 +36,7 @@ export type GraphDetailProps = {
     onCreateAction: (graphUuid: string) => void
     onContinueAction: (node: ActionNode, mode: BranchMode) => void
     onOpenActionArchive: (node: ActionNode) => void
-    onUpdateGraph: (graphUuid: string, patch: Pick<Graph, 'title' | 'description' | 'avatar' | 'backgroundImage' | 'expressionPrompt'>) => void | Promise<void>
+    onUpdateGraph: (graphUuid: string, patch: Pick<Graph, 'title' | 'description' | 'descriptionMarkdown' | 'avatar' | 'backgroundImage' | 'expressionPrompt'>) => void | Promise<void>
     onEditExpression: (node: ActionNode) => void
     onPublishNodeDocument: (nodeUuid: string, expectedVersion: number, kind: 'expression') => Promise<void>
     onDeleteNode: (node: ActionNode) => Promise<void>
@@ -64,6 +64,7 @@ function GraphSidebar({graph, actionCount, lastActionAt, participantUuids, users
     return (
         <GraphDetailsAside
             description={graph.description}
+            descriptionMarkdown={graph.descriptionMarkdown ?? false}
             createdAt={graph.createdAt}
             actionCount={actionCount}
             lastActionAt={lastActionAt}

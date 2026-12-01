@@ -3,9 +3,11 @@ import { formatFullPublicationTime, formatPublicationTime } from '../../../share
 import { Avatar } from '../../../shared/ui/Avatar'
 import { ProfilePreview } from '../../../entities/profile/ui/ProfilePreview'
 import { MarkdownContent } from '../../../shared/ui/MarkdownContent'
+import { getPlainMarkdownText } from '../../../shared/lib/markdownSummary'
 
 type GraphDetailsAsideProps = {
   description: string
+  descriptionMarkdown: boolean
   createdAt: string
   actionCount: number
   lastActionAt?: string
@@ -17,7 +19,7 @@ const creationDateFormatter = new Intl.DateTimeFormat('zh-CN', { timeZone: 'Asia
 const participantPreviewLimit = 5
 
 /** Graph introduction, recent activity and participant profile links beside the lists. */
-export function GraphDetailsAside({ description, createdAt, actionCount, lastActionAt, participantUuids, users }: GraphDetailsAsideProps) {
+export function GraphDetailsAside({ description, descriptionMarkdown, createdAt, actionCount, lastActionAt, participantUuids, users }: GraphDetailsAsideProps) {
   const creationDate = new Date(createdAt)
   const creationDateLabel = Number.isNaN(creationDate.getTime()) ? createdAt : creationDateFormatter.format(creationDate)
   const remainingParticipantCount = Math.max(0, participantUuids.length - participantPreviewLimit)
@@ -61,7 +63,7 @@ export function GraphDetailsAside({ description, createdAt, actionCount, lastAct
       {description && <section className="mt-5 pt-4">
         <h4 className="text-xs font-normal leading-5 text-muted">图简介</h4>
         <div className="mt-2">
-          <MarkdownContent markdown={description} showImageCaptions={false} allowLinks={false} imageVariant="compact" />
+          {descriptionMarkdown ? <MarkdownContent markdown={description} showImageCaptions={false} allowLinks={false} imageVariant="compact" /> : <p className="whitespace-pre-wrap text-sm leading-[1.75] text-copy">{getPlainMarkdownText(description)}</p>}
         </div>
       </section>}
     </aside>

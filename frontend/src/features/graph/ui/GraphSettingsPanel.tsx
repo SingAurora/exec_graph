@@ -16,7 +16,7 @@ type GraphSettingsPanelProps = {
   graph: Graph
   canEdit?: boolean
   deletionAction?: ReactNode
-  onSave: (patch: Pick<Graph, 'title' | 'description' | 'avatar' | 'backgroundImage' | 'expressionPrompt'>) => void | Promise<void>
+  onSave: (patch: Pick<Graph, 'title' | 'description' | 'descriptionMarkdown' | 'avatar' | 'backgroundImage' | 'expressionPrompt'>) => void | Promise<void>
 }
 
 /** Edits the identity of an action graph in the page flow. */
@@ -24,6 +24,7 @@ export function GraphSettingsPanel({ id, graph, onSave, canEdit = true, deletion
   const { showToast } = useToast()
   const [title, setTitle] = useState(graph.title)
   const [description, setDescription] = useState(graph.description)
+  const [descriptionMarkdown, setDescriptionMarkdown] = useState(graph.descriptionMarkdown ?? false)
   const [avatar, setAvatar] = useState(graph.avatar ?? '')
   const [backgroundImage, setBackgroundImage] = useState(graph.backgroundImage ?? '')
   const [imageLoading, setImageLoading] = useState(false)
@@ -38,6 +39,7 @@ export function GraphSettingsPanel({ id, graph, onSave, canEdit = true, deletion
   useEffect(() => {
     setTitle(graph.title)
     setDescription(graph.description)
+    setDescriptionMarkdown(graph.descriptionMarkdown ?? false)
     setAvatar(graph.avatar ?? '')
     setBackgroundImage(graph.backgroundImage ?? '')
     setPromptValues({ expression: graph.expressionPrompt || promptDefaults?.expression || '' })
@@ -52,6 +54,7 @@ export function GraphSettingsPanel({ id, graph, onSave, canEdit = true, deletion
   const reset = () => {
     setTitle(graph.title)
     setDescription(graph.description)
+    setDescriptionMarkdown(graph.descriptionMarkdown ?? false)
     setAvatar(graph.avatar ?? '')
     setBackgroundImage(graph.backgroundImage ?? '')
     setPromptValues({ expression: graph.expressionPrompt || promptDefaults?.expression || '' })
@@ -62,7 +65,7 @@ export function GraphSettingsPanel({ id, graph, onSave, canEdit = true, deletion
     setSaving(true)
     try {
       const custom = (value: string, fallback?: string) => fallback !== undefined && value.trim() === fallback.trim() ? '' : value.trim()
-      await onSave({ title: title.trim(), description: description.trim(), avatar: avatar.trim() || undefined, backgroundImage: backgroundImage.trim() || undefined, expressionPrompt: custom(promptValues.expression, promptDefaults?.expression) })
+      await onSave({ title: title.trim(), description: description.trim(), descriptionMarkdown, avatar: avatar.trim() || undefined, backgroundImage: backgroundImage.trim() || undefined, expressionPrompt: custom(promptValues.expression, promptDefaults?.expression) })
     } catch (error) { showToast({ kind: 'error', message: error instanceof Error ? error.message : '保存失败，请重试' }) }
     finally { setSaving(false) }
   }
@@ -89,6 +92,7 @@ export function GraphSettingsPanel({ id, graph, onSave, canEdit = true, deletion
             <span className="text-coral">{descriptionError}</span>
             <span className={`shrink-0 tabular-nums ${descriptionError ? 'text-coral' : 'text-muted'}`}>{descriptionLength}/{GRAPH_DESCRIPTION_LIMIT}</span>
           </div>
+          <label className="flex items-center gap-2 text-xs leading-5 text-muted"><input type="checkbox" checked={descriptionMarkdown} onChange={(event) => setDescriptionMarkdown(event.target.checked)} />按 Markdown 渲染图简介</label>
         </div>
         <PromptSettings values={promptValues} onChange={setPromptValues} error={promptError} />
         <div className="mt-3 flex justify-end gap-2"><button className="quiet-button" type="button" disabled={saving || imageLoading} onClick={reset}>重置</button><button className="primary-button" type="submit" disabled={!title.trim() || Boolean(titleError || descriptionError)}>保存</button></div>

@@ -13,6 +13,7 @@ type CreateGraphDialogProps = {
 export function CreateGraphDialog({ onClose, onCreate, returnFocusRef }: CreateGraphDialogProps) {
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
+  const [descriptionMarkdown, setDescriptionMarkdown] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const titleError = validateGraphTitle(title)
@@ -23,7 +24,7 @@ export function CreateGraphDialog({ onClose, onCreate, returnFocusRef }: CreateG
     const graphTitle = title.trim()
     if (!graphTitle || titleError || descriptionError || saving) return
     setSaving(true); setError('')
-    try { await onCreate({ title: graphTitle, description: description.trim() }) }
+    try { await onCreate({ title: graphTitle, description: description.trim(), descriptionMarkdown }) }
     catch (failure) { setError(failure instanceof Error ? failure.message : '创建失败，请重试') }
     finally { setSaving(false) }
   }
@@ -44,6 +45,7 @@ export function CreateGraphDialog({ onClose, onCreate, returnFocusRef }: CreateG
             <span className="text-coral">{descriptionError}</span>
             <span className={`shrink-0 tabular-nums ${descriptionError ? 'text-coral' : 'text-muted'}`}>{descriptionLength}/{GRAPH_DESCRIPTION_LIMIT}</span>
           </div>
+          <label className="flex items-center gap-2 text-xs leading-5 text-muted"><input type="checkbox" checked={descriptionMarkdown} onChange={(event) => setDescriptionMarkdown(event.target.checked)} />按 Markdown 渲染简介</label>
         </div>
         <div className="mt-[15px] flex justify-end gap-[9px]"><button className="quiet-button" type="button" onClick={onClose}>取消</button><button className="primary-button" type="submit" disabled={!title.trim() || Boolean(titleError || descriptionError)}>发起行动图</button></div>
         </fieldset>

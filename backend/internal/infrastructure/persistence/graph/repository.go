@@ -49,16 +49,16 @@ func (t *graphTransaction) Lock(uuid string) (app.Snapshot, error) {
 }
 
 func (t *graphTransaction) Create(view catalogue.GraphView) error {
-	return t.DB.Create(&model.Graph{UUID: view.ID, OwnerUUID: view.OwnerID, Title: view.Title, Description: view.Description, NextNodeNumber: 1, Version: 1, CreatedAt: view.CreatedAt, UpdatedAt: view.UpdatedAt}).Error
+	return t.DB.Create(&model.Graph{UUID: view.ID, OwnerUUID: view.OwnerID, Title: view.Title, Description: view.Description, DescriptionMarkdown: view.DescriptionMarkdown, NextNodeNumber: 1, Version: 1, CreatedAt: view.CreatedAt, UpdatedAt: view.UpdatedAt}).Error
 }
 
 func (t *graphTransaction) Update(input app.UpdateGraphInput) error {
-	columns := []string{"Title", "Description", "AvatarAssetUUID", "CoverAssetUUID", "ExpressionPrompt", "Version", "UpdatedAt"}
+	columns := []string{"Title", "Description", "AvatarAssetUUID", "CoverAssetUUID", "ExpressionPrompt", "DescriptionMarkdown", "Version", "UpdatedAt"}
 	var previous model.Graph
 	if err := t.DB.Select("avatar_asset_uuid", "cover_asset_uuid").Where("uuid = ?", input.GraphID).Take(&previous).Error; err != nil {
 		return err
 	}
-	row := model.Graph{Title: input.Title, Description: input.Description, AvatarAssetUUID: input.AvatarAssetID, CoverAssetUUID: input.BackgroundAssetID, ExpressionPrompt: promptValue(input.ExpressionPrompt), Version: input.ExpectedVersion + 1, UpdatedAt: time.Now().UTC()}
+	row := model.Graph{Title: input.Title, Description: input.Description, AvatarAssetUUID: input.AvatarAssetID, CoverAssetUUID: input.BackgroundAssetID, ExpressionPrompt: promptValue(input.ExpressionPrompt), DescriptionMarkdown: input.DescriptionMarkdown != nil && *input.DescriptionMarkdown, Version: input.ExpectedVersion + 1, UpdatedAt: time.Now().UTC()}
 	if err := t.DB.Model(&model.Graph{}).Where("uuid = ?", input.GraphID).Select(columns).Updates(row).Error; err != nil {
 		return err
 	}

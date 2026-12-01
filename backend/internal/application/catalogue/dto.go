@@ -26,6 +26,7 @@ type ProfileView struct {
 	Email             string        `json:"email"`
 	Gender            string        `json:"gender"`
 	Bio               string        `json:"bio"`
+	BioMarkdown       bool          `json:"bioMarkdown"`
 	Location          *LocationView `json:"location,omitempty"`
 	Avatar            string        `json:"avatar"`
 	BackgroundImage   *string       `json:"backgroundImage,omitempty"`
@@ -38,24 +39,25 @@ type ProfileView struct {
 
 // GraphView 对应前端的行动图模型。
 type GraphView struct {
-	ID                string     `json:"uuid"`
-	OwnerID           string     `json:"ownerUuid"`
-	ParticipantIDs    []string   `json:"participantUuids"`
-	ActionCount       int        `json:"actionCount"`
-	ExpressionCount   int        `json:"expressionCount"`
-	ParticipantCount  int        `json:"participantCount"`
-	LastActionAt      *time.Time `json:"lastActionAt,omitempty"`
-	Title             string     `json:"title"`
-	Description       string     `json:"description"`
-	Avatar            *string    `json:"avatar,omitempty"`
-	BackgroundImage   *string    `json:"backgroundImage,omitempty"`
-	AvatarAssetID     *string    `json:"avatarAssetUuid"`
-	BackgroundAssetID *string    `json:"backgroundAssetUuid"`
-	ExpressionPrompt  string     `json:"expressionPrompt"`
-	ContextGuide      string     `json:"-"`
-	Version           uint32     `json:"version"`
-	CreatedAt         time.Time  `json:"createdAt"`
-	UpdatedAt         time.Time  `json:"updatedAt"`
+	ID                  string     `json:"uuid"`
+	OwnerID             string     `json:"ownerUuid"`
+	ParticipantIDs      []string   `json:"participantUuids"`
+	ActionCount         int        `json:"actionCount"`
+	ExpressionCount     int        `json:"expressionCount"`
+	ParticipantCount    int        `json:"participantCount"`
+	LastActionAt        *time.Time `json:"lastActionAt,omitempty"`
+	Title               string     `json:"title"`
+	Description         string     `json:"description"`
+	DescriptionMarkdown bool       `json:"descriptionMarkdown"`
+	Avatar              *string    `json:"avatar,omitempty"`
+	BackgroundImage     *string    `json:"backgroundImage,omitempty"`
+	AvatarAssetID       *string    `json:"avatarAssetUuid"`
+	BackgroundAssetID   *string    `json:"backgroundAssetUuid"`
+	ExpressionPrompt    string     `json:"expressionPrompt"`
+	ContextGuide        string     `json:"-"`
+	Version             uint32     `json:"version"`
+	CreatedAt           time.Time  `json:"createdAt"`
+	UpdatedAt           time.Time  `json:"updatedAt"`
 }
 
 // Image 是附图展示结构。

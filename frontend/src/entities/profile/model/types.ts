@@ -21,6 +21,7 @@ export type UserProfile = {
     email: string
     gender: 'male' | 'female' | 'unknown'
     bio: string
+    bioMarkdown?: boolean
     location?: ProfileLocation
     avatar: string
     avatarAssetUuid?: string | null

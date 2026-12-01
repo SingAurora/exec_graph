@@ -49,7 +49,7 @@ func (s *Service) Create(ctx context.Context, actor identity.Actor, key string, 
 		var err error
 		out, err = submission.Run(tx, "graphs/create", key, input, func() (catalogue.GraphView, error) {
 			now := time.Now().UTC()
-			view := catalogue.GraphView{ID: id.New(), OwnerID: actor.UserID, ParticipantIDs: []string{}, Title: input.Title, Description: input.Description, Version: 1, CreatedAt: now, UpdatedAt: now}
+			view := catalogue.GraphView{ID: id.New(), OwnerID: actor.UserID, ParticipantIDs: []string{}, Title: input.Title, Description: input.Description, DescriptionMarkdown: input.DescriptionMarkdown, Version: 1, CreatedAt: now, UpdatedAt: now}
 			return view, tx.Create(view)
 		})
 		return err
@@ -82,6 +82,10 @@ func (s *Service) Update(ctx context.Context, actor identity.Actor, input Update
 		if input.ExpressionPrompt == nil {
 			value := current.View.ExpressionPrompt
 			input.ExpressionPrompt = &value
+		}
+		if input.DescriptionMarkdown == nil {
+			value := current.View.DescriptionMarkdown
+			input.DescriptionMarkdown = &value
 		}
 		// 保留图的现有图片不视为重新使用他人资产；新换入的图片仍需属于当前编辑者。
 		if !sameAsset(input.AvatarAssetID, current.AvatarAssetID) {

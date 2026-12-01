@@ -52,7 +52,7 @@ export function ProfilePreviewCard({ profile, userUuid, href }: Pick<ProfilePrev
           {profile && <GenderMark gender={profile.gender} />}
         </div>
         {profile?.location && <p className="mt-1 text-xs text-muted">{formatMainlandLocation(profile.location.code)}</p>}
-        {profile && <div className="mt-3"><ProfileBiography biography={profile.bio} compact /></div>}
+        {profile && <div className="mt-3"><ProfileBiography biography={profile.bio} markdown={profile.bioMarkdown ?? false} compact /></div>}
       </div>
     </section>
   )

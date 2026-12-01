@@ -10,6 +10,7 @@ export type Graph = {
   lastActionAt?: string
   title: string
   description: string
+  descriptionMarkdown?: boolean
   avatar?: string
   avatarAssetUuid?: string | null
   backgroundAssetUuid?: string | null

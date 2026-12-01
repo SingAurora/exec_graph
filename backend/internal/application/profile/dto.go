@@ -37,6 +37,7 @@ type UpdateProfileInput struct {
 	Name              string               `json:"name"`
 	Gender            string               `json:"gender"`
 	Bio               string               `json:"bio"`
+	BioMarkdown       bool                 `json:"bioMarkdown"`
 	LocationCode      NullableLocationCode `json:"locationCode"`
 	AvatarAssetID     *string              `json:"avatarAssetUuid"`
 	BackgroundAssetID *string              `json:"backgroundAssetUuid"`

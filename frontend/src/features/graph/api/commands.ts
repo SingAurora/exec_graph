@@ -3,7 +3,7 @@ import type { GraphView } from '../../../entities/graph/api/graphs'
 import type { CreateGraphInput } from '../model/types'
 
 /** Graph settings accepted by the versioned update command. */
-export type UpdateGraphInput = { graphUuid: string; expectedVersion: number; title: string; description: string; avatarAssetUuid: string | null; backgroundAssetUuid: string | null; expressionPrompt?: string }
+export type UpdateGraphInput = { graphUuid: string; expectedVersion: number; title: string; description: string; avatarAssetUuid: string | null; backgroundAssetUuid: string | null; expressionPrompt?: string; descriptionMarkdown?: boolean }
 
 /** Creates an empty graph; its first action is a separate command. */
 export function createGraph(input: CreateGraphInput, options: BusinessRequestOptions): Promise<GraphView> {

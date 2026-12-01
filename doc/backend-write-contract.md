@@ -16,8 +16,8 @@
 
 | 路径 | 请求 | 成功 data |
 | --- | --- | --- |
-| `/graphs/create` | `title`、`description` | `GraphView`，空图，版本 1 |
-| `/graphs/update` | `graphUuid`、`expectedVersion`、`title`、`description`、`avatarAssetUuid`、`backgroundAssetUuid`、`expressionPrompt`（最多 512 字，空字符串表示使用平台默认） | 更新后的 `GraphView` |
+| `/graphs/create` | `title`、`description`、`descriptionMarkdown` | `GraphView`，空图，版本 1 |
+| `/graphs/update` | `graphUuid`、`expectedVersion`、`title`、`description`、`descriptionMarkdown`、`avatarAssetUuid`、`backgroundAssetUuid`、`expressionPrompt`（最多 512 字，空字符串表示使用平台默认） | 更新后的 `GraphView` |
 | `/graphs/delete` | `graphUuid`、`expectedVersion`、`expectedNodeCount` | `null` |
 
 - 名称最多 32 个字符；简介最多 512 个字符，按 Markdown 原文保存并渲染。
@@ -85,11 +85,11 @@ type DocumentUpdate =
 
 | 路径 | 请求 | 成功 data |
 | --- | --- | --- |
-| `/profiles/update` | `expectedVersion`、`name`、`gender`、`bio`、`locationCode`、`avatarAssetUuid`、`backgroundAssetUuid` | 当前 `AccountView` |
+| `/profiles/update` | `expectedVersion`、`name`、`gender`、`bio`、`bioMarkdown`、`locationCode`、`avatarAssetUuid`、`backgroundAssetUuid` | 当前 `AccountView` |
 | `/profiles/highlights-set` | `expectedVersion`、`expressionNodeUuids` | 当前 `AccountView` |
 | `/following/set` | `kind`、`targetUuid`、`following` | `FollowingView` |
 
-- 资料只能修改当前账户。昵称最多 32 个 Unicode 码点；简介最多 512 个 Unicode 码点；性别为 `unknown`／`male`／`female`。
+- 资料只能修改当前账户。昵称最多 32 个 Unicode 码点；简介最多 512 个 Unicode 码点；性别为 `unknown`／`male`／`female`。`bioMarkdown` 和 `descriptionMarkdown` 默认 `false`，关闭时以纯文本展示并去掉 Markdown 标记。
 - 图片资产规则与图资料相同；资料和精选分开保存，互不覆盖。
 - 精选最多 5 个，顺序按数组。只允许本人分支上的非空本人表达；不能精选他人表达、重复节点、已删除图或已清空表达。
 - 关注必须显式提供布尔值。不能关注自己、不可用用户或还没有行动的图；取消关注允许清理已不可见对象。

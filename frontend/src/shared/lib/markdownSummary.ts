@@ -10,3 +10,16 @@ export function getMarkdownSummary(markdown: string, title?: string): string {
     .filter(Boolean)
     .join(' ')
 }
+
+/** 去掉 Markdown 结构标记，保留换行，用于关闭 Markdown 渲染时的简介。 */
+export function getPlainMarkdownText(markdown: string): string {
+  return markdown
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/```[^\n]*\n?|```/g, '')
+    .split('\n')
+    .map((line) => line.replace(/^\s*(?:#{1,6}\s+|>\s*|[-*+]\s+|\d+[.)]\s+)/, '').replace(/[*_`~]/g, '').trim())
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+}

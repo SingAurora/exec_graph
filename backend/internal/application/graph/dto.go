@@ -10,19 +10,21 @@ import (
 
 // CreateGraphInput 创建空图，首次行动单独发布。
 type CreateGraphInput struct {
-	Title       string `json:"title"`
-	Description string `json:"description"`
+	Title               string `json:"title"`
+	Description         string `json:"description"`
+	DescriptionMarkdown bool   `json:"descriptionMarkdown"`
 }
 
 // UpdateGraphInput 只使用已上传的资产 UUID，不接受 data URL 或第三方地址。
 type UpdateGraphInput struct {
-	GraphID           string  `json:"graphUuid"`
-	ExpectedVersion   uint32  `json:"expectedVersion"`
-	Title             string  `json:"title"`
-	Description       string  `json:"description"`
-	AvatarAssetID     *string `json:"avatarAssetUuid"`
-	BackgroundAssetID *string `json:"backgroundAssetUuid"`
-	ExpressionPrompt  *string `json:"expressionPrompt"`
+	GraphID             string  `json:"graphUuid"`
+	ExpectedVersion     uint32  `json:"expectedVersion"`
+	Title               string  `json:"title"`
+	Description         string  `json:"description"`
+	DescriptionMarkdown *bool   `json:"descriptionMarkdown"`
+	AvatarAssetID       *string `json:"avatarAssetUuid"`
+	BackgroundAssetID   *string `json:"backgroundAssetUuid"`
+	ExpressionPrompt    *string `json:"expressionPrompt"`
 }
 
 // DeleteGraphInput 同时确认图资料版本及用户已看到的行动数量。

@@ -3,7 +3,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { ProfileBiography } from './ProfileBiography.tsx'
 
-const render = (biography, compact = false) => renderToStaticMarkup(createElement(ProfileBiography, { biography, compact }))
+const render = (biography, compact = false, markdown = true) => renderToStaticMarkup(createElement(ProfileBiography, { biography, compact, markdown }))
 
 describe('Markdown biographies', () => {
   test('renders emoji, emphasis and pictures while keeping text links inert', () => {
@@ -33,6 +33,18 @@ describe('Markdown biographies', () => {
     expect(imageOnly).not.toContain('[cover]')
     expect(render('普通简介', true)).toContain('普通简介')
     expect(render('   ')).toContain('该用户没有更多想表达的事情。')
+  })
+
+  test('plain mode strips markdown markers and keeps one-line compact text', () => {
+    const html = render('**粗体**\n\n# 标题\n\n- 列表\n\n[链接](https://example.com)', false, false)
+    expect(html).toContain('粗体')
+    expect(html).toContain('标题')
+    expect(html).toContain('列表')
+    expect(html).toContain('链接')
+    expect(html).not.toContain('**')
+    expect(html).not.toContain('<strong>')
+    expect(html).not.toContain('<a ')
+    expect(render('第一段\n第二段', true, false)).not.toContain('\n')
   })
 
   test('neither full nor compact biographies linkify URLs, emails, references or linked images', () => {
