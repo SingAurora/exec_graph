@@ -25,7 +25,6 @@ type Props = {
 
 type PanelProps = {
   items: GraphActivity[]
-  total: number
   totalAll: number
   keyword: string
   loading: boolean
@@ -97,9 +96,6 @@ export function RecentGraphsAside({ items, active = true, remote = false, onOpen
   const panelItems = remote
     ? (deferredPopoverQuery ? remoteSearchItems : remoteAllItems)
     : localPopoverFiltered
-  const panelTotal = remote
-    ? (deferredPopoverQuery ? (popoverSearch.data?.pages[0]?.total ?? remoteSearchItems.length) : totalCount)
-    : localPopoverFiltered.length
   const panelHasMore = remote && (deferredPopoverQuery ? Boolean(popoverSearch.hasNextPage) : Boolean(allGraphs.hasNextPage))
   const panelLoadingMore = remote && (deferredPopoverQuery ? popoverSearch.isFetchingNextPage : allGraphs.isFetchingNextPage)
   const panelLoading = remote && (deferredPopoverQuery ? popoverSearch.isLoading : allGraphs.isLoading)
@@ -131,11 +127,10 @@ export function RecentGraphsAside({ items, active = true, remote = false, onOpen
             <Popover.Trigger asChild>
               <button
                 type="button"
-                title={`展开查看全部 ${totalCount} 个行动图`}
+                title="展开查看全部行动图"
                 className="inline-flex shrink-0 items-center gap-1 rounded-md border-0 bg-transparent px-1.5 py-0.5 text-xs font-medium text-muted transition-colors hover:bg-surface hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
               >
                 <span>全部</span>
-                <span className="tabular-nums">({totalCount})</span>
                 <Maximize2 size={12} />
               </button>
             </Popover.Trigger>
@@ -149,7 +144,6 @@ export function RecentGraphsAside({ items, active = true, remote = false, onOpen
               >
                 <AllGraphsPanel
                   items={panelItems}
-                  total={panelTotal}
                   totalAll={totalCount}
                   keyword={popoverKeyword}
                   loading={panelLoading}
@@ -188,7 +182,6 @@ export function RecentGraphsAside({ items, active = true, remote = false, onOpen
 /** 展开后的全部行动图悬浮列表面板；点击框外或按 Esc 自动收起。 */
 export function AllGraphsPanel({
   items,
-  total,
   totalAll,
   keyword,
   loading,
@@ -204,10 +197,7 @@ export function AllGraphsPanel({
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line px-4 py-3">
-        <div className="flex min-w-0 items-baseline gap-2">
-          <h3 className="text-sm font-semibold text-ink">全部行动图</h3>
-          <span className="text-xs tabular-nums text-muted">共 {total} 个</span>
-        </div>
+        <h3 className="text-sm font-semibold text-ink">全部行动图</h3>
         <button
           type="button"
           title="收起"

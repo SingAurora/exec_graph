@@ -33,7 +33,7 @@ type Props = {
 /** 跨图发现表达。 */
 export function Discovery({ actions, graphs, users, active, onOpenNode, onOpenGraph, onSearchGraphs, showRecentGraphs = true, remoteFeed = false }: Props) {
   const [tab, setTab] = useState<'expressions' | 'citations'>('expressions')
-  const { data: feed, isLoading, error } = useInfiniteQuery({
+  const { data: feed, isLoading, error, hasNextPage: hasMoreExpressions } = useInfiniteQuery({
     queryKey: feedKeys.feed('expressions'),
     queryFn: ({ pageParam, signal }) => readFeed('expressions', pageParam, signal),
     initialPageParam: 1,
@@ -41,7 +41,7 @@ export function Discovery({ actions, graphs, users, active, onOpenNode, onOpenGr
     enabled: remoteFeed && active && tab === 'expressions',
     ...firstLevelPageCache,
   })
-  const { data: citationFeed, isLoading: citationsLoading, error: citationsError } = useInfiniteQuery({
+  const { data: citationFeed, isLoading: citationsLoading, error: citationsError, hasNextPage: hasMoreCitations } = useInfiniteQuery({
     queryKey: feedKeys.feed('citations'),
     queryFn: ({ pageParam, signal }) => readFeed('citations', pageParam, signal),
     initialPageParam: 1,
@@ -96,8 +96,8 @@ export function Discovery({ actions, graphs, users, active, onOpenNode, onOpenGr
         {tab === 'citations' && remoteFeed && citationsError && <p className="mt-4 px-1 text-sm text-coral">{citationsError.message}</p>}
         {(!remoteFeed || !(tab === 'expressions' ? isLoading : citationsLoading)) && <div className={showRecentGraphs ? "mt-1 grid grid-cols-[minmax(0,1fr)_220px] items-start gap-7 max-[800px]:grid-cols-1" : "mt-1 grid grid-cols-1"}>
           <div className="min-w-0">
-            <TabsContent value="expressions" keepMounted><ActionPostList key={query.trim()} nodes={visibleExpressions} actions={publicActions} users={sourceUsers} mode="expression" searchQuery={query.trim()} infinite={!remoteFeed} showEnd={!remoteFeed} active={active && tab === 'expressions'} onExplore={onOpenNode} renderContext={context} /></TabsContent>
-            <TabsContent value="citations" keepMounted><CitationList references={citationReferences} users={citationUsers} active={active && tab === 'citations'} infinite={false} showEnd onExplore={(reference) => onOpenNode(reference.target, 'expression')} renderContext={citationContext} /></TabsContent>
+            <TabsContent value="expressions" keepMounted><ActionPostList key={query.trim()} nodes={visibleExpressions} actions={publicActions} users={sourceUsers} mode="expression" searchQuery={query.trim()} infinite={!remoteFeed} showEnd={!remoteFeed || !hasMoreExpressions} active={active && tab === 'expressions'} onExplore={onOpenNode} renderContext={context} /></TabsContent>
+            <TabsContent value="citations" keepMounted><CitationList references={citationReferences} users={citationUsers} active={active && tab === 'citations'} infinite={false} showEnd={!remoteFeed || !hasMoreCitations} onExplore={(reference) => onOpenNode(reference.target, 'expression')} renderContext={citationContext} /></TabsContent>
           </div>
           {showRecentGraphs && <RecentGraphsAside items={graphActivities} active={active} remote={remoteFeed} onOpen={onOpenGraph} onSearchAll={onSearchGraphs} />}
         </div>}
