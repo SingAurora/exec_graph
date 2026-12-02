@@ -46,6 +46,7 @@ export type ActionNode = {
   expressionSourceNodeUuid?: string
   likeCount?: number
   commentCount?: number
+  citationCount?: number
   markdown: string
   objectiveMarkdown?: string
   expressionMarkdown?: string
@@ -88,6 +89,7 @@ export type ActionDraft = {
   expressionSourceNodeUuid?: string
   likeCount?: number
   commentCount?: number
+  citationCount?: number
   markdown: string
   conversation: ChatMessage[]
 }

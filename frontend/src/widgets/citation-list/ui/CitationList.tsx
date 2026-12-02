@@ -44,6 +44,11 @@ const stanceQuoteBorderClass = {
 /** 引用栏目展示“谁引用了谁的表达、态度和观点”。 */
 export function CitationList({ references, users, active, infinite = true, searchQuery, showEnd, showNodeCodes = true, showTypeBadge = true, unreadTargetUuids, onExplore, renderContext, renderTrailing }: Props) {
   const citations = useMemo(() => references.filter((reference) => reference.isCitation), [references])
+  const localCitationCounts = useMemo(() => {
+    const counts = new Map<string, number>()
+    for (const citation of citations) counts.set(citation.source.uuid, (counts.get(citation.source.uuid) ?? 0) + 1)
+    return counts
+  }, [citations])
   const usersById = useMemo(() => new Map(users.map((user) => [user.uuid, user])), [users])
   const { visibleCount, endRef, hasMore } = useInfiniteList({ itemCount: citations.length, infinite, active })
 
@@ -62,6 +67,7 @@ export function CitationList({ references, users, active, infinite = true, searc
           : (reference.source.expressionMarkdown ?? getActionExpression([reference.source], reference.source.uuid).markdown)
         const summary = getMarkdownSummary(rawSnapshot)
         const opinion = reference.opinion?.trim() || ''
+        const citationCount = Math.max(1, reference.source.citationCount ?? localCitationCounts.get(reference.source.uuid) ?? 1)
         return (
           <article className="group relative isolate min-w-0 px-1 py-4" key={reference.uuid} data-reference-id={reference.uuid}>
             <button className="absolute inset-0 z-0 w-full cursor-pointer rounded-lg border-0 bg-transparent p-0 text-left transition hover:bg-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal" type="button"
@@ -83,6 +89,7 @@ export function CitationList({ references, users, active, infinite = true, searc
                     <span className="shrink-0">·</span>
                     <span className="min-w-0 truncate font-medium text-ink"><HighlightedText text={sourceTitle} query={searchQuery} /></span>
                   </>}
+                  <span className="ml-auto shrink-0 whitespace-nowrap text-[11px] tabular-nums text-muted">共被 {citationCount} 次引用</span>
                 </div>
                 {summary && <p className={`mt-1 whitespace-pre-wrap text-xs leading-6 text-copy/90 ${opinion ? 'line-clamp-2' : 'line-clamp-3'}`}><HighlightedText text={searchQuery ? getSearchExcerpt(summary, searchQuery) : summary} query={searchQuery} /></p>}
               </blockquote>

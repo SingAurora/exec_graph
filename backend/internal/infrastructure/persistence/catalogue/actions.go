@@ -238,6 +238,7 @@ func (r *Repository) actions(ctx context.Context, nodes []model.ActionNode) ([]a
 	}
 	likeCounts := map[string]int64{}
 	commentCounts := map[string]int64{}
+	citationCounts := map[string]int64{}
 	if len(sourceIDs) > 0 {
 		var likeRows []struct {
 			NodeUUID string
@@ -260,6 +261,16 @@ func (r *Repository) actions(ctx context.Context, nodes []model.ActionNode) ([]a
 			commentCounts[row.NodeUUID] = row.Count
 		}
 	}
+	var citationRows []struct {
+		NodeUUID string
+		Count    int64
+	}
+	if err := db.Model(&model.ActionReference{}).Select("source_node_uuid AS node_uuid, COUNT(*) AS count").Where("source_node_uuid IN ? AND kind = 'citation'", ids).Group("source_node_uuid").Scan(&citationRows).Error; err != nil {
+		return nil, err
+	}
+	for _, row := range citationRows {
+		citationCounts[row.NodeUUID] = row.Count
+	}
 	for i := range result {
 		source := expressionSources[result[i].ID]
 		if source == "" {
@@ -268,6 +279,7 @@ func (r *Repository) actions(ctx context.Context, nodes []model.ActionNode) ([]a
 		result[i].ExpressionSourceNodeUUID = source
 		result[i].LikeCount = likeCounts[source]
 		result[i].CommentCount = commentCounts[source]
+		result[i].CitationCount = citationCounts[result[i].ID]
 	}
 	return result, nil
 }

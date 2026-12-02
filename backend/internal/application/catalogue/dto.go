@@ -116,6 +116,7 @@ type ActionView struct {
 	ExpressionSourceNodeUUID string           `json:"expressionSourceNodeUuid,omitempty"`
 	LikeCount                int64            `json:"likeCount"`
 	CommentCount             int64            `json:"commentCount"`
+	CitationCount            int64            `json:"citationCount"`
 	Markdown                 string           `json:"markdown"`
 	ObjectiveMarkdown        string           `json:"objectiveMarkdown"`
 	ExpressionMarkdown       *string          `json:"expressionMarkdown,omitempty"`

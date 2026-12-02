@@ -124,7 +124,7 @@ describe('MarkReadButton', () => {
   })
 
   test('renders opinion before stance-colored blockquote, keeps source author inside blockquote, avoids duplicate untitled snapshot, and preserves footer context', () => {
-    const titledSource = { ...makeNode('node-source-titled', 1), code: 'A1b2C3', authorUuid: 'user-1', expressionTitle: '先炖还是先炒', expressionMarkdown: '源表达正文' }
+    const titledSource = { ...makeNode('node-source-titled', 1), code: 'A1b2C3', authorUuid: 'user-1', expressionTitle: '先炖还是先炒', expressionMarkdown: '源表达正文', citationCount: 5 }
     const untitledSource = { ...makeNode('node-source-untitled', 2), code: 'B2c3D4', authorUuid: 'user-1', title: '', expressionTitle: '', expressionMarkdown: '无标题源表达正文' }
     const unreadTarget = { ...makeNode('node-target-unread', 3), code: 'D4e5F6', authorUuid: 'user-2' }
     const adoptTarget = { ...makeNode('node-target-adopt', 4), code: 'G7h8J9', authorUuid: 'user-2' }
@@ -199,6 +199,7 @@ describe('MarkReadButton', () => {
     expect(doubtQuote).toContain('lucide-user-round')
     expect(doubtQuote).toContain('先炖还是先炒')
     expect(doubtQuote).toContain('直接下锅炖也能出浓郁汤底')
+    expect(doubtQuote).toContain('共被 5 次引用')
     expect(doubtArticle.indexOf('番茄面复盘')).toBeGreaterThan(doubtArticle.indexOf('</blockquote>'))
     expect(doubtArticle.indexOf('<time')).toBeGreaterThan(doubtArticle.indexOf('番茄面复盘'))
     expect(doubtArticle).not.toContain('>A1b2C3 → D4e5F6<')
@@ -208,6 +209,7 @@ describe('MarkReadButton', () => {
 
     // 认可条目（无观点、无标题）：无标题快照只出现一次，不会上下重复，边框为 signal
     expect(adoptArticle).toContain('border-signal/35')
+    expect(adoptArticle).toContain('共被 1 次引用')
     expect(adoptArticle.match(/只放一点盐就够提鲜了/g)).toHaveLength(1)
     expect(adoptArticle).toContain('番茄面复盘')
     expect(adoptArticle).not.toContain('>B2c3D4 → G7h8J9<')
@@ -217,6 +219,7 @@ describe('MarkReadButton', () => {
 
     // 反对条目：边框为 coral
     expect(rejectArticle).toContain('border-coral/40')
+    expect(rejectArticle).toContain('共被 5 次引用')
     expect(rejectArticle).toContain('不炒直接煮番茄皮还是会发硬')
   })
 })
