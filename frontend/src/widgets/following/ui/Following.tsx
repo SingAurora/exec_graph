@@ -221,7 +221,8 @@ export function Following({ scope, active, initialTab = 'expressions', sources: 
   return (
     <section className="h-[calc(100dvh-96px)] min-h-[420px] max-[800px]:h-auto max-[800px]:min-h-0 max-[800px]:pb-20">
       <TabsRoot value={tab} onValueChange={(value) => switchTab(value as FollowingTab)} className="flex h-full min-h-0 flex-col">
-      <div className="mt-[23px] flex shrink-0 flex-wrap items-center justify-between gap-2 bg-paper pb-1.5">
+      <div ref={contentRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain max-[800px]:overflow-visible">
+      <div className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-2 bg-paper pt-[23px] pb-1.5">
         <TabsList showDivider={false} compact>
           <TabsTrigger value="expressions"><span className="inline-flex items-center gap-1.5"><MessageCircle size={16} />表达{unreadExpression > 0 && <span className="rounded-full bg-coral/12 px-1.5 text-[10px] font-medium tabular-nums text-coral">{unreadExpression}</span>}</span></TabsTrigger>
           <TabsTrigger value="graphs"><span className="inline-flex items-center gap-1.5"><Bookmark size={16} />图<span className="ml-0.5 text-xs tabular-nums text-muted">{source.graphUuids.length}</span></span></TabsTrigger>
@@ -230,7 +231,6 @@ export function Following({ scope, active, initialTab = 'expressions', sources: 
         </TabsList>
         {currentNotificationType && <button className="text-button text-xs" type="button" disabled={readAll.isPending || !currentUnread} onClick={handleReadAll}>全部已读</button>}
       </div>
-      <div ref={contentRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-2 max-[800px]:overflow-visible">
       <TabsContent value="expressions" keepMounted className="pt-2">{loading(expressions) ?? <ActionPostList nodes={visibleExpressionNodes} actions={expressionActions} users={displayUsers} mode="expression" infinite={false} showEnd active={active && tab === 'expressions'} unreadNodeUuids={unreadExpressionNodes} onExplore={(node, mode) => { markNodeRead(node); onOpenNode(node, mode) }} renderPrimary={renderExpressionGraph} renderTrailing={renderExpressionTrailing} />}</TabsContent>
       <TabsContent value="citations" keepMounted className="pt-2">{loading(citations) ?? <CitationList references={citationReferences} users={displayUsers} active={active && tab === 'citations'} infinite={false} showEnd unreadTargetUuids={unreadCitationNodes} onExplore={(reference) => { markCitationRead(reference); onOpenNode(reference.target, 'expression') }} renderContext={citationContext} renderTrailing={renderCitationTrailing} />}</TabsContent>
       <TabsContent value="graphs" keepMounted className="pt-2">{loading(graphsQuery) ?? <FollowedDirectory kind="graphs" graphs={graphsQuery.data?.items ?? []} users={followedUsers} actions={expressionActions} onOpenGraph={onOpenGraph} onSetGraphFollow={onSetGraphFollow} onSetUserFollow={onSetUserFollow} followingGraphUuids={source.graphUuids} followingUserUuids={source.userUuids} />}</TabsContent>

@@ -1,10 +1,14 @@
 import { describe, expect, test } from 'bun:test'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { ActionPostList } from '../../action-posts/ui/ActionPostList.tsx'
 import { CitationList } from '../../citation-list/ui/CitationList.tsx'
 import { GraphAvatar } from '../../../entities/graph/ui/GraphAvatar.tsx'
 import { GraphContextLink } from '../../../entities/graph/ui/GraphContextLink.tsx'
+import { ToastProvider } from '../../../shared/ui/toast/Toast.tsx'
+import { FollowedDirectory } from './FollowedDirectory.tsx'
+import { Following } from './Following.tsx'
 import { MarkReadButton } from './MarkReadButton.tsx'
 
 const makeNode = (uuid, number) => ({
@@ -103,6 +107,7 @@ describe('MarkReadButton', () => {
 
     expect(html).toContain('divide-y divide-line/60')
     expect(html).toContain('py-5')
+    expect(html).not.toContain('px-2 py-5')
     expect(html).not.toContain('hover:bg-soft')
     expect(html).toContain('group-hover:text-signal')
     expect(html).toContain('group-hover:text-ink')
@@ -193,6 +198,7 @@ describe('MarkReadButton', () => {
 
     expect(html).toContain('divide-y divide-line/60')
     expect(html).toContain('py-5')
+    expect(html).not.toContain('px-2 py-5')
     expect(html).not.toContain('hover:bg-soft')
 
     const doubtArticle = html.match(/<article[^>]*data-reference-id="node-source-titled:node-target-unread"[\s\S]*?<\/article>/)?.[0] ?? ''
@@ -237,5 +243,75 @@ describe('MarkReadButton', () => {
     expect(rejectArticle).toContain('border-coral/40')
     expect(rejectArticle).toContain('共被 5 次引用')
     expect(rejectArticle).toContain('不炒直接煮番茄皮还是会发硬')
+  })
+
+  test('aligns Following header and list widths without pr-2 or px-2 offsets', () => {
+    const users = [
+      { uuid: 'user-1', name: '作者甲', avatar: '', backgroundImage: '', bio: '简介', gender: 'unknown' },
+    ]
+    const graphs = [
+      { uuid: 'graph-1', title: '番茄面复盘', description: '行动图说明', avatar: '', createdAt: '2026-10-01T00:00:00+08:00' },
+    ]
+
+    const graphDirectoryHtml = renderToStaticMarkup(createElement(
+      ToastProvider,
+      null,
+      createElement(FollowedDirectory, {
+        kind: 'graphs',
+        graphs,
+        users,
+        actions: [],
+        onOpenGraph() {},
+        onSetGraphFollow: () => true,
+        onSetUserFollow: () => true,
+        followingGraphUuids: ['graph-1'],
+        followingUserUuids: ['user-1'],
+      }),
+    ))
+    expect(graphDirectoryHtml).toContain('py-4')
+    expect(graphDirectoryHtml).not.toContain('px-2 py-4')
+
+    const userDirectoryHtml = renderToStaticMarkup(createElement(
+      ToastProvider,
+      null,
+      createElement(FollowedDirectory, {
+        kind: 'users',
+        graphs,
+        users,
+        actions: [],
+        onOpenGraph() {},
+        onSetGraphFollow: () => true,
+        onSetUserFollow: () => true,
+        followingGraphUuids: ['graph-1'],
+        followingUserUuids: ['user-1'],
+      }),
+    ))
+    expect(userDirectoryHtml).toContain('py-4')
+    expect(userDirectoryHtml).not.toContain('px-2 py-4')
+
+    const followingHtml = renderToStaticMarkup(createElement(
+      QueryClientProvider,
+      { client: new QueryClient() },
+      createElement(
+        ToastProvider,
+        null,
+        createElement(Following, {
+          scope: 'user-1',
+          sources: { userUuids: ['user-1'], graphUuids: ['graph-1'], users },
+          active: false,
+          onOpenGraph() {},
+          onOpenNode() {},
+          onSetGraphFollow: () => true,
+          onSetUserFollow: () => true,
+        }),
+      ),
+    ))
+    expect(followingHtml).not.toContain('overflow-y-auto overscroll-contain pr-2')
+    const scrollPos = followingHtml.indexOf('overflow-y-auto overscroll-contain')
+    const readAllPos = followingHtml.indexOf('全部已读')
+    const panelPos = followingHtml.indexOf('outline-none data-[state=inactive]:hidden')
+    expect(scrollPos).toBeGreaterThan(-1)
+    expect(readAllPos).toBeGreaterThan(scrollPos)
+    expect(panelPos).toBeGreaterThan(readAllPos)
   })
 })

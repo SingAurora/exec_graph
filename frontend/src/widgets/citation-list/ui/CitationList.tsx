@@ -71,8 +71,8 @@ export function CitationList({ references, users, active, infinite = true, searc
         const opinion = reference.opinion?.trim() || ''
         const citationCount = Math.max(1, reference.source.citationCount ?? localCitationCounts.get(reference.source.uuid) ?? 1)
         return (
-          <article className={`group relative isolate min-w-0 ${dividers ? 'px-2 py-5' : 'px-1 py-4'}`} key={reference.uuid} data-reference-id={reference.uuid}>
-            <button className={`absolute z-0 w-full cursor-pointer rounded-lg border-0 bg-transparent p-0 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal ${dividers ? 'inset-x-0 inset-y-1' : 'inset-0'}`} type="button"
+          <article className={`group relative isolate min-w-0 ${dividers ? 'py-5' : 'px-1 py-4'}`} key={reference.uuid} data-reference-id={reference.uuid}>
+            <button className={`absolute z-0 w-full cursor-pointer rounded-lg border-0 bg-transparent p-0 text-left focus-visible:outline-2 focus-visible:outline-signal ${dividers ? 'inset-x-0 inset-y-1 focus-visible:-outline-offset-2' : 'inset-0 focus-visible:outline-offset-2'}`} type="button"
               title={`查看引用：节点 ${getNodeCode(reference.source)} → ${getNodeCode(reference.target)}`} onClick={() => onExplore(reference)} />
             <div className="pointer-events-none relative">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-2 text-sm leading-6">
