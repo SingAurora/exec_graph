@@ -210,8 +210,8 @@ describe('MarkReadButton', () => {
     expect(doubtArticle).toContain('title="标为已读"')
     expect(doubtArticle).not.toMatch(/<button\b[^>]*>(?:(?!<\/button>)[\s\S])*<button\b/)
 
-    // 认可条目（无观点、无标题）：无标题快照只出现一次，不会上下重复，边框为 signal
-    expect(adoptArticle).toContain('border-signal/35')
+    // 认可条目（无观点、无标题）：无标题快照只出现一次，不会上下重复，边框为 adopt
+    expect(adoptArticle).toContain('border-adopt/35')
     expect(adoptArticle).toContain('共被 1 次引用')
     expect(adoptArticle.match(/只放一点盐就够提鲜了/g)).toHaveLength(1)
     expect(adoptArticle).toContain('番茄面复盘')

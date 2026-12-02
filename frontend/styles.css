@@ -21,6 +21,9 @@
   --color-signal: var(--signal);
   --color-signal-dark: var(--signal-dark);
   --color-signal-soft: var(--signal-soft);
+  --color-adopt: var(--adopt);
+  --color-avatar-bg: var(--avatar-bg);
+  --color-avatar-fg: var(--avatar-fg);
   --color-coral: var(--coral);
   --color-warning: var(--warning);
   --shadow-app: var(--shadow);
@@ -28,32 +31,37 @@
 }
 
 /*
- * :root 是 HTML 根元素；这里提供默认的浅色主题，以及全站字体和文字渲染设置。
- * -- 开头的是自定义变量，使用 var(--变量名) 读取；修改变量可统一调整全站配色。
+ * :root 是 HTML 根元素；默认提供浅色“暖纸绿”（warm-green）配色变量。
+ * -- 开头的是自定义变量，使用 var(--变量名) 读取；修改或覆盖 data-palette 可统一切换全站配色。
  */
 :root {
   /* 提示浏览器使用浅色原生控件；应用自身的配色仍由下面的变量决定。 */
   color-scheme: light;
   /* 页面背景、内容面板、柔和背景和分隔线。 */
-  --paper: #f6f8f6;
+  --paper: #faf9f6;
   --surface: #ffffff;
-  --soft: #edf2ef;
-  --line: #dbe3de;
+  --soft: #f2f0eb;
+  --line: #e6e3db;
   /* 主要文字、次要文字、正文辅助色，以及主色背景上的文字色。 */
-  --ink: #1d2923;
-  --muted: #64736b;
-  --copy: #42524a;
+  --ink: #1c1b18;
+  --muted: #78746b;
+  --copy: #48453e;
   --on-signal: #ffffff;
-  /* 品牌主色、悬停色、浅主色背景，以及辅助强调色和警示色。 */
+  /* 品牌主色、悬停色、浅主色背景，以及认可、质疑、反对和默认头像色。 */
   --signal: #236b59;
-  --signal-dark: #174e40;
-  --signal-soft: #e5f0eb;
+  --signal-dark: #185143;
+  --signal-soft: #eaf2ee;
+  --adopt: #236b59;
   --coral: #b85e4e;
   --warning: #a16f24;
+  --avatar-bg: #eceae3;
+  --avatar-fg: #57534a;
+  --app-doodle-ink: #d7d3c8;
+  --app-doodle-fill: #efede6;
   /* 图形配色与公共阴影；图形颜色也可直接通过 var(...) 使用。 */
   --graph-blue: #577f9b;
   --graph-purple: #8b709c;
-  --shadow: 0 18px 48px rgb(28 48 40 / 0.08);
+  --shadow: 0 18px 48px rgb(28 27 24 / 0.08);
   /* 字体按顺序回退；声明字体名称本身不会下载字体文件。 */
   font-family: 'Noto Sans SC', 'DM Sans', sans-serif;
   background: var(--paper);
@@ -64,9 +72,140 @@
   -webkit-font-smoothing: antialiased;
 }
 
-/* 深色主题覆盖同名变量；切换根元素的 data-theme 后，bg-paper 等样式自动换色。 */
+/* 浅色配色风格覆写：墨水白、石板蓝、青雾绿。 */
+[data-palette='ink-paper'] {
+  --paper: #fcfcfb;
+  --surface: #ffffff;
+  --soft: #f4f4f2;
+  --line: #e7e7e3;
+  --ink: #18181b;
+  --muted: #71717a;
+  --copy: #3f3f46;
+  --on-signal: #ffffff;
+  --signal: #18181b;
+  --signal-dark: #09090b;
+  --signal-soft: #efefec;
+  --adopt: #236b59;
+  --coral: #b85e4e;
+  --warning: #a16f24;
+  --avatar-bg: #ecece9;
+  --avatar-fg: #3f3f46;
+  --app-doodle-ink: #d9d9d5;
+  --app-doodle-fill: #f0f0ed;
+}
+
+[data-palette='slate-paper'] {
+  --paper: #f9f9f7;
+  --surface: #ffffff;
+  --soft: #f0f1ee;
+  --line: #e3e5e0;
+  --ink: #1b1f23;
+  --muted: #6e7781;
+  --copy: #424a52;
+  --on-signal: #ffffff;
+  --signal: #2f5d7c;
+  --signal-dark: #22465e;
+  --signal-soft: #e9f0f5;
+  --adopt: #236b59;
+  --coral: #b85e4e;
+  --warning: #a16f24;
+  --avatar-bg: #eaedf0;
+  --avatar-fg: #475569;
+  --app-doodle-ink: #cfd6dc;
+  --app-doodle-fill: #e9edf0;
+}
+
+[data-palette='forest'] {
+  --paper: #f6f8f6;
+  --surface: #ffffff;
+  --soft: #edf2ef;
+  --line: #dbe3de;
+  --ink: #1d2923;
+  --muted: #64736b;
+  --copy: #42524a;
+  --on-signal: #ffffff;
+  --signal: #236b59;
+  --signal-dark: #174e40;
+  --signal-soft: #e5f0eb;
+  --adopt: #236b59;
+  --coral: #b85e4e;
+  --warning: #a16f24;
+  --avatar-bg: #e5f0eb;
+  --avatar-fg: #236b59;
+  --app-doodle-ink: #bacbc0;
+  --app-doodle-fill: #dce7df;
+}
+
+/* 深色主题覆盖同名变量；默认深色对应“暖纸绿”。 */
 [data-theme='dark'] {
   color-scheme: dark;
+  --paper: #161615;
+  --surface: #1f1e1c;
+  --soft: #282724;
+  --line: #363430;
+  --ink: #f1efe9;
+  --muted: #9b978d;
+  --copy: #cbc8bf;
+  --on-signal: #122b23;
+  --signal: #6ec2a6;
+  --signal-dark: #8fd9bf;
+  --signal-soft: #21332c;
+  --adopt: #6ec2a6;
+  --coral: #ec927f;
+  --warning: #dfb765;
+  --avatar-bg: #2d2b28;
+  --avatar-fg: #c2beb3;
+  --app-doodle-ink: #3a3833;
+  --app-doodle-fill: #252421;
+  --graph-blue: #8cb6d1;
+  --graph-purple: #b69ac9;
+  --shadow: 0 18px 48px rgb(0 0 0 / 0.24);
+}
+
+/* 深色配色风格覆写：墨水白、石板蓝、青雾绿。 */
+[data-theme='dark'][data-palette='ink-paper'] {
+  --paper: #141415;
+  --surface: #1c1c1e;
+  --soft: #262629;
+  --line: #323236;
+  --ink: #f4f4f5;
+  --muted: #9898a0;
+  --copy: #d4d4d8;
+  --on-signal: #141415;
+  --signal: #f4f4f5;
+  --signal-dark: #ffffff;
+  --signal-soft: #2a2a2e;
+  --adopt: #6ec2a6;
+  --coral: #ec927f;
+  --warning: #dfb765;
+  --avatar-bg: #2b2b2f;
+  --avatar-fg: #d4d4d8;
+  --app-doodle-ink: #36363a;
+  --app-doodle-fill: #222225;
+}
+
+[data-theme='dark'][data-palette='slate-paper'] {
+  --paper: #15171a;
+  --surface: #1d2025;
+  --soft: #262a31;
+  --line: #353b44;
+  --ink: #eef1f4;
+  --muted: #949eaa;
+  --copy: #c6cdd5;
+  --on-signal: #11222e;
+  --signal: #79aed1;
+  --signal-dark: #9bc5e0;
+  --signal-soft: #20303d;
+  --adopt: #6ec2a6;
+  --coral: #ec927f;
+  --warning: #dfb765;
+  --avatar-bg: #2a2f37;
+  --avatar-fg: #bcc6d2;
+  --app-doodle-ink: #353d47;
+  --app-doodle-fill: #22272e;
+}
+
+[data-theme='dark'][data-palette='forest'] {
   --paper: #171c1a;
   --surface: #202925;
   --soft: #2a342f;
@@ -78,11 +217,13 @@
   --signal: #78c8ad;
   --signal-dark: #9ae0c6;
   --signal-soft: #263d34;
+  --adopt: #78c8ad;
   --coral: #ec927f;
   --warning: #dfb765;
-  --graph-blue: #8cb6d1;
-  --graph-purple: #b69ac9;
-  --shadow: 0 18px 48px rgb(0 0 0 / 0.24);
+  --avatar-bg: #263d34;
+  --avatar-fg: #78c8ad;
+  --app-doodle-ink: #3d5347;
+  --app-doodle-fill: #293b31;
 }
 
 /* 基础层统一浏览器默认样式；放在 base 层，便于组件层和 Tailwind 工具类覆盖。 */
@@ -97,7 +238,7 @@
   button { cursor: pointer; }
   button:disabled { cursor: not-allowed; opacity: .5; }
   /* 通常在键盘导航时显示焦点轮廓，帮助识别当前操作位置。 */
-  button:focus-visible, a:focus-visible, textarea:focus-visible, input:focus-visible { outline: 3px solid rgb(35 107 89 / .22); outline-offset: 3px; }
+  button:focus-visible, a:focus-visible, textarea:focus-visible, input:focus-visible { outline: 3px solid color-mix(in srgb, var(--signal) 22%, transparent); outline-offset: 3px; }
   h1, h2, h3, p { margin: 0; }
 }
 

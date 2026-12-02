@@ -17,7 +17,7 @@ export function GraphAvatar({ graph, size = 'small' }: { graph: Pick<Graph, 'tit
   const [failedImage, setFailedImage] = useState<string>()
   const image = graph.avatar?.trim()
   return (
-    <span className={`inline-grid flex-none place-items-center overflow-hidden bg-signal-soft font-bold text-signal ${avatarSizes[size]}`}>
+    <span className={`inline-grid flex-none place-items-center overflow-hidden bg-avatar-bg font-bold text-avatar-fg ${avatarSizes[size]}`}>
       {image && failedImage !== image ? <img className="size-full object-cover" src={image} alt="" onError={() => setFailedImage(image)} /> : getAvatarLabel(graph.title, '图')}
     </span>
   )

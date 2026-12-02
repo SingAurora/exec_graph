@@ -23,6 +23,15 @@ describe('appearance preferences', () => {
     }
   })
 
+  test('renders all four palettes and marks only the selected palette', () => {
+    for (const palette of ['warm-green', 'ink-paper', 'slate-paper', 'forest']) {
+      const html = render({ palette })
+      for (const label of ['暖纸绿', '墨水白', '石板蓝', '青雾绿']) expect(html).toContain(label)
+      expect(html).toMatch(new RegExp(`<button[^>]*data-state="checked"[^>]*value="${palette}"`))
+      expect(html.match(/<button[^>]*data-state="checked"[^>]*value="(?:warm-green|ink-paper|slate-paper|forest)"/g)).toHaveLength(1)
+    }
+  })
+
   test('shows only relevant controls without losing the preview or legend switch for plain backgrounds', () => {
     for (const style of ['plain', 'dots', 'grid', 'crosses']) {
       const html = render({ graphBackground: { ...createDefaultGraphBackground(), style } })

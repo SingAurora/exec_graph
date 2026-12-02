@@ -32,12 +32,12 @@ type Props = {
 
 const stanceLabels = { adopt: '认可', doubt: '质疑', reject: '反对' } as const
 const stanceBadgeClass = {
-  adopt: 'border-signal/30 text-signal',
+  adopt: 'border-adopt/30 text-adopt',
   doubt: 'border-warning/30 text-warning',
   reject: 'border-coral/30 text-coral',
 } as const
 const stanceQuoteBorderClass = {
-  adopt: 'border-signal/35',
+  adopt: 'border-adopt/35',
   doubt: 'border-warning/40',
   reject: 'border-coral/40',
 } as const

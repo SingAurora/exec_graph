@@ -3,7 +3,7 @@ import { Check, X } from 'lucide-react'
 type Stance = 'adopt' | 'doubt' | 'reject'
 
 const tone: Record<Stance, string> = {
-  adopt: 'border-signal text-signal',
+  adopt: 'border-adopt text-adopt',
   doubt: 'border-warning text-warning',
   reject: 'border-coral text-coral',
 }

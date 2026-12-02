@@ -12,11 +12,12 @@ function readPalette() {
 /** Canvas renderers need resolved colors; re-read CSS tokens when the stored theme changes. */
 export function useGraphPalette() {
   const theme = useAppearanceStore((state) => state.theme)
+  const colorPalette = useAppearanceStore((state) => state.palette)
   const [palette, setPalette] = useState(readPalette)
 
   useLayoutEffect(() => {
     setPalette(readPalette())
-  }, [theme])
+  }, [theme, colorPalette])
 
   return palette
 }
