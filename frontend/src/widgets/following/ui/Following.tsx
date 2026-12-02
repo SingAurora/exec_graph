@@ -76,6 +76,7 @@ export function Following({ scope, active, initialTab = 'expressions', sources: 
     (node) => Date.parse(node.createdAt) || 0,
   ), [expressionNodes, expressionActions, unreadExpressionNodes, retainedExpressionNodes])
   const citationActions = useMemo(() => citations.data?.actions ?? [], [citations.data?.actions])
+  const citationGraphsById = useMemo(() => new Map((citations.data?.graphs ?? []).map((graph) => [graph.uuid, graph])), [citations.data?.graphs])
   const citationTargets = useMemo(() => new Set((citations.data?.items ?? []).map((item) => item.uuid)), [citations.data?.items])
   const citationReferences = useMemo(() => prioritizeUnreadWithRetained(
     getActionReferences(citationActions).filter((reference) => reference.isCitation && citationTargets.has(reference.target.uuid)),
@@ -121,6 +122,7 @@ export function Following({ scope, active, initialTab = 'expressions', sources: 
   }, [active, client, scope, tab])
 
   const expressionContext = (node: ActionNode) => <GraphContextLink id={node.graphUuid} title={expressionGraphsById.get(node.graphUuid)?.title} onOpen={onOpenGraph} />
+  const citationContext = (reference: ReturnType<typeof getActionReferences>[number]) => <GraphContextLink id={reference.target.graphUuid} title={citationGraphsById.get(reference.target.graphUuid)?.title} onOpen={onOpenGraph} />
 
   const removeUnread = (predicate: (item: NotificationPage['items'][number]) => boolean) => {
     const previous = client.getQueryData<NotificationPage>(notificationKey)
@@ -215,7 +217,7 @@ export function Following({ scope, active, initialTab = 'expressions', sources: 
       </div>
       <div ref={contentRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-2 max-[800px]:overflow-visible">
       <TabsContent value="expressions" keepMounted className="pt-2">{loading(expressions) ?? <ActionPostList nodes={visibleExpressionNodes} actions={expressionActions} users={displayUsers} mode="expression" infinite={false} showEnd active={active && tab === 'expressions'} unreadNodeUuids={unreadExpressionNodes} contextPlacement="top" summaryLines={3} onExplore={(node, mode) => { markNodeRead(node); onOpenNode(node, mode) }} renderContext={expressionContext} renderTrailing={renderExpressionTrailing} />}</TabsContent>
-      <TabsContent value="citations" keepMounted className="pt-2">{loading(citations) ?? <CitationList references={citationReferences} users={displayUsers} active={active && tab === 'citations'} infinite={false} showEnd unreadTargetUuids={unreadCitationNodes} onExplore={(reference) => { markCitationRead(reference); onOpenNode(reference.target, 'expression') }} renderTrailing={renderCitationTrailing} />}</TabsContent>
+      <TabsContent value="citations" keepMounted className="pt-2">{loading(citations) ?? <CitationList references={citationReferences} users={displayUsers} active={active && tab === 'citations'} infinite={false} showEnd showNodeCodes={false} showTypeBadge={false} unreadTargetUuids={unreadCitationNodes} onExplore={(reference) => { markCitationRead(reference); onOpenNode(reference.target, 'expression') }} renderContext={citationContext} renderTrailing={renderCitationTrailing} />}</TabsContent>
       <TabsContent value="graphs" keepMounted>{loading(graphsQuery) ?? <FollowedDirectory kind="graphs" graphs={graphsQuery.data?.items ?? []} users={followedUsers} actions={expressionActions} onOpenGraph={onOpenGraph} onSetGraphFollow={onSetGraphFollow} onSetUserFollow={onSetUserFollow} followingGraphUuids={source.graphUuids} followingUserUuids={source.userUuids} />}</TabsContent>
       <TabsContent value="users" keepMounted>{loading(usersQuery) ?? <FollowedDirectory kind="users" graphs={graphsQuery.data?.items ?? []} users={followedUsers} actions={expressionActions} onOpenGraph={onOpenGraph} onSetGraphFollow={onSetGraphFollow} onSetUserFollow={onSetUserFollow} followingGraphUuids={source.graphUuids} followingUserUuids={source.userUuids} />}</TabsContent>
       </div>

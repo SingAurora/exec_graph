@@ -21,6 +21,8 @@ type Props = {
   infinite?: boolean
   searchQuery?: string
   showEnd?: boolean
+  showNodeCodes?: boolean
+  showTypeBadge?: boolean
   unreadTargetUuids?: Set<string>
   onExplore: (reference: ActionReference) => void
   renderContext?: (reference: ActionReference) => ReactNode
@@ -30,7 +32,7 @@ type Props = {
 const stanceLabels = { adopt: '认可', doubt: '质疑', reject: '反对' } as const
 
 /** 引用栏目展示“谁引用了谁的表达、态度和观点”。 */
-export function CitationList({ references, users, active, infinite = true, searchQuery, showEnd, unreadTargetUuids, onExplore, renderContext, renderTrailing }: Props) {
+export function CitationList({ references, users, active, infinite = true, searchQuery, showEnd, showNodeCodes = true, showTypeBadge = true, unreadTargetUuids, onExplore, renderContext, renderTrailing }: Props) {
   const citations = useMemo(() => references.filter((reference) => reference.isCitation), [references])
   const usersById = useMemo(() => new Map(users.map((user) => [user.uuid, user])), [users])
   const { visibleCount, endRef, hasMore } = useInfiniteList({ itemCount: citations.length, infinite, active })
@@ -68,8 +70,8 @@ export function CitationList({ references, users, active, infinite = true, searc
               <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs leading-5 text-muted">
                 {renderContext && <div className="pointer-events-auto relative z-10 inline-flex min-w-0 max-w-full items-center leading-5">{renderContext(reference)}</div>}
                 <time className="pointer-events-auto relative z-10 cursor-text" dateTime={reference.target.createdAt} title={formatFullPublicationTime(reference.target.createdAt)}>{formatPublicationTime(reference.target.createdAt)}</time>
-                <span className="pointer-events-auto relative z-10 cursor-text">{getNodeCode(reference.source)} → {getNodeCode(reference.target)}</span>
-                <span className="pointer-events-auto relative z-10 ml-auto inline-flex items-center gap-1" title="这是表达之间的引用"><Link2 size={13} />引用</span>
+                {showNodeCodes && <span className="pointer-events-auto relative z-10 cursor-text">{getNodeCode(reference.source)} → {getNodeCode(reference.target)}</span>}
+                {showTypeBadge && <span className="pointer-events-auto relative z-10 ml-auto inline-flex items-center gap-1" title="这是表达之间的引用"><Link2 size={13} />引用</span>}
               </div>
             </div>
           </article>
