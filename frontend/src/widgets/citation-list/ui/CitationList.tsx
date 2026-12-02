@@ -23,6 +23,7 @@ type Props = {
   showEnd?: boolean
   showNodeCodes?: boolean
   showTypeBadge?: boolean
+  dividers?: boolean
   unreadTargetUuids?: Set<string>
   onExplore: (reference: ActionReference) => void
   renderContext?: (reference: ActionReference) => ReactNode
@@ -42,7 +43,7 @@ const stanceQuoteBorderClass = {
 } as const
 
 /** 引用栏目展示“谁引用了谁的表达、态度和观点”。 */
-export function CitationList({ references, users, active, infinite = true, searchQuery, showEnd, showNodeCodes = true, showTypeBadge = true, unreadTargetUuids, onExplore, renderContext, renderTrailing }: Props) {
+export function CitationList({ references, users, active, infinite = true, searchQuery, showEnd, showNodeCodes = true, showTypeBadge = true, dividers = false, unreadTargetUuids, onExplore, renderContext, renderTrailing }: Props) {
   const citations = useMemo(() => references.filter((reference) => reference.isCitation), [references])
   const localCitationCounts = useMemo(() => {
     const counts = new Map<string, number>()
@@ -58,6 +59,7 @@ export function CitationList({ references, users, active, infinite = true, searc
 
   return (
     <div className="min-w-0">
+      <section className={dividers ? 'divide-y divide-line/60' : undefined}>
       {(infinite ? citations.slice(0, visibleCount) : citations).map((reference) => {
         const sourceAuthor = usersById.get(reference.source.authorUuid)
         const targetAuthor = usersById.get(reference.target.authorUuid)
@@ -69,8 +71,8 @@ export function CitationList({ references, users, active, infinite = true, searc
         const opinion = reference.opinion?.trim() || ''
         const citationCount = Math.max(1, reference.source.citationCount ?? localCitationCounts.get(reference.source.uuid) ?? 1)
         return (
-          <article className="group relative isolate min-w-0 px-1 py-4" key={reference.uuid} data-reference-id={reference.uuid}>
-            <button className="absolute inset-0 z-0 w-full cursor-pointer rounded-lg border-0 bg-transparent p-0 text-left transition hover:bg-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal" type="button"
+          <article className={`group relative isolate min-w-0 ${dividers ? 'px-2 py-5' : 'px-1 py-4'}`} key={reference.uuid} data-reference-id={reference.uuid}>
+            <button className={`absolute z-0 w-full cursor-pointer rounded-lg border-0 bg-transparent p-0 text-left transition hover:bg-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal ${dividers ? 'inset-x-0 inset-y-1' : 'inset-0'}`} type="button"
               title={`查看引用：节点 ${getNodeCode(reference.source)} → ${getNodeCode(reference.target)}`} onClick={() => onExplore(reference)} />
             <div className="pointer-events-none relative">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-2 text-sm leading-6">
@@ -103,7 +105,8 @@ export function CitationList({ references, users, active, infinite = true, searc
           </article>
         )
       })}
-      {(showEnd ?? infinite) && <ListEnd ref={endRef} hasMore={infinite && hasMore} className="py-8" />}
+      </section>
+      {(showEnd ?? infinite) && <ListEnd ref={endRef} hasMore={infinite && hasMore} className={dividers ? 'py-7' : 'py-8'} />}
     </div>
   )
 }

@@ -89,6 +89,7 @@ describe('MarkReadButton', () => {
       mode: 'expression',
       unreadNodeUuids: unreadSet,
       summaryLines: 3,
+      dividers: true,
       onExplore() {},
       renderPrimary: () => createElement('button', { type: 'button' }, [
         createElement(GraphAvatar, { key: 'avatar', graph: { title: '番茄面复盘', avatar: '' }, size: 'inline' }),
@@ -98,6 +99,9 @@ describe('MarkReadButton', () => {
         ? createElement(MarkReadButton, { onMarkRead() {} })
         : null,
     }))
+
+    expect(html).toContain('divide-y divide-line/60')
+    expect(html).toContain('py-5')
 
     const unreadArticle = html.match(/<article[^>]*data-node-id="node-unread"[\s\S]*?<\/article>/)?.[0] ?? ''
     const readArticle = html.match(/<article[^>]*data-node-id="node-read"[\s\S]*?<\/article>/)?.[0] ?? ''
@@ -175,6 +179,7 @@ describe('MarkReadButton', () => {
       users,
       active: true,
       infinite: false,
+      dividers: true,
       showNodeCodes: false,
       showTypeBadge: false,
       unreadTargetUuids: unreadTargets,
@@ -184,6 +189,9 @@ describe('MarkReadButton', () => {
         ? createElement(MarkReadButton, { onMarkRead() {} })
         : null,
     }))
+
+    expect(html).toContain('divide-y divide-line/60')
+    expect(html).toContain('py-5')
 
     const doubtArticle = html.match(/<article[^>]*data-reference-id="node-source-titled:node-target-unread"[\s\S]*?<\/article>/)?.[0] ?? ''
     const adoptArticle = html.match(/<article[^>]*data-reference-id="node-source-untitled:node-target-adopt"[\s\S]*?<\/article>/)?.[0] ?? ''

@@ -27,6 +27,7 @@ type ActionPostListProps = {
   showEnd?: boolean
   unreadNodeUuids?: Set<string>
   summaryLines?: 2 | 3
+  dividers?: boolean
   onExplore: (node: ActionNode, mode: ActionDocumentMode) => void
   renderPrimary?: (node: ActionNode) => ReactNode
   renderContext?: (node: ActionNode) => ReactNode
@@ -34,7 +35,7 @@ type ActionPostListProps = {
 }
 
 /** 表达／行动共用内容条目；文档、用户资料和图片各有独立入口，不互相触发跳转。 */
-export function ActionPostList({ nodes, actions, users, mode, searchQuery, infinite = false, active = true, showEnd, unreadNodeUuids, summaryLines = 2, onExplore, renderPrimary, renderContext, renderTrailing }: ActionPostListProps) {
+export function ActionPostList({ nodes, actions, users, mode, searchQuery, infinite = false, active = true, showEnd, unreadNodeUuids, summaryLines = 2, dividers = false, onExplore, renderPrimary, renderContext, renderTrailing }: ActionPostListProps) {
   const contextCounts = useMemo(() => mode === 'expression'
     ? new Map(nodes.map((node) => [node.uuid, getActionContextIds(actions.filter((action) => action.graphUuid === node.graphUuid), node.uuid).size]))
     : new Map<string, number>(), [actions, nodes, mode])
@@ -45,15 +46,15 @@ export function ActionPostList({ nodes, actions, users, mode, searchQuery, infin
     : <ListEmptyState />
   return (
     <div className="min-w-0">
-      <section>
-        {(infinite ? nodes.slice(0, visibleCount) : nodes).map((node) => <ActionPostItem key={node.uuid} node={node} contextCount={contextCounts.get(node.uuid)} unread={unreadNodeUuids?.has(getActionExpression(actions, node.uuid).sourceNode?.uuid ?? node.uuid)} actions={actions} users={users} mode={mode} searchQuery={searchQuery} summaryLines={summaryLines} onExplore={onExplore} renderPrimary={renderPrimary} renderContext={renderContext} renderTrailing={renderTrailing} />)}
+      <section className={dividers ? 'divide-y divide-line/60' : undefined}>
+        {(infinite ? nodes.slice(0, visibleCount) : nodes).map((node) => <ActionPostItem key={node.uuid} node={node} contextCount={contextCounts.get(node.uuid)} unread={unreadNodeUuids?.has(getActionExpression(actions, node.uuid).sourceNode?.uuid ?? node.uuid)} actions={actions} users={users} mode={mode} searchQuery={searchQuery} summaryLines={summaryLines} dividers={dividers} onExplore={onExplore} renderPrimary={renderPrimary} renderContext={renderContext} renderTrailing={renderTrailing} />)}
       </section>
-      {(showEnd ?? infinite) && <ListEnd ref={endRef} hasMore={infinite && hasMore} className="py-8" />}
+      {(showEnd ?? infinite) && <ListEnd ref={endRef} hasMore={infinite && hasMore} className={dividers ? 'py-7' : 'py-8'} />}
     </div>
   )
 }
 
-function ActionPostItem({ node, contextCount, unread, actions, users, mode, searchQuery, summaryLines = 2, onExplore, renderPrimary, renderContext, renderTrailing }: Omit<ActionPostListProps, 'nodes' | 'infinite' | 'active'> & { node: ActionNode; contextCount?: number; unread?: boolean }) {
+function ActionPostItem({ node, contextCount, unread, actions, users, mode, searchQuery, summaryLines = 2, dividers = false, onExplore, renderPrimary, renderContext, renderTrailing }: Omit<ActionPostListProps, 'nodes' | 'infinite' | 'active'> & { node: ActionNode; contextCount?: number; unread?: boolean }) {
   const author = users.find((user) => user.uuid === node.authorUuid)
   const expression = mode === 'expression' ? getActionExpression(actions, node.uuid) : undefined
   const sourceAuthorUuid = expression?.sourceNode?.expressionSupplement?.authorUuid ?? expression?.sourceNode?.authorUuid
@@ -66,8 +67,8 @@ function ActionPostItem({ node, contextCount, unread, actions, users, mode, sear
   const openDocument = () => onExplore(node, mode)
   const documentLabel = mode === 'expression' ? '表达' : '行动'
   return (
-    <article className="group relative isolate min-w-0 px-1 py-4" data-node-id={node.uuid}>
-      <button className="absolute inset-0 z-0 w-full cursor-pointer rounded-lg border-0 bg-transparent p-0 text-left transition hover:bg-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal" type="button" title={`阅读全文：${documentLabel}`} onClick={openDocument} />
+    <article className={`group relative isolate min-w-0 ${dividers ? 'px-2 py-5' : 'px-1 py-4'}`} data-node-id={node.uuid}>
+      <button className={`absolute z-0 w-full cursor-pointer rounded-lg border-0 bg-transparent p-0 text-left transition hover:bg-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal ${dividers ? 'inset-x-0 inset-y-1' : 'inset-0'}`} type="button" title={`阅读全文：${documentLabel}`} onClick={openDocument} />
       <div className="pointer-events-none relative">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs leading-5 text-muted">
           {unread && <span className="pointer-events-none size-1.5 shrink-0 rounded-full bg-signal" title="未读通知"/>}
