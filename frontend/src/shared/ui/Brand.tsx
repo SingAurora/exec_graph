@@ -1,6 +1,6 @@
 /** Approved “回应” mark, shared by the application and account entry points. */
 export function BrandMark({size = 'medium', tone = 'default'}: { size?: 'small' | 'medium' | 'large'; tone?: 'default' | 'inverse' }) {
-    const sizeClass = {small: 'size-6', medium: 'size-8', large: 'size-10'}[size]
+    const sizeClass = {small: 'size-6', medium: 'size-7', large: 'size-9'}[size]
     return (
         <svg className={`${sizeClass} flex-none ${tone === 'inverse' ? 'text-white' : 'text-signal'}`} viewBox="24 24 208 208"
              fill="currentColor">
@@ -14,9 +14,9 @@ export function BrandMark({size = 'medium', tone = 'default'}: { size?: 'small' 
 /** Fixed horizontal brand lockup; navigation belongs to its enclosing link. */
 export function Brand({tone = 'default'}: { tone?: 'default' | 'inverse' }) {
     return (
-        <span className={`inline-flex items-center gap-2.5 ${tone === 'inverse' ? 'text-white' : 'text-ink'}`}>
-        <BrandMark tone={tone}/>
-        <span className="text-xl font-semibold leading-none tracking-[.12em]">引序</span>
+        <span className={`inline-flex items-center gap-2 ${tone === 'inverse' ? 'text-white' : 'text-ink'}`}>
+            <BrandMark tone={tone}/>
+            <span className="text-xl font-semibold leading-none tracking-[.08em] -mr-[.08em]">引序</span>
         </span>
     )
 }
