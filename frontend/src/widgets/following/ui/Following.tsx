@@ -5,6 +5,7 @@ import type { ActionNode, ActionDocumentMode } from '../../../entities/action/mo
 import { getActionExpression } from '../../../entities/action/lib/expressions'
 import { getActionReferences } from '../../../entities/action/lib/references'
 import { prioritizeUnreadWithRetained } from '../../../entities/following/lib/prioritize'
+import { GraphAvatar } from '../../../entities/graph/ui/GraphAvatar'
 import { GraphContextLink } from '../../../entities/graph/ui/GraphContextLink'
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from '../../../shared/ui/tabs/Tabs'
 import { ActionPostList } from '../../action-posts/ui/ActionPostList'
@@ -121,7 +122,21 @@ export function Following({ scope, active, initialTab = 'expressions', sources: 
     void client.refetchQueries({ queryKey: key, exact: true })
   }, [active, client, scope, tab])
 
-  const expressionContext = (node: ActionNode) => <GraphContextLink id={node.graphUuid} title={expressionGraphsById.get(node.graphUuid)?.title} onOpen={onOpenGraph} />
+  const renderExpressionGraph = (node: ActionNode) => {
+    const graph = expressionGraphsById.get(node.graphUuid)
+    const title = graph?.title ?? '行动图'
+    return (
+      <button
+        type="button"
+        className="inline-flex min-w-0 max-w-full items-center gap-2 rounded-sm border-0 bg-transparent p-0 text-left text-ink hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+        title={`打开行动图：${title}`}
+        onClick={() => onOpenGraph(node.graphUuid)}
+      >
+        <GraphAvatar graph={graph ?? { title, avatar: '' }} size="inline" />
+        <strong className="truncate text-sm font-medium">{title}</strong>
+      </button>
+    )
+  }
   const citationContext = (reference: ReturnType<typeof getActionReferences>[number]) => <GraphContextLink id={reference.target.graphUuid} title={citationGraphsById.get(reference.target.graphUuid)?.title} onOpen={onOpenGraph} />
 
   const removeUnread = (predicate: (item: NotificationPage['items'][number]) => boolean) => {
@@ -216,7 +231,7 @@ export function Following({ scope, active, initialTab = 'expressions', sources: 
         {currentNotificationType && <button className="text-button text-xs" type="button" disabled={readAll.isPending || !currentUnread} onClick={handleReadAll}>全部已读</button>}
       </div>
       <div ref={contentRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-2 max-[800px]:overflow-visible">
-      <TabsContent value="expressions" keepMounted className="pt-2">{loading(expressions) ?? <ActionPostList nodes={visibleExpressionNodes} actions={expressionActions} users={displayUsers} mode="expression" infinite={false} showEnd active={active && tab === 'expressions'} unreadNodeUuids={unreadExpressionNodes} contextPlacement="top" summaryLines={3} onExplore={(node, mode) => { markNodeRead(node); onOpenNode(node, mode) }} renderContext={expressionContext} renderTrailing={renderExpressionTrailing} />}</TabsContent>
+      <TabsContent value="expressions" keepMounted className="pt-2">{loading(expressions) ?? <ActionPostList nodes={visibleExpressionNodes} actions={expressionActions} users={displayUsers} mode="expression" infinite={false} showEnd active={active && tab === 'expressions'} unreadNodeUuids={unreadExpressionNodes} summaryLines={3} onExplore={(node, mode) => { markNodeRead(node); onOpenNode(node, mode) }} renderPrimary={renderExpressionGraph} renderTrailing={renderExpressionTrailing} />}</TabsContent>
       <TabsContent value="citations" keepMounted className="pt-2">{loading(citations) ?? <CitationList references={citationReferences} users={displayUsers} active={active && tab === 'citations'} infinite={false} showEnd showNodeCodes={false} showTypeBadge={false} unreadTargetUuids={unreadCitationNodes} onExplore={(reference) => { markCitationRead(reference); onOpenNode(reference.target, 'expression') }} renderContext={citationContext} renderTrailing={renderCitationTrailing} />}</TabsContent>
       <TabsContent value="graphs" keepMounted>{loading(graphsQuery) ?? <FollowedDirectory kind="graphs" graphs={graphsQuery.data?.items ?? []} users={followedUsers} actions={expressionActions} onOpenGraph={onOpenGraph} onSetGraphFollow={onSetGraphFollow} onSetUserFollow={onSetUserFollow} followingGraphUuids={source.graphUuids} followingUserUuids={source.userUuids} />}</TabsContent>
       <TabsContent value="users" keepMounted>{loading(usersQuery) ?? <FollowedDirectory kind="users" graphs={graphsQuery.data?.items ?? []} users={followedUsers} actions={expressionActions} onOpenGraph={onOpenGraph} onSetGraphFollow={onSetGraphFollow} onSetUserFollow={onSetUserFollow} followingGraphUuids={source.graphUuids} followingUserUuids={source.userUuids} />}</TabsContent>

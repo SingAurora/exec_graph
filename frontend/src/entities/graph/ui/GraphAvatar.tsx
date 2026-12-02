@@ -3,6 +3,7 @@ import type { Graph } from '../model/types'
 import { getAvatarLabel } from '../../../shared/lib/avatar'
 
 const avatarSizes = {
+  inline: 'size-7 rounded-lg text-xs',
   compact: 'size-9 rounded-md text-sm',
   small: 'size-10 rounded-md text-base',
   large: 'size-14 rounded-[16px] text-xl',
