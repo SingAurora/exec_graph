@@ -99,7 +99,7 @@ export function Discovery({ actions, graphs, users, active, onOpenNode, onOpenGr
             <TabsContent value="expressions" keepMounted><ActionPostList key={query.trim()} nodes={visibleExpressions} actions={publicActions} users={sourceUsers} mode="expression" searchQuery={query.trim()} infinite={!remoteFeed} showEnd={!remoteFeed} active={active && tab === 'expressions'} onExplore={onOpenNode} renderContext={context} /></TabsContent>
             <TabsContent value="citations" keepMounted><CitationList references={citationReferences} users={citationUsers} active={active && tab === 'citations'} infinite={false} showEnd onExplore={(reference) => onOpenNode(reference.target, 'expression')} renderContext={citationContext} /></TabsContent>
           </div>
-          {showRecentGraphs && <RecentGraphsAside items={graphActivities} onOpen={onOpenGraph} onSearchAll={onSearchGraphs} />}
+          {showRecentGraphs && <RecentGraphsAside items={graphActivities} active={active} remote={remoteFeed} onOpen={onOpenGraph} onSearchAll={onSearchGraphs} />}
         </div>}
       </TabsRoot>
     </section>

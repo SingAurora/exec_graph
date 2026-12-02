@@ -43,18 +43,21 @@ export function useAppCommands(scope: string) {
         }, onSuccess() {
             graphSubmission.current = undefined
             void client.invalidateQueries({queryKey: ['graphs', scope]})
+            void client.invalidateQueries({queryKey: ['graphs', 'discovery']})
             invalidateProfileGraphs()
         }
     })
     const graphUpdate = useMutation({
         mutationFn: (input: Parameters<typeof updateGraph>[0]) => updateGraph(input, {}), onSuccess() {
             void client.invalidateQueries({queryKey: ['graphs', scope]})
+            void client.invalidateQueries({queryKey: ['graphs', 'discovery']})
             invalidateProfileGraphs()
         }
     })
     const graphDelete = useMutation({
         mutationFn: (input: Parameters<typeof removeGraph>[0]) => removeGraph(input, {}), onSuccess(_data, input) {
             void client.invalidateQueries({queryKey: ['graphs', scope]})
+            void client.invalidateQueries({queryKey: ['graphs', 'discovery']})
             client.setQueriesData<VersionedAction[]>({queryKey: actionKeys.scope(scope)}, (nodes) => nodes?.filter((node) => node.graphUuid !== input.graphUuid))
             void client.invalidateQueries({queryKey: followingKeys.sources(scope)})
             invalidateProfileGraphs()
