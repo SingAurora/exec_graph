@@ -1,5 +1,5 @@
 import { useMemo, type ReactNode } from 'react'
-import { Link2 } from 'lucide-react'
+import { Link2, UserRound } from 'lucide-react'
 import { useInfiniteList } from '../../../shared/lib/useInfiniteList'
 import type { ActionReference } from '../../../entities/action/lib/references'
 import { getActionExpression } from '../../../entities/action/lib/expressions'
@@ -30,6 +30,16 @@ type Props = {
 }
 
 const stanceLabels = { adopt: '认可', doubt: '质疑', reject: '反对' } as const
+const stanceBadgeClass = {
+  adopt: 'border-signal/30 text-signal',
+  doubt: 'border-warning/30 text-warning',
+  reject: 'border-coral/30 text-coral',
+} as const
+const stanceQuoteBorderClass = {
+  adopt: 'border-signal/35',
+  doubt: 'border-warning/40',
+  reject: 'border-coral/40',
+} as const
 
 /** 引用栏目展示“谁引用了谁的表达、态度和观点”。 */
 export function CitationList({ references, users, active, infinite = true, searchQuery, showEnd, showNodeCodes = true, showTypeBadge = true, unreadTargetUuids, onExplore, renderContext, renderTrailing }: Props) {
@@ -46,8 +56,12 @@ export function CitationList({ references, users, active, infinite = true, searc
       {(infinite ? citations.slice(0, visibleCount) : citations).map((reference) => {
         const sourceAuthor = usersById.get(reference.source.authorUuid)
         const targetAuthor = usersById.get(reference.target.authorUuid)
-        const sourceTitle = reference.source.expressionTitle || getMarkdownSummary(getActionExpression([reference.source], reference.source.uuid).markdown) || `表达 ${getNodeCode(reference.source)}`
-        const summary = getMarkdownSummary(reference.source.expressionMarkdown ?? reference.snapshot)
+        const sourceTitle = reference.source.expressionTitle?.trim() || ''
+        const rawSnapshot = reference.snapshot?.trim()
+          ? reference.snapshot
+          : (reference.source.expressionMarkdown ?? getActionExpression([reference.source], reference.source.uuid).markdown)
+        const summary = getMarkdownSummary(rawSnapshot)
+        const opinion = reference.opinion?.trim() || ''
         return (
           <article className="group relative isolate min-w-0 px-1 py-4" key={reference.uuid} data-reference-id={reference.uuid}>
             <button className="absolute inset-0 z-0 w-full cursor-pointer rounded-lg border-0 bg-transparent p-0 text-left transition hover:bg-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal" type="button"
@@ -56,17 +70,22 @@ export function CitationList({ references, users, active, infinite = true, searc
               <div className="flex flex-wrap items-center gap-x-2 gap-y-2 text-sm leading-6">
                 {unreadTargetUuids?.has(reference.target.uuid) && <span className="size-1.5 shrink-0 rounded-full bg-signal" title="未读通知" />}
                 <ProfileLink id={reference.target.authorUuid} profile={targetAuthor} />
-                <span className="text-muted">引用了</span>
-                <ProfileLink id={reference.source.authorUuid} profile={sourceAuthor} />
-                <span className="text-muted">的表达</span>
-                {reference.stance && <span className={`rounded-full border px-1.5 py-0.5 text-[10px] leading-4 ${reference.stance === 'reject' ? 'border-coral/30 text-coral' : reference.stance === 'doubt' ? 'border-warning/30 text-warning' : 'border-signal/30 text-signal'}`}>{stanceLabels[reference.stance]}</span>}
-                {renderTrailing && <div className="pointer-events-auto relative z-10 ml-auto">{renderTrailing(reference)}</div>}
+                {reference.stance && <span className={`rounded-full border px-2 py-0.5 text-[11px] font-medium leading-4 ${stanceBadgeClass[reference.stance]}`}>{stanceLabels[reference.stance]}</span>}
+                {renderTrailing && <div className="pointer-events-auto relative z-10 ml-auto shrink-0">{renderTrailing(reference)}</div>}
               </div>
-              <p className="mt-2 break-words text-sm font-medium leading-6">{sourceTitle}</p>
-              <blockquote className="mt-2 border-l-2 border-signal/25 pl-3">
-                <p className="line-clamp-3 whitespace-pre-wrap text-sm leading-[1.85] text-copy"><HighlightedText text={searchQuery ? getSearchExcerpt(summary, searchQuery) : summary} query={searchQuery} /></p>
+              {opinion && <p className="mt-2.5 line-clamp-3 whitespace-pre-wrap text-sm leading-[1.85] text-copy"><HighlightedText text={searchQuery ? getSearchExcerpt(opinion, searchQuery) : opinion} query={searchQuery} /></p>}
+              <blockquote className={`mt-2.5 rounded-r-md border-l-2 bg-soft/60 px-3 py-2 ${reference.stance ? stanceQuoteBorderClass[reference.stance] : 'border-signal/35'}`}>
+                <div className="flex min-w-0 items-center gap-1.5 text-xs leading-5 text-muted">
+                  <ProfilePreview profile={sourceAuthor} userUuid={reference.source.authorUuid} className="pointer-events-auto relative z-10 inline-flex shrink-0 items-center gap-1 rounded-sm hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal">
+                    <UserRound size={12} className="shrink-0" /><span className="truncate font-medium">{sourceAuthor?.name ?? reference.source.authorUuid}</span>
+                  </ProfilePreview>
+                  {sourceTitle && <>
+                    <span className="shrink-0">·</span>
+                    <span className="min-w-0 truncate font-medium text-ink"><HighlightedText text={sourceTitle} query={searchQuery} /></span>
+                  </>}
+                </div>
+                {summary && <p className={`mt-1 whitespace-pre-wrap text-xs leading-6 text-copy/90 ${opinion ? 'line-clamp-2' : 'line-clamp-3'}`}><HighlightedText text={searchQuery ? getSearchExcerpt(summary, searchQuery) : summary} query={searchQuery} /></p>}
               </blockquote>
-              {reference.opinion?.trim() && <p className="mt-2 line-clamp-2 text-xs leading-5 text-muted">观点：{reference.opinion}</p>}
               <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs leading-5 text-muted">
                 {renderContext && <div className="pointer-events-auto relative z-10 inline-flex min-w-0 max-w-full items-center leading-5">{renderContext(reference)}</div>}
                 <time className="pointer-events-auto relative z-10 cursor-text" dateTime={reference.target.createdAt} title={formatFullPublicationTime(reference.target.createdAt)}>{formatPublicationTime(reference.target.createdAt)}</time>

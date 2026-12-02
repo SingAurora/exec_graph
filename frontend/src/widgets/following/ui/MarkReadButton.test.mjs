@@ -123,36 +123,49 @@ describe('MarkReadButton', () => {
     expect(readArticle.match(/<button\b/g)).toHaveLength(3)
   })
 
-  test('renders graph context and hides node codes and type badge in CitationList when configured', () => {
-    const sourceNode = { ...makeNode('node-source', 1), code: 'A1b2C3', authorUuid: 'user-1', expressionTitle: '被引用表达', expressionMarkdown: '源表达正文' }
-    const unreadTarget = { ...makeNode('node-target-unread', 2), code: 'D4e5F6', authorUuid: 'user-2' }
-    const readTarget = { ...makeNode('node-target-read', 3), code: 'G7h8J9', authorUuid: 'user-2' }
+  test('renders opinion before stance-colored blockquote, keeps source author inside blockquote, avoids duplicate untitled snapshot, and preserves footer context', () => {
+    const titledSource = { ...makeNode('node-source-titled', 1), code: 'A1b2C3', authorUuid: 'user-1', expressionTitle: '先炖还是先炒', expressionMarkdown: '源表达正文' }
+    const untitledSource = { ...makeNode('node-source-untitled', 2), code: 'B2c3D4', authorUuid: 'user-1', title: '', expressionTitle: '', expressionMarkdown: '无标题源表达正文' }
+    const unreadTarget = { ...makeNode('node-target-unread', 3), code: 'D4e5F6', authorUuid: 'user-2' }
+    const adoptTarget = { ...makeNode('node-target-adopt', 4), code: 'G7h8J9', authorUuid: 'user-2' }
+    const rejectTarget = { ...makeNode('node-target-reject', 5), code: 'K1m2N3', authorUuid: 'user-2' }
     const users = [
       { uuid: 'user-1', name: '作者甲', avatar: '', backgroundImage: '', bio: '', gender: 'unknown' },
       { uuid: 'user-2', name: '作者乙', avatar: '', backgroundImage: '', bio: '', gender: 'unknown' },
     ]
     const references = [
       {
-        uuid: 'node-source:node-target-unread',
-        source: sourceNode,
+        uuid: 'node-source-titled:node-target-unread',
+        source: titledSource,
         target: unreadTarget,
         sameAuthor: false,
         incorporated: true,
         isCitation: true,
         stance: 'doubt',
-        opinion: '我的质疑观点',
-        snapshot: '源表达正文',
+        opinion: '我觉得先炒番茄出沙更容易挂汁',
+        snapshot: '直接下锅炖也能出浓郁汤底',
       },
       {
-        uuid: 'node-source:node-target-read',
-        source: sourceNode,
-        target: readTarget,
+        uuid: 'node-source-untitled:node-target-adopt',
+        source: untitledSource,
+        target: adoptTarget,
         sameAuthor: false,
         incorporated: true,
         isCitation: true,
         stance: 'adopt',
-        opinion: '认可观点',
-        snapshot: '源表达正文',
+        opinion: '',
+        snapshot: '只放一点盐就够提鲜了',
+      },
+      {
+        uuid: 'node-source-titled:node-target-reject',
+        source: titledSource,
+        target: rejectTarget,
+        sameAuthor: false,
+        incorporated: true,
+        isCitation: true,
+        stance: 'reject',
+        opinion: '不炒直接煮番茄皮还是会发硬',
+        snapshot: '直接下锅炖也能出浓郁汤底',
       },
     ]
     const unreadTargets = new Set(['node-target-unread'])
@@ -172,18 +185,38 @@ describe('MarkReadButton', () => {
         : null,
     }))
 
-    const unreadArticle = html.match(/<article[^>]*data-reference-id="node-source:node-target-unread"[\s\S]*?<\/article>/)?.[0] ?? ''
-    const readArticle = html.match(/<article[^>]*data-reference-id="node-source:node-target-read"[\s\S]*?<\/article>/)?.[0] ?? ''
+    const doubtArticle = html.match(/<article[^>]*data-reference-id="node-source-titled:node-target-unread"[\s\S]*?<\/article>/)?.[0] ?? ''
+    const adoptArticle = html.match(/<article[^>]*data-reference-id="node-source-untitled:node-target-adopt"[\s\S]*?<\/article>/)?.[0] ?? ''
+    const rejectArticle = html.match(/<article[^>]*data-reference-id="node-source-titled:node-target-reject"[\s\S]*?<\/article>/)?.[0] ?? ''
 
-    expect(unreadArticle).toContain('番茄面复盘')
-    expect(unreadArticle).not.toContain('>A1b2C3 → D4e5F6<')
-    expect(unreadArticle).not.toContain('title="这是表达之间的引用"')
-    expect(unreadArticle).toContain('title="标为已读"')
-    expect(unreadArticle).not.toMatch(/<button\b[^>]*>(?:(?!<\/button>)[\s\S])*<button\b/)
+    // 质疑条目：观点在前（无“观点：”前缀），引用块在后且边框为 warning，作者甲在 blockquote 内
+    expect(doubtArticle).not.toContain('观点：')
+    expect(doubtArticle.indexOf('作者乙')).toBeLessThan(doubtArticle.indexOf('质疑'))
+    expect(doubtArticle.indexOf('我觉得先炒番茄出沙更容易挂汁')).toBeLessThan(doubtArticle.indexOf('<blockquote'))
+    expect(doubtArticle).toContain('border-warning/40')
+    const doubtQuote = doubtArticle.match(/<blockquote[\s\S]*?<\/blockquote>/)?.[0] ?? ''
+    expect(doubtQuote).toContain('作者甲')
+    expect(doubtQuote).toContain('lucide-user-round')
+    expect(doubtQuote).toContain('先炖还是先炒')
+    expect(doubtQuote).toContain('直接下锅炖也能出浓郁汤底')
+    expect(doubtArticle.indexOf('番茄面复盘')).toBeGreaterThan(doubtArticle.indexOf('</blockquote>'))
+    expect(doubtArticle.indexOf('<time')).toBeGreaterThan(doubtArticle.indexOf('番茄面复盘'))
+    expect(doubtArticle).not.toContain('>A1b2C3 → D4e5F6<')
+    expect(doubtArticle).not.toContain('title="这是表达之间的引用"')
+    expect(doubtArticle).toContain('title="标为已读"')
+    expect(doubtArticle).not.toMatch(/<button\b[^>]*>(?:(?!<\/button>)[\s\S])*<button\b/)
 
-    expect(readArticle).toContain('番茄面复盘')
-    expect(readArticle).not.toContain('>A1b2C3 → G7h8J9<')
-    expect(readArticle).not.toContain('title="这是表达之间的引用"')
-    expect(readArticle).not.toContain('title="标为已读"')
+    // 认可条目（无观点、无标题）：无标题快照只出现一次，不会上下重复，边框为 signal
+    expect(adoptArticle).toContain('border-signal/35')
+    expect(adoptArticle.match(/只放一点盐就够提鲜了/g)).toHaveLength(1)
+    expect(adoptArticle).toContain('番茄面复盘')
+    expect(adoptArticle).not.toContain('>B2c3D4 → G7h8J9<')
+    expect(adoptArticle).not.toContain('title="这是表达之间的引用"')
+    expect(adoptArticle).not.toContain('title="标为已读"')
+    expect(adoptArticle).not.toMatch(/<button\b[^>]*>(?:(?!<\/button>)[\s\S])*<button\b/)
+
+    // 反对条目：边框为 coral
+    expect(rejectArticle).toContain('border-coral/40')
+    expect(rejectArticle).toContain('不炒直接煮番茄皮还是会发硬')
   })
 })
