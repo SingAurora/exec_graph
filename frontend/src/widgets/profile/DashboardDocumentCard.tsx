@@ -23,10 +23,10 @@ export function DashboardDocumentCard({ node, actions, users, graph, mode, compa
   const summary = getMarkdownSummary(markdown, node.title)
   return (
     <article className="group relative isolate min-w-0 rounded-md" data-node-id={node.uuid}>
-      <button className="absolute inset-0 z-0 rounded-lg border-0 bg-transparent p-0 transition hover:bg-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal" type="button" title="阅读全文：行动" onClick={() => onOpenNode(node, mode)} />
+      <button className="absolute inset-0 z-0 cursor-pointer rounded-lg border-0 bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal" type="button" title="阅读全文：行动" onClick={() => onOpenNode(node, mode)} />
       <div className="pointer-events-none relative flex items-start gap-4">
         <div className="min-w-0 flex-1">
-          <p className={`line-clamp-2 font-semibold leading-6 tracking-tight text-ink group-hover:text-signal ${compact ? 'text-sm' : 'text-base'}`}>{summary || `行动 ${getNodeCode(node)}`}</p>
+          <p className={`line-clamp-2 font-semibold leading-6 tracking-tight text-ink transition-colors group-hover:text-signal ${compact ? 'text-sm' : 'text-base'}`}>{summary || `行动 ${getNodeCode(node)}`}</p>
           <div className="mt-2 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs leading-5 text-muted">
             {graph && <button className="pointer-events-auto min-w-0 max-w-full truncate border-0 bg-transparent p-0 text-xs text-muted hover:text-signal" type="button" onClick={() => onOpenGraph(graph.uuid)}>{graph.title}</button>}
             <time className="pointer-events-auto cursor-text" dateTime={node.createdAt} title={formatFullPublicationTime(node.createdAt)}>{formatPublicationTime(node.createdAt)}</time>

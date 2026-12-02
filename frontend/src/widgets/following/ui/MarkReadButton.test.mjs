@@ -100,6 +100,9 @@ describe('MarkReadButton', () => {
 
     expect(html).toContain('divide-y divide-line/60')
     expect(html).toContain('py-5')
+    expect(html).not.toContain('hover:bg-soft')
+    expect(html).toContain('group-hover:text-signal')
+    expect(html).toContain('group-hover:text-ink')
 
     const unreadArticle = html.match(/<article[^>]*data-node-id="node-unread"[\s\S]*?<\/article>/)?.[0] ?? ''
     const readArticle = html.match(/<article[^>]*data-node-id="node-read"[\s\S]*?<\/article>/)?.[0] ?? ''
@@ -187,6 +190,7 @@ describe('MarkReadButton', () => {
 
     expect(html).toContain('divide-y divide-line/60')
     expect(html).toContain('py-5')
+    expect(html).not.toContain('hover:bg-soft')
 
     const doubtArticle = html.match(/<article[^>]*data-reference-id="node-source-titled:node-target-unread"[\s\S]*?<\/article>/)?.[0] ?? ''
     const adoptArticle = html.match(/<article[^>]*data-reference-id="node-source-untitled:node-target-adopt"[\s\S]*?<\/article>/)?.[0] ?? ''
@@ -197,6 +201,8 @@ describe('MarkReadButton', () => {
     expect(doubtArticle.indexOf('作者乙')).toBeLessThan(doubtArticle.indexOf('质疑'))
     expect(doubtArticle.indexOf('我觉得先炒番茄出沙更容易挂汁')).toBeLessThan(doubtArticle.indexOf('<blockquote'))
     expect(doubtArticle).toContain('border-warning/40')
+    expect(doubtArticle).toContain('group-hover:text-signal')
+    expect(doubtArticle).toContain('group-hover:text-ink')
     const doubtQuote = doubtArticle.match(/<blockquote[\s\S]*?<\/blockquote>/)?.[0] ?? ''
     expect(doubtQuote).toContain('作者甲')
     expect(doubtQuote).toContain('lucide-user-round')
@@ -212,6 +218,7 @@ describe('MarkReadButton', () => {
 
     // 认可条目（无观点、无标题）：无标题快照只出现一次，不会上下重复，边框为 adopt
     expect(adoptArticle).toContain('border-adopt/35')
+    expect(adoptArticle).toContain('group-hover:text-signal')
     expect(adoptArticle).toContain('共被 1 次引用')
     expect(adoptArticle.match(/只放一点盐就够提鲜了/g)).toHaveLength(1)
     expect(adoptArticle).toContain('番茄面复盘')

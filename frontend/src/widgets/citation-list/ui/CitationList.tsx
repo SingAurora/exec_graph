@@ -72,7 +72,7 @@ export function CitationList({ references, users, active, infinite = true, searc
         const citationCount = Math.max(1, reference.source.citationCount ?? localCitationCounts.get(reference.source.uuid) ?? 1)
         return (
           <article className={`group relative isolate min-w-0 ${dividers ? 'px-2 py-5' : 'px-1 py-4'}`} key={reference.uuid} data-reference-id={reference.uuid}>
-            <button className={`absolute z-0 w-full cursor-pointer rounded-lg border-0 bg-transparent p-0 text-left transition hover:bg-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal ${dividers ? 'inset-x-0 inset-y-1' : 'inset-0'}`} type="button"
+            <button className={`absolute z-0 w-full cursor-pointer rounded-lg border-0 bg-transparent p-0 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal ${dividers ? 'inset-x-0 inset-y-1' : 'inset-0'}`} type="button"
               title={`查看引用：节点 ${getNodeCode(reference.source)} → ${getNodeCode(reference.target)}`} onClick={() => onExplore(reference)} />
             <div className="pointer-events-none relative">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-2 text-sm leading-6">
@@ -81,7 +81,7 @@ export function CitationList({ references, users, active, infinite = true, searc
                 {reference.stance && <span className={`rounded-full border px-2 py-0.5 text-[11px] font-medium leading-4 ${stanceBadgeClass[reference.stance]}`}>{stanceLabels[reference.stance]}</span>}
                 {renderTrailing && <div className="pointer-events-auto relative z-10 ml-auto shrink-0">{renderTrailing(reference)}</div>}
               </div>
-              {opinion && <p className="mt-2.5 line-clamp-3 whitespace-pre-wrap text-sm leading-[1.85] text-copy"><HighlightedText text={searchQuery ? getSearchExcerpt(opinion, searchQuery) : opinion} query={searchQuery} /></p>}
+              {opinion && <p className="mt-2.5 line-clamp-3 whitespace-pre-wrap text-sm leading-[1.85] text-copy transition-colors group-hover:text-ink"><HighlightedText text={searchQuery ? getSearchExcerpt(opinion, searchQuery) : opinion} query={searchQuery} /></p>}
               <blockquote className={`mt-2.5 rounded-r-md border-l-2 bg-soft/60 px-3 py-2 ${reference.stance ? stanceQuoteBorderClass[reference.stance] : 'border-signal/35'}`}>
                 <div className="flex min-w-0 items-center gap-1.5 text-xs leading-5 text-muted">
                   <ProfilePreview profile={sourceAuthor} userUuid={reference.source.authorUuid} className="pointer-events-auto relative z-10 inline-flex shrink-0 items-center gap-1 rounded-sm hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal">
@@ -89,11 +89,11 @@ export function CitationList({ references, users, active, infinite = true, searc
                   </ProfilePreview>
                   {sourceTitle && <>
                     <span className="shrink-0">·</span>
-                    <span className="min-w-0 truncate font-medium text-ink"><HighlightedText text={sourceTitle} query={searchQuery} /></span>
+                    <span className="min-w-0 truncate font-medium text-ink transition-colors group-hover:text-signal"><HighlightedText text={sourceTitle} query={searchQuery} /></span>
                   </>}
                   <span className="ml-auto shrink-0 whitespace-nowrap text-[11px] tabular-nums text-muted">共被 {citationCount} 次引用</span>
                 </div>
-                {summary && <p className={`mt-1 whitespace-pre-wrap text-xs leading-6 text-copy/90 ${opinion ? 'line-clamp-2' : 'line-clamp-3'}`}><HighlightedText text={searchQuery ? getSearchExcerpt(summary, searchQuery) : summary} query={searchQuery} /></p>}
+                {summary && <p className={`mt-1 whitespace-pre-wrap text-xs leading-6 text-copy/90 transition-colors ${sourceTitle ? 'group-hover:text-ink' : 'group-hover:text-signal'} ${opinion ? 'line-clamp-2' : 'line-clamp-3'}`}><HighlightedText text={searchQuery ? getSearchExcerpt(summary, searchQuery) : summary} query={searchQuery} /></p>}
               </blockquote>
               <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs leading-5 text-muted">
                 {renderContext && <div className="pointer-events-auto relative z-10 inline-flex min-w-0 max-w-full items-center leading-5">{renderContext(reference)}</div>}

@@ -69,7 +69,7 @@ function ActionPostItem({ node, contextCount, unread, actions, users, mode, sear
   const documentLabel = mode === 'expression' ? '表达' : '行动'
   return (
     <article className={`group relative isolate min-w-0 ${dividers ? 'px-2 py-5' : 'px-1 py-4'}`} data-node-id={node.uuid}>
-      <button className={`absolute z-0 w-full cursor-pointer rounded-lg border-0 bg-transparent p-0 text-left transition hover:bg-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal ${dividers ? 'inset-x-0 inset-y-1' : 'inset-0'}`} type="button" title={`阅读全文：${documentLabel}`} onClick={openDocument} />
+      <button className={`absolute z-0 w-full cursor-pointer rounded-lg border-0 bg-transparent p-0 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal ${dividers ? 'inset-x-0 inset-y-1' : 'inset-0'}`} type="button" title={`阅读全文：${documentLabel}`} onClick={openDocument} />
       <div className="pointer-events-none relative">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs leading-5 text-muted">
           {unread && <span className="pointer-events-none size-1.5 shrink-0 rounded-full bg-signal" title="未读通知"/>}
@@ -83,10 +83,10 @@ function ActionPostItem({ node, contextCount, unread, actions, users, mode, sear
           </>}
           {renderTrailing && <div className="pointer-events-auto relative z-10 ml-auto shrink-0">{renderTrailing(node)}</div>}
         </div>
-        {mode === 'expression' && expressionTitle && <h3 className="mt-2 truncate text-base font-semibold leading-[1.6] tracking-[-.02em] group-hover:text-signal" title={expressionTitle}><HighlightedText text={expressionTitle} query={searchQuery} /></h3>}
+        {mode === 'expression' && expressionTitle && <h3 className="mt-2 truncate text-base font-semibold leading-[1.6] tracking-[-.02em] transition-colors group-hover:text-signal" title={expressionTitle}><HighlightedText text={expressionTitle} query={searchQuery} /></h3>}
         <div className={`${mode === 'expression' && expressionTitle ? 'mt-2' : 'mt-3'}`}>
           {expression && <ExpressionSource origin={getActionExpressionOrigin(actions, node.uuid)} />}
-          <p className={`${summaryLines === 3 ? 'line-clamp-3' : 'line-clamp-2'} text-sm leading-[1.85] ${summary ? 'text-copy' : 'text-muted'}`}><HighlightedText text={excerpt || `暂无${documentLabel}`} query={searchQuery} /></p>
+          <p className={`${summaryLines === 3 ? 'line-clamp-3' : 'line-clamp-2'} text-sm leading-[1.85] transition-colors ${summary ? (mode === 'expression' && expressionTitle ? 'text-copy group-hover:text-ink' : 'text-copy group-hover:text-signal') : 'text-muted'}`}><HighlightedText text={excerpt || `暂无${documentLabel}`} query={searchQuery} /></p>
           <RecordThumbnails images={previewImages} />
         </div>
         <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs leading-5 text-muted">
