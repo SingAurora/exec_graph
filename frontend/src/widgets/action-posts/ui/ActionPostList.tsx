@@ -72,7 +72,7 @@ function ActionPostItem({ node, contextCount, unread, actions, users, mode, sear
       <button className={`absolute z-0 w-full cursor-pointer rounded-lg border-0 bg-transparent p-0 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal ${dividers ? 'inset-x-0 inset-y-1' : 'inset-0'}`} type="button" title={`阅读全文：${documentLabel}`} onClick={openDocument} />
       <div className="pointer-events-none relative">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs leading-5 text-muted">
-          {unread && <span className="pointer-events-none size-1.5 shrink-0 rounded-full bg-signal" title="未读通知"/>}
+          {unread && <span className="pointer-events-none size-1.5 shrink-0 rounded-full bg-coral" title="未读通知"/>}
           {renderPrimary ? (
             <div className="pointer-events-auto relative z-10 inline-flex min-w-0 max-w-full items-center">{renderPrimary(node)}</div>
           ) : <>

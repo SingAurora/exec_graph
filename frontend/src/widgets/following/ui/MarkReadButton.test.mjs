@@ -59,11 +59,14 @@ describe('MarkReadButton', () => {
     const unreadArticle = html.match(/<article[^>]*data-node-id="node-unread"[\s\S]*?<\/article>/)?.[0] ?? ''
     const readArticle = html.match(/<article[^>]*data-node-id="node-read"[\s\S]*?<\/article>/)?.[0] ?? ''
 
+    expect(unreadArticle).toContain('rounded-full bg-coral')
+    expect(unreadArticle).toContain('title="未读通知"')
     expect(unreadArticle).toContain('title="标为已读"')
     expect(unreadArticle.match(/<button\b/g)).toHaveLength(3)
     expect(unreadArticle.match(/<\/button>/g)).toHaveLength(3)
     expect(unreadArticle).not.toMatch(/<button\b[^>]*>(?:(?!<\/button>)[\s\S])*<button\b/)
 
+    expect(readArticle).not.toContain('title="未读通知"')
     expect(readArticle).not.toContain('title="标为已读"')
     expect(readArticle.match(/<button\b/g)).toHaveLength(2)
   })
@@ -213,6 +216,8 @@ describe('MarkReadButton', () => {
     expect(doubtArticle.indexOf('<time')).toBeGreaterThan(doubtArticle.indexOf('番茄面复盘'))
     expect(doubtArticle).not.toContain('>A1b2C3 → D4e5F6<')
     expect(doubtArticle).not.toContain('title="这是表达之间的引用"')
+    expect(doubtArticle).toContain('rounded-full bg-coral')
+    expect(doubtArticle).toContain('title="未读通知"')
     expect(doubtArticle).toContain('title="标为已读"')
     expect(doubtArticle).not.toMatch(/<button\b[^>]*>(?:(?!<\/button>)[\s\S])*<button\b/)
 
@@ -224,6 +229,7 @@ describe('MarkReadButton', () => {
     expect(adoptArticle).toContain('番茄面复盘')
     expect(adoptArticle).not.toContain('>B2c3D4 → G7h8J9<')
     expect(adoptArticle).not.toContain('title="这是表达之间的引用"')
+    expect(adoptArticle).not.toContain('title="未读通知"')
     expect(adoptArticle).not.toContain('title="标为已读"')
     expect(adoptArticle).not.toMatch(/<button\b[^>]*>(?:(?!<\/button>)[\s\S])*<button\b/)
 
