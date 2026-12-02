@@ -163,16 +163,42 @@ export function RecentGraphsAside({ items, active = true, remote = false, onOpen
       {query && <p className="mt-2 text-xs leading-5 text-muted">找到 {totalSidebarSearch} 个图</p>}
       {loadingSidebar
         ? <ListSkeleton rows={SIDEBAR_GRAPH_LIMIT} compact className="mt-4" />
-        : visibleItems.length ? <div className="mt-4 grid gap-5">
-          {visibleItems.slice(0, SIDEBAR_GRAPH_LIMIT).map(({ graph, participantCount, lastActionAt }) => <button className="group flex min-w-0 items-start gap-2.5 rounded-md border-0 bg-transparent p-0 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal" type="button" key={graph.uuid} onClick={() => onOpen(graph.uuid)}>
-            <GraphAvatar graph={graph} size="compact" />
-            <span className="grid min-w-0 flex-1 gap-1">
-              <strong className="line-clamp-2 text-[13px] font-medium leading-5 transition-colors group-hover:text-signal"><HighlightedText text={graph.title} query={query} /></strong>
-              {query && graph.description && <span className="line-clamp-2 text-xs leading-5 text-copy"><HighlightedText text={getSearchExcerpt(getMarkdownSummary(graph.description), query)} query={query} /></span>}
-              <span className="text-xs leading-5 text-muted">{participantCount} 人参与</span>
-              {!query && lastActionAt && <time className="text-[11px] leading-5 text-muted" dateTime={lastActionAt} title={formatFullPublicationTime(lastActionAt)}>最近行动 {formatPublicationTime(lastActionAt)}</time>}
-            </span>
-          </button>)}
+        : visibleItems.length ? <div className="mt-3.5 divide-y divide-line/50">
+          {visibleItems.slice(0, SIDEBAR_GRAPH_LIMIT).map(({ graph, participantCount, lastActionAt }) => {
+            const summary = graph.description ? getMarkdownSummary(graph.description) : ''
+            const excerpt = query && summary ? getSearchExcerpt(summary, query) : summary
+            return (
+              <button
+                className="group block w-full cursor-pointer border-0 bg-transparent py-3.5 text-left first:pt-0 last:pb-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+                type="button"
+                key={graph.uuid}
+                onClick={() => onOpen(graph.uuid)}
+              >
+                <span className="flex min-w-0 items-center gap-2">
+                  <GraphAvatar graph={graph} size="inline" />
+                  <strong className="min-w-0 flex-1 truncate text-[13px] font-semibold leading-5 text-ink transition-colors group-hover:text-signal">
+                    <HighlightedText text={graph.title} query={query} />
+                  </strong>
+                </span>
+                {excerpt && (
+                  <span className="mt-1.5 line-clamp-2 block text-xs leading-[1.6] text-copy transition-colors group-hover:text-ink">
+                    <HighlightedText text={excerpt} query={query} />
+                  </span>
+                )}
+                <span className="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] leading-4 text-muted">
+                  <span>{participantCount} 人参与</span>
+                  {!query && lastActionAt && (
+                    <>
+                      <span>·</span>
+                      <time dateTime={lastActionAt} title={`最近行动 ${formatFullPublicationTime(lastActionAt)}`}>
+                        {formatPublicationTime(lastActionAt)}
+                      </time>
+                    </>
+                  )}
+                </span>
+              </button>
+            )
+          })}
         </div> : <ListEmptyState compact />}
       {query && totalSidebarSearch > SIDEBAR_GRAPH_LIMIT && <button type="button" onClick={() => onSearchAll(query)} className="mt-4 inline-flex items-center gap-1.5 rounded-sm border-0 bg-transparent p-0 text-xs font-medium leading-5 text-signal hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal">查看更多<ArrowRight size={13} /></button>}
     </aside>
