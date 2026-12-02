@@ -1,7 +1,5 @@
 import {type ChangeEvent, type FocusEvent, type SubmitEvent, useEffect, useRef, useState} from 'react'
 import {CircleAlert, Eye, EyeOff} from 'lucide-react'
-import accessImage from '../../../assets/auth-mountain-walk.jpg'
-import registerImage from '../../../assets/auth-valley-hike.jpg'
 import type {AuthView} from '../../shared/lib/navigation'
 import {passwordMaxCharacters} from '../../entities/account/lib/validation'
 import {stripUnsafeTextCharacters} from '../../shared/lib/text-input'
@@ -10,6 +8,7 @@ import {readRetryAfterSeconds} from '../../shared/lib/rate-limit'
 import {Brand} from '../../shared/ui/Brand'
 import {SiteFooter} from '../../shared/ui/SiteFooter'
 import {useToast} from '../../shared/ui/toast/useToast'
+import {AppBackdrop} from '../layout/AppBackdrop'
 import './auth-screen.css'
 import {resetPassword, sendCode as requestCode} from '../../features/auth/api/account'
 import {useAuthStore} from '../../features/auth/model/auth-store'
@@ -24,7 +23,7 @@ const copy = {
     forgot: {title: '找回密码', intro: '验证邮箱后，设置新的密码。', submit: '重设密码'},
 } satisfies Record<AuthView, { title: string; intro: string; submit: string }>
 
-/** Account entry with a photographic scene and the shared application theme. */
+/** 单栏居中极简认证入口，沿用全站轻量纸面底纹与主题色系。 */
 export function AuthScreen({view}: AuthScreenProps) {
     const login = useAuthStore((state) => state.login)
     const register = useAuthStore((state) => state.register)
@@ -118,16 +117,15 @@ export function AuthScreen({view}: AuthScreenProps) {
 
     return (
         <main className="auth-layout">
-            <section className="auth-scene">
-                <img className={`auth-scene-photo${isRegister ? ' auth-scene-photo-register' : ''}`}
-                     src={isRegister ? registerImage : accessImage}
-                     alt={isRegister ? '徒步者沿着山谷里的小路向远处行走' : '一个人走在山野中，远处是薄雾笼罩的群山'}/>
-                <a className="auth-brand" href="#login" title="引序 登录">
-                    <Brand tone="inverse"/>
-                </a>
-            </section>
-            <section className="auth-account">
-                <div className="auth-form-shell">
+            <AppBackdrop/>
+            <div className="auth-container">
+                <header className="auth-header">
+                    <a className="auth-brand" href="#home" title="引序 公开内容">
+                        <Brand/>
+                    </a>
+                    <p className="auth-tagline">先有行动，再有表达</p>
+                </header>
+                <section className="auth-card">
                     <h1 id="auth-title" className="auth-title">{content.title}</h1>
                     <p className="auth-intro">{content.intro}</p>
                     <form ref={formRef} className="auth-form" noValidate onSubmit={submit} onBlur={updateError} onChange={updateError}>
@@ -179,9 +177,9 @@ export function AuthScreen({view}: AuthScreenProps) {
                         {isLogin ? '还没有账号？' : isRegister ? '已经有账号？' : '想起密码了？'}
                         <a href={isLogin ? '#register' : '#login'}>{isLogin ? '注册账号' : '返回登录'}</a>
                     </p>
-                </div>
-                <SiteFooter className="auth-site-footer"/>
-            </section>
+                </section>
+            </div>
+            <SiteFooter className="auth-site-footer"/>
         </main>
     )
 }
