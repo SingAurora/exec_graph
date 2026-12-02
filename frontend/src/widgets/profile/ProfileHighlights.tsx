@@ -26,7 +26,7 @@ export function ProfileHighlights({ profile, self, actions, graphs, users, onOpe
         {self && <button ref={editRef} type="button" className="text-button text-xs" onClick={() => setEditing(true)}><Pencil size={13} />编辑精选</button>}
       </div>
       {!entries.length && <p className="py-3 text-sm text-muted">尚未精选表达</p>}
-      <ol className="divide-y divide-line">{entries.map((entry) => <li key={entry.node.uuid} className="min-w-0">
+      <ol className="divide-y divide-line/60">{entries.map((entry) => <li key={entry.node.uuid} className="min-w-0">
         <ProfileHighlightItem entry={entry} actions={actions} graphs={graphs} users={users} onOpenNode={onOpenNode} />
       </li>)}</ol>
       {editing && <ChooseProfileHighlights userUuid={profile.uuid} highlights={profile.highlights} candidates={candidates} graphs={graphs} returnFocusRef={editRef} onClose={() => setEditing(false)} />}

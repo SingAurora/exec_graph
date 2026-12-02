@@ -43,7 +43,7 @@ const stanceQuoteBorderClass = {
 } as const
 
 /** 引用栏目展示“谁引用了谁的表达、态度和观点”。 */
-export function CitationList({ references, users, active, infinite = true, searchQuery, showEnd, showNodeCodes = true, showTypeBadge = true, dividers = false, unreadTargetUuids, onExplore, renderContext, renderTrailing }: Props) {
+export function CitationList({ references, users, active, infinite = true, searchQuery, showEnd, showNodeCodes = false, showTypeBadge = false, dividers = true, unreadTargetUuids, onExplore, renderContext, renderTrailing }: Props) {
   const citations = useMemo(() => references.filter((reference) => reference.isCitation), [references])
   const localCitationCounts = useMemo(() => {
     const counts = new Map<string, number>()

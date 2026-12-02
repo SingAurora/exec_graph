@@ -15,9 +15,9 @@ export function UserSearchResults({ users, graphUuid, actionCounts, query, showE
 }) {
   return (
     <div>
-    <ul className="mt-2">
+    <ul className="mt-2 divide-y divide-line/60">
       {users.map((user) => <li key={user.uuid}>
-        <div className="flex items-start gap-3 rounded-lg px-1 py-5">
+        <div className="flex items-start gap-3 rounded-lg px-2 py-4">
           <ProfilePreview profile={user} userUuid={user.uuid} href={`#profile?userUuid=${encodeURIComponent(user.uuid)}&fromGraph=${encodeURIComponent(graphUuid)}`} className="inline-flex shrink-0 rounded-lg focus-visible:outline-2 focus-visible:outline-signal"><Avatar profile={user} size="medium" /></ProfilePreview>
           <div className="min-w-0 flex-1">
             <h3 className="text-sm font-medium leading-5 text-ink"><ProfilePreview profile={user} userUuid={user.uuid} href={`#profile?userUuid=${encodeURIComponent(user.uuid)}&fromGraph=${encodeURIComponent(graphUuid)}`} className="hover:text-signal focus-visible:outline-2 focus-visible:outline-signal"><HighlightedText text={user.name} query={query} /></ProfilePreview></h3>
@@ -27,7 +27,7 @@ export function UserSearchResults({ users, graphUuid, actionCounts, query, showE
         </div>
       </li>)}
     </ul>
-    {showEnd && users.length > 0 && <ListEnd hasMore={false} className="py-6" />}
+    {showEnd && users.length > 0 && <ListEnd hasMore={false} className="py-7" />}
     </div>
   )
 }

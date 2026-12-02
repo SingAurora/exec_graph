@@ -88,8 +88,6 @@ describe('MarkReadButton', () => {
       users,
       mode: 'expression',
       unreadNodeUuids: unreadSet,
-      summaryLines: 3,
-      dividers: true,
       onExplore() {},
       renderPrimary: () => createElement('button', { type: 'button' }, [
         createElement(GraphAvatar, { key: 'avatar', graph: { title: '番茄面复盘', avatar: '' }, size: 'inline' }),
@@ -179,9 +177,6 @@ describe('MarkReadButton', () => {
       users,
       active: true,
       infinite: false,
-      dividers: true,
-      showNodeCodes: false,
-      showTypeBadge: false,
       unreadTargetUuids: unreadTargets,
       onExplore() {},
       renderContext: () => createElement(GraphContextLink, { id: 'graph-1', title: '番茄面复盘', onOpen() {} }),

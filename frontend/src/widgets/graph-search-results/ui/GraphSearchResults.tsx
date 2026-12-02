@@ -38,7 +38,7 @@ export function GraphSearchResults({ graphs, actions, keyword, page, onSearch, o
       {keyword && <p className="mt-4 text-xs leading-5 text-muted">找到 {server ? result.data?.total ?? 0 : items.length} 个图</p>}
       {server && result.isLoading && <p className="empty-state">加载中…</p>}
       {server && result.error && <p className="empty-state">{result.error.message}</p>}
-      <GraphList items={server ? items : items.slice((currentPage - 1) * pageSize, currentPage * pageSize)} searchQuery={keyword} onOpen={onOpenGraph} dividers={false} showEnd={currentPage === pageCount} />
+      <GraphList items={server ? items : items.slice((currentPage - 1) * pageSize, currentPage * pageSize)} searchQuery={keyword} onOpen={onOpenGraph} showEnd={currentPage === pageCount} />
       {((server ? (result.data?.total ?? 0) : items.length) > pageSize) && <Pagination currentPage={currentPage} pageCount={pageCount} onChange={onPageChange} />}
     </section>
   )

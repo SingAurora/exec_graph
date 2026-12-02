@@ -15,7 +15,7 @@ export function DashboardDocumentCard({ node, actions, users, graph, mode, compa
   compact?: boolean
 }) {
   if (mode === 'expression') return (
-    <ActionPostList nodes={[node]} actions={actions} users={users} mode="expression" onExplore={onOpenNode}
+    <ActionPostList nodes={[node]} actions={actions} users={users} mode="expression" dividers={false} onExplore={onOpenNode}
       renderContext={() => <GraphContextLink id={node.graphUuid} title={graph?.title} onOpen={onOpenGraph} />} />
   )
   const markdown = node.objectiveMarkdown ?? node.markdown

@@ -25,7 +25,7 @@ export function GraphList({ items, onOpen, infinite = false, active = true, divi
   if (!items.length) return <ListEmptyState />
   return (
     <div>
-      <div className={dividers ? 'divide-y divide-line' : ''}>
+      <div className={dividers ? 'divide-y divide-line/60' : ''}>
         {(infinite ? items.slice(0, visibleCount) : items).map(({ graph, participantCount, actionCount, expressionCount, lastActionAt }) => <button key={graph.uuid} type="button" onClick={() => onOpen(graph.uuid)} className="group flex w-full items-start gap-3.5 rounded-md border-0 bg-transparent px-2 py-5 text-left hover:bg-soft">
           <GraphAvatar graph={graph} />
           <span className="grid min-w-0 flex-1 gap-1.5">
@@ -36,7 +36,7 @@ export function GraphList({ items, onOpen, infinite = false, active = true, divi
           <ArrowUpRight size={17} className="mt-1 shrink-0 text-muted group-hover:text-signal" />
         </button>)}
       </div>
-      {(showEnd ?? infinite) && <ListEnd ref={endRef} hasMore={infinite && hasMore} className="py-8" />}
+      {(showEnd ?? infinite) && <ListEnd ref={endRef} hasMore={infinite && hasMore} className="py-7" />}
     </div>
   )
 }
