@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { ActionPostList } from '../../action-posts/ui/ActionPostList.tsx'
+import { GraphContextLink } from '../../../entities/graph/ui/GraphContextLink.tsx'
 import { MarkReadButton } from './MarkReadButton.tsx'
 
 const makeNode = (uuid, number) => ({
@@ -63,5 +64,53 @@ describe('MarkReadButton', () => {
 
     expect(readArticle).not.toContain('title="标为已读"')
     expect(readArticle.match(/<button\b/g)).toHaveLength(2)
+  })
+
+  test('places graph context at the top eyebrow and clamps summary to 3 lines when configured', () => {
+    const unreadNode = makeNode('node-unread', 1)
+    const readNode = makeNode('node-read', 2)
+    const nodes = [unreadNode, readNode]
+    const users = [{
+      uuid: 'user-1',
+      name: '作者甲',
+      avatar: '',
+      backgroundImage: '',
+      bio: '',
+      gender: 'unknown',
+    }]
+    const unreadSet = new Set(['node-unread'])
+
+    const html = renderToStaticMarkup(createElement(ActionPostList, {
+      nodes,
+      actions: nodes,
+      users,
+      mode: 'expression',
+      unreadNodeUuids: unreadSet,
+      contextPlacement: 'top',
+      summaryLines: 3,
+      onExplore() {},
+      renderContext: () => createElement(GraphContextLink, { id: 'graph-1', title: '番茄面复盘', onOpen() {} }),
+      renderTrailing: (node) => unreadSet.has(node.uuid)
+        ? createElement(MarkReadButton, { onMarkRead() {} })
+        : null,
+    }))
+
+    const unreadArticle = html.match(/<article[^>]*data-node-id="node-unread"[\s\S]*?<\/article>/)?.[0] ?? ''
+    const readArticle = html.match(/<article[^>]*data-node-id="node-read"[\s\S]*?<\/article>/)?.[0] ?? ''
+
+    expect(unreadArticle.indexOf('番茄面复盘')).toBeGreaterThan(-1)
+    expect(unreadArticle.indexOf('番茄面复盘')).toBeLessThan(unreadArticle.indexOf('作者甲'))
+    expect(unreadArticle.match(/番茄面复盘/g)).toHaveLength(1)
+    expect(unreadArticle).toContain('line-clamp-3')
+    expect(unreadArticle).not.toContain('line-clamp-2')
+    expect(unreadArticle).toContain('title="标为已读"')
+    expect(unreadArticle.match(/<button\b/g)).toHaveLength(4)
+    expect(unreadArticle).not.toMatch(/<button\b[^>]*>(?:(?!<\/button>)[\s\S])*<button\b/)
+
+    expect(readArticle.indexOf('番茄面复盘')).toBeLessThan(readArticle.indexOf('作者甲'))
+    expect(readArticle.match(/番茄面复盘/g)).toHaveLength(1)
+    expect(readArticle).toContain('line-clamp-3')
+    expect(readArticle).not.toContain('title="标为已读"')
+    expect(readArticle.match(/<button\b/g)).toHaveLength(3)
   })
 })
