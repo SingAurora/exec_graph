@@ -14,12 +14,15 @@ export type ActionDocumentRevision = {
 /** 继续修改表达时的聊天消息，可记录实际参与该轮对话的用户。 */
 export type ActionExpressionMessage = ChatMessage & { authorUuid?: string }
 
+/** 引用表达时的立场态度。 */
+export type CitationStance = 'adopt' | 'doubt' | 'reject'
+
 /** 对其他人的一条表达（Paper）的引用；缺省态度是 adopt。 */
 export type ActionCitation = {
   sourceUuid: string
   sourceVersion: number
   sourceExpressionVersionUuid: string
-  stance: 'adopt' | 'doubt' | 'reject'
+  stance: CitationStance
   opinion?: string
   snapshot: string
   createdAt: string

@@ -133,8 +133,8 @@ func (r *Repository) GraphsPage(ctx context.Context, filter, keyword, order, use
 	case "joined":
 		query = query.Where("EXISTS (SELECT 1 FROM action_nodes n WHERE n.graph_uuid = graphs.uuid AND n.author_uuid = ?)", userUUID)
 	}
-	if keyword != "" {
-		like := "%" + keyword + "%"
+	for _, term := range splitSearchTerms(keyword) {
+		like := "%" + escapeLike(term) + "%"
 		query = query.Where("(graphs.title LIKE ? OR graphs.description LIKE ?)", like, like)
 	}
 	var total int64

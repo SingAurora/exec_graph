@@ -47,14 +47,37 @@ describe('expression citations', () => {
 })
 
 describe('citation search', () => {
-  test('searches only citation edges by viewpoint and both authors', () => {
-    const a = node('a1', { authorUuid: 'a', expressionTitle: '控制火候', expressionMarkdown: '我在意火候' })
-    const b = node('a2', { authorUuid: 'b', mergedParentUuids: ['a1'], citations: [{ sourceUuid: 'a1', sourceVersion: 1, sourceExpressionVersionUuid: 'e1', stance: 'doubt', opinion: '顺序不是关键', snapshot: '我在意火候', createdAt: '2026-10-02T12:00:00+08:00' }] })
+  test('searches only citation edges by opinion, source title, snapshot, multi-term AND and stance, excluding user nicknames and target body', () => {
+    const a = node('a1', {
+      authorUuid: 'a',
+      expressionTitle: '先炒出沙',
+      expressionMarkdown: '旧版表达全文',
+    })
+    const b = node('a2', {
+      authorUuid: 'b',
+      expressionTitle: '目标无关标题',
+      expressionMarkdown: '目标无关表达',
+      mergedParentUuids: ['a1'],
+      citations: [{
+        sourceUuid: 'a1',
+        sourceVersion: 1,
+        sourceExpressionVersionUuid: 'e1',
+        stance: 'doubt',
+        opinion: '顺序不是关键，火候更重要',
+        snapshot: '热油煸炒出汁',
+        createdAt: '2026-10-02T12:00:00+08:00',
+      }],
+    })
     const c = node('a3', { authorUuid: 'a', parentUuid: 'a2' })
     const refs = getActionReferences([a, b, c])
-    const users = [{ uuid: 'a', name: '乔' }, { uuid: 'b', name: '喵' }]
-    expect(searchCitationReferences(refs, users, '顺序').map((reference) => reference.uuid)).toEqual([`a1:a2`])
-    expect(searchCitationReferences(refs, users, '喵')).toHaveLength(1)
-    expect(searchCitationReferences(refs, users, '接续')).toHaveLength(0)
+
+    expect(searchCitationReferences(refs, '顺序').map((reference) => reference.uuid)).toEqual(['a1:a2'])
+    expect(searchCitationReferences(refs, '出沙 热油').map((reference) => reference.uuid)).toEqual(['a1:a2'])
+    expect(searchCitationReferences(refs, '顺序', 'doubt')).toHaveLength(1)
+    expect(searchCitationReferences(refs, '顺序', 'adopt')).toHaveLength(0)
+    expect(searchCitationReferences(refs, '喵')).toHaveLength(0)
+    expect(searchCitationReferences(refs, '乔')).toHaveLength(0)
+    expect(searchCitationReferences(refs, '目标无关表达')).toHaveLength(0)
+    expect(searchCitationReferences(refs, '接续')).toHaveLength(0)
   })
 })

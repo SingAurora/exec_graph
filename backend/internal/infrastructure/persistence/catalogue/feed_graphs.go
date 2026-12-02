@@ -4,10 +4,11 @@ import (
 	"context"
 
 	"github.com/singaurora/exec-graph/backend/internal/shared/fault"
+	"gorm.io/gorm"
 )
 
-// FeedNodeIDs 只选出内容流一页的具体节点。
-func (r *Repository) FeedNodeIDs(ctx context.Context, kind string, offset, limit int) ([]string, int, error) {
+// FeedNodeIDs 只选出内容流一页的具体节点，并按表达标题与正文过滤。
+func (r *Repository) FeedNodeIDs(ctx context.Context, kind, keyword string, offset, limit int) ([]string, int, error) {
 	var total int64
 	var ids []string
 	switch kind {
@@ -17,10 +18,22 @@ func (r *Repository) FeedNodeIDs(ctx context.Context, kind string, offset, limit
 			Joins("JOIN action_document_states s ON s.node_uuid = n.uuid AND s.kind = 'expression'").
 			Joins("JOIN action_document_versions v ON v.uuid = s.effective_version_uuid").
 			Where("TRIM(v.markdown) <> ''")
+		terms := splitSearchTerms(keyword)
+		for _, term := range terms {
+			like := "%" + escapeLike(term) + "%"
+			base = base.Where("(n.expression_title LIKE ? OR v.markdown LIKE ?)", like, like)
+		}
 		if err := base.Count(&total).Error; err != nil {
 			return nil, 0, err
 		}
-		rows, err := base.Select("n.uuid").Group("n.uuid").Order("MAX(n.created_at) DESC, n.uuid DESC").Offset(offset).Limit(limit).Rows()
+		ordered := base.Select("n.uuid").Group("n.uuid")
+		if len(terms) > 0 {
+			firstLike := "%" + escapeLike(terms[0]) + "%"
+			ordered = ordered.Order(gorm.Expr("MAX(CASE WHEN n.expression_title LIKE ? THEN 0 ELSE 1 END) ASC, MAX(n.created_at) DESC, n.uuid DESC", firstLike))
+		} else {
+			ordered = ordered.Order("MAX(n.created_at) DESC, n.uuid DESC")
+		}
+		rows, err := ordered.Offset(offset).Limit(limit).Rows()
 		if err != nil {
 			return nil, 0, err
 		}

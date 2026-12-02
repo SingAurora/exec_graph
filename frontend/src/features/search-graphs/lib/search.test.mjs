@@ -8,6 +8,8 @@ describe('public graph search', () => {
   test('matches names or introductions literally and ignores case and surrounding whitespace', () => {
     const graphs = [graph('one', { title: 'RPG 日记' }), graph('two', { description: 'RPG 通关后的想法' }), graph('three')]
     expect(searchPublicGraphs(graphs, [], ' rPg ').map(({ graph }) => graph.uuid)).toEqual(['one', 'two'])
+    expect(searchPublicGraphs(graphs, [], '真实 RPG').map(({ graph }) => graph.uuid)).toEqual(['one'])
+    expect(searchPublicGraphs(graphs, [], '生活 RPG').map(({ graph }) => graph.uuid)).toEqual(['two'])
     expect(searchPublicGraphs(graphs, [], '[.*]')).toEqual([])
     expect(searchPublicGraphs(graphs, [], '不存在')).toEqual([])
     expect(searchPublicGraphs(graphs, [], '  ')).toEqual([])

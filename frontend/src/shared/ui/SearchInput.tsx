@@ -5,17 +5,18 @@ type Props = {
   label: string
   value: string
   onChange: (value: string) => void
+  placeholder?: string
   size?: keyof typeof inputSizes
   clearLabel?: string
   onClear?: () => void
 }
 
 /** Compact keyword input with a consistent placeholder, tooltip and clear action. */
-export function SearchInput({ label, value, onChange, size = 'standard', clearLabel = '清除搜索', onClear }: Props) {
+export function SearchInput({ label, value, onChange, placeholder, size = 'standard', clearLabel = '清除搜索', onClear }: Props) {
   return (
     <div className={`flex items-center gap-2 rounded-md border border-line bg-surface focus-within:border-signal ${inputSizes[size]}`}>
       <Search size={15} className="shrink-0 text-muted" />
-      <input title={`搜索${label}`} placeholder={`搜索${label}`} type="search" value={value} onChange={(event) => onChange(event.target.value)} className="min-w-0 flex-1 appearance-none border-0 bg-transparent p-0 text-[13px] leading-5 outline-none [&::-webkit-search-cancel-button]:hidden" />
+      <input title={`搜索${label}`} placeholder={placeholder ?? `搜索${label}`} type="search" value={value} onChange={(event) => onChange(event.target.value)} className="min-w-0 flex-1 appearance-none border-0 bg-transparent p-0 text-[13px] leading-5 outline-none [&::-webkit-search-cancel-button]:hidden" />
       {value && <button type="button" title={clearLabel} onClick={() => onClear ? onClear() : onChange('')} className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded border-0 bg-transparent p-0 text-muted hover:bg-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-signal"><X size={14} /></button>}
     </div>
   )

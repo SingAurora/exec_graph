@@ -9,6 +9,7 @@ const graphs = [
 describe('profile graph search', () => {
   test('matches names and introductions literally, ignoring case and surrounding spaces', () => {
     expect(searchGraphs(graphs, '番茄')).toEqual([graphs[0]])
+    expect(searchGraphs(graphs, '番茄 三分钟')).toEqual([graphs[0]])
     expect(searchGraphs(graphs, '三分钟')).toEqual([graphs[0]])
     expect(searchGraphs(graphs, ' game [a] ')).toEqual([graphs[1]])
     expect(searchGraphs(graphs, 'image-only')).toEqual([])

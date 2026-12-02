@@ -13,12 +13,12 @@ type Repository interface {
 	Action(context.Context, string) (ActionView, error)
 	Following(context.Context, string) (FollowingView, error)
 	ProfileStats(context.Context, string) (ProfileStatsView, error)
-	FeedNodeIDs(context.Context, string, int, int) ([]string, int, error)
+	FeedNodeIDs(context.Context, string, string, int, int) ([]string, int, error)
 	NodeContext(context.Context, []string) ([]ActionView, error)
 	ProfileResourceNodeIDs(context.Context, string, string, int, int) ([]string, int, error)
 	FollowingResourceNodeIDs(context.Context, string, string, int, int) ([]string, int, error)
 	FollowingCitationTargetIDs(context.Context, string, int, int) ([]string, int, error)
-	FeedCitationTargetIDs(context.Context, int, int) ([]string, int, error)
+	FeedCitationTargetIDs(context.Context, string, string, int, int) ([]string, int, error)
 	ProfileCitationTargetIDs(context.Context, string, int, int) ([]string, int, error)
 }
 

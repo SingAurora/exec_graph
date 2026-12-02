@@ -76,9 +76,24 @@ func (r *Repository) FollowingCitationTargetIDs(ctx context.Context, userUUID st
 	}, offset, limit)
 }
 
-// FeedCitationTargetIDs 选出全站引用流当前页的 Paper。
-func (r *Repository) FeedCitationTargetIDs(ctx context.Context, offset, limit int) ([]string, int, error) {
-	return r.citationTargetIDs(ctx, nil, offset, limit)
+// FeedCitationTargetIDs 选出全站引用流当前页的 Paper，支持观点、源表达标题、引用快照关键词与态度过滤。
+func (r *Repository) FeedCitationTargetIDs(ctx context.Context, keyword, stance string, offset, limit int) ([]string, int, error) {
+	terms := splitSearchTerms(keyword)
+	return r.citationTargetIDs(ctx, func(q *gorm.DB) *gorm.DB {
+		if stance != "" {
+			q = q.Where("r.stance = ?", stance)
+		}
+		if len(terms) > 0 {
+			q = q.Joins("JOIN action_nodes AS source ON source.uuid = r.source_node_uuid").
+				Joins("LEFT JOIN action_document_states AS ss ON ss.node_uuid = source.uuid AND ss.kind = 'expression'").
+				Joins("LEFT JOIN action_document_versions AS sv ON sv.uuid = ss.effective_version_uuid")
+			for _, term := range terms {
+				like := "%" + escapeLike(term) + "%"
+				q = q.Where("(COALESCE(r.opinion, '') LIKE ? OR source.expression_title LIKE ? OR COALESCE(NULLIF(TRIM(r.snapshot), ''), sv.markdown, '') LIKE ?)", like, like, like)
+			}
+		}
+		return q
+	}, offset, limit)
 }
 
 // ProfileCitationTargetIDs 选出指定用户作为引用作者的 Paper。

@@ -1,11 +1,12 @@
 import {ArrowUpDown, Footprints, Link2, Maximize2, MessageCircle, Plus, Search, Settings2, Sparkles} from 'lucide-react'
 import {type CSSProperties, type ReactNode, type RefObject, useCallback, useLayoutEffect, useMemo, useRef, useState} from 'react'
-import type {ActionDocumentMode, ActionNode, BranchMode} from '../../../entities/action/model/types'
+import type {ActionDocumentMode, ActionNode, BranchMode, CitationStance} from '../../../entities/action/model/types'
 import {getActionParentUuids, getAncestors} from '../../../entities/action/lib/graph'
 import {getActionExpressionNodes, sortActionsNewestFirst} from '../../../entities/action/lib/expressions'
 import {getPublishedExpressions} from '../../../entities/action/lib/published'
 import {getActionReferences, type ActionReference} from '../../../entities/action/lib/references'
 import {searchActions, searchCitationReferences, searchExpressions} from '../../../entities/action/lib/search'
+import {CitationStanceFilter} from '../../../entities/action/ui/CitationStanceFilter'
 import {ActionGraph} from '../../action-graph/ui/ActionGraph'
 import {ActionDetail} from '../../action-detail/ui/ActionDetail'
 import {useNodeDocuments} from '../../../features/action-generation/model/useNodeDocuments'
@@ -156,6 +157,7 @@ export function GraphDetail({
     const [detailsVisible, setDetailsVisible] = useState(true)
     const [documentMode, setDocumentMode] = useState<ActionDocumentMode>('objective')
     const [listQuery, setListQuery] = useState('')
+    const [citationStance, setCitationStance] = useState<CitationStance | ''>('')
     // ── 页面数据：三类列表语义不同，不能互相合并 ──
     // 表达展示所有节点的有效看法，行动展示全部记录，引用箭头展示态度和快照。
     const endpoints = useMemo(() => getActionExpressionNodes(actions), [actions])
@@ -165,9 +167,9 @@ export function GraphDetail({
     const defaultNode = endpoints[0] ?? facts[0]
     const highlightedPath = useMemo(() => highlightTipId ? getAncestors(actions, highlightTipId) : [], [actions, highlightTipId])
     const references = useMemo(() => getActionReferences(actions), [actions])
-    const visibleExpressions = useMemo(() => searchExpressions(expressionNodes, actions, users, listQuery), [expressionNodes, actions, users, listQuery])
-    const visibleCitations = useMemo(() => searchCitationReferences(references, users, listQuery), [references, users, listQuery])
-    const visibleFacts = useMemo(() => searchActions(facts, users, listQuery), [facts, users, listQuery])
+    const visibleExpressions = useMemo(() => searchExpressions(expressionNodes, actions, listQuery), [expressionNodes, actions, listQuery])
+    const visibleCitations = useMemo(() => searchCitationReferences(references, listQuery, citationStance || undefined), [references, listQuery, citationStance])
+    const visibleFacts = useMemo(() => searchActions(facts, listQuery), [facts, listQuery])
     const participantUuids = [...new Set(actions.map((action) => action.authorUuid))]
     const contributorIds = useMemo(() => {
         const counts = new Map<string, number>()
@@ -215,6 +217,7 @@ export function GraphDetail({
         if (tab === activeTab) return
         rememberTabScroll()
         setListQuery(query)
+        setCitationStance('')
         if (tab === 'explore') setVisitedExplore(true)
         setActiveTab(tab)
     }
@@ -405,13 +408,16 @@ export function GraphDetail({
                     </div>
                     {(activeTab === 'expressions' || activeTab === 'citations' || activeTab === 'facts') &&
                         <div className="mt-3 grid grid-cols-[minmax(0,1fr)_220px] gap-7 max-[800px]:grid-cols-1">
-                            <label className="flex h-10 min-w-0 items-center gap-2 rounded-md border border-line bg-surface px-3 text-muted focus-within:border-signal">
-                                <Search size={16}/>
-                                <input className="min-w-0 flex-1 border-0 bg-transparent text-sm text-ink outline-none" type="search"
-                                       title="搜索当前栏目"
-                                       placeholder={activeTab === 'citations' ? '搜索引用观点或双方资料' : activeTab === 'facts' ? '搜索行动正文或作者' : '搜索表达标题、正文或作者'}
-                                       value={listQuery} onChange={(event) => setListQuery(event.target.value)}/>
-                            </label>
+                            <div className="flex flex-wrap items-center gap-2.5">
+                                <label className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-md border border-line bg-surface px-3 text-muted focus-within:border-signal">
+                                    <Search size={16}/>
+                                    <input className="min-w-0 flex-1 border-0 bg-transparent text-sm text-ink outline-none" type="search"
+                                           title="搜索当前栏目"
+                                           placeholder={activeTab === 'citations' ? '搜索引用观点、源表达标题或内容' : activeTab === 'facts' ? '搜索行动正文或节点编号' : '搜索表达标题或正文'}
+                                           value={listQuery} onChange={(event) => setListQuery(event.target.value)}/>
+                                </label>
+                                {activeTab === 'citations' && <CitationStanceFilter value={citationStance} onChange={setCitationStance} />}
+                            </div>
                         </div>}
                 </div>
                 <TabsContent value="expressions" keepMounted>

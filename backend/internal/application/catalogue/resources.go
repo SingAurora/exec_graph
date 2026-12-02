@@ -2,6 +2,7 @@ package catalogue
 
 import (
 	"context"
+	"strings"
 
 	"github.com/singaurora/exec-graph/backend/internal/shared/fault"
 )
@@ -152,10 +153,16 @@ func (s *Service) FollowingCitationPage(ctx context.Context, userUUID string, pa
 	return s.citationActionPage(ctx, ids, total, page, size)
 }
 
-// FeedCitationPage 读取全站引用流。
-func (s *Service) FeedCitationPage(ctx context.Context, page, size int) (ActionPageView, error) {
+// FeedCitationPage 读取全站引用流，支持关键词与引用态度筛选。
+func (s *Service) FeedCitationPage(ctx context.Context, keyword, stance string, page, size int) (ActionPageView, error) {
+	stance = strings.TrimSpace(stance)
+	switch stance {
+	case "", "adopt", "doubt", "reject":
+	default:
+		return ActionPageView{}, fault.New(fault.Invalid, "引用态度筛选不合法")
+	}
 	page, size = normalizePage(page, size)
-	ids, total, err := s.repository.FeedCitationTargetIDs(ctx, (page-1)*size, size)
+	ids, total, err := s.repository.FeedCitationTargetIDs(ctx, strings.TrimSpace(keyword), stance, (page-1)*size, size)
 	if err != nil {
 		return ActionPageView{}, err
 	}

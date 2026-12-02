@@ -1,4 +1,4 @@
-import type { ActionCitation, ActionNode } from '../model/types'
+import type { ActionCitation, ActionNode, CitationStance } from '../model/types'
 import { getActionParentUuids } from './graph'
 
 /** 一条图边：target Paper 引用 source 表达；isCitation=false 表示行动接续。 */
@@ -9,7 +9,7 @@ export type ActionReference = {
   sameAuthor: boolean
   incorporated: boolean
   isCitation: boolean
-  stance?: 'adopt' | 'doubt' | 'reject'
+  stance?: CitationStance
   opinion?: string
   snapshot: string
 }

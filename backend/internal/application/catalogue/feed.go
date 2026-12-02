@@ -2,6 +2,7 @@ package catalogue
 
 import (
 	"context"
+	"strings"
 
 	"github.com/singaurora/exec-graph/backend/internal/shared/fault"
 )
@@ -19,8 +20,8 @@ const (
 	feedMaxLimit     = 50
 )
 
-// Feed 读取表达或约定内容流；先选出本页节点，再只返回节点和所需祖先。
-func (s *Service) Feed(ctx context.Context, kind string, page, limit int) (FeedView, error) {
+// Feed 读取表达内容流并支持关键词过滤；先选出本页节点，再只返回节点和所需祖先。
+func (s *Service) Feed(ctx context.Context, kind, keyword string, page, limit int) (FeedView, error) {
 	if kind != "expressions" {
 		return FeedView{}, fault.New(fault.Invalid, "内容流类型不合法")
 	}
@@ -33,7 +34,7 @@ func (s *Service) Feed(ctx context.Context, kind string, page, limit int) (FeedV
 	if limit > feedMaxLimit {
 		limit = feedMaxLimit
 	}
-	nodeIDs, total, err := s.repository.FeedNodeIDs(ctx, kind, (page-1)*limit, limit)
+	nodeIDs, total, err := s.repository.FeedNodeIDs(ctx, kind, strings.TrimSpace(keyword), (page-1)*limit, limit)
 	if err != nil {
 		return FeedView{}, err
 	}

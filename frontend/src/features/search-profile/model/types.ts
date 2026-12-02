@@ -1,5 +1,10 @@
-/** Searchable document categories on a person's homepage. */
-export type ProfileSearchScope = 'expressions' | 'actions' | 'graphs'
+import type { CitationStance } from '../../../entities/action/model/types'
 
-/** Keyword for one profile search. */
-export type ProfileSearchCriteria = { keyword: string }
+/** Searchable document categories on a person's homepage. */
+export type ProfileSearchScope = 'expressions' | 'citations' | 'actions' | 'graphs'
+
+/** Keyword and optional stance filter for one profile search. */
+export type ProfileSearchCriteria = {
+  keyword: string
+  stance?: CitationStance
+}

@@ -1,12 +1,13 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { ActionDocumentMode, ActionNode } from '../../../entities/action/model/types'
-import { searchGraphDocuments, searchGraphParticipants } from '../../../features/search-graph/lib/search'
+import { searchGraphCitations, searchGraphDocuments, searchGraphParticipants } from '../../../features/search-graph/lib/search'
 import type { GraphSearchCriteria, GraphSearchScope } from '../../../features/search-graph/model/types'
 import { GraphSearchForm } from '../../../features/search-graph/ui/GraphSearchForm'
 import type { UserProfile } from '../../../entities/profile/model/types'
 import { Pagination } from '../../../shared/ui/Pagination'
 import { EmptyState, ListEmptyState } from '../../../shared/ui/empty-state/EmptyState'
 import { ActionPostList } from '../../action-posts/ui/ActionPostList'
+import { CitationList } from '../../citation-list/ui/CitationList'
 import { UserSearchResults } from './UserSearchResults'
 
 type Props = {
@@ -20,7 +21,7 @@ type Props = {
 }
 
 const pageSize = 6
-const labels: Record<GraphSearchScope, string> = { expressions: '表达', actions: '行动', users: '用户' }
+const labels: Record<GraphSearchScope, string> = { expressions: '表达', citations: '引用', actions: '行动', users: '用户' }
 
 /** Owns one category's draft, submitted criteria, pagination and retained result components. */
 export function GraphSearchPanel({ scope, graphUuid, active, actions, users, filterUsers, onExplore }: Props) {
@@ -32,6 +33,8 @@ export function GraphSearchPanel({ scope, graphUuid, active, actions, users, fil
   const mode = scope === 'expressions' ? 'expression' : 'objective'
   const documents = useMemo(() => submitted && (scope === 'expressions' || scope === 'actions')
     ? searchGraphDocuments(actions, graphUuid, submitted.keyword, mode, submitted.authorUuid) : [], [actions, graphUuid, submitted, mode, scope])
+  const citations = useMemo(() => submitted && scope === 'citations'
+    ? searchGraphCitations(actions, graphUuid, submitted.keyword, submitted.stance, submitted.authorUuid) : [], [actions, graphUuid, submitted, scope])
   const participants = useMemo(() => submitted && scope === 'users'
     ? searchGraphParticipants(actions, users, graphUuid, submitted.keyword) : [], [actions, users, graphUuid, submitted, scope])
   const actionCounts = useMemo(() => {
@@ -39,7 +42,7 @@ export function GraphSearchPanel({ scope, graphUuid, active, actions, users, fil
     for (const action of actions) if (action.graphUuid === graphUuid) counts.set(action.authorUuid, (counts.get(action.authorUuid) ?? 0) + 1)
     return counts
   }, [actions, graphUuid])
-  const count = scope === 'users' ? participants.length : documents.length
+  const count = scope === 'users' ? participants.length : scope === 'citations' ? citations.length : documents.length
   const pageCount = Math.max(1, Math.ceil(count / pageSize))
   const currentPage = Math.min(page, pageCount)
   const startIndex = (currentPage - 1) * pageSize
@@ -77,6 +80,7 @@ export function GraphSearchPanel({ scope, graphUuid, active, actions, users, fil
         <p ref={resultsRef} tabIndex={-1} className="mt-5 text-xs leading-5 text-muted outline-none">找到 {count} {scope === 'users' ? '位参与用户' : `条${labels[scope]}`}</p>
         {!count ? <ListEmptyState />
           : scope === 'users' ? <UserSearchResults users={participants.slice(startIndex, startIndex + pageSize)} graphUuid={graphUuid} actionCounts={actionCounts} query={submitted.keyword} showEnd={currentPage === pageCount} />
+            : scope === 'citations' ? <CitationList references={citations.slice(startIndex, startIndex + pageSize)} users={users} active={active} infinite={false} searchQuery={submitted.keyword} showEnd={currentPage === pageCount} onExplore={(reference) => onExplore(reference.target, 'expression')} />
               : <ActionPostList nodes={documents.slice(startIndex, startIndex + pageSize)} actions={actions} users={users} mode={mode} onExplore={onExplore} searchQuery={submitted.keyword} showEnd={currentPage === pageCount} />}
         {pageCount > 1 && <Pagination currentPage={currentPage} pageCount={pageCount} onChange={changePage} />}
       </>}

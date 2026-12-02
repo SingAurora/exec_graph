@@ -85,7 +85,7 @@ export function ActivityFeed({ actions, allActions = actions, users, graphs, aut
       <TabsContent value="citations" keepMounted><CitationList references={citationReferences} users={users} active={active && tab === 'citations'} infinite={false} showEnd onExplore={(reference) => onOpenNode(reference.target, 'expression')} renderContext={citationContext} /></TabsContent>
       <TabsContent value="actions" keepMounted><ActionPostList nodes={facts} actions={allActions} users={users} mode="objective" infinite active={active && tab === 'actions'} onExplore={onOpenNode} renderContext={context} /></TabsContent>
       {graphItems && <TabsContent value="graphs" keepMounted>{graphToolbar}<GraphList items={graphItems.map((graph) => getGraphActivity(graph, allActions))} onOpen={onOpenGraph} infinite active={active && tab === 'graphs'} /></TabsContent>}
-      <TabsContent value="search" keepMounted><ProfileSearch active={active && tab === 'search'} expressions={expressions} actions={facts} allActions={allActions} graphs={graphItems} users={users} profileUuid={authorUuids?.length === 1 ? authorUuids[0] : undefined} onOpenNode={onOpenNode} onOpenGraph={onOpenGraph} renderContext={context} /></TabsContent>
+      <TabsContent value="search" keepMounted><ProfileSearch active={active && tab === 'search'} expressions={expressions} citations={citationReferences} actions={facts} allActions={allActions} graphs={graphItems} users={users} profileUuid={authorUuids?.length === 1 ? authorUuids[0] : undefined} onOpenNode={onOpenNode} onOpenGraph={onOpenGraph} renderContext={context} renderCitationContext={citationContext} /></TabsContent>
     </TabsRoot></div>
   )
 }
