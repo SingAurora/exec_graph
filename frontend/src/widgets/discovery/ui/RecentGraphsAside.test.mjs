@@ -21,7 +21,7 @@ const items = [1, 2, 3, 4, 5].map((index) => ({
 }))
 
 describe('RecentGraphsAside', () => {
-  test('renders top 3 active graphs in sidebar and shows expand trigger without count text', () => {
+  test('renders top 3 active graphs without collapsed search input and properly clamps summaries to 2 lines', () => {
     const html = renderToStaticMarkup(
       createElement(
         QueryClientProvider,
@@ -31,7 +31,6 @@ describe('RecentGraphsAside', () => {
           active: true,
           remote: false,
           onOpen() {},
-          onSearchAll() {},
         }),
       ),
     )
@@ -40,6 +39,10 @@ describe('RecentGraphsAside', () => {
     expect(html).toContain('divide-y divide-line/50')
     expect(html).toContain('group-hover:text-signal')
     expect(html).toContain('group-hover:text-ink')
+    expect(html).toContain('line-clamp-2')
+    expect(html).not.toContain('line-clamp-2 block')
+    expect(html).not.toContain('<input')
+    expect(html).not.toContain('搜索图')
     expect(html).toContain('行动图标题 1')
     expect(html).toContain('这是第 1 张图的简介说明')
     expect(html).toContain('行动图标题 2')
@@ -58,11 +61,10 @@ describe('RecentGraphsAside', () => {
 })
 
 describe('AllGraphsPanel', () => {
-  test('renders all graphs without total count label, with option-2 hover classes and optional load more', () => {
+  test('renders search bar and all graphs without total count label', () => {
     const html = renderToStaticMarkup(
       createElement(AllGraphsPanel, {
         items,
-        totalAll: 5,
         keyword: '',
         loading: false,
         hasMore: true,
@@ -75,6 +77,8 @@ describe('AllGraphsPanel', () => {
     )
 
     expect(html).toContain('全部行动图')
+    expect(html).toContain('<input')
+    expect(html).toContain('搜索行动图')
     expect(html).not.toContain('共 5 个')
     for (const index of [1, 2, 3, 4, 5]) {
       expect(html).toContain(`行动图标题 ${index}`)

@@ -1,6 +1,6 @@
 import { useDeferredValue, useMemo, useState } from 'react'
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
-import { ArrowRight, ArrowUpRight, Maximize2, X } from 'lucide-react'
+import { useInfiniteQuery } from '@tanstack/react-query'
+import { ArrowUpRight, Maximize2, X } from 'lucide-react'
 import { Popover } from 'radix-ui'
 import { getGraphActivity } from '../../../entities/graph/lib/activity'
 import { readGraphPage } from '../../../entities/graph/api/graphs'
@@ -20,12 +20,10 @@ type Props = {
   active?: boolean
   remote?: boolean
   onOpen: (id: string) => void
-  onSearchAll: (keyword: string) => void
 }
 
 type PanelProps = {
   items: GraphActivity[]
-  totalAll: number
   keyword: string
   loading: boolean
   hasMore: boolean
@@ -39,12 +37,10 @@ type PanelProps = {
 const SIDEBAR_GRAPH_LIMIT = 3
 const DISCOVERY_GRAPH_PAGE_SIZE = 20
 
-/** 近期活跃图预览；左侧保持精简 3 条，点击「全部」可展开悬浮框浏览全站行动图。 */
-export function RecentGraphsAside({ items, active = true, remote = false, onOpen, onSearchAll }: Props) {
-  const [keyword, setKeyword] = useState('')
+/** 近期活跃图预览；收起态仅展示精简 3 条，点击「全部」展开悬浮框可搜索并浏览全站行动图。 */
+export function RecentGraphsAside({ items, active = true, remote = false, onOpen }: Props) {
   const [popoverOpen, setPopoverOpen] = useState(false)
   const [popoverKeyword, setPopoverKeyword] = useState('')
-  const query = useDeferredValue(keyword.trim())
   const deferredPopoverQuery = useDeferredValue(popoverKeyword.trim())
 
   const allGraphs = useInfiniteQuery({
@@ -54,12 +50,6 @@ export function RecentGraphsAside({ items, active = true, remote = false, onOpen
     getNextPageParam: (lastPage, allPages) => lastPage.hasMore ? allPages.length + 1 : undefined,
     enabled: remote && active,
     ...firstLevelPageCache,
-  })
-
-  const search = useQuery({
-    queryKey: ['graphs', 'discovery', 'sidebar-search', query],
-    queryFn: ({ signal }) => readGraphPage({ page: 1, pageSize: DISCOVERY_GRAPH_PAGE_SIZE, filter: 'all', keyword: query, sort: 'activity' }, signal),
-    enabled: Boolean(query),
   })
 
   const popoverSearch = useInfiniteQuery({
@@ -82,10 +72,7 @@ export function RecentGraphsAside({ items, active = true, remote = false, onOpen
 
   const baseItems = remote ? remoteAllItems : items
   const totalCount = remote ? (allGraphs.data?.pages[0]?.total ?? baseItems.length) : items.length
-  const sidebarSearchResults = (search.data?.items ?? []).map((graph) => getGraphActivity(graph, []))
-  const visibleItems = query ? sidebarSearchResults : baseItems
-  const totalSidebarSearch = search.data?.total ?? 0
-  const loadingSidebar = (query && search.isLoading) || (!query && remote && allGraphs.isLoading)
+  const loadingSidebar = remote && allGraphs.isLoading
 
   const localPopoverFiltered = useMemo(() => {
     if (!deferredPopoverQuery) return items
@@ -121,8 +108,8 @@ export function RecentGraphsAside({ items, active = true, remote = false, onOpen
   return (
     <aside className="sticky top-16 mt-4 min-w-0 rounded-lg bg-soft p-4">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold leading-6" id="discovery-recent-graphs">{query ? '搜索结果' : '近期活跃的图'}</h2>
-        {!query && totalCount > 0 && (
+        <h2 className="text-sm font-semibold leading-6" id="discovery-recent-graphs">近期活跃的图</h2>
+        {(baseItems.length > 0 || totalCount > 0) && (
           <Popover.Root open={active && popoverOpen} onOpenChange={handlePopoverOpenChange}>
             <Popover.Trigger asChild>
               <button
@@ -144,7 +131,6 @@ export function RecentGraphsAside({ items, active = true, remote = false, onOpen
               >
                 <AllGraphsPanel
                   items={panelItems}
-                  totalAll={totalCount}
                   keyword={popoverKeyword}
                   loading={panelLoading}
                   hasMore={panelHasMore}
@@ -159,14 +145,11 @@ export function RecentGraphsAside({ items, active = true, remote = false, onOpen
           </Popover.Root>
         )}
       </div>
-      <div className="mt-3"><DiscoverySearch label="图" value={keyword} onChange={setKeyword} size="sidebar" clearLabel="清除图搜索" /></div>
-      {query && <p className="mt-2 text-xs leading-5 text-muted">找到 {totalSidebarSearch} 个图</p>}
       {loadingSidebar
         ? <ListSkeleton rows={SIDEBAR_GRAPH_LIMIT} compact className="mt-4" />
-        : visibleItems.length ? <div className="mt-3.5 divide-y divide-line/50">
-          {visibleItems.slice(0, SIDEBAR_GRAPH_LIMIT).map(({ graph, participantCount, lastActionAt }) => {
+        : baseItems.length ? <div className="mt-3.5 divide-y divide-line/50">
+          {baseItems.slice(0, SIDEBAR_GRAPH_LIMIT).map(({ graph, participantCount, lastActionAt }) => {
             const summary = graph.description ? getMarkdownSummary(graph.description) : ''
-            const excerpt = query && summary ? getSearchExcerpt(summary, query) : summary
             return (
               <button
                 className="group block w-full cursor-pointer border-0 bg-transparent py-3.5 text-left first:pt-0 last:pb-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
@@ -177,17 +160,17 @@ export function RecentGraphsAside({ items, active = true, remote = false, onOpen
                 <span className="flex min-w-0 items-center gap-2">
                   <GraphAvatar graph={graph} size="inline" />
                   <strong className="min-w-0 flex-1 truncate text-[13px] font-semibold leading-5 text-ink transition-colors group-hover:text-signal">
-                    <HighlightedText text={graph.title} query={query} />
+                    {graph.title}
                   </strong>
                 </span>
-                {excerpt && (
-                  <span className="mt-1.5 line-clamp-2 block text-xs leading-[1.6] text-copy transition-colors group-hover:text-ink">
-                    <HighlightedText text={excerpt} query={query} />
+                {summary && (
+                  <span className="mt-1.5 line-clamp-2 text-xs leading-[1.6] text-copy transition-colors group-hover:text-ink">
+                    {summary}
                   </span>
                 )}
                 <span className="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] leading-4 text-muted">
                   <span>{participantCount} 人参与</span>
-                  {!query && lastActionAt && (
+                  {lastActionAt && (
                     <>
                       <span>·</span>
                       <time dateTime={lastActionAt} title={`最近行动 ${formatFullPublicationTime(lastActionAt)}`}>
@@ -200,15 +183,13 @@ export function RecentGraphsAside({ items, active = true, remote = false, onOpen
             )
           })}
         </div> : <ListEmptyState compact />}
-      {query && totalSidebarSearch > SIDEBAR_GRAPH_LIMIT && <button type="button" onClick={() => onSearchAll(query)} className="mt-4 inline-flex items-center gap-1.5 rounded-sm border-0 bg-transparent p-0 text-xs font-medium leading-5 text-signal hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal">查看更多<ArrowRight size={13} /></button>}
     </aside>
   )
 }
 
-/** 展开后的全部行动图悬浮列表面板；点击框外或按 Esc 自动收起。 */
+/** 展开后的全部行动图悬浮列表面板；内置搜索框，点击框外或按 Esc 自动收起。 */
 export function AllGraphsPanel({
   items,
-  totalAll,
   keyword,
   loading,
   hasMore,
@@ -219,7 +200,6 @@ export function AllGraphsPanel({
   onClose,
 }: PanelProps) {
   const trimmed = keyword.trim()
-  const showSearch = totalAll > 5 || Boolean(trimmed)
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line px-4 py-3">
@@ -234,11 +214,9 @@ export function AllGraphsPanel({
         </button>
       </div>
 
-      {showSearch && (
-        <div className="shrink-0 border-b border-line/70 px-4 py-2.5">
-          <DiscoverySearch label="行动图" value={keyword} onChange={onKeywordChange} size="sidebar" clearLabel="清除行动图搜索" />
-        </div>
-      )}
+      <div className="shrink-0 border-b border-line/70 px-4 py-2.5">
+        <DiscoverySearch label="行动图" value={keyword} onChange={onKeywordChange} size="sidebar" clearLabel="清除行动图搜索" />
+      </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-1">
         {loading

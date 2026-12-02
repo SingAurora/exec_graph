@@ -25,13 +25,13 @@ type Props = {
   active: boolean
   onOpenNode: (node: ActionNode, mode: ActionDocumentMode) => void
   onOpenGraph: (id: string) => void
-  onSearchGraphs: (keyword: string) => void
+  onSearchGraphs?: (keyword: string) => void
   showRecentGraphs?: boolean
   remoteFeed?: boolean
 }
 
 /** 跨图发现表达。 */
-export function Discovery({ actions, graphs, users, active, onOpenNode, onOpenGraph, onSearchGraphs, showRecentGraphs = true, remoteFeed = false }: Props) {
+export function Discovery({ actions, graphs, users, active, onOpenNode, onOpenGraph, showRecentGraphs = true, remoteFeed = false }: Props) {
   const [tab, setTab] = useState<'expressions' | 'citations'>('expressions')
   const { data: feed, isLoading, error, hasNextPage: hasMoreExpressions } = useInfiniteQuery({
     queryKey: feedKeys.feed('expressions'),
@@ -99,7 +99,7 @@ export function Discovery({ actions, graphs, users, active, onOpenNode, onOpenGr
             <TabsContent value="expressions" keepMounted><ActionPostList key={query.trim()} nodes={visibleExpressions} actions={publicActions} users={sourceUsers} mode="expression" searchQuery={query.trim()} infinite={!remoteFeed} showEnd={!remoteFeed || !hasMoreExpressions} active={active && tab === 'expressions'} onExplore={onOpenNode} renderContext={context} /></TabsContent>
             <TabsContent value="citations" keepMounted><CitationList references={citationReferences} users={citationUsers} active={active && tab === 'citations'} infinite={false} showEnd={!remoteFeed || !hasMoreCitations} onExplore={(reference) => onOpenNode(reference.target, 'expression')} renderContext={citationContext} /></TabsContent>
           </div>
-          {showRecentGraphs && <RecentGraphsAside items={graphActivities} active={active} remote={remoteFeed} onOpen={onOpenGraph} onSearchAll={onSearchGraphs} />}
+          {showRecentGraphs && <RecentGraphsAside items={graphActivities} active={active} remote={remoteFeed} onOpen={onOpenGraph} />}
         </div>}
       </TabsRoot>
     </section>
