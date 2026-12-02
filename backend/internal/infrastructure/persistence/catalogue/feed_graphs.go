@@ -7,8 +7,8 @@ import (
 	"gorm.io/gorm"
 )
 
-// FeedNodeIDs 只选出内容流一页的具体节点，并按表达标题与正文过滤。
-func (r *Repository) FeedNodeIDs(ctx context.Context, kind, keyword string, offset, limit int) ([]string, int, error) {
+// FeedNodeIDs 只选出内容流一页的具体节点，支持按表达标题与正文过滤，以及 recent / citations 排序。
+func (r *Repository) FeedNodeIDs(ctx context.Context, kind, keyword, sort string, offset, limit int) ([]string, int, error) {
 	var total int64
 	var ids []string
 	switch kind {
@@ -23,11 +23,19 @@ func (r *Repository) FeedNodeIDs(ctx context.Context, kind, keyword string, offs
 			like := "%" + escapeLike(term) + "%"
 			base = base.Where("(n.expression_title LIKE ? OR v.markdown LIKE ?)", like, like)
 		}
-		if err := base.Count(&total).Error; err != nil {
+		if err := base.Distinct("n.uuid").Count(&total).Error; err != nil {
 			return nil, 0, err
 		}
 		ordered := base.Select("n.uuid").Group("n.uuid")
-		if len(terms) > 0 {
+		if sort == "citations" {
+			ordered = ordered.Joins("LEFT JOIN action_references AS r ON r.source_node_uuid = n.uuid AND r.kind = 'citation'")
+			if len(terms) > 0 {
+				firstLike := "%" + escapeLike(terms[0]) + "%"
+				ordered = ordered.Order(gorm.Expr("MAX(CASE WHEN n.expression_title LIKE ? THEN 0 ELSE 1 END) ASC, COUNT(DISTINCT r.uuid) DESC, MAX(n.created_at) DESC, n.uuid DESC", firstLike))
+			} else {
+				ordered = ordered.Order("COUNT(DISTINCT r.uuid) DESC, MAX(n.created_at) DESC, n.uuid DESC")
+			}
+		} else if len(terms) > 0 {
 			firstLike := "%" + escapeLike(terms[0]) + "%"
 			ordered = ordered.Order(gorm.Expr("MAX(CASE WHEN n.expression_title LIKE ? THEN 0 ELSE 1 END) ASC, MAX(n.created_at) DESC, n.uuid DESC", firstLike))
 		} else {

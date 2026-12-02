@@ -145,7 +145,7 @@ func (h *Handler) FollowingSourceList(c *gin.Context) {
 func (h *Handler) feed(c *gin.Context, kind string) {
 	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
 	limit, _ := strconv.Atoi(c.DefaultQuery("pageSize", "20"))
-	out, err := h.service.Feed(c.Request.Context(), kind, c.Query("keyword"), page, limit)
+	out, err := h.service.Feed(c.Request.Context(), kind, c.Query("keyword"), c.DefaultQuery("sort", "recent"), page, limit)
 	if err != nil {
 		common.Fail(c, err)
 		return

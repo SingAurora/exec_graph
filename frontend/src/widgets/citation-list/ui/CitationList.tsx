@@ -7,7 +7,7 @@ import type { UserProfile } from '../../../entities/profile/model/types'
 import { formatFullPublicationTime, formatPublicationTime } from '../../../shared/lib/date'
 import { getMarkdownSummary } from '../../../shared/lib/markdownSummary'
 import { getNodeCode } from '../../../entities/action/lib/node-code'
-import { getSearchExcerpt } from '../../../shared/lib/search'
+import { findFirstTermMatch, getSearchExcerpt } from '../../../shared/lib/search'
 import { HighlightedText } from '../../../shared/ui/HighlightedText'
 import { Avatar } from '../../../shared/ui/Avatar'
 import { ProfilePreview } from '../../../entities/profile/ui/ProfilePreview'
@@ -42,7 +42,7 @@ const stanceQuoteBorderClass = {
   reject: 'border-coral/40',
 } as const
 
-/** 引用栏目展示“谁引用了谁的表达、态度和观点”。 */
+/** 引用栏目展示“谁引用了谁的表达、态度和观点”，源表达收紧为紧凑单行锚点，避免与表达列表功能重合。 */
 export function CitationList({ references, users, active, infinite = true, searchQuery, showEnd, showNodeCodes = false, showTypeBadge = false, dividers = true, unreadTargetUuids, onExplore, renderContext, renderTrailing }: Props) {
   const citations = useMemo(() => references.filter((reference) => reference.isCitation), [references])
   const localCitationCounts = useMemo(() => {
@@ -70,6 +70,15 @@ export function CitationList({ references, users, active, infinite = true, searc
         const summary = getMarkdownSummary(rawSnapshot)
         const opinion = reference.opinion?.trim() || ''
         const citationCount = Math.max(1, reference.source.citationCount ?? localCitationCounts.get(reference.source.uuid) ?? 1)
+        const trimmedQuery = searchQuery?.trim() || ''
+        const showSnapshotSearchHit = Boolean(
+          sourceTitle
+          && summary
+          && trimmedQuery
+          && findFirstTermMatch(summary, trimmedQuery) !== -1
+          && findFirstTermMatch(opinion, trimmedQuery) === -1
+          && findFirstTermMatch(sourceTitle, trimmedQuery) === -1,
+        )
         return (
           <article className={`group relative isolate min-w-0 ${dividers ? 'py-5' : 'px-1 py-4'}`} key={reference.uuid} data-reference-id={reference.uuid}>
             <button className={`absolute z-0 w-full cursor-pointer rounded-lg border-0 bg-transparent p-0 text-left focus-visible:outline-2 focus-visible:outline-signal ${dividers ? 'inset-x-0 inset-y-1 focus-visible:-outline-offset-2' : 'inset-0 focus-visible:outline-offset-2'}`} type="button"
@@ -81,19 +90,22 @@ export function CitationList({ references, users, active, infinite = true, searc
                 {reference.stance && <span className={`rounded-full border px-2 py-0.5 text-[11px] font-medium leading-4 ${stanceBadgeClass[reference.stance]}`}>{stanceLabels[reference.stance]}</span>}
                 {renderTrailing && <div className="pointer-events-auto relative z-10 ml-auto shrink-0">{renderTrailing(reference)}</div>}
               </div>
-              {opinion && <p className="mt-2.5 line-clamp-3 whitespace-pre-wrap text-sm leading-[1.85] text-copy transition-colors group-hover:text-ink"><HighlightedText text={searchQuery ? getSearchExcerpt(opinion, searchQuery) : opinion} query={searchQuery} /></p>}
-              <blockquote className={`mt-2.5 rounded-r-md border-l-2 bg-soft/60 px-3 py-2 ${reference.stance ? stanceQuoteBorderClass[reference.stance] : 'border-signal/35'}`}>
+              {opinion && <p className="mt-2.5 line-clamp-3 whitespace-pre-wrap text-sm leading-[1.85] text-copy transition-colors group-hover:text-ink"><HighlightedText text={trimmedQuery ? getSearchExcerpt(opinion, trimmedQuery) : opinion} query={trimmedQuery} /></p>}
+              <blockquote className={`mt-2.5 rounded-r-md border-l-2 bg-soft/60 px-3 py-1.5 ${reference.stance ? stanceQuoteBorderClass[reference.stance] : 'border-signal/35'}`}>
                 <div className="flex min-w-0 items-center gap-1.5 text-xs leading-5 text-muted">
                   <ProfilePreview profile={sourceAuthor} userUuid={reference.source.authorUuid} className="pointer-events-auto relative z-10 inline-flex shrink-0 items-center gap-1 rounded-sm hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal">
                     <UserRound size={12} className="shrink-0" /><span className="truncate font-medium">{sourceAuthor?.name ?? reference.source.authorUuid}</span>
                   </ProfilePreview>
-                  {sourceTitle && <>
+                  {sourceTitle ? <>
                     <span className="shrink-0">·</span>
-                    <span className="min-w-0 truncate font-medium text-ink transition-colors group-hover:text-signal"><HighlightedText text={sourceTitle} query={searchQuery} /></span>
-                  </>}
+                    <span className="min-w-0 truncate font-medium text-ink transition-colors group-hover:text-signal"><HighlightedText text={sourceTitle} query={trimmedQuery} /></span>
+                  </> : summary ? <>
+                    <span className="shrink-0">·</span>
+                    <span className="min-w-0 truncate text-copy/90 transition-colors group-hover:text-signal"><HighlightedText text={trimmedQuery ? getSearchExcerpt(summary, trimmedQuery) : summary} query={trimmedQuery} /></span>
+                  </> : null}
                   <span className="ml-auto shrink-0 whitespace-nowrap text-[11px] tabular-nums text-muted">共被 {citationCount} 次引用</span>
                 </div>
-                {summary && <p className={`mt-1 whitespace-pre-wrap text-xs leading-6 text-copy/90 transition-colors ${sourceTitle ? 'group-hover:text-ink' : 'group-hover:text-signal'} ${opinion ? 'line-clamp-2' : 'line-clamp-3'}`}><HighlightedText text={searchQuery ? getSearchExcerpt(summary, searchQuery) : summary} query={searchQuery} /></p>}
+                {showSnapshotSearchHit && <p className="mt-1 line-clamp-1 text-xs leading-5 text-copy/90 transition-colors group-hover:text-ink"><HighlightedText text={getSearchExcerpt(summary, trimmedQuery)} query={trimmedQuery} /></p>}
               </blockquote>
               <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs leading-5 text-muted">
                 {renderContext && <div className="pointer-events-auto relative z-10 inline-flex min-w-0 max-w-full items-center leading-5">{renderContext(reference)}</div>}

@@ -7,6 +7,7 @@ import {getPublishedExpressions} from '../../../entities/action/lib/published'
 import {getActionReferences, type ActionReference} from '../../../entities/action/lib/references'
 import {searchActions, searchCitationReferences, searchExpressions} from '../../../entities/action/lib/search'
 import {CitationStanceFilter} from '../../../entities/action/ui/CitationStanceFilter'
+import {ExpressionSortFilter, type ExpressionSort} from '../../../entities/action/ui/ExpressionSortFilter'
 import {ActionGraph} from '../../action-graph/ui/ActionGraph'
 import {ActionDetail} from '../../action-detail/ui/ActionDetail'
 import {useNodeDocuments} from '../../../features/action-generation/model/useNodeDocuments'
@@ -157,6 +158,7 @@ export function GraphDetail({
     const [detailsVisible, setDetailsVisible] = useState(true)
     const [documentMode, setDocumentMode] = useState<ActionDocumentMode>('objective')
     const [listQuery, setListQuery] = useState('')
+    const [expressionSort, setExpressionSort] = useState<ExpressionSort>('recent')
     const [citationStance, setCitationStance] = useState<CitationStance | ''>('')
     // ── 页面数据：三类列表语义不同，不能互相合并 ──
     // 表达展示所有节点的有效看法，行动展示全部记录，引用箭头展示态度和快照。
@@ -167,7 +169,22 @@ export function GraphDetail({
     const defaultNode = endpoints[0] ?? facts[0]
     const highlightedPath = useMemo(() => highlightTipId ? getAncestors(actions, highlightTipId) : [], [actions, highlightTipId])
     const references = useMemo(() => getActionReferences(actions), [actions])
-    const visibleExpressions = useMemo(() => searchExpressions(expressionNodes, actions, listQuery), [expressionNodes, actions, listQuery])
+    const citationCountsByNode = useMemo(() => {
+        const counts = new Map<string, number>()
+        for (const reference of references) {
+            if (reference.isCitation) counts.set(reference.source.uuid, (counts.get(reference.source.uuid) ?? 0) + 1)
+        }
+        return counts
+    }, [references])
+    const visibleExpressions = useMemo(() => {
+        const filtered = searchExpressions(expressionNodes, actions, listQuery)
+        if (expressionSort !== 'citations') return filtered
+        return [...filtered].sort((a, b) => {
+            const ca = a.citationCount ?? citationCountsByNode.get(a.uuid) ?? 0
+            const cb = b.citationCount ?? citationCountsByNode.get(b.uuid) ?? 0
+            return cb - ca || Date.parse(b.createdAt) - Date.parse(a.createdAt)
+        })
+    }, [expressionNodes, actions, listQuery, expressionSort, citationCountsByNode])
     const visibleCitations = useMemo(() => searchCitationReferences(references, listQuery, citationStance || undefined), [references, listQuery, citationStance])
     const visibleFacts = useMemo(() => searchActions(facts, listQuery), [facts, listQuery])
     const participantUuids = [...new Set(actions.map((action) => action.authorUuid))]
@@ -416,6 +433,7 @@ export function GraphDetail({
                                            placeholder={activeTab === 'citations' ? '搜索引用观点、源表达标题或内容' : activeTab === 'facts' ? '搜索行动正文或节点编号' : '搜索表达标题或正文'}
                                            value={listQuery} onChange={(event) => setListQuery(event.target.value)}/>
                                 </label>
+                                {activeTab === 'expressions' && <ExpressionSortFilter value={expressionSort} onChange={setExpressionSort} />}
                                 {activeTab === 'citations' && <CitationStanceFilter value={citationStance} onChange={setCitationStance} />}
                             </div>
                         </div>}
