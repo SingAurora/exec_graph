@@ -12,13 +12,14 @@ const renderAuth = (view) => {
 }
 
 describe('AuthScreen', () => {
-  test('renders centered single-column layout over AppBackdrop without split photo scene', () => {
+  test('renders centered single-column layout without split photo scene or asymmetric corner doodle', () => {
     const html = renderAuth('login')
 
-    expect(html).toContain('app-backdrop')
+    expect(html).toContain('auth-layout')
     expect(html).toContain('auth-card')
     expect(html).toContain('引序')
     expect(html).toContain('先有行动，再有表达')
+    expect(html).not.toContain('app-backdrop')
     expect(html).not.toContain('auth-scene')
     expect(html).not.toContain('<img')
     expect(html).not.toContain('aria-')

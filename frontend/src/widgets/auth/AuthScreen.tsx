@@ -8,7 +8,6 @@ import {readRetryAfterSeconds} from '../../shared/lib/rate-limit'
 import {Brand} from '../../shared/ui/Brand'
 import {SiteFooter} from '../../shared/ui/SiteFooter'
 import {useToast} from '../../shared/ui/toast/useToast'
-import {AppBackdrop} from '../layout/AppBackdrop'
 import './auth-screen.css'
 import {resetPassword, sendCode as requestCode} from '../../features/auth/api/account'
 import {useAuthStore} from '../../features/auth/model/auth-store'
@@ -23,7 +22,7 @@ const copy = {
     forgot: {title: '找回密码', intro: '验证邮箱后，设置新的密码。', submit: '重设密码'},
 } satisfies Record<AuthView, { title: string; intro: string; submit: string }>
 
-/** 单栏居中极简认证入口，沿用全站轻量纸面底纹与主题色系。 */
+/** 单栏居中极简认证入口，背景采用边缘径向渐隐的极淡点阵纸面底纹。 */
 export function AuthScreen({view}: AuthScreenProps) {
     const login = useAuthStore((state) => state.login)
     const register = useAuthStore((state) => state.register)
@@ -117,7 +116,6 @@ export function AuthScreen({view}: AuthScreenProps) {
 
     return (
         <main className="auth-layout">
-            <AppBackdrop/>
             <div className="auth-container">
                 <header className="auth-header">
                     <a className="auth-brand" href="#home" title="引序 公开内容">

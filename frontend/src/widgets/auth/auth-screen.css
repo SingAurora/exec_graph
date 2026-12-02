@@ -2,12 +2,25 @@
   .auth-layout {
     position: relative;
     isolation: isolate;
+    overflow: hidden;
     display: flex;
     flex-direction: column;
     align-items: center;
     min-height: 100svh;
     padding: 36px 20px 24px;
     background: var(--paper);
+  }
+  .auth-layout::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image: radial-gradient(circle, color-mix(in srgb, var(--muted) 28%, transparent) 1px, transparent 1.25px);
+    background-size: 22px 22px;
+    background-position: center;
+    -webkit-mask-image: radial-gradient(ellipse 68% 64% at 50% 48%, #000 18%, transparent 78%);
+    mask-image: radial-gradient(ellipse 68% 64% at 50% 48%, #000 18%, transparent 78%);
   }
   .auth-container {
     width: 100%;
