@@ -78,6 +78,7 @@ describe('DiscoveryUserList', () => {
     expect(user1Html).toContain('data-tooltip="4 条表达"')
     expect(user1Html).toContain('data-tooltip="9 条行动"')
     expect(user1Html).toContain('data-tooltip="7 次被引用"')
+    expect(user1Html).not.toContain('font-medium text-ink" data-tooltip="7 次被引用"')
     expect(user1Html).toContain('最近活跃 ')
     const pName = user1Html.indexOf('作者甲')
     const pBio = user1Html.indexOf('长期研究')

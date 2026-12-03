@@ -35,7 +35,7 @@ export function GraphDetailsAside({ description, descriptionMarkdown, createdAt,
           <dd className="text-right tabular-nums text-ink">{actionCount} 条</dd>
         </div>
         <div className="flex items-baseline justify-between gap-4">
-          <dt className="shrink-0 text-muted">最近行动</dt>
+          <dt className="shrink-0 text-muted">最近活跃</dt>
           <dd className="text-right text-copy">{lastActionAt
             ? <time dateTime={lastActionAt} title={formatFullPublicationTime(lastActionAt)}>{formatPublicationTime(lastActionAt)}</time>
             : '暂无'}</dd>

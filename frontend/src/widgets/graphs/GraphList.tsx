@@ -36,7 +36,7 @@ export function GraphList({ items, onOpen, infinite = false, active = true, divi
               <Tooltip content={`${participantCount} 人参与`}><span className="inline-flex items-center gap-1 whitespace-nowrap tabular-nums" data-tooltip={`${participantCount} 人参与`}><UsersRound size={12} />{participantCount}</span></Tooltip>
               <Tooltip content={`${actionCount} 条行动`}><span className="inline-flex items-center gap-1 whitespace-nowrap tabular-nums" data-tooltip={`${actionCount} 条行动`}><Footprints size={12} />{actionCount}</span></Tooltip>
               <Tooltip content={`${expressionCount} 条表达`}><span className="inline-flex items-center gap-1 whitespace-nowrap tabular-nums" data-tooltip={`${expressionCount} 条表达`}><MessageCircle size={12} />{expressionCount}</span></Tooltip>
-              {lastActionAt && <time dateTime={lastActionAt} title={formatFullPublicationTime(lastActionAt)}>最近行动 {formatPublicationTime(lastActionAt)}</time>}
+              {lastActionAt && <time dateTime={lastActionAt} title={formatFullPublicationTime(lastActionAt)}>最近活跃 {formatPublicationTime(lastActionAt)}</time>}
             </span>
           </span>
           <ArrowUpRight size={17} className="mt-1 shrink-0 text-muted transition-colors group-hover:text-signal" />

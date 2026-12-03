@@ -174,7 +174,7 @@ export function RecentGraphsAside({ items, active = true, remote = false, onOpen
                   {lastActionAt && (
                     <>
                       <span>·</span>
-                      <time dateTime={lastActionAt} title={`最近行动 ${formatFullPublicationTime(lastActionAt)}`}>
+                      <time dateTime={lastActionAt} title={`最近活跃 ${formatFullPublicationTime(lastActionAt)}`}>
                         {formatPublicationTime(lastActionAt)}
                       </time>
                     </>
@@ -250,7 +250,7 @@ export function AllGraphsPanel({
                         <Tooltip content={`${expressionCount} 条表达`}><span className="inline-flex items-center gap-1 whitespace-nowrap tabular-nums" data-tooltip={`${expressionCount} 条表达`}><MessageCircle size={11} />{expressionCount}</span></Tooltip>
                         {lastActionAt && (
                           <time dateTime={lastActionAt} title={formatFullPublicationTime(lastActionAt)}>
-                            最近行动 {formatPublicationTime(lastActionAt)}
+                            最近活跃 {formatPublicationTime(lastActionAt)}
                           </time>
                         )}
                       </span>

@@ -348,6 +348,7 @@ describe('MarkReadButton', () => {
     expect(defaultPostHtml).toContain('pointer-events-auto')
     expect(defaultPostHtml).toContain('data-state="closed"')
     expect(defaultPostHtml).toContain('data-tooltip="1 次被引用"')
+    expect(defaultPostHtml).not.toContain('font-medium text-ink" data-tooltip="1 次被引用"')
     expect(defaultPostHtml).toContain('data-tooltip="1 次行动支撑"')
     expect(defaultPostHtml).not.toContain('title="1 次被引用"')
     expect(defaultPostHtml).not.toContain('个赞')

@@ -80,7 +80,7 @@ export function DiscoveryUserList({
                       </span>
                     </Tooltip>
                     <Tooltip content={`${user.citationCount} 次被引用`}>
-                      <span className={`inline-flex items-center gap-1 whitespace-nowrap tabular-nums ${user.citationCount > 0 ? 'font-medium text-ink' : ''}`} data-tooltip={`${user.citationCount} 次被引用`}>
+                      <span className="inline-flex items-center gap-1 whitespace-nowrap tabular-nums" data-tooltip={`${user.citationCount} 次被引用`}>
                         <Link2 size={12} />{user.citationCount}
                       </span>
                     </Tooltip>

@@ -54,6 +54,8 @@ describe('RecentGraphsAside', () => {
     expect(html).not.toContain('行动图标题 5')
     expect(html).not.toContain('这是第 5 张图的简介说明')
     expect(html).toContain('data-tooltip="2 人参与"')
+    expect(html).toContain('title="最近活跃 ')
+    expect(html).not.toContain('最近行动')
     expect(html).not.toContain('title="2 人参与"')
     expect(html).toContain('lucide-users-round')
     expect(html).not.toContain('>2 人参与<')
@@ -100,6 +102,8 @@ describe('AllGraphsPanel', () => {
     expect(html).not.toContain('>2 人参与<')
     expect(html).not.toContain('>3 条行动<')
     expect(html).not.toContain('>2 条表达<')
+    expect(html).toContain('最近活跃 ')
+    expect(html).not.toContain('最近行动 ')
     expect(html).toContain('divide-y divide-line/60')
     const listHtml = html.match(/<div class="divide-y divide-line\/60">[\s\S]*?<\/div>/)?.[0] ?? ''
     expect(listHtml).toContain('group-hover:text-signal')

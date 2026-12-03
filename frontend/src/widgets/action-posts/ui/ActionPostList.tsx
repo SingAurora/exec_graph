@@ -108,7 +108,7 @@ function ActionPostItem({ node, contextCount, citationCount, unread, actions, us
             <time className="pointer-events-auto relative z-10 cursor-text" dateTime={node.createdAt} title={formatFullPublicationTime(node.createdAt)}>{formatPublicationTime(node.createdAt)}</time>
           </> : (renderContext && <div className="pointer-events-auto relative z-10 inline-flex min-w-0 max-w-full items-center leading-5">{renderContext(node)}</div>)}
           {mode === 'expression' && showMetrics && <span className="pointer-events-auto relative z-10 ml-auto inline-flex items-center gap-3 leading-5">
-            {citationCount !== undefined && <Tooltip content={`${citationCount} 次被引用`}><span className={`inline-flex items-center gap-1 whitespace-nowrap tabular-nums ${citationCount > 0 ? 'font-medium text-ink' : ''}`} data-tooltip={`${citationCount} 次被引用`}><Link2 size={12} />{citationCount}</span></Tooltip>}
+            {citationCount !== undefined && <Tooltip content={`${citationCount} 次被引用`}><span className="inline-flex items-center gap-1 whitespace-nowrap tabular-nums" data-tooltip={`${citationCount} 次被引用`}><Link2 size={12} />{citationCount}</span></Tooltip>}
             {contextCount !== undefined && <Tooltip content={`${contextCount} 次行动支撑`}><span className="inline-flex items-center gap-1 whitespace-nowrap tabular-nums" data-tooltip={`${contextCount} 次行动支撑`}><Footprints size={12} />{contextCount}</span></Tooltip>}
           </span>}
         </div>
