@@ -13,10 +13,8 @@ const feedUserMaxTopExpressions = 2
 type feedUserStatsRow struct {
 	UserUUID        string `gorm:"column:user_uuid"`
 	CitationCount   int64  `gorm:"column:citation_count"`
-	AdoptCount      int64  `gorm:"column:adopt_count"`
-	DoubtCount      int64  `gorm:"column:doubt_count"`
-	RejectCount     int64  `gorm:"column:reject_count"`
 	ExpressionCount int64  `gorm:"column:expression_count"`
+	ActionCount     int64  `gorm:"column:action_count"`
 }
 
 type feedUserTopExprRow struct {
@@ -72,6 +70,7 @@ func (r *Repository) FeedUsersPage(ctx context.Context, keyword, sort string, of
 
 	activitySub := `SELECT
 		n.author_uuid AS user_uuid,
+		COUNT(DISTINCT n.uuid) AS action_count,
 		MAX(n.created_at) AS recent_action_at
 	FROM action_nodes n
 	JOIN graphs g ON g.uuid = n.graph_uuid AND g.deleted_at IS NULL
@@ -83,10 +82,8 @@ func (r *Repository) FeedUsersPage(ctx context.Context, keyword, sort string, of
 		Joins("LEFT JOIN (" + activitySub + ") a ON a.user_uuid = u.uuid").
 		Select(`u.uuid AS user_uuid,
 			COALESCE(c.citation_count, 0) AS citation_count,
-			COALESCE(c.adopt_count, 0) AS adopt_count,
-			COALESCE(c.doubt_count, 0) AS doubt_count,
-			COALESCE(c.reject_count, 0) AS reject_count,
-			COALESCE(e.expression_count, 0) AS expression_count`)
+			COALESCE(e.expression_count, 0) AS expression_count,
+			COALESCE(a.action_count, 0) AS action_count`)
 
 	if len(terms) > 0 {
 		firstLike := "%" + escapeLike(terms[0]) + "%"
@@ -168,10 +165,8 @@ func (r *Repository) FeedUsersPage(ctx context.Context, keyword, sort string, of
 		items = append(items, app.FeedUserView{
 			ProfileView:     profile,
 			CitationCount:   row.CitationCount,
-			AdoptCount:      row.AdoptCount,
-			DoubtCount:      row.DoubtCount,
-			RejectCount:     row.RejectCount,
 			ExpressionCount: row.ExpressionCount,
+			ActionCount:     row.ActionCount,
 			TopExpressions:  top,
 		})
 	}

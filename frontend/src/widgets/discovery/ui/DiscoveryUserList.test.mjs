@@ -13,10 +13,8 @@ const makeUser = (overrides = {}) => ({
   activeDays: 5,
   recentActionAt: '2026-10-05T10:00:00+08:00',
   citationCount: 7,
-  adoptCount: 5,
-  doubtCount: 2,
-  rejectCount: 0,
   expressionCount: 4,
+  actionCount: 9,
   topExpressions: [
     {
       uuid: 'node-1',
@@ -47,7 +45,7 @@ const makeUser = (overrides = {}) => ({
 })
 
 describe('DiscoveryUserList', () => {
-  test('renders icon metrics with tooltips, adoption rate, up to 2 top expressions, and localized hover styles', () => {
+  test('renders balanced directory row with round avatar, expression/action/citation icon metrics, and up to 2 expressions without graph names', () => {
     const html = renderToStaticMarkup(
       createElement(DiscoveryUserList, {
         users: [
@@ -57,10 +55,8 @@ describe('DiscoveryUserList', () => {
             name: '作者乙',
             bio: '',
             citationCount: 0,
-            adoptCount: 0,
-            doubtCount: 0,
-            rejectCount: 0,
             expressionCount: 1,
+            actionCount: 2,
             recentActionAt: undefined,
             topExpressions: [],
           }),
@@ -75,36 +71,34 @@ describe('DiscoveryUserList', () => {
     const user1Html = html.match(/<li[^>]*data-user-id="user-1"[\s\S]*?<\/li>/)?.[0] ?? ''
     const user2Html = html.match(/<li[^>]*data-user-id="user-2"[\s\S]*?<\/li>/)?.[0] ?? ''
 
+    expect(user1Html).toContain('rounded-full')
     expect(user1Html).toContain('作者甲')
     expect(user1Html).toContain('长期研究')
     expect(user1Html).toContain('<mark class="rounded-sm bg-signal-soft text-signal">火候</mark>')
-    expect(user1Html).toContain('data-tooltip="7 次被引用"')
-    expect(user1Html).toContain('lucide-link2')
-    expect(user1Html).toContain('71%')
-    expect(user1Html).toContain('lucide-check')
-    expect(user1Html).toContain('data-tooltip="认可率 71%（认可 5 · 质疑 2）"')
-    expect(user1Html).not.toContain('反对 0')
     expect(user1Html).toContain('data-tooltip="4 条表达"')
+    expect(user1Html).toContain('data-tooltip="9 条行动"')
+    expect(user1Html).toContain('data-tooltip="7 次被引用"')
     expect(user1Html).toContain('lucide-message-circle')
-    expect(user1Html).not.toContain('被引用 7 次')
-    expect(user1Html).not.toContain('>认可 5<')
-    expect(user1Html).not.toContain('>4 条表达<')
+    expect(user1Html).toContain('lucide-footprints')
+    expect(user1Html).toContain('lucide-link2')
+    expect(user1Html).not.toContain('认可率')
+    expect(user1Html).not.toContain('border-l-2')
+    expect(user1Html).toContain('bg-soft/60')
     expect(user1Html).not.toContain('group-hover:text-signal')
     expect(user1Html).toContain('hover:text-signal')
-    expect(user1Html).toContain('番茄炒蛋实验')
     expect(user1Html).toContain('先炒出沙再回锅')
-    expect(user1Html).toContain('data-tooltip="4 次被引用"')
-    expect(user1Html).toContain('红烧肉火候')
     expect(user1Html).toContain('冰糖炒至枣红微泡时下肉')
+    expect(user1Html).not.toContain('番茄炒蛋实验')
+    expect(user1Html).not.toContain('红烧肉火候')
     expect(user1Html).not.toContain('不应展示第三条')
+    expect(user1Html).toContain('data-tooltip="4 次被引用"')
     expect(user1Html).not.toContain('关注用户')
-    expect(user1Html).not.toContain('已关注')
 
     expect(user2Html).toContain('作者乙')
-    expect(user2Html).toContain('暂无简介')
-    expect(user2Html).toContain('data-tooltip="0 次被引用"')
-    expect(user2Html).not.toContain('%')
+    expect(user2Html).not.toContain('暂无简介')
     expect(user2Html).toContain('data-tooltip="1 条表达"')
+    expect(user2Html).toContain('data-tooltip="2 条行动"')
+    expect(user2Html).toContain('data-tooltip="0 次被引用"')
 
     expect(html).toContain('没有更多了')
     expect(html).not.toContain('hover:bg-soft')

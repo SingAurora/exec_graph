@@ -152,14 +152,12 @@ type FeedUserTopExpressionView struct {
 	CitationCount      int64  `json:"citationCount"`
 }
 
-// FeedUserView 是发现页的用户条目，突出被引用次数、态度分布与代表性高被引表达。
+// FeedUserView 是发现页的用户条目，突出表达、行动、被引用次数与代表性高被引表达。
 type FeedUserView struct {
 	ProfileView
 	CitationCount   int64                       `json:"citationCount"`
-	AdoptCount      int64                       `json:"adoptCount"`
-	DoubtCount      int64                       `json:"doubtCount"`
-	RejectCount     int64                       `json:"rejectCount"`
 	ExpressionCount int64                       `json:"expressionCount"`
+	ActionCount     int64                       `json:"actionCount"`
 	TopExpressions  []FeedUserTopExpressionView `json:"topExpressions"`
 }
 

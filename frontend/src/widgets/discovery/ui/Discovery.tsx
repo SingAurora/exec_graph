@@ -141,19 +141,14 @@ export function Discovery({
       graphNodeMap.set(action.graphUuid, list)
     }
     const actionById = new Map(publicActions.map((node) => [node.uuid, node]))
-    const stanceCounts = new Map<string, { total: number; adopt: number; doubt: number; reject: number }>()
+    const citationTotals = new Map<string, number>()
     const nodeCitationCounts = new Map<string, number>()
     for (const action of publicActions) {
       for (const citation of action.citations ?? []) {
         nodeCitationCounts.set(citation.sourceUuid, (nodeCitationCounts.get(citation.sourceUuid) ?? 0) + 1)
         const src = actionById.get(citation.sourceUuid)
         if (!src) continue
-        const entry = stanceCounts.get(src.authorUuid) ?? { total: 0, adopt: 0, doubt: 0, reject: 0 }
-        entry.total += 1
-        if (citation.stance === 'adopt') entry.adopt += 1
-        else if (citation.stance === 'doubt') entry.doubt += 1
-        else if (citation.stance === 'reject') entry.reject += 1
-        stanceCounts.set(src.authorUuid, entry)
+        citationTotals.set(src.authorUuid, (citationTotals.get(src.authorUuid) ?? 0) + 1)
       }
     }
 
@@ -162,8 +157,9 @@ export function Discovery({
       const rank = rankSearchFields([user.name], [user.bio], deferredUserQuery)
       if (rank === -1) continue
       const userActions = byAuthor.get(user.uuid) ?? []
-      const stats = stanceCounts.get(user.uuid) ?? { total: 0, adopt: 0, doubt: 0, reject: 0 }
+      const citationCount = citationTotals.get(user.uuid) ?? 0
       const expressionCount = userActions.filter((node) => publishedSet.has(node.uuid)).length
+      const actionCount = userActions.length
       const recentActionAt = user.recentActionAt ?? userActions.reduce<string | undefined>((latest, node) => (!latest || Date.parse(node.createdAt) > Date.parse(latest) ? node.createdAt : latest), undefined)
       const topExpressions: DiscoveryUserTopExpression[] = userActions
         .map((node) => {
@@ -198,11 +194,9 @@ export function Discovery({
         item: {
           ...user,
           recentActionAt,
-          citationCount: stats.total,
-          adoptCount: stats.adopt,
-          doubtCount: stats.doubt,
-          rejectCount: stats.reject,
+          citationCount,
           expressionCount,
+          actionCount,
           topExpressions,
         },
       })
@@ -213,7 +207,7 @@ export function Discovery({
       if (userSort === 'recent') {
         return b.recentTs - a.recentTs || b.item.citationCount - a.item.citationCount || b.item.expressionCount - a.item.expressionCount
       }
-      return b.item.citationCount - a.item.citationCount || b.item.adoptCount - a.item.adoptCount || b.item.expressionCount - a.item.expressionCount || b.recentTs - a.recentTs
+      return b.item.citationCount - a.item.citationCount || b.item.expressionCount - a.item.expressionCount || b.item.actionCount - a.item.actionCount || b.recentTs - a.recentTs
     })
     return enriched.map((entry) => entry.item)
   }, [remoteFeed, users, publicActions, graphsById, deferredUserQuery, userSort])

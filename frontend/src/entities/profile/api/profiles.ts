@@ -87,13 +87,11 @@ export type DiscoveryUserTopExpression = {
   citationCount: number
 }
 
-/** 发现页用户条目：聚焦累计被引用次数、态度分布与代表性高被引表达。 */
+/** 发现页用户条目：聚焦表达数、行动数、累计被引用次数与代表性高被引表达。 */
 export type DiscoveryUser = UserProfile & {
   citationCount: number
-  adoptCount: number
-  doubtCount: number
-  rejectCount: number
   expressionCount: number
+  actionCount: number
   topExpressions: DiscoveryUserTopExpression[]
 }
 
