@@ -21,7 +21,7 @@ type Props = {
   onOpenExpression?: (graphUuid: string, nodeUuid: string) => void
 }
 
-/** 发现页作者名录：左侧圆头像与昵称，右侧平衡排列“表达、行动、被引用”三个图标统计，下方轻底色展示最多 2 条代表表达。 */
+/** 发现页作者名录：圆头像 + 昵称 + 简介，下方排列“表达、行动、被引用、最近活跃”与最多 2 条代表表达。 */
 export function DiscoveryUserList({
   users,
   searchQuery,
@@ -53,45 +53,43 @@ export function DiscoveryUserList({
           const topExpressions = user.topExpressions ?? []
           return (
             <li key={user.uuid} className="py-5" data-user-id={user.uuid}>
-              <div className={`flex min-w-0 gap-3.5 ${bioSummary ? 'items-start' : 'items-center'}`}>
+              <div className="flex min-w-0 items-start gap-3.5">
                 <ProfilePreview profile={user} userUuid={user.uuid} className="inline-flex shrink-0 rounded-full focus-visible:outline-2 focus-visible:outline-signal">
                   <Avatar profile={user} size="medium" shape="circle" />
                 </ProfilePreview>
                 <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-                    <div className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-                      <ProfilePreview profile={user} userUuid={user.uuid} className="min-w-0 rounded-sm hover:text-signal focus-visible:outline-2 focus-visible:outline-signal">
-                        <strong className="block truncate text-base font-semibold leading-6 transition-colors"><HighlightedText text={user.name} query={searchQuery} /></strong>
-                      </ProfilePreview>
-                      {user.recentActionAt && (
-                        <time className="text-xs leading-5 text-muted" dateTime={user.recentActionAt} title={`最近活跃 ${formatFullPublicationTime(user.recentActionAt)}`}>
-                          {formatPublicationTime(user.recentActionAt)}
-                        </time>
-                      )}
-                    </div>
-                    <div className="flex shrink-0 items-center gap-3.5 text-xs leading-5 text-muted">
-                      <Tooltip content={`${user.expressionCount} 条表达`}>
-                        <span className="inline-flex items-center gap-1 whitespace-nowrap tabular-nums" data-tooltip={`${user.expressionCount} 条表达`}>
-                          <MessageCircle size={12} />{user.expressionCount}
-                        </span>
-                      </Tooltip>
-                      <Tooltip content={`${user.actionCount} 条行动`}>
-                        <span className="inline-flex items-center gap-1 whitespace-nowrap tabular-nums" data-tooltip={`${user.actionCount} 条行动`}>
-                          <Footprints size={12} />{user.actionCount}
-                        </span>
-                      </Tooltip>
-                      <Tooltip content={`${user.citationCount} 次被引用`}>
-                        <span className={`inline-flex items-center gap-1 whitespace-nowrap tabular-nums ${user.citationCount > 0 ? 'font-medium text-ink' : ''}`} data-tooltip={`${user.citationCount} 次被引用`}>
-                          <Link2 size={12} />{user.citationCount}
-                        </span>
-                      </Tooltip>
-                    </div>
+                  <div className="flex min-w-0 items-center">
+                    <ProfilePreview profile={user} userUuid={user.uuid} className="min-w-0 rounded-sm hover:text-signal focus-visible:outline-2 focus-visible:outline-signal">
+                      <strong className="block truncate text-base font-semibold leading-6 transition-colors"><HighlightedText text={user.name} query={searchQuery} /></strong>
+                    </ProfilePreview>
                   </div>
                   {bioSummary && (
                     <p className="mt-1 line-clamp-2 text-sm leading-6 text-copy">
                       <HighlightedText text={bioSummary} query={searchQuery} />
                     </p>
                   )}
+                  <div className="mt-1.5 flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs leading-5 text-muted">
+                    <Tooltip content={`${user.expressionCount} 条表达`}>
+                      <span className="inline-flex items-center gap-1 whitespace-nowrap tabular-nums" data-tooltip={`${user.expressionCount} 条表达`}>
+                        <MessageCircle size={12} />{user.expressionCount}
+                      </span>
+                    </Tooltip>
+                    <Tooltip content={`${user.actionCount} 条行动`}>
+                      <span className="inline-flex items-center gap-1 whitespace-nowrap tabular-nums" data-tooltip={`${user.actionCount} 条行动`}>
+                        <Footprints size={12} />{user.actionCount}
+                      </span>
+                    </Tooltip>
+                    <Tooltip content={`${user.citationCount} 次被引用`}>
+                      <span className={`inline-flex items-center gap-1 whitespace-nowrap tabular-nums ${user.citationCount > 0 ? 'font-medium text-ink' : ''}`} data-tooltip={`${user.citationCount} 次被引用`}>
+                        <Link2 size={12} />{user.citationCount}
+                      </span>
+                    </Tooltip>
+                    {user.recentActionAt && (
+                      <time dateTime={user.recentActionAt} title={formatFullPublicationTime(user.recentActionAt)}>
+                        最近活跃 {formatPublicationTime(user.recentActionAt)}
+                      </time>
+                    )}
+                  </div>
                 </div>
               </div>
               {topExpressions.length > 0 && (
