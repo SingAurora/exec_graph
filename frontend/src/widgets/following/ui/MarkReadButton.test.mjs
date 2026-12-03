@@ -191,6 +191,7 @@ describe('MarkReadButton', () => {
       infinite: false,
       unreadTargetUuids: unreadTargets,
       onExplore() {},
+      onOpenSource() {},
       renderContext: () => createElement(GraphContextLink, { id: 'graph-1', title: '番茄面复盘', onOpen() {} }),
       renderTrailing: (reference) => unreadTargets.has(reference.target.uuid)
         ? createElement(MarkReadButton, { onMarkRead() {} })
@@ -209,9 +210,11 @@ describe('MarkReadButton', () => {
     const adoptArticle = html.match(/<article[^>]*data-reference-id="node-source-untitled:node-target-adopt"[\s\S]*?<\/article>/)?.[0] ?? ''
     const rejectArticle = html.match(/<article[^>]*data-reference-id="node-source-titled:node-target-reject"[\s\S]*?<\/article>/)?.[0] ?? ''
 
-    // 质疑条目：第一行只含“作者乙 质疑 了 作者甲”，第二行独立展示源标题“先炖还是先炒”，其下紧跟左竖线观点
+    // 质疑条目：第一行只含“作者乙 质疑 了 作者甲”，第二行独立展示源标题按钮，其下紧跟左竖线观点
     expect(doubtArticle).not.toContain('观点：')
     expect(doubtArticle).not.toContain('>的<')
+    expect(doubtArticle).toContain('title="查看引用详情：节点 A1b2C3 → D4e5F6"')
+    expect(doubtArticle).toContain('title="查看被引用表达：先炖还是先炒"')
     const pAuthorTarget = doubtArticle.indexOf('作者乙')
     const pStance = doubtArticle.indexOf('质疑')
     const pLe = doubtArticle.indexOf('>了<')
@@ -230,7 +233,8 @@ describe('MarkReadButton', () => {
     expect(pGraph).toBeLessThan(pTime)
     expect(doubtArticle).toContain('border-warning/50')
     expect(doubtArticle).toContain('line-clamp-2')
-    expect(doubtArticle).toContain('group-hover:text-signal')
+    expect(doubtArticle).toContain('hover:text-signal')
+    expect(doubtArticle).not.toContain('group-hover:text-signal')
     expect(doubtArticle).toContain('group-hover:text-ink')
     expect(doubtArticle).not.toContain('直接下锅炖也能出浓郁汤底')
     expect(doubtArticle).not.toContain('>A1b2C3 → D4e5F6<')
@@ -240,9 +244,10 @@ describe('MarkReadButton', () => {
     expect(doubtArticle).toContain('title="标为已读"')
     expect(doubtArticle).not.toMatch(/<button\b[^>]*>(?:(?!<\/button>)[\s\S])*<button\b/)
 
-    // 认可条目（无观点、无标题）：无标题快照只出现一次，不渲染观点段落
-    expect(adoptArticle).toContain('group-hover:text-signal')
-    expect(adoptArticle.match(/只放一点盐就够提鲜了/g)).toHaveLength(1)
+    // 认可条目（无观点、无标题）：无标题快照在可见正文只渲染一次，不渲染观点段落
+    expect(adoptArticle).toContain('hover:text-signal')
+    expect(adoptArticle).toContain('title="查看被引用表达：只放一点盐就够提鲜了"')
+    expect(adoptArticle.match(/>只放一点盐就够提鲜了</g)).toHaveLength(1)
     expect(adoptArticle).toContain('番茄面复盘')
     expect(adoptArticle).not.toContain('border-l-2')
     expect(adoptArticle).not.toContain('>B2c3D4 → G7h8J9<')

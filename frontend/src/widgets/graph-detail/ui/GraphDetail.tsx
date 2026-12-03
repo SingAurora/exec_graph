@@ -449,7 +449,8 @@ export function GraphDetail({
                     <GraphListPanel graph={graph} actionCount={actions.length} lastActionAt={facts[0]?.createdAt}
                                     participantUuids={participantUuids} users={users} contentRef={citationsScroll}>
                         <CitationList references={visibleCitations} users={users} active={active && activeTab === 'citations'}
-                                      infinite searchQuery={listQuery} onExplore={openCitationInExplore}/>
+                                      infinite searchQuery={listQuery} onExplore={openCitationInExplore}
+                                      onOpenSource={(reference) => openInExplore(reference.source, 'expression')}/>
                     </GraphListPanel>
                 </TabsContent>
                 <TabsContent value="facts" keepMounted>

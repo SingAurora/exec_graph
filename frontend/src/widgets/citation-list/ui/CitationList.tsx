@@ -26,6 +26,7 @@ type Props = {
   dividers?: boolean
   unreadTargetUuids?: Set<string>
   onExplore: (reference: ActionReference) => void
+  onOpenSource?: (reference: ActionReference) => void
   renderContext?: (reference: ActionReference) => ReactNode
   renderTrailing?: (reference: ActionReference) => ReactNode
 }
@@ -43,7 +44,7 @@ const stanceBorderClass = {
 } as const
 
 /** 引用栏目展示行为记录：首行突出“谁以何态度引用了谁”，第二行独立展示源表达标题，下方展示观点。 */
-export function CitationList({ references, users, active, infinite = true, searchQuery, showEnd, showNodeCodes = false, showTypeBadge = false, dividers = true, unreadTargetUuids, onExplore, renderContext, renderTrailing }: Props) {
+export function CitationList({ references, users, active, infinite = true, searchQuery, showEnd, showNodeCodes = false, showTypeBadge = false, dividers = true, unreadTargetUuids, onExplore, onOpenSource, renderContext, renderTrailing }: Props) {
   const citations = useMemo(() => references.filter((reference) => reference.isCitation), [references])
   const usersById = useMemo(() => new Map(users.map((user) => [user.uuid, user])), [users])
   const { visibleCount, endRef, hasMore } = useInfiniteList({ itemCount: citations.length, infinite, active })
@@ -78,12 +79,13 @@ export function CitationList({ references, users, active, infinite = true, searc
             && findFirstTermMatch(opinion, trimmedQuery) === -1
             && findFirstTermMatch(sourceTitle, trimmedQuery) === -1,
           )
+          const sourceText = sourceTitle || (trimmedQuery ? getSearchExcerpt(summary, trimmedQuery) : summary)
           return (
             <article className={`group relative isolate min-w-0 ${dividers ? 'py-4' : 'px-1 py-3.5'}`} key={reference.uuid} data-reference-id={reference.uuid}>
               <button
                 className={`absolute z-0 w-full cursor-pointer rounded-lg border-0 bg-transparent p-0 text-left focus-visible:outline-2 focus-visible:outline-signal ${dividers ? 'inset-x-0 inset-y-1 focus-visible:-outline-offset-2' : 'inset-0 focus-visible:outline-offset-2'}`}
                 type="button"
-                title={`查看引用：节点 ${getNodeCode(reference.source)} → ${getNodeCode(reference.target)}`}
+                title={`查看引用详情：节点 ${getNodeCode(reference.source)} → ${getNodeCode(reference.target)}`}
                 onClick={() => onExplore(reference)}
               />
               <div className="pointer-events-none relative">
@@ -99,12 +101,23 @@ export function CitationList({ references, users, active, infinite = true, searc
                   </div>
                   {renderTrailing && <div className="pointer-events-auto relative z-10 ml-auto shrink-0">{renderTrailing(reference)}</div>}
                 </div>
-                {(sourceTitle || summary) && (
+                {sourceText && (
                   <div className="mt-1.5 flex min-w-0 items-center gap-1.5 text-sm leading-6">
                     <Link2 size={13} className="shrink-0 text-muted" />
-                    <span className={`min-w-0 truncate transition-colors group-hover:text-signal ${sourceTitle ? 'font-medium text-ink' : 'text-copy'}`}>
-                      <HighlightedText text={sourceTitle || (trimmedQuery ? getSearchExcerpt(summary, trimmedQuery) : summary)} query={trimmedQuery} />
-                    </span>
+                    {onOpenSource ? (
+                      <button
+                        type="button"
+                        onClick={() => onOpenSource(reference)}
+                        title={`查看被引用表达：${sourceTitle || sourceText}`}
+                        className={`pointer-events-auto relative z-10 min-w-0 cursor-pointer truncate rounded-sm border-0 bg-transparent p-0 text-left transition-colors hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal ${sourceTitle ? 'font-medium text-ink' : 'text-copy'}`}
+                      >
+                        <HighlightedText text={sourceText} query={trimmedQuery} />
+                      </button>
+                    ) : (
+                      <span className={`min-w-0 truncate transition-colors group-hover:text-signal ${sourceTitle ? 'font-medium text-ink' : 'text-copy'}`}>
+                        <HighlightedText text={sourceText} query={trimmedQuery} />
+                      </span>
+                    )}
                   </div>
                 )}
                 {opinion && (

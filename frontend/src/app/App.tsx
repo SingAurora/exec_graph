@@ -18,6 +18,7 @@ import type { GenerationView } from '../features/action-generation/api/generatio
 import { FollowingPage } from '../pages/FollowingPage'
 import type { ActionDocumentMode, ActionNode } from '../entities/action/model/types'
 import { canEditActionExpression } from '../entities/action/lib/expressions'
+import type { ActionReference } from '../entities/action/lib/references'
 import type { CreateGraphInput } from '../features/graph/model/types'
 import type { Graph } from '../entities/graph/model/types'
 import { FeedPage } from '../pages/FeedPage'
@@ -200,6 +201,10 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
     setLastGraphUuid(node.graphUuid)
     navigate('graph?graphUuid=' + encodeURIComponent(node.graphUuid) + '&nodeUuid=' + encodeURIComponent(node.uuid) + '&document=' + mode)
   }
+  const openReference = (reference: ActionReference) => {
+    setLastGraphUuid(reference.target.graphUuid)
+    navigate('graph?graphUuid=' + encodeURIComponent(reference.target.graphUuid) + '&referenceUuid=' + encodeURIComponent(reference.uuid))
+  }
 
   const startAction = (graphUuid: string, parent?: ActionNode) => {
     const nodes = actions.filter((node) => node.graphUuid === graphUuid)
@@ -310,7 +315,7 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
         <ProfilePage
           currentUserUuid={profile.uuid} followingIds={followingIds} active={personalAreaActive} cacheFirstLevel={route === 'my'}
           onCreateGraph={createGraph} onSetUserFollow={setUserFollow}
-          onOpenGraph={openGraph} onOpenNode={openNode}
+          onOpenGraph={openGraph} onOpenNode={openNode} onOpenReference={openReference}
         />
       </div>
       <div hidden={route !== 'home'}>
@@ -331,7 +336,7 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
       <div hidden={route !== 'following'}>
         <FollowingPage
           scope={profile.uuid} sources={sources} active={route === 'following'}
-          onOpenGraph={openGraph} onOpenNode={openNode}
+          onOpenGraph={openGraph} onOpenNode={openNode} onOpenReference={openReference}
           onSetGraphFollow={setGraphFollow} onSetUserFollow={setUserFollow}
         />
       </div>

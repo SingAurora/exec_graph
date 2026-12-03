@@ -3,7 +3,7 @@ import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from '
 import { getGraphActivity } from '../../entities/graph/lib/activity'
 import { GraphContextLink } from '../../entities/graph/ui/GraphContextLink'
 import { getPublishedExpressions } from '../../entities/action/lib/published'
-import { getActionReferences } from '../../entities/action/lib/references'
+import { getActionReferences, type ActionReference } from '../../entities/action/lib/references'
 import { sortActionsNewestFirst } from '../../entities/action/lib/expressions'
 import type { ActionDocumentMode, ActionNode } from '../../entities/action/model/types'
 import type { Graph } from '../../entities/graph/model/types'
@@ -18,7 +18,7 @@ import { getRetainedTabScrollTop } from '../../shared/lib/tab-scroll'
 export type ActivityTab = 'home' | 'expressions' | 'citations' | 'actions' | 'graphs' | 'search'
 
 /** Retains the public profile's document lists and reading positions. */
-export function ActivityFeed({ actions, allActions = actions, users, graphs, authorUuids, graphItems, active = true, compactTabs = false, tabRequest, tab: controlledTab, onTabChange, home, graphToolbar, onOpenNode, onOpenGraph }: {
+export function ActivityFeed({ actions, allActions = actions, users, graphs, authorUuids, graphItems, active = true, compactTabs = false, tabRequest, tab: controlledTab, onTabChange, home, graphToolbar, onOpenNode, onOpenReference, onOpenGraph }: {
   actions: ActionNode[]; allActions?: ActionNode[]; users: UserProfile[]; graphs: Graph[]; authorUuids?: string[]
   graphItems?: Graph[]; active?: boolean; compactTabs?: boolean
   tabRequest?: { value: ActivityTab }
@@ -26,7 +26,9 @@ export function ActivityFeed({ actions, allActions = actions, users, graphs, aut
   onTabChange?: (tab: ActivityTab) => void
   home?: (active: boolean) => ReactNode
   graphToolbar?: ReactNode
-  onOpenNode: (node: ActionNode, mode: ActionDocumentMode) => void; onOpenGraph: (id: string) => void
+  onOpenNode: (node: ActionNode, mode: ActionDocumentMode) => void
+  onOpenReference?: (reference: ActionReference) => void
+  onOpenGraph: (id: string) => void
 
 }) {
   const [internalTab, setInternalTab] = useState<ActivityTab>(home ? 'home' : 'expressions')
@@ -82,10 +84,10 @@ export function ActivityFeed({ actions, allActions = actions, users, graphs, aut
       </div>
       {home && <TabsContent value="home" keepMounted>{home(active && tab === 'home')}</TabsContent>}
       <TabsContent value="expressions" keepMounted><ActionPostList nodes={expressions} actions={allActions} users={users} mode="expression" infinite active={active && tab === 'expressions'} onExplore={onOpenNode} renderContext={context} /></TabsContent>
-      <TabsContent value="citations" keepMounted><CitationList references={citationReferences} users={users} active={active && tab === 'citations'} infinite={false} showEnd onExplore={(reference) => onOpenNode(reference.target, 'expression')} renderContext={citationContext} /></TabsContent>
+      <TabsContent value="citations" keepMounted><CitationList references={citationReferences} users={users} active={active && tab === 'citations'} infinite={false} showEnd onExplore={(reference) => onOpenReference ? onOpenReference(reference) : onOpenNode(reference.target, 'expression')} onOpenSource={(reference) => onOpenNode(reference.source, 'expression')} renderContext={citationContext} /></TabsContent>
       <TabsContent value="actions" keepMounted><ActionPostList nodes={facts} actions={allActions} users={users} mode="objective" infinite active={active && tab === 'actions'} onExplore={onOpenNode} renderContext={context} /></TabsContent>
       {graphItems && <TabsContent value="graphs" keepMounted>{graphToolbar}<GraphList items={graphItems.map((graph) => getGraphActivity(graph, allActions))} onOpen={onOpenGraph} infinite active={active && tab === 'graphs'} /></TabsContent>}
-      <TabsContent value="search" keepMounted><ProfileSearch active={active && tab === 'search'} expressions={expressions} citations={citationReferences} actions={facts} allActions={allActions} graphs={graphItems} users={users} profileUuid={authorUuids?.length === 1 ? authorUuids[0] : undefined} onOpenNode={onOpenNode} onOpenGraph={onOpenGraph} renderContext={context} renderCitationContext={citationContext} /></TabsContent>
+      <TabsContent value="search" keepMounted><ProfileSearch active={active && tab === 'search'} expressions={expressions} citations={citationReferences} actions={facts} allActions={allActions} graphs={graphItems} users={users} profileUuid={authorUuids?.length === 1 ? authorUuids[0] : undefined} onOpenNode={onOpenNode} onOpenReference={onOpenReference} onOpenGraph={onOpenGraph} renderContext={context} renderCitationContext={citationContext} /></TabsContent>
     </TabsRoot></div>
   )
 }

@@ -25,6 +25,7 @@ type Props = {
   users: UserProfile[]
   profileUuid?: string
   onOpenNode: (node: ActionNode, mode: ActionDocumentMode) => void
+  onOpenReference?: (reference: ActionReference) => void
   onOpenGraph: (id: string) => void
   renderContext: (node: ActionNode) => ReactNode
   renderCitationContext?: (reference: ActionReference) => ReactNode
@@ -34,7 +35,7 @@ const labels: Record<ProfileSearchScope, string> = { expressions: '表达', cita
 const emptyCriteria: ProfileSearchCriteria = { keyword: '' }
 
 /** Retains one category's draft, submitted results and page without filtering the normal profile lists. */
-export function ProfileSearchPanel({ scope, active, expressions, citations = [], actions, allActions, graphs, users, onOpenNode, onOpenGraph, renderContext, renderCitationContext }: Props) {
+export function ProfileSearchPanel({ scope, active, expressions, citations = [], actions, allActions, graphs, users, onOpenNode, onOpenReference, onOpenGraph, renderContext, renderCitationContext }: Props) {
   const [draft, setDraft] = useState(emptyCriteria)
   const [submitted, setSubmitted] = useState<ProfileSearchCriteria | null>(null)
   const [page, setPage] = useState(1)
@@ -71,7 +72,7 @@ export function ProfileSearchPanel({ scope, active, expressions, citations = [],
         <p ref={resultsRef} tabIndex={-1} className="mt-5 text-xs leading-5 text-muted outline-none">找到 {count} {scope === 'graphs' ? '个' : '条'}{labels[scope]}</p>
         {!count ? <ListEmptyState />
           : scope === 'graphs' ? <GraphList items={graphMatches.slice(start, start + pageSize).map((graph) => getGraphActivity(graph, allActions))} searchQuery={submitted.keyword} onOpen={onOpenGraph} showEnd={currentPage === pageCount} />
-            : scope === 'citations' ? <CitationList references={citationMatches.slice(start, start + pageSize)} users={users} active={active} infinite={false} searchQuery={submitted.keyword} showEnd={currentPage === pageCount} onExplore={(reference) => onOpenNode(reference.target, 'expression')} renderContext={renderCitationContext} />
+            : scope === 'citations' ? <CitationList references={citationMatches.slice(start, start + pageSize)} users={users} active={active} infinite={false} searchQuery={submitted.keyword} showEnd={currentPage === pageCount} onExplore={(reference) => onOpenReference ? onOpenReference(reference) : onOpenNode(reference.target, 'expression')} onOpenSource={(reference) => onOpenNode(reference.source, 'expression')} renderContext={renderCitationContext} />
               : <ActionPostList nodes={documents.slice(start, start + pageSize)} actions={allActions} users={users} mode={scope === 'expressions' ? 'expression' : 'objective'} searchQuery={submitted.keyword} onExplore={onOpenNode} renderContext={renderContext} showEnd={currentPage === pageCount} />}
         {pageCount > 1 && <Pagination currentPage={currentPage} pageCount={pageCount} onChange={(next) => { pendingFocus.current = true; setPage(next) }} />}
       </>}

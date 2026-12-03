@@ -1,5 +1,6 @@
 import type { ComponentProps } from 'react'
 import { getPublishedExpressions } from '../../entities/action/lib/published'
+import type { ActionReference } from '../../entities/action/lib/references'
 import type { ActionDocumentMode, ActionNode } from '../../entities/action/model/types'
 import type { Graph } from '../../entities/graph/model/types'
 import type { UserProfile } from '../../entities/profile/model/types'
@@ -17,7 +18,7 @@ import { ProfileHome } from './ProfileHome'
 import { ProfileHighlights } from './ProfileHighlights'
 
 /** 本人与他人共用的公开主页，组织热力图、表达、行动和图等栏目。 */
-export function PublicProfile({ profile, currentUserUuid, following, users, graphs, actions, active, activityTabRequest, tab, onTabChange, stats, graphCount, onCreateGraph, onSetUserFollow, onOpenGraph, onOpenNode }: {
+export function PublicProfile({ profile, currentUserUuid, following, users, graphs, actions, active, activityTabRequest, tab, onTabChange, stats, graphCount, onCreateGraph, onSetUserFollow, onOpenGraph, onOpenNode, onOpenReference }: {
   profile: UserProfile; currentUserUuid: string; following: boolean; users: UserProfile[]
   graphs: Graph[]; actions: ActionNode[]; active?: boolean
   activityTabRequest?: ComponentProps<typeof ActivityFeed>['tabRequest']
@@ -28,6 +29,7 @@ export function PublicProfile({ profile, currentUserUuid, following, users, grap
   onCreateGraph?: (input: CreateGraphInput) => void
   onSetUserFollow: (id: string, following: boolean) => boolean | Promise<boolean>; onOpenGraph: (id: string) => void
   onOpenNode: (node: ActionNode, mode: ActionDocumentMode) => void
+  onOpenReference?: (reference: ActionReference) => void
 }) {
   const authorActions = actions.filter((node) => node.authorUuid === profile.uuid)
   const related = graphs.filter((graph) => graph.ownerUuid === profile.uuid)
@@ -51,7 +53,7 @@ export function PublicProfile({ profile, currentUserUuid, following, users, grap
       <ActivityFeed actions={actions} graphs={graphs} users={users} authorUuids={[profile.uuid]} graphItems={related} active={active} tabRequest={activityTabRequest} tab={tab} onTabChange={onTabChange}
         home={(homeActive) => <><ProfileHighlights profile={profile} self={self} actions={actions} graphs={graphs} users={users} onOpenNode={onOpenNode} /><ProfileHome userUuid={profile.uuid} actions={actions} active={homeActive} onOpenNode={onOpenNode} /></>}
         graphToolbar={self && onCreateGraph && <div className="flex items-center justify-between gap-3 pt-4"><a href="#graphs" className="text-button text-xs">管理行动图</a><CreateGraphButton onCreate={onCreateGraph} compact /></div>}
-        onOpenNode={onOpenNode} onOpenGraph={onOpenGraph} />
+        onOpenNode={onOpenNode} onOpenReference={onOpenReference} onOpenGraph={onOpenGraph} />
     </section>
   )
 }
