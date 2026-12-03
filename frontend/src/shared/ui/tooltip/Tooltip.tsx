@@ -1,16 +1,21 @@
-import type { ReactElement, ReactNode } from 'react'
+import { createContext, useContext, type ReactElement, type ReactNode } from 'react'
 import { Tooltip as TooltipPrimitive } from 'radix-ui'
+
+const TooltipProviderContext = createContext(false)
 
 /** Provides consistent timing for all application tooltips. */
 export function TooltipProvider({ children }: { children: ReactNode }) {
   return (
-    <TooltipPrimitive.Provider delayDuration={350} skipDelayDuration={250}>{children}</TooltipPrimitive.Provider>
+    <TooltipProviderContext.Provider value={true}>
+      <TooltipPrimitive.Provider delayDuration={350} skipDelayDuration={250}>{children}</TooltipPrimitive.Provider>
+    </TooltipProviderContext.Provider>
   )
 }
 
 /** Describes an icon or compact control on hover and keyboard focus. */
 export function Tooltip({ content, children, side = 'top' }: { content: ReactNode; children: ReactElement; side?: 'top' | 'right' | 'bottom' | 'left' }) {
-  return (
+  const hasProvider = useContext(TooltipProviderContext)
+  const root = (
     <TooltipPrimitive.Root>
       <TooltipPrimitive.Trigger asChild>{children}</TooltipPrimitive.Trigger>
       <TooltipPrimitive.Portal>
@@ -19,5 +24,8 @@ export function Tooltip({ content, children, side = 'top' }: { content: ReactNod
         </TooltipPrimitive.Content>
       </TooltipPrimitive.Portal>
     </TooltipPrimitive.Root>
+  )
+  return (
+    hasProvider ? root : <TooltipPrimitive.Provider delayDuration={350} skipDelayDuration={250}>{root}</TooltipPrimitive.Provider>
   )
 }
