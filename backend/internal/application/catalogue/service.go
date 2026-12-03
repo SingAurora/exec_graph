@@ -18,7 +18,7 @@ type Repository interface {
 	ProfileResourceNodeIDs(context.Context, string, string, int, int) ([]string, int, error)
 	FollowingResourceNodeIDs(context.Context, string, string, int, int) ([]string, int, error)
 	FollowingCitationTargetIDs(context.Context, string, int, int) ([]string, int, error)
-	FeedCitationTargetIDs(context.Context, string, string, int, int) ([]string, int, error)
+	FeedUsersPage(context.Context, string, string, int, int) ([]FeedUserView, int, error)
 	ProfileCitationTargetIDs(context.Context, string, int, int) ([]string, int, error)
 }
 

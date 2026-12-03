@@ -73,8 +73,8 @@ func New(auth *identity.Handler, read *catalogue.Handler, drafts *draft.Handler,
 	group.GET("/following/user/getList", read.FollowingUserList)
 	// 首页内容流。
 	group.GET("/feed/expression/getList", read.FeedExpressionList)
-	// 首页引用流。
-	group.GET("/feed/citation/getList", read.FeedCitationList)
+	// 首页用户流。
+	group.GET("/feed/user/getList", read.FeedUserList)
 	// 表达来源节点下的轻量评论区。
 	group.GET("/comments/expression/getList", comments.List)
 	group.POST("/comments/expression/create", comments.Create)

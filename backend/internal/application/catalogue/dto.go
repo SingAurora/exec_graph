@@ -144,3 +144,33 @@ type FollowingView struct {
 	GraphIDs []string      `json:"graphUuids"`
 	Users    []ProfileView `json:"users"`
 }
+
+// FeedUserTopExpressionView 是发现页用户在全站高被引的代表性表达。
+type FeedUserTopExpressionView struct {
+	ID                 string `json:"uuid"`
+	GraphID            string `json:"graphUuid"`
+	GraphTitle         string `json:"graphTitle"`
+	Title              string `json:"expressionTitle,omitempty"`
+	ExpressionMarkdown string `json:"expressionMarkdown"`
+	CitationCount      int64  `json:"citationCount"`
+}
+
+// FeedUserView 是发现页的用户条目，突出被引用次数、态度分布与代表性高被引表达。
+type FeedUserView struct {
+	ProfileView
+	CitationCount   int64                       `json:"citationCount"`
+	AdoptCount      int64                       `json:"adoptCount"`
+	DoubtCount      int64                       `json:"doubtCount"`
+	RejectCount     int64                       `json:"rejectCount"`
+	ExpressionCount int64                       `json:"expressionCount"`
+	TopExpressions  []FeedUserTopExpressionView `json:"topExpressions"`
+}
+
+// FeedUserPageView 是发现页用户列表的分页响应。
+type FeedUserPageView struct {
+	Items    []FeedUserView `json:"items"`
+	Page     int            `json:"page"`
+	PageSize int            `json:"pageSize"`
+	Total    int            `json:"total"`
+	HasMore  bool           `json:"hasMore"`
+}

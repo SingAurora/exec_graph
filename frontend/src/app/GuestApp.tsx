@@ -18,7 +18,7 @@ export function GuestApp({ remoteFeed = false }: GuestAppProps) {
   const { graph: selectedGraph, actions: selectedActions, users } = useGraphContext('public', graphUuid, route === 'graph')
   const login = () => { window.location.hash = 'login' }
   const openGraph = (graphUuid: string) => { window.location.hash = 'graph?graphUuid=' + encodeURIComponent(graphUuid) }
-  const openNode = (node: ActionNode, mode: ActionDocumentMode) => {
+  const openNode = (node: Pick<ActionNode, 'graphUuid' | 'uuid'>, mode: ActionDocumentMode) => {
     window.location.hash = 'graph?' + new URLSearchParams({ graphUuid: node.graphUuid, nodeUuid: node.uuid, document: mode }).toString()
   }
 
@@ -72,6 +72,7 @@ export function GuestApp({ remoteFeed = false }: GuestAppProps) {
             showRecentGraphs={false}
             remoteFeed={remoteFeed}
             onOpenNode={openNode}
+            onOpenExpression={(graphUuid, nodeUuid) => openNode({ graphUuid, uuid: nodeUuid }, 'expression')}
             onOpenGraph={openGraph}
             onSearchGraphs={() => undefined}
           />

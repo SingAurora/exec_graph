@@ -153,20 +153,24 @@ func (s *Service) FollowingCitationPage(ctx context.Context, userUUID string, pa
 	return s.citationActionPage(ctx, ids, total, page, size)
 }
 
-// FeedCitationPage 读取全站引用流，支持关键词与引用态度筛选。
-func (s *Service) FeedCitationPage(ctx context.Context, keyword, stance string, page, size int) (ActionPageView, error) {
-	stance = strings.TrimSpace(stance)
-	switch stance {
-	case "", "adopt", "doubt", "reject":
-	default:
-		return ActionPageView{}, fault.New(fault.Invalid, "引用态度筛选不合法")
+// FeedUserPage 读取发现页用户流，支持昵称与简介关键词筛选以及 citations / recent 排序。
+func (s *Service) FeedUserPage(ctx context.Context, keyword, sort string, page, size int) (FeedUserPageView, error) {
+	sort = strings.TrimSpace(sort)
+	if sort == "" {
+		sort = "citations"
+	}
+	if sort != "citations" && sort != "recent" {
+		return FeedUserPageView{}, fault.New(fault.Invalid, "排序方式不合法")
 	}
 	page, size = normalizePage(page, size)
-	ids, total, err := s.repository.FeedCitationTargetIDs(ctx, strings.TrimSpace(keyword), stance, (page-1)*size, size)
+	items, total, err := s.repository.FeedUsersPage(ctx, strings.TrimSpace(keyword), sort, (page-1)*size, size)
 	if err != nil {
-		return ActionPageView{}, err
+		return FeedUserPageView{}, err
 	}
-	return s.citationActionPage(ctx, ids, total, page, size)
+	if items == nil {
+		items = []FeedUserView{}
+	}
+	return FeedUserPageView{Items: items, Page: page, PageSize: size, Total: total, HasMore: page*size < total}, nil
 }
 
 // ProfileCitationPage 读取指定用户发起的引用。

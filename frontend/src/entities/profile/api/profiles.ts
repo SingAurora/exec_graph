@@ -74,3 +74,48 @@ export function readProfileCitations(userUuid: string, signal?: AbortSignal): Pr
 export function readProfileGraphs(userUuid: string, pageSize: number, signal?: AbortSignal): Promise<ProfileGraphPage> {
   return getAPI('/api/commands/profiles/graph/getList', { userUuid, page: 1, pageSize }, { signal })
 }
+
+export type DiscoveryUserSort = 'citations' | 'recent'
+
+/** 发现页用户条目中展示的高被引代表表达。 */
+export type DiscoveryUserTopExpression = {
+  uuid: string
+  graphUuid: string
+  graphTitle: string
+  expressionTitle?: string
+  expressionMarkdown: string
+  citationCount: number
+}
+
+/** 发现页用户条目：聚焦累计被引用次数、态度分布与代表性高被引表达。 */
+export type DiscoveryUser = UserProfile & {
+  citationCount: number
+  adoptCount: number
+  doubtCount: number
+  rejectCount: number
+  expressionCount: number
+  topExpressions: DiscoveryUserTopExpression[]
+}
+
+export type DiscoveryUserPage = {
+  items: DiscoveryUser[]
+  page: number
+  pageSize: number
+  total: number
+  hasMore: boolean
+}
+
+export const discoveryUserKeys = {
+  list: (keyword = '', sort: DiscoveryUserSort = 'citations') => ['feed', 'users', keyword.trim(), sort] as const,
+}
+
+/** 读取发现页高被引用户目录，支持昵称或简介搜索及被引用数／最近活跃排序。 */
+export function readDiscoveryUsers(
+  page: number,
+  options?: { keyword?: string; sort?: DiscoveryUserSort; signal?: AbortSignal },
+): Promise<DiscoveryUserPage> {
+  const query: Record<string, string | number> = { page, pageSize: 20, sort: options?.sort ?? 'citations' }
+  const keyword = options?.keyword?.trim()
+  if (keyword) query.keyword = keyword
+  return getAPI<DiscoveryUserPage>('/api/commands/feed/user/getList', query, { signal: options?.signal })
+}

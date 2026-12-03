@@ -196,7 +196,7 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
     navigate('graph?graphUuid=' + encodeURIComponent(graphUuid))
   }
   const openGraphSearch = (keyword: string, page = 1) => navigate('graph-search?' + new URLSearchParams({ query: keyword.trim(), page: String(page) }).toString())
-  const openNode = (node: ActionNode, mode: ActionDocumentMode) => {
+  const openNode = (node: Pick<ActionNode, 'graphUuid' | 'uuid'>, mode: ActionDocumentMode) => {
     setLastGraphUuid(node.graphUuid)
     navigate('graph?graphUuid=' + encodeURIComponent(node.graphUuid) + '&nodeUuid=' + encodeURIComponent(node.uuid) + '&document=' + mode)
   }
@@ -316,7 +316,9 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
       <div hidden={route !== 'home'}>
         <FeedPage
           actions={actions} graphs={graphs} users={users} active={route === 'home'} remoteFeed
-          onOpenGraph={openGraph} onOpenNode={openNode}
+          currentUserUuid={profile.uuid} followingUserUuids={followingIds}
+          onOpenGraph={openGraph} onOpenNode={openNode} onSetUserFollow={setUserFollow}
+          onOpenExpression={(graphUuid, nodeUuid) => openNode({ graphUuid, uuid: nodeUuid }, 'expression')}
           onSearchGraphs={openGraphSearch}
         />
       </div>

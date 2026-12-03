@@ -156,11 +156,11 @@ func (h *Handler) feed(c *gin.Context, kind string) {
 // FeedExpressionList 读取首页表达流。
 func (h *Handler) FeedExpressionList(c *gin.Context) { h.feed(c, "expressions") }
 
-// FeedCitationList 读取首页引用流。
-func (h *Handler) FeedCitationList(c *gin.Context) {
+// FeedUserList 读取发现页用户列表，支持昵称/简介关键词筛选及被引用数/最近活跃排序。
+func (h *Handler) FeedUserList(c *gin.Context) {
 	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
 	size, _ := strconv.Atoi(c.DefaultQuery("pageSize", "20"))
-	out, err := h.service.FeedCitationPage(c.Request.Context(), c.Query("keyword"), c.Query("stance"), page, size)
+	out, err := h.service.FeedUserPage(c.Request.Context(), c.Query("keyword"), c.DefaultQuery("sort", "citations"), page, size)
 	if err != nil {
 		common.Fail(c, err)
 		return

@@ -149,6 +149,9 @@ describe('Discovery expressions list end', () => {
       ),
     )
 
+    expect(html).toContain('表达')
+    expect(html).toContain('用户')
+    expect(html).not.toContain('引用</span>')
     expect(html).toContain('最新')
     expect(html).toContain('最多引用')
     expect(html).toContain('表达标题 1')

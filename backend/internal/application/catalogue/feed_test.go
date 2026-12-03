@@ -10,15 +10,15 @@ import (
 
 type stubCatalogueRepo struct {
 	Repository
-	gotFeedKind     string
-	gotFeedKeyword  string
-	gotFeedSort     string
-	gotCitKeyword   string
-	gotCitStance    string
-	feedNodeIDs     []string
-	nodeContext     []ActionView
-	graphs          []GraphView
-	citationTargets []string
+	gotFeedKind    string
+	gotFeedKeyword string
+	gotFeedSort    string
+	gotUserKeyword string
+	gotUserSort    string
+	feedNodeIDs    []string
+	nodeContext    []ActionView
+	graphs         []GraphView
+	feedUsers      []FeedUserView
 }
 
 func (s *stubCatalogueRepo) FeedNodeIDs(_ context.Context, kind, keyword, sort string, _, _ int) ([]string, int, error) {
@@ -28,10 +28,10 @@ func (s *stubCatalogueRepo) FeedNodeIDs(_ context.Context, kind, keyword, sort s
 	return s.feedNodeIDs, len(s.feedNodeIDs), nil
 }
 
-func (s *stubCatalogueRepo) FeedCitationTargetIDs(_ context.Context, keyword, stance string, _, _ int) ([]string, int, error) {
-	s.gotCitKeyword = keyword
-	s.gotCitStance = stance
-	return s.citationTargets, len(s.citationTargets), nil
+func (s *stubCatalogueRepo) FeedUsersPage(_ context.Context, keyword, sort string, _, _ int) ([]FeedUserView, int, error) {
+	s.gotUserKeyword = keyword
+	s.gotUserSort = sort
+	return s.feedUsers, len(s.feedUsers), nil
 }
 
 func (s *stubCatalogueRepo) NodeContext(_ context.Context, _ []string) ([]ActionView, error) {
@@ -86,12 +86,12 @@ func TestFeedForwardsSortAndOrdersItems(t *testing.T) {
 	}
 }
 
-func TestFeedCitationPageValidatesStanceAndTrimsKeyword(t *testing.T) {
+func TestFeedUserPageValidatesSortAndTrimsKeyword(t *testing.T) {
 	repo := &stubCatalogueRepo{}
 	svc := New(repo)
 
-	if _, err := svc.FeedCitationPage(context.Background(), "火候", "invalid", 1, 20); err == nil {
-		t.Fatal("expected error for invalid stance")
+	if _, err := svc.FeedUserPage(context.Background(), "火候", "invalid", 1, 20); err == nil {
+		t.Fatal("expected error for invalid sort")
 	} else {
 		var appErr *fault.Error
 		if !errors.As(err, &appErr) || appErr.Code != fault.Invalid {
@@ -99,10 +99,23 @@ func TestFeedCitationPageValidatesStanceAndTrimsKeyword(t *testing.T) {
 		}
 	}
 
-	if _, err := svc.FeedCitationPage(context.Background(), "  火候 挂汁  ", " doubt ", 1, 20); err != nil {
+	emptyOut, err := svc.FeedUserPage(context.Background(), "  火候 挂汁  ", "", 1, 20)
+	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if repo.gotCitKeyword != "火候 挂汁" || repo.gotCitStance != "doubt" {
-		t.Fatalf("unexpected repo args: keyword=%q stance=%q", repo.gotCitKeyword, repo.gotCitStance)
+	if repo.gotUserKeyword != "火候 挂汁" || repo.gotUserSort != "citations" {
+		t.Fatalf("unexpected repo args: keyword=%q sort=%q", repo.gotUserKeyword, repo.gotUserSort)
+	}
+	if emptyOut.Items == nil || len(emptyOut.Items) != 0 || emptyOut.HasMore {
+		t.Fatalf("expected empty non-nil items with hasMore=false, got %+v", emptyOut)
+	}
+
+	repo.feedUsers = []FeedUserView{{ProfileView: ProfileView{ID: "u-1", Name: "作者甲"}, CitationCount: 5}}
+	out, err := svc.FeedUserPage(context.Background(), "作者", " recent ", 1, 20)
+	if err != nil {
+		t.Fatalf("unexpected error for recent sort: %v", err)
+	}
+	if repo.gotUserSort != "recent" || len(out.Items) != 1 || out.Items[0].CitationCount != 5 {
+		t.Fatalf("unexpected output: sort=%q out=%+v", repo.gotUserSort, out)
 	}
 }
