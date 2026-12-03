@@ -137,7 +137,7 @@ describe('MarkReadButton', () => {
     expect(readArticle.match(/<button\b/g)).toHaveLength(3)
   })
 
-  test('renders opinion before stance-colored blockquote, keeps source author inside blockquote, avoids duplicate untitled snapshot, and preserves footer context', () => {
+  test('renders action-first citation header before indented stance opinion and hides citation counts sitewide', () => {
     const titledSource = { ...makeNode('node-source-titled', 1), code: 'A1b2C3', authorUuid: 'user-1', expressionTitle: '先炖还是先炒', expressionMarkdown: '源表达正文', citationCount: 5 }
     const untitledSource = { ...makeNode('node-source-untitled', 2), code: 'B2c3D4', authorUuid: 'user-1', title: '', expressionTitle: '', expressionMarkdown: '无标题源表达正文' }
     const unreadTarget = { ...makeNode('node-target-unread', 3), code: 'D4e5F6', authorUuid: 'user-2' }
@@ -198,29 +198,42 @@ describe('MarkReadButton', () => {
     }))
 
     expect(html).toContain('divide-y divide-line/60')
-    expect(html).toContain('py-5')
+    expect(html).toContain('py-4')
     expect(html).not.toContain('px-2 py-5')
     expect(html).not.toContain('hover:bg-soft')
+    expect(html).not.toContain('<blockquote')
+    expect(html).not.toContain('共被')
+    expect(html).not.toContain('line-clamp-2 block')
 
     const doubtArticle = html.match(/<article[^>]*data-reference-id="node-source-titled:node-target-unread"[\s\S]*?<\/article>/)?.[0] ?? ''
     const adoptArticle = html.match(/<article[^>]*data-reference-id="node-source-untitled:node-target-adopt"[\s\S]*?<\/article>/)?.[0] ?? ''
     const rejectArticle = html.match(/<article[^>]*data-reference-id="node-source-titled:node-target-reject"[\s\S]*?<\/article>/)?.[0] ?? ''
 
-    // 质疑条目：观点在前（无“观点：”前缀），引用块在后且边框为 warning，作者甲在 blockquote 内
+    // 质疑条目：第一行依次呈现“作者乙 质疑 了 作者甲 的 先炖还是先炒”，其下紧跟左竖线观点
     expect(doubtArticle).not.toContain('观点：')
-    expect(doubtArticle.indexOf('作者乙')).toBeLessThan(doubtArticle.indexOf('质疑'))
-    expect(doubtArticle.indexOf('我觉得先炒番茄出沙更容易挂汁')).toBeLessThan(doubtArticle.indexOf('<blockquote'))
-    expect(doubtArticle).toContain('border-warning/40')
+    const pAuthorTarget = doubtArticle.indexOf('作者乙')
+    const pStance = doubtArticle.indexOf('质疑')
+    const pLe = doubtArticle.indexOf('>了<')
+    const pAuthorSource = doubtArticle.indexOf('作者甲')
+    const pDe = doubtArticle.indexOf('>的<')
+    const pSourceTitle = doubtArticle.indexOf('先炖还是先炒')
+    const pOpinion = doubtArticle.indexOf('我觉得先炒番茄出沙更容易挂汁')
+    const pGraph = doubtArticle.indexOf('番茄面复盘')
+    const pTime = doubtArticle.indexOf('<time')
+    expect(pAuthorTarget).toBeGreaterThan(-1)
+    expect(pAuthorTarget).toBeLessThan(pStance)
+    expect(pStance).toBeLessThan(pLe)
+    expect(pLe).toBeLessThan(pAuthorSource)
+    expect(pAuthorSource).toBeLessThan(pDe)
+    expect(pDe).toBeLessThan(pSourceTitle)
+    expect(pSourceTitle).toBeLessThan(pOpinion)
+    expect(pOpinion).toBeLessThan(pGraph)
+    expect(pGraph).toBeLessThan(pTime)
+    expect(doubtArticle).toContain('border-warning/50')
+    expect(doubtArticle).toContain('line-clamp-2')
     expect(doubtArticle).toContain('group-hover:text-signal')
     expect(doubtArticle).toContain('group-hover:text-ink')
-    const doubtQuote = doubtArticle.match(/<blockquote[\s\S]*?<\/blockquote>/)?.[0] ?? ''
-    expect(doubtQuote).toContain('作者甲')
-    expect(doubtQuote).toContain('lucide-user-round')
-    expect(doubtQuote).toContain('先炖还是先炒')
-    expect(doubtQuote).not.toContain('直接下锅炖也能出浓郁汤底')
-    expect(doubtQuote).toContain('共被 5 次引用')
-    expect(doubtArticle.indexOf('番茄面复盘')).toBeGreaterThan(doubtArticle.indexOf('</blockquote>'))
-    expect(doubtArticle.indexOf('<time')).toBeGreaterThan(doubtArticle.indexOf('番茄面复盘'))
+    expect(doubtArticle).not.toContain('直接下锅炖也能出浓郁汤底')
     expect(doubtArticle).not.toContain('>A1b2C3 → D4e5F6<')
     expect(doubtArticle).not.toContain('title="这是表达之间的引用"')
     expect(doubtArticle).toContain('rounded-full bg-coral')
@@ -228,21 +241,19 @@ describe('MarkReadButton', () => {
     expect(doubtArticle).toContain('title="标为已读"')
     expect(doubtArticle).not.toMatch(/<button\b[^>]*>(?:(?!<\/button>)[\s\S])*<button\b/)
 
-    // 认可条目（无观点、无标题）：无标题快照只出现一次，不会上下重复，边框为 adopt
-    expect(adoptArticle).toContain('border-adopt/35')
+    // 认可条目（无观点、无标题）：无标题快照只出现一次，不渲染观点段落
     expect(adoptArticle).toContain('group-hover:text-signal')
-    expect(adoptArticle).toContain('共被 1 次引用')
     expect(adoptArticle.match(/只放一点盐就够提鲜了/g)).toHaveLength(1)
     expect(adoptArticle).toContain('番茄面复盘')
+    expect(adoptArticle).not.toContain('border-l-2')
     expect(adoptArticle).not.toContain('>B2c3D4 → G7h8J9<')
     expect(adoptArticle).not.toContain('title="这是表达之间的引用"')
     expect(adoptArticle).not.toContain('title="未读通知"')
     expect(adoptArticle).not.toContain('title="标为已读"')
     expect(adoptArticle).not.toMatch(/<button\b[^>]*>(?:(?!<\/button>)[\s\S])*<button\b/)
 
-    // 反对条目：边框为 coral
-    expect(rejectArticle).toContain('border-coral/40')
-    expect(rejectArticle).toContain('共被 5 次引用')
+    // 反对条目：左竖线为 coral
+    expect(rejectArticle).toContain('border-coral/50')
     expect(rejectArticle).toContain('不炒直接煮番茄皮还是会发硬')
   })
 
@@ -316,8 +327,8 @@ describe('MarkReadButton', () => {
     expect(panelPos).toBeGreaterThan(readAllPos)
   })
 
-  test('hides footer metrics in ActionPostList and citation count in CitationList when configured for notification feeds', () => {
-    const sourceNode = { ...makeNode('node-source', 1), authorUuid: 'user-1', expressionTitle: '源表达', expressionMarkdown: '源表达内容', citationCount: 4 }
+  test('hides footer metrics in ActionPostList when configured and renders snapshot match line in CitationList', () => {
+    const sourceNode = { ...makeNode('node-source', 1), authorUuid: 'user-1', expressionTitle: '源表达标题', expressionMarkdown: '这里藏着出沙秘诀', citationCount: 4 }
     const targetNode = { ...makeNode('node-target', 2), authorUuid: 'user-2', likeCount: 3, commentCount: 2, citationCount: 1 }
     const users = [
       { uuid: 'user-1', name: '作者甲', avatar: '', backgroundImage: '', bio: '', gender: 'unknown' },
@@ -347,16 +358,18 @@ describe('MarkReadButton', () => {
         isCitation: true,
         stance: 'adopt',
         opinion: '认同写法',
-        snapshot: '源表达内容',
+        snapshot: '这里藏着出沙秘诀',
       }],
       users,
       active: true,
       infinite: false,
-      showCitationCount: false,
+      searchQuery: '出沙',
       onExplore() {},
     }))
     expect(citationHtml).toContain('作者乙')
-    expect(citationHtml).toContain('源表达')
+    expect(citationHtml).toContain('源表达标题')
+    expect(citationHtml).toContain('原文命中：')
+    expect(citationHtml).toContain('<mark class="rounded-sm bg-signal-soft text-signal">出沙</mark>')
     expect(citationHtml).not.toContain('共被')
   })
 })
