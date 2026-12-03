@@ -1,4 +1,4 @@
-import { ArrowUpRight } from 'lucide-react'
+import { ArrowUpRight, Footprints, MessageCircle, UsersRound } from 'lucide-react'
 import { useInfiniteList } from '../../shared/lib/useInfiniteList'
 import type { GraphActivity } from '../../entities/graph/model/types'
 import { GraphAvatar } from '../../entities/graph/ui/GraphAvatar'
@@ -31,7 +31,12 @@ export function GraphList({ items, onOpen, infinite = false, active = true, divi
           <span className="grid min-w-0 flex-1 gap-1.5">
             <strong className="text-base font-semibold leading-6 transition-colors group-hover:text-signal"><HighlightedText text={graph.title} query={searchQuery} /></strong>
             {graph.description && <span className="line-clamp-2 text-sm leading-6 text-copy transition-colors group-hover:text-ink"><HighlightedText text={searchQuery ? getSearchExcerpt(getMarkdownSummary(graph.description), searchQuery) : getMarkdownSummary(graph.description)} query={searchQuery} /></span>}
-            <span className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs leading-5 text-muted"><span>{participantCount} 人参与</span><span>{actionCount} 条行动</span><span>{expressionCount} 条表达</span>{lastActionAt && <time dateTime={lastActionAt} title={formatFullPublicationTime(lastActionAt)}>最近行动 {formatPublicationTime(lastActionAt)}</time>}</span>
+            <span className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs leading-5 text-muted">
+              <span className="inline-flex items-center gap-1 whitespace-nowrap tabular-nums" title={`${participantCount} 人参与`}><UsersRound size={12} />{participantCount}</span>
+              <span className="inline-flex items-center gap-1 whitespace-nowrap tabular-nums" title={`${actionCount} 条行动`}><Footprints size={12} />{actionCount}</span>
+              <span className="inline-flex items-center gap-1 whitespace-nowrap tabular-nums" title={`${expressionCount} 条表达`}><MessageCircle size={12} />{expressionCount}</span>
+              {lastActionAt && <time dateTime={lastActionAt} title={formatFullPublicationTime(lastActionAt)}>最近行动 {formatPublicationTime(lastActionAt)}</time>}
+            </span>
           </span>
           <ArrowUpRight size={17} className="mt-1 shrink-0 text-muted transition-colors group-hover:text-signal" />
         </button>)}

@@ -1,6 +1,6 @@
 import { useDeferredValue, useMemo, useState } from 'react'
 import { useInfiniteQuery } from '@tanstack/react-query'
-import { ArrowUpRight, Maximize2, X } from 'lucide-react'
+import { ArrowUpRight, Footprints, Maximize2, MessageCircle, UsersRound, X } from 'lucide-react'
 import { Popover } from 'radix-ui'
 import { getGraphActivity } from '../../../entities/graph/lib/activity'
 import { readGraphPage } from '../../../entities/graph/api/graphs'
@@ -168,8 +168,8 @@ export function RecentGraphsAside({ items, active = true, remote = false, onOpen
                     {summary}
                   </span>
                 )}
-                <span className="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] leading-4 text-muted">
-                  <span>{participantCount} 人参与</span>
+                <span className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] leading-4 text-muted">
+                  <span className="inline-flex items-center gap-1 whitespace-nowrap tabular-nums" title={`${participantCount} 人参与`}><UsersRound size={11} />{participantCount}</span>
                   {lastActionAt && (
                     <>
                       <span>·</span>
@@ -244,9 +244,9 @@ export function AllGraphsPanel({
                         </span>
                       )}
                       <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] leading-5 text-muted">
-                        <span>{participantCount} 人参与</span>
-                        <span>{actionCount} 条行动</span>
-                        <span>{expressionCount} 条表达</span>
+                        <span className="inline-flex items-center gap-1 whitespace-nowrap tabular-nums" title={`${participantCount} 人参与`}><UsersRound size={11} />{participantCount}</span>
+                        <span className="inline-flex items-center gap-1 whitespace-nowrap tabular-nums" title={`${actionCount} 条行动`}><Footprints size={11} />{actionCount}</span>
+                        <span className="inline-flex items-center gap-1 whitespace-nowrap tabular-nums" title={`${expressionCount} 条表达`}><MessageCircle size={11} />{expressionCount}</span>
                         {lastActionAt && (
                           <time dateTime={lastActionAt} title={formatFullPublicationTime(lastActionAt)}>
                             最近行动 {formatPublicationTime(lastActionAt)}
