@@ -6,13 +6,11 @@ import (
 	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/account"
 	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/action"
 	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/catalogue"
-	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/comment"
 	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/draft"
 	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/following"
 	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/generation"
 	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/graph"
 	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/identity"
-	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/like"
 	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/media"
 	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/notification"
 	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/profile"
@@ -22,7 +20,7 @@ import (
 )
 
 // New 注册当前阶段已实现的接口，不为未实现业务返回伪成功。
-func New(auth *identity.Handler, read *catalogue.Handler, drafts *draft.Handler, graphs *graph.Handler, actions *action.Handler, profiles *profile.Handler, follows *following.Handler, images *media.Handler, ai *generation.Handler, accounts *account.Handler, comments *comment.Handler, likes *like.Handler, notifications *notification.Handler, origins []string, logger *slog.Logger, frontend fs.FS) *gin.Engine {
+func New(auth *identity.Handler, read *catalogue.Handler, drafts *draft.Handler, graphs *graph.Handler, actions *action.Handler, profiles *profile.Handler, follows *following.Handler, images *media.Handler, ai *generation.Handler, accounts *account.Handler, notifications *notification.Handler, origins []string, logger *slog.Logger, frontend fs.FS) *gin.Engine {
 	gin.SetMode(gin.ReleaseMode)
 	engine := gin.New()
 	_ = engine.SetTrustedProxies(nil)
@@ -75,13 +73,6 @@ func New(auth *identity.Handler, read *catalogue.Handler, drafts *draft.Handler,
 	group.GET("/feed/expression/getList", read.FeedExpressionList)
 	// 首页用户流。
 	group.GET("/feed/user/getList", read.FeedUserList)
-	// 表达来源节点下的轻量评论区。
-	group.GET("/comments/expression/getList", comments.List)
-	group.POST("/comments/expression/create", comments.Create)
-	group.POST("/comments/expression/delete", comments.Delete)
-	// 表达来源节点点赞。
-	group.GET("/likes/expression/getInfo", likes.Get)
-	group.POST("/likes/expression/set", likes.Set)
 	// 关注产生的表达和约定回应通知。
 	group.GET("/notifications/getList", notifications.List)
 	group.POST("/notifications/set", notifications.Set)

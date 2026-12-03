@@ -24,13 +24,6 @@ const (
 )
 
 const (
-	// CommentBodyLimit 限制单条表达评论的 Unicode 码点数。
-	CommentBodyLimit = 500
-	// CommentPageSize 限制评论列表单页数量。
-	CommentPageSize = 20
-)
-
-const (
 	// NotificationPageSize 限制通知列表单页数量。
 	NotificationPageSize = 20
 )

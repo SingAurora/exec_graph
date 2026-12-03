@@ -103,33 +103,30 @@ type ContextSnapshot struct {
 
 // ActionView 与前端 ActionContextNode 对应，nil 文档表示继承，空字符串表示清空。
 type ActionView struct {
-	ID                       string           `json:"uuid"`
-	GraphID                  string           `json:"graphUuid"`
-	Number                   uint32           `json:"number"`
-	Code                     string           `json:"code"`
-	ParentID                 string           `json:"parentUuid,omitempty"`
-	MergedParentIDs          []string         `json:"mergedParentUuids,omitempty"`
-	AuthorID                 string           `json:"authorUuid"`
-	Author                   *ProfileView     `json:"author,omitempty"`
-	Title                    string           `json:"-"`
-	ExpressionTitle          string           `json:"expressionTitle,omitempty"`
-	ExpressionSourceNodeUUID string           `json:"expressionSourceNodeUuid,omitempty"`
-	LikeCount                int64            `json:"likeCount"`
-	CommentCount             int64            `json:"commentCount"`
-	CitationCount            int64            `json:"citationCount"`
-	Markdown                 string           `json:"markdown"`
-	ObjectiveMarkdown        string           `json:"objectiveMarkdown"`
-	ExpressionMarkdown       *string          `json:"expressionMarkdown,omitempty"`
-	ExpressionStatus         string           `json:"expressionStatus,omitempty"`
-	NodeReady                bool             `json:"nodeReady"`
-	ExpressionSupplement     *Revision        `json:"expressionSupplement,omitempty"`
-	Citations                []CitationView   `json:"citations"`
-	ContextSnapshot          *ContextSnapshot `json:"contextSnapshot,omitempty"`
-	Images                   []Image          `json:"images"`
-	Conversation             []Message        `json:"conversation"`
-	ExpressionConversation   []Message        `json:"expressionConversation,omitempty"`
-	Version                  uint32           `json:"version"`
-	CreatedAt                time.Time        `json:"createdAt"`
+	ID                     string           `json:"uuid"`
+	GraphID                string           `json:"graphUuid"`
+	Number                 uint32           `json:"number"`
+	Code                   string           `json:"code"`
+	ParentID               string           `json:"parentUuid,omitempty"`
+	MergedParentIDs        []string         `json:"mergedParentUuids,omitempty"`
+	AuthorID               string           `json:"authorUuid"`
+	Author                 *ProfileView     `json:"author,omitempty"`
+	Title                  string           `json:"-"`
+	ExpressionTitle        string           `json:"expressionTitle,omitempty"`
+	CitationCount          int64            `json:"citationCount"`
+	Markdown               string           `json:"markdown"`
+	ObjectiveMarkdown      string           `json:"objectiveMarkdown"`
+	ExpressionMarkdown     *string          `json:"expressionMarkdown,omitempty"`
+	ExpressionStatus       string           `json:"expressionStatus,omitempty"`
+	NodeReady              bool             `json:"nodeReady"`
+	ExpressionSupplement   *Revision        `json:"expressionSupplement,omitempty"`
+	Citations              []CitationView   `json:"citations"`
+	ContextSnapshot        *ContextSnapshot `json:"contextSnapshot,omitempty"`
+	Images                 []Image          `json:"images"`
+	Conversation           []Message        `json:"conversation"`
+	ExpressionConversation []Message        `json:"expressionConversation,omitempty"`
+	Version                uint32           `json:"version"`
+	CreatedAt              time.Time        `json:"createdAt"`
 }
 
 // ProfileStatsView 是侧栏需要的当前账号统计。

@@ -155,7 +155,6 @@ func (r *Repository) actions(ctx context.Context, nodes []model.ActionNode) ([]a
 		byAuthor[authorProfiles[i].ID] = &authorProfiles[i]
 	}
 	byID := map[string]*app.ActionView{}
-	expressionSources := map[string]string{}
 	for _, n := range nodes {
 		result = append(result, app.ActionView{ID: n.UUID, GraphID: n.GraphUUID, Number: n.NodeNumber, Code: n.Code, AuthorID: n.AuthorUUID, Author: byAuthor[n.AuthorUUID], Title: n.Title, ExpressionTitle: n.ExpressionTitle, Markdown: n.ObjectiveMarkdown, ObjectiveMarkdown: n.ObjectiveMarkdown, Version: n.Version, CreatedAt: timezone.InChina(n.CreatedAt), Images: []app.Image{}, Conversation: []app.Message{}, ExpressionConversation: []app.Message{}, Citations: []app.CitationView{}, ContextSnapshot: &app.ContextSnapshot{DirectNodeIDs: []string{}, HistoryNodeCount: n.HistoryNodeCount, Guide: ""}})
 	}
@@ -201,7 +200,6 @@ func (r *Repository) actions(ctx context.Context, nodes []model.ActionNode) ([]a
 		}
 		if s.Kind == "expression" {
 			node.ExpressionMarkdown = &text
-			expressionSources[s.NodeUUID] = document.NodeUUID
 			node.ExpressionSupplement = revision
 		}
 	}
@@ -231,36 +229,8 @@ func (r *Repository) actions(ctx context.Context, nodes []model.ActionNode) ([]a
 			node.Conversation = append(node.Conversation, view)
 		}
 	}
-	// 列表直接带点赞和评论数；继承表达读取来源节点的计数。
-	sourceIDs := make([]string, 0, len(expressionSources))
-	for _, source := range expressionSources {
-		sourceIDs = append(sourceIDs, source)
-	}
-	likeCounts := map[string]int64{}
-	commentCounts := map[string]int64{}
+	// 读取每条表达的累计被引用次数。
 	citationCounts := map[string]int64{}
-	if len(sourceIDs) > 0 {
-		var likeRows []struct {
-			NodeUUID string
-			Count    int64
-		}
-		if err := r.db.Model(&model.ExpressionLike{}).Select("expression_node_uuid AS node_uuid, COUNT(*) AS count").Where("expression_node_uuid IN ?", sourceIDs).Group("expression_node_uuid").Scan(&likeRows).Error; err != nil {
-			return nil, err
-		}
-		for _, row := range likeRows {
-			likeCounts[row.NodeUUID] = row.Count
-		}
-		var commentRows []struct {
-			NodeUUID string
-			Count    int64
-		}
-		if err := r.db.Model(&model.ExpressionComment{}).Select("expression_node_uuid AS node_uuid, COUNT(*) AS count").Where("expression_node_uuid IN ? AND deleted_at IS NULL", sourceIDs).Group("expression_node_uuid").Scan(&commentRows).Error; err != nil {
-			return nil, err
-		}
-		for _, row := range commentRows {
-			commentCounts[row.NodeUUID] = row.Count
-		}
-	}
 	var citationRows []struct {
 		NodeUUID string
 		Count    int64
@@ -272,13 +242,6 @@ func (r *Repository) actions(ctx context.Context, nodes []model.ActionNode) ([]a
 		citationCounts[row.NodeUUID] = row.Count
 	}
 	for i := range result {
-		source := expressionSources[result[i].ID]
-		if source == "" {
-			source = result[i].ID
-		}
-		result[i].ExpressionSourceNodeUUID = source
-		result[i].LikeCount = likeCounts[source]
-		result[i].CommentCount = commentCounts[source]
 		result[i].CitationCount = citationCounts[result[i].ID]
 	}
 	return result, nil

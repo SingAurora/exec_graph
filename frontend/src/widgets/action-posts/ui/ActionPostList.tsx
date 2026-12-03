@@ -1,5 +1,5 @@
 import { useMemo, type ReactNode } from 'react'
-import { Footprints, Heart, Link2, MessageCircle, UserRound } from 'lucide-react'
+import { Footprints, Link2, UserRound } from 'lucide-react'
 import { useInfiniteList } from '../../../shared/lib/useInfiniteList'
 import { getActionExpression, getActionExpressionOrigin } from '../../../entities/action/lib/expressions'
 import { getActionContextIds } from '../../../entities/action/lib/graph'
@@ -108,8 +108,6 @@ function ActionPostItem({ node, contextCount, citationCount, unread, actions, us
           </> : (renderContext && <div className="pointer-events-auto relative z-10 inline-flex min-w-0 max-w-full items-center leading-5">{renderContext(node)}</div>)}
           {mode === 'expression' && showMetrics && <span className="ml-auto inline-flex items-center gap-3 leading-5">
             {citationCount !== undefined && <span className={`inline-flex items-center gap-1 whitespace-nowrap ${citationCount > 0 ? 'font-medium text-ink' : ''}`} title={`${citationCount} 次被引用`}><Link2 size={12} />{citationCount}</span>}
-            <span className="inline-flex items-center gap-1" title={`${node.likeCount ?? 0} 个赞`}><Heart size={12} />{node.likeCount ?? 0}</span>
-            <span className="inline-flex items-center gap-1" title={`${node.commentCount ?? 0} 条评论`}><MessageCircle size={12} />{node.commentCount ?? 0}</span>
             {contextCount !== undefined && <span className="inline-flex items-center gap-1 whitespace-nowrap" title={`${contextCount} 次行动支撑`}><Footprints size={12} />{contextCount}</span>}
           </span>}
         </div>

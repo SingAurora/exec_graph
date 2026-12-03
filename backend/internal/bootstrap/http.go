@@ -8,13 +8,11 @@ import (
 	appaccount "github.com/singaurora/exec-graph/backend/internal/application/account"
 	appaction "github.com/singaurora/exec-graph/backend/internal/application/action"
 	appcatalogue "github.com/singaurora/exec-graph/backend/internal/application/catalogue"
-	appcomment "github.com/singaurora/exec-graph/backend/internal/application/comment"
 	appdraft "github.com/singaurora/exec-graph/backend/internal/application/draft"
 	appfollowing "github.com/singaurora/exec-graph/backend/internal/application/following"
 	appgeneration "github.com/singaurora/exec-graph/backend/internal/application/generation"
 	appgraph "github.com/singaurora/exec-graph/backend/internal/application/graph"
 	appidentity "github.com/singaurora/exec-graph/backend/internal/application/identity"
-	applike "github.com/singaurora/exec-graph/backend/internal/application/like"
 	appmedia "github.com/singaurora/exec-graph/backend/internal/application/media"
 	nodedoc "github.com/singaurora/exec-graph/backend/internal/application/nodedoc"
 	appnotification "github.com/singaurora/exec-graph/backend/internal/application/notification"
@@ -22,13 +20,11 @@ import (
 	httpaccount "github.com/singaurora/exec-graph/backend/internal/http/endpoint/account"
 	httpaction "github.com/singaurora/exec-graph/backend/internal/http/endpoint/action"
 	httpcatalogue "github.com/singaurora/exec-graph/backend/internal/http/endpoint/catalogue"
-	httpcomment "github.com/singaurora/exec-graph/backend/internal/http/endpoint/comment"
 	httpdraft "github.com/singaurora/exec-graph/backend/internal/http/endpoint/draft"
 	httpfollowing "github.com/singaurora/exec-graph/backend/internal/http/endpoint/following"
 	httpgeneration "github.com/singaurora/exec-graph/backend/internal/http/endpoint/generation"
 	httpgraph "github.com/singaurora/exec-graph/backend/internal/http/endpoint/graph"
 	httpidentity "github.com/singaurora/exec-graph/backend/internal/http/endpoint/identity"
-	httplike "github.com/singaurora/exec-graph/backend/internal/http/endpoint/like"
 	httpmedia "github.com/singaurora/exec-graph/backend/internal/http/endpoint/media"
 	httpnotification "github.com/singaurora/exec-graph/backend/internal/http/endpoint/notification"
 	httpprofile "github.com/singaurora/exec-graph/backend/internal/http/endpoint/profile"
@@ -38,13 +34,11 @@ import (
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/account"
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/action"
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/catalogue"
-	commentpersist "github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/comment"
 	draftpersist "github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/draft"
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/following"
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/generation"
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/graph"
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/identity"
-	likepersist "github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/like"
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/media"
 	notificationpersist "github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/notification"
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/profile"
@@ -110,8 +104,6 @@ func HTTP(deps *Dependencies, logger *slog.Logger) http.Handler {
 		httpmedia.New(appmedia.New(media.New(deps.DB), objects, mediaLimits(deps.Config)), identityService),
 		httpgeneration.New(appgeneration.New(generation.New(deps.DB), draftProvider, analysisProvider, generationLimits(deps.Config)), identityService),
 		httpaccount.New(appaccount.New(account.New(deps.DB, identityRepository), deps.Sessions, sender, security.Passwords{}, identityService, codeTTL), identityService),
-		httpcomment.New(appcomment.New(commentpersist.New(deps.DB)), identityService),
-		httplike.New(applike.New(likepersist.New(deps.DB)), identityService),
 		httpnotification.New(appnotification.New(notificationpersist.New(deps.DB)), identityService),
 		deps.Config.App.AllowedOrigins, logger, deps.Frontend,
 	)

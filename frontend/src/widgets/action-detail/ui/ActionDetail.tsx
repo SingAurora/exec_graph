@@ -13,8 +13,6 @@ import { ProfilePreview } from '../../../entities/profile/ui/ProfilePreview'
 import { MarkdownContent } from '../../../shared/ui/MarkdownContent'
 import { HelpPopover } from '../../../shared/ui/help/HelpPopover'
 import { DetailPanelControls } from '../../../shared/ui/DetailPanelControls'
-import { ExpressionComments } from '../../comment/ui/ExpressionComments'
-import { ExpressionLikeButton } from '../../like/ui/ExpressionLikeButton'
 import type { NodeDocument } from '../../../features/action-generation/api/generation'
 
 /** 头部只显示承接和合入的直接来源；完整祖先背景留在形成过程展示。 */
@@ -147,7 +145,6 @@ export function ActionDetail({ node, actions, users, author, isHighlightTip, onH
     return <button className="primary-button" type="button" onClick={() => onEditExpression(node)}>生成表达</button>
   }
   const effectiveExpression = getActionExpression(actions, node.uuid)
-  const expressionSourceUuid = effectiveExpression.sourceNode?.uuid ?? node.uuid
   const expressionTitle = effectiveExpression.sourceNode?.expressionTitle || node.expressionTitle
 
   return (
@@ -179,8 +176,6 @@ export function ActionDetail({ node, actions, users, author, isHighlightTip, onH
       <div className="action-reading-document px-6 py-5">
         {recordMode === 'expression' && expressionTitle && <h2 className="mb-4 break-words text-xl font-semibold leading-[1.5] tracking-[-.02em] text-ink">{expressionTitle}</h2>}
         {recordMode === 'objective' ? <MarkdownContent markdown={objectiveMarkdown} images={node.images} showImageCaptions={false} /> : renderDocument(recordMode)}
-        {recordMode === 'expression' && <div className="mt-6 flex items-center"><ExpressionLikeButton nodeUuid={expressionSourceUuid} /></div>}
-        {recordMode === 'expression' && <ExpressionComments nodeUuid={expressionSourceUuid} />}
       </div>
       <footer className="flex flex-wrap items-center gap-x-5 gap-y-3 px-6 pb-6 pt-1">{renderFooter()}</footer>
       <AlertDialog.Root open={deleteOpen} onOpenChange={setDeleteOpen}>

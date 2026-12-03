@@ -46,9 +46,6 @@ export type ActionNode = {
   author?: UserProfile
   title?: string
   expressionTitle?: string
-  expressionSourceNodeUuid?: string
-  likeCount?: number
-  commentCount?: number
   citationCount?: number
   markdown: string
   objectiveMarkdown?: string
@@ -89,9 +86,6 @@ export type ActionDocumentUpdateMode = 'inherit' | 'update' | 'clear'
 export type ActionDraft = {
   title?: string
   expressionTitle?: string
-  expressionSourceNodeUuid?: string
-  likeCount?: number
-  commentCount?: number
   citationCount?: number
   markdown: string
   conversation: ChatMessage[]

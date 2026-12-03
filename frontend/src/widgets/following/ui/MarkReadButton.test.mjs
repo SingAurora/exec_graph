@@ -333,11 +333,23 @@ describe('MarkReadButton', () => {
 
   test('hides footer metrics in ActionPostList when configured and renders snapshot match line in CitationList', () => {
     const sourceNode = { ...makeNode('node-source', 1), authorUuid: 'user-1', expressionTitle: '源表达标题', expressionMarkdown: '这里藏着出沙秘诀', citationCount: 4 }
-    const targetNode = { ...makeNode('node-target', 2), authorUuid: 'user-2', likeCount: 3, commentCount: 2, citationCount: 1 }
+    const targetNode = { ...makeNode('node-target', 2), authorUuid: 'user-2', citationCount: 1 }
     const users = [
       { uuid: 'user-1', name: '作者甲', avatar: '', backgroundImage: '', bio: '', gender: 'unknown' },
       { uuid: 'user-2', name: '作者乙', avatar: '', backgroundImage: '', bio: '', gender: 'unknown' },
     ]
+    const defaultPostHtml = renderToStaticMarkup(createElement(ActionPostList, {
+      nodes: [targetNode],
+      actions: [sourceNode, targetNode],
+      users,
+      mode: 'expression',
+      onExplore() {},
+    }))
+    expect(defaultPostHtml).toContain('次被引用')
+    expect(defaultPostHtml).toContain('次行动支撑')
+    expect(defaultPostHtml).not.toContain('个赞')
+    expect(defaultPostHtml).not.toContain('条评论')
+
     const postHtml = renderToStaticMarkup(createElement(ActionPostList, {
       nodes: [targetNode],
       actions: [sourceNode, targetNode],
