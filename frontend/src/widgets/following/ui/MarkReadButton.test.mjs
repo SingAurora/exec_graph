@@ -315,4 +315,48 @@ describe('MarkReadButton', () => {
     expect(readAllPos).toBeGreaterThan(scrollPos)
     expect(panelPos).toBeGreaterThan(readAllPos)
   })
+
+  test('hides footer metrics in ActionPostList and citation count in CitationList when configured for notification feeds', () => {
+    const sourceNode = { ...makeNode('node-source', 1), authorUuid: 'user-1', expressionTitle: '源表达', expressionMarkdown: '源表达内容', citationCount: 4 }
+    const targetNode = { ...makeNode('node-target', 2), authorUuid: 'user-2', likeCount: 3, commentCount: 2, citationCount: 1 }
+    const users = [
+      { uuid: 'user-1', name: '作者甲', avatar: '', backgroundImage: '', bio: '', gender: 'unknown' },
+      { uuid: 'user-2', name: '作者乙', avatar: '', backgroundImage: '', bio: '', gender: 'unknown' },
+    ]
+    const postHtml = renderToStaticMarkup(createElement(ActionPostList, {
+      nodes: [targetNode],
+      actions: [sourceNode, targetNode],
+      users,
+      mode: 'expression',
+      showMetrics: false,
+      onExplore() {},
+    }))
+    expect(postHtml).toContain('作者乙')
+    expect(postHtml).not.toContain('次被引用')
+    expect(postHtml).not.toContain('个赞')
+    expect(postHtml).not.toContain('条评论')
+    expect(postHtml).not.toContain('次行动支撑')
+
+    const citationHtml = renderToStaticMarkup(createElement(CitationList, {
+      references: [{
+        uuid: 'node-source:node-target',
+        source: sourceNode,
+        target: targetNode,
+        sameAuthor: false,
+        incorporated: true,
+        isCitation: true,
+        stance: 'adopt',
+        opinion: '认同写法',
+        snapshot: '源表达内容',
+      }],
+      users,
+      active: true,
+      infinite: false,
+      showCitationCount: false,
+      onExplore() {},
+    }))
+    expect(citationHtml).toContain('作者乙')
+    expect(citationHtml).toContain('源表达')
+    expect(citationHtml).not.toContain('共被')
+  })
 })

@@ -28,6 +28,7 @@ type ActionPostListProps = {
   unreadNodeUuids?: Set<string>
   summaryLines?: 2 | 3
   dividers?: boolean
+  showMetrics?: boolean
   onExplore: (node: ActionNode, mode: ActionDocumentMode) => void
   renderPrimary?: (node: ActionNode) => ReactNode
   renderContext?: (node: ActionNode) => ReactNode
@@ -35,19 +36,19 @@ type ActionPostListProps = {
 }
 
 /** 表达／行动共用内容条目；文档、用户资料和图片各有独立入口，不互相触发跳转。 */
-export function ActionPostList({ nodes, actions, users, mode, searchQuery, infinite = false, active = true, showEnd, unreadNodeUuids, summaryLines, dividers = true, onExplore, renderPrimary, renderContext, renderTrailing }: ActionPostListProps) {
+export function ActionPostList({ nodes, actions, users, mode, searchQuery, infinite = false, active = true, showEnd, unreadNodeUuids, summaryLines, dividers = true, showMetrics = true, onExplore, renderPrimary, renderContext, renderTrailing }: ActionPostListProps) {
   const effectiveSummaryLines = summaryLines ?? (mode === 'expression' ? 3 : 2)
-  const contextCounts = useMemo(() => mode === 'expression'
+  const contextCounts = useMemo(() => mode === 'expression' && showMetrics
     ? new Map(nodes.map((node) => [node.uuid, getActionContextIds(actions.filter((action) => action.graphUuid === node.graphUuid), node.uuid).size]))
-    : new Map<string, number>(), [actions, nodes, mode])
+    : new Map<string, number>(), [actions, nodes, mode, showMetrics])
   const localCitationCounts = useMemo(() => {
     const counts = new Map<string, number>()
-    if (mode !== 'expression') return counts
+    if (mode !== 'expression' || !showMetrics) return counts
     for (const action of actions) {
       for (const citation of action.citations ?? []) counts.set(citation.sourceUuid, (counts.get(citation.sourceUuid) ?? 0) + 1)
     }
     return counts
-  }, [actions, mode])
+  }, [actions, mode, showMetrics])
   const { visibleCount, endRef, hasMore } = useInfiniteList({ itemCount: nodes.length, infinite, active })
 
   if (!nodes.length) return searchQuery?.trim()
@@ -56,14 +57,14 @@ export function ActionPostList({ nodes, actions, users, mode, searchQuery, infin
   return (
     <div className="min-w-0">
       <section className={dividers ? 'divide-y divide-line/60' : undefined}>
-        {(infinite ? nodes.slice(0, visibleCount) : nodes).map((node) => <ActionPostItem key={node.uuid} node={node} contextCount={contextCounts.get(node.uuid)} citationCount={mode === 'expression' ? (node.citationCount ?? localCitationCounts.get(node.uuid) ?? 0) : undefined} unread={unreadNodeUuids?.has(getActionExpression(actions, node.uuid).sourceNode?.uuid ?? node.uuid)} actions={actions} users={users} mode={mode} searchQuery={searchQuery} summaryLines={effectiveSummaryLines} dividers={dividers} onExplore={onExplore} renderPrimary={renderPrimary} renderContext={renderContext} renderTrailing={renderTrailing} />)}
+        {(infinite ? nodes.slice(0, visibleCount) : nodes).map((node) => <ActionPostItem key={node.uuid} node={node} contextCount={contextCounts.get(node.uuid)} citationCount={mode === 'expression' && showMetrics ? (node.citationCount ?? localCitationCounts.get(node.uuid) ?? 0) : undefined} unread={unreadNodeUuids?.has(getActionExpression(actions, node.uuid).sourceNode?.uuid ?? node.uuid)} actions={actions} users={users} mode={mode} searchQuery={searchQuery} summaryLines={effectiveSummaryLines} dividers={dividers} showMetrics={showMetrics} onExplore={onExplore} renderPrimary={renderPrimary} renderContext={renderContext} renderTrailing={renderTrailing} />)}
       </section>
       {(showEnd ?? infinite) && <ListEnd ref={endRef} hasMore={infinite && hasMore} className={dividers ? 'py-7' : 'py-8'} />}
     </div>
   )
 }
 
-function ActionPostItem({ node, contextCount, citationCount, unread, actions, users, mode, searchQuery, summaryLines = 2, dividers = true, onExplore, renderPrimary, renderContext, renderTrailing }: Omit<ActionPostListProps, 'nodes' | 'infinite' | 'active'> & { node: ActionNode; contextCount?: number; citationCount?: number; unread?: boolean }) {
+function ActionPostItem({ node, contextCount, citationCount, unread, actions, users, mode, searchQuery, summaryLines = 2, dividers = true, showMetrics = true, onExplore, renderPrimary, renderContext, renderTrailing }: Omit<ActionPostListProps, 'nodes' | 'infinite' | 'active'> & { node: ActionNode; contextCount?: number; citationCount?: number; unread?: boolean }) {
   const author = users.find((user) => user.uuid === node.authorUuid)
   const expression = mode === 'expression' ? getActionExpression(actions, node.uuid) : undefined
   const sourceAuthorUuid = expression?.sourceNode?.expressionSupplement?.authorUuid ?? expression?.sourceNode?.authorUuid
@@ -105,7 +106,7 @@ function ActionPostItem({ node, contextCount, citationCount, unread, actions, us
             </ProfilePreview>
             <time className="pointer-events-auto relative z-10 cursor-text" dateTime={node.createdAt} title={formatFullPublicationTime(node.createdAt)}>{formatPublicationTime(node.createdAt)}</time>
           </> : (renderContext && <div className="pointer-events-auto relative z-10 inline-flex min-w-0 max-w-full items-center leading-5">{renderContext(node)}</div>)}
-          {mode === 'expression' && <span className="ml-auto inline-flex items-center gap-3 leading-5">
+          {mode === 'expression' && showMetrics && <span className="ml-auto inline-flex items-center gap-3 leading-5">
             {citationCount !== undefined && <span className={`inline-flex items-center gap-1 whitespace-nowrap ${citationCount > 0 ? 'font-medium text-ink' : ''}`} title={`${citationCount} 次被引用`}><Link2 size={12} />{citationCount}</span>}
             <span className="inline-flex items-center gap-1" title={`${node.likeCount ?? 0} 个赞`}><Heart size={12} />{node.likeCount ?? 0}</span>
             <span className="inline-flex items-center gap-1" title={`${node.commentCount ?? 0} 条评论`}><MessageCircle size={12} />{node.commentCount ?? 0}</span>

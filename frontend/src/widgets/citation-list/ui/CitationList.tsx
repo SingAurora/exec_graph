@@ -23,6 +23,7 @@ type Props = {
   showEnd?: boolean
   showNodeCodes?: boolean
   showTypeBadge?: boolean
+  showCitationCount?: boolean
   dividers?: boolean
   unreadTargetUuids?: Set<string>
   onExplore: (reference: ActionReference) => void
@@ -43,7 +44,7 @@ const stanceQuoteBorderClass = {
 } as const
 
 /** 引用栏目展示“谁引用了谁的表达、态度和观点”，源表达收紧为紧凑单行锚点，避免与表达列表功能重合。 */
-export function CitationList({ references, users, active, infinite = true, searchQuery, showEnd, showNodeCodes = false, showTypeBadge = false, dividers = true, unreadTargetUuids, onExplore, renderContext, renderTrailing }: Props) {
+export function CitationList({ references, users, active, infinite = true, searchQuery, showEnd, showNodeCodes = false, showTypeBadge = false, showCitationCount = true, dividers = true, unreadTargetUuids, onExplore, renderContext, renderTrailing }: Props) {
   const citations = useMemo(() => references.filter((reference) => reference.isCitation), [references])
   const localCitationCounts = useMemo(() => {
     const counts = new Map<string, number>()
@@ -103,7 +104,7 @@ export function CitationList({ references, users, active, infinite = true, searc
                     <span className="shrink-0">·</span>
                     <span className="min-w-0 truncate text-copy/90 transition-colors group-hover:text-signal"><HighlightedText text={trimmedQuery ? getSearchExcerpt(summary, trimmedQuery) : summary} query={trimmedQuery} /></span>
                   </> : null}
-                  <span className="ml-auto shrink-0 whitespace-nowrap text-[11px] tabular-nums text-muted">共被 {citationCount} 次引用</span>
+                  {showCitationCount && <span className="ml-auto shrink-0 whitespace-nowrap text-[11px] tabular-nums text-muted">共被 {citationCount} 次引用</span>}
                 </div>
                 {showSnapshotSearchHit && <p className="mt-1 line-clamp-1 text-xs leading-5 text-copy/90 transition-colors group-hover:text-ink"><HighlightedText text={getSearchExcerpt(summary, trimmedQuery)} query={trimmedQuery} /></p>}
               </blockquote>
