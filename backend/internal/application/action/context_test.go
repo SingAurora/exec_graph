@@ -20,42 +20,51 @@ func citationGraph() Graph {
 }
 
 func TestResolveCitationsDefaultsToAdoptWithExpressionSnapshot(t *testing.T) {
-	sources, err := ResolveCitations(citationGraph(), []CitationStance{{SourceID: rootID, Version: 2}}, bobID)
+	opinion := "  支持这个做法  "
+	sources, err := ResolveCitations(citationGraph(), []CitationStance{{SourceID: rootID, Version: 2, Opinion: &opinion}}, bobID)
 	if err != nil || len(sources) != 1 {
 		t.Fatalf("default citation: sources=%v err=%v", sources, err)
 	}
 	got := sources[0]
-	if got.Stance != "adopt" || got.Opinion != "" || got.Snapshot != "root paper" || got.Kind != "citation" || got.ExpressionID != "root-expression" {
+	if got.Stance != "adopt" || got.Opinion != "支持这个做法" || got.Snapshot != "root paper" || got.Kind != "citation" || got.ExpressionID != "root-expression" {
 		t.Fatalf("unexpected citation: %+v", got)
 	}
 }
 
-func TestResolveCitationsRequiresOpinionForDoubtAndReject(t *testing.T) {
-	for _, stance := range []string{"doubt", "reject"} {
-		_, err := ResolveCitations(citationGraph(), []CitationStance{{SourceID: rootID, Version: 2, Stance: stance}}, bobID)
-		if err == nil || !strings.Contains(err.Error(), "观点") {
-			t.Fatalf("%s without opinion should fail, got %v", stance, err)
+func TestResolveCitationsRequiresOpinionForAllStances(t *testing.T) {
+	blank := "   "
+	valid := "  because  "
+	for _, stance := range []string{"", "adopt", "doubt", "reject"} {
+		if _, err := ResolveCitations(citationGraph(), []CitationStance{{SourceID: rootID, Version: 2, Stance: stance}}, bobID); err == nil || !strings.Contains(err.Error(), "观点") {
+			t.Fatalf("%q with nil opinion should fail, got %v", stance, err)
 		}
-		opinion := "  because  "
-		sources, err := ResolveCitations(citationGraph(), []CitationStance{{SourceID: rootID, Version: 2, Stance: stance, Opinion: &opinion}}, bobID)
-		if err != nil || sources[0].Stance != stance || sources[0].Opinion != "because" {
-			t.Fatalf("%s with opinion: %+v err=%v", stance, sources, err)
+		if _, err := ResolveCitations(citationGraph(), []CitationStance{{SourceID: rootID, Version: 2, Stance: stance, Opinion: &blank}}, bobID); err == nil || !strings.Contains(err.Error(), "观点") {
+			t.Fatalf("%q with blank opinion should fail, got %v", stance, err)
+		}
+		sources, err := ResolveCitations(citationGraph(), []CitationStance{{SourceID: rootID, Version: 2, Stance: stance, Opinion: &valid}}, bobID)
+		expectedStance := stance
+		if expectedStance == "" {
+			expectedStance = "adopt"
+		}
+		if err != nil || sources[0].Stance != expectedStance || sources[0].Opinion != "because" {
+			t.Fatalf("%q with opinion: %+v err=%v", stance, sources, err)
 		}
 	}
 }
 
 func TestResolveCitationsRejectsOwnAndInvalidCitations(t *testing.T) {
+	opinion := "理由"
 	cases := []struct {
 		name  string
 		actor string
 		cites []CitationStance
 	}{
-		{"own expression", aliceID, []CitationStance{{SourceID: rootID, Version: 2}}},
-		{"invalid stance", bobID, []CitationStance{{SourceID: rootID, Version: 2, Stance: "mention"}}},
-		{"unknown source", bobID, []CitationStance{{SourceID: "00000000-0000-4000-8000-0000000000ff", Version: 1}}},
-		{"stale version", bobID, []CitationStance{{SourceID: rootID, Version: 1}}},
-		{"duplicate", bobID, []CitationStance{{SourceID: rootID, Version: 2}, {SourceID: rootID, Version: 2}}},
-		{"zero version", bobID, []CitationStance{{SourceID: rootID}}},
+		{"own expression", aliceID, []CitationStance{{SourceID: rootID, Version: 2, Opinion: &opinion}}},
+		{"invalid stance", bobID, []CitationStance{{SourceID: rootID, Version: 2, Stance: "mention", Opinion: &opinion}}},
+		{"unknown source", bobID, []CitationStance{{SourceID: "00000000-0000-4000-8000-0000000000ff", Version: 1, Opinion: &opinion}}},
+		{"stale version", bobID, []CitationStance{{SourceID: rootID, Version: 1, Opinion: &opinion}}},
+		{"duplicate", bobID, []CitationStance{{SourceID: rootID, Version: 2, Opinion: &opinion}, {SourceID: rootID, Version: 2, Opinion: &opinion}}},
+		{"zero version", bobID, []CitationStance{{SourceID: rootID, Opinion: &opinion}}},
 	}
 	for _, tc := range cases {
 		if _, err := ResolveCitations(citationGraph(), tc.cites, tc.actor); err == nil {
@@ -65,14 +74,15 @@ func TestResolveCitationsRejectsOwnAndInvalidCitations(t *testing.T) {
 }
 
 func TestResolveCitationsRequiresPublishedNonEmptyExpression(t *testing.T) {
+	opinion := "理由"
 	graph := citationGraph()
 	graph.Nodes[0].ExpressionStatus = "draft"
-	if _, err := ResolveCitations(graph, []CitationStance{{SourceID: rootID, Version: 2}}, bobID); err == nil || !strings.Contains(err.Error(), "已发布") {
+	if _, err := ResolveCitations(graph, []CitationStance{{SourceID: rootID, Version: 2, Opinion: &opinion}}, bobID); err == nil || !strings.Contains(err.Error(), "已发布") {
 		t.Fatalf("draft expression should not be citable, got %v", err)
 	}
 	graph = citationGraph()
 	graph.Nodes[0].Expression.Markdown = "  "
-	if _, err := ResolveCitations(graph, []CitationStance{{SourceID: rootID, Version: 2}}, bobID); err == nil || !strings.Contains(err.Error(), "已发布") {
+	if _, err := ResolveCitations(graph, []CitationStance{{SourceID: rootID, Version: 2, Opinion: &opinion}}, bobID); err == nil || !strings.Contains(err.Error(), "已发布") {
 		t.Fatalf("empty expression should not be citable, got %v", err)
 	}
 }

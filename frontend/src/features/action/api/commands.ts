@@ -4,8 +4,8 @@ import type { ActionContextNode } from '../../../entities/action/api/context'
 /** 表达文档的显式处理意图。 */
 export type DocumentUpdate = { mode: 'inherit' } | { mode: 'clear' } | { mode: 'update'; title?: string; markdown: string }
 
-/** 引用另一个人的表达；版本用于检测来源变化。 */
-export type CitationInput = { sourceUuid: string; version: number; stance?: 'adopt' | 'doubt' | 'reject'; opinion?: string }
+/** 引用另一个人的表达；版本用于检测来源变化，每条引用都必须填写观点。 */
+export type CitationInput = { sourceUuid: string; version: number; stance?: 'adopt' | 'doubt' | 'reject'; opinion: string }
 
 /** 直接创建节点：行动和引用由用户填写，表达随后单独生成。 */
 export type CreateActionInput = {

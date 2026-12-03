@@ -209,13 +209,13 @@ describe('MarkReadButton', () => {
     const adoptArticle = html.match(/<article[^>]*data-reference-id="node-source-untitled:node-target-adopt"[\s\S]*?<\/article>/)?.[0] ?? ''
     const rejectArticle = html.match(/<article[^>]*data-reference-id="node-source-titled:node-target-reject"[\s\S]*?<\/article>/)?.[0] ?? ''
 
-    // 质疑条目：第一行依次呈现“作者乙 质疑 了 作者甲 的 先炖还是先炒”，其下紧跟左竖线观点
+    // 质疑条目：第一行只含“作者乙 质疑 了 作者甲”，第二行独立展示源标题“先炖还是先炒”，其下紧跟左竖线观点
     expect(doubtArticle).not.toContain('观点：')
+    expect(doubtArticle).not.toContain('>的<')
     const pAuthorTarget = doubtArticle.indexOf('作者乙')
     const pStance = doubtArticle.indexOf('质疑')
     const pLe = doubtArticle.indexOf('>了<')
     const pAuthorSource = doubtArticle.indexOf('作者甲')
-    const pDe = doubtArticle.indexOf('>的<')
     const pSourceTitle = doubtArticle.indexOf('先炖还是先炒')
     const pOpinion = doubtArticle.indexOf('我觉得先炒番茄出沙更容易挂汁')
     const pGraph = doubtArticle.indexOf('番茄面复盘')
@@ -224,8 +224,7 @@ describe('MarkReadButton', () => {
     expect(pAuthorTarget).toBeLessThan(pStance)
     expect(pStance).toBeLessThan(pLe)
     expect(pLe).toBeLessThan(pAuthorSource)
-    expect(pAuthorSource).toBeLessThan(pDe)
-    expect(pDe).toBeLessThan(pSourceTitle)
+    expect(pAuthorSource).toBeLessThan(pSourceTitle)
     expect(pSourceTitle).toBeLessThan(pOpinion)
     expect(pOpinion).toBeLessThan(pGraph)
     expect(pGraph).toBeLessThan(pTime)

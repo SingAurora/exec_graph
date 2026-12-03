@@ -113,15 +113,15 @@ func ResolveCitations(graph Graph, citations []CitationStance, actorID string) (
 		if stance != "adopt" && stance != "doubt" && stance != "reject" {
 			return nil, fault.New(fault.Invalid, "引用态度只能是 adopt、doubt 或 reject")
 		}
-		opinion := ""
-		if citation.Opinion != nil {
-			opinion = strings.TrimSpace(*citation.Opinion)
-			if opinion == "" || utf8.RuneCountInString(opinion) > constants.ContextGuideLimit {
-				return nil, fault.New(fault.Invalid, "引用观点不合法")
-			}
+		if citation.Opinion == nil {
+			return nil, fault.New(fault.Invalid, "引用必须填写观点")
 		}
-		if stance != "adopt" && opinion == "" {
-			return nil, fault.New(fault.Invalid, "质疑或反对必须说明观点")
+		opinion := strings.TrimSpace(*citation.Opinion)
+		if opinion == "" {
+			return nil, fault.New(fault.Invalid, "引用必须填写观点")
+		}
+		if utf8.RuneCountInString(opinion) > constants.ContextGuideLimit {
+			return nil, fault.New(fault.Invalid, "引用观点不合法")
 		}
 		sources = append(sources, GenerationSource{GraphID: graph.ID, NodeID: node.ID, Kind: "citation", Version: node.Version, ExpressionID: node.Expression.ID, ExpressionText: node.Expression.Markdown, Stance: stance, Opinion: opinion, Snapshot: node.Expression.Markdown})
 	}

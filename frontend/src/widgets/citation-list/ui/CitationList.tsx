@@ -42,7 +42,7 @@ const stanceBorderClass = {
   reject: 'border-coral/50',
 } as const
 
-/** 引用栏目展示纯行为记录：“谁 + 态度 + 了 + 源作者 + 的 + 源表达”，有观点时轻缩进展示在下方。 */
+/** 引用栏目展示行为记录：首行突出“谁以何态度引用了谁”，第二行独立展示源表达标题，下方展示观点。 */
 export function CitationList({ references, users, active, infinite = true, searchQuery, showEnd, showNodeCodes = false, showTypeBadge = false, dividers = true, unreadTargetUuids, onExplore, renderContext, renderTrailing }: Props) {
   const citations = useMemo(() => references.filter((reference) => reference.isCitation), [references])
   const usersById = useMemo(() => new Map(users.map((user) => [user.uuid, user])), [users])
@@ -96,23 +96,17 @@ export function CitationList({ references, users, active, infinite = true, searc
                     <ProfilePreview profile={sourceAuthor} userUuid={reference.source.authorUuid} className="pointer-events-auto relative z-10 inline-flex max-w-full items-center rounded-sm text-copy hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal">
                       <span className="truncate font-medium">{sourceAuthorName}</span>
                     </ProfilePreview>
-                    {(sourceTitle || summary) && (
-                      <span className="inline-flex min-w-0 max-w-full items-center gap-1">
-                        <span className="shrink-0 text-muted">的</span>
-                        {sourceTitle ? (
-                          <span className="min-w-0 truncate font-medium text-ink transition-colors group-hover:text-signal">
-                            <HighlightedText text={sourceTitle} query={trimmedQuery} />
-                          </span>
-                        ) : (
-                          <span className="min-w-0 truncate text-copy transition-colors group-hover:text-signal">
-                            <HighlightedText text={trimmedQuery ? getSearchExcerpt(summary, trimmedQuery) : summary} query={trimmedQuery} />
-                          </span>
-                        )}
-                      </span>
-                    )}
                   </div>
                   {renderTrailing && <div className="pointer-events-auto relative z-10 ml-auto shrink-0">{renderTrailing(reference)}</div>}
                 </div>
+                {(sourceTitle || summary) && (
+                  <div className="mt-1.5 flex min-w-0 items-center gap-1.5 text-sm leading-6">
+                    <Link2 size={13} className="shrink-0 text-muted" />
+                    <span className={`min-w-0 truncate transition-colors group-hover:text-signal ${sourceTitle ? 'font-medium text-ink' : 'text-copy'}`}>
+                      <HighlightedText text={sourceTitle || (trimmedQuery ? getSearchExcerpt(summary, trimmedQuery) : summary)} query={trimmedQuery} />
+                    </span>
+                  </div>
+                )}
                 {opinion && (
                   <p className={`mt-2 line-clamp-2 whitespace-pre-wrap border-l-2 pl-3 text-sm leading-[1.75] text-copy transition-colors group-hover:text-ink ${reference.stance ? stanceBorderClass[reference.stance] : 'border-signal/40'}`}>
                     <HighlightedText text={trimmedQuery ? getSearchExcerpt(opinion, trimmedQuery) : opinion} query={trimmedQuery} />

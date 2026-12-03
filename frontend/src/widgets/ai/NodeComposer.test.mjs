@@ -14,6 +14,8 @@ describe('direct node composer', () => {
     expect(html).toContain('创建新节点')
     expect(html).toContain('行动')
     expect(html).toContain('引用其他人的表达')
+    expect(html).toContain('每条引用都必须填写观点')
+    expect(html).not.toContain('质疑或反对时必须写观点')
     expect(html).toContain('发布节点')
     expect(html).toContain('他人的表达')
     expect(html).not.toContain('整理行动草稿')
