@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { Link2, MessageCircle } from 'lucide-react'
+import { Check, Link2, MessageCircle } from 'lucide-react'
 import type { DiscoveryUser } from '../../../entities/profile/api/profiles'
 import { ProfilePreview } from '../../../entities/profile/ui/ProfilePreview'
 import { formatFullPublicationTime, formatPublicationTime } from '../../../shared/lib/date'
@@ -9,6 +9,7 @@ import { Avatar } from '../../../shared/ui/Avatar'
 import { EmptyState, ListEmptyState } from '../../../shared/ui/empty-state/EmptyState'
 import { HighlightedText } from '../../../shared/ui/HighlightedText'
 import { ListEnd } from '../../../shared/ui/ListEnd'
+import { Tooltip } from '../../../shared/ui/tooltip/Tooltip'
 
 type Props = {
   users: DiscoveryUser[]
@@ -20,7 +21,16 @@ type Props = {
   onOpenExpression?: (graphUuid: string, nodeUuid: string) => void
 }
 
-/** 发现页高被引用户列表：以“作者主体 + 被引用影响力 + 高被引代表表达”建立人际发现入口。 */
+function buildAdoptTooltip(user: DiscoveryUser, adoptRate: number): string {
+  const details = [
+    user.adoptCount > 0 ? `认可 ${user.adoptCount}` : '',
+    user.doubtCount > 0 ? `质疑 ${user.doubtCount}` : '',
+    user.rejectCount > 0 ? `反对 ${user.rejectCount}` : '',
+  ].filter(Boolean)
+  return details.length > 0 ? `认可率 ${adoptRate}%（${details.join(' · ')}）` : `认可率 ${adoptRate}%`
+}
+
+/** 发现页高被引用户列表：以“作者主体 + 被引用影响力与认可率 + 高被引代表表达”建立人际发现入口。 */
 export function DiscoveryUserList({
   users,
   searchQuery,
@@ -50,35 +60,41 @@ export function DiscoveryUserList({
         {users.map((user) => {
           const bioSummary = getMarkdownSummary(user.bio)
           const topExpressions = user.topExpressions ?? []
+          const adoptRate = user.citationCount > 0 ? Math.round((user.adoptCount / user.citationCount) * 100) : 0
+          const adoptTooltip = user.citationCount > 0 ? buildAdoptTooltip(user, adoptRate) : ''
           return (
-            <li key={user.uuid} className="group py-5" data-user-id={user.uuid}>
+            <li key={user.uuid} className="py-5" data-user-id={user.uuid}>
               <div className="flex min-w-0 items-start gap-3.5">
                 <ProfilePreview profile={user} userUuid={user.uuid} className="inline-flex shrink-0 rounded-lg focus-visible:outline-2 focus-visible:outline-signal">
                   <Avatar profile={user} size="profile" />
                 </ProfilePreview>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                    <ProfilePreview profile={user} userUuid={user.uuid} className="min-w-0 rounded-sm hover:text-signal group-hover:text-signal focus-visible:outline-2 focus-visible:outline-signal">
+                    <ProfilePreview profile={user} userUuid={user.uuid} className="min-w-0 rounded-sm hover:text-signal focus-visible:outline-2 focus-visible:outline-signal">
                       <strong className="block truncate text-base font-semibold leading-6 transition-colors"><HighlightedText text={user.name} query={searchQuery} /></strong>
                     </ProfilePreview>
                   </div>
-                  <p className={`mt-1 line-clamp-2 text-sm leading-6 transition-colors ${bioSummary ? 'text-copy group-hover:text-ink' : 'text-muted'}`}>
+                  <p className={`mt-1 line-clamp-2 text-sm leading-6 ${bioSummary ? 'text-copy' : 'text-muted'}`}>
                     {bioSummary ? <HighlightedText text={bioSummary} query={searchQuery} /> : '暂无简介'}
                   </p>
-                  <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs leading-5 text-muted">
-                    <span className={`inline-flex items-center gap-1 whitespace-nowrap ${user.citationCount > 0 ? 'font-medium text-ink' : ''}`} title={`全站被引用 ${user.citationCount} 次`}>
-                      <Link2 size={12} />被引用 {user.citationCount} 次
-                    </span>
-                    {user.citationCount > 0 && (
-                      <span className="inline-flex flex-wrap items-center gap-2 whitespace-nowrap">
-                        {user.adoptCount > 0 && <span className="text-signal">认可 {user.adoptCount}</span>}
-                        {user.doubtCount > 0 && <span className="text-copy">质疑 {user.doubtCount}</span>}
-                        {user.rejectCount > 0 && <span className="text-coral">反对 {user.rejectCount}</span>}
+                  <div className="mt-2 flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs leading-5 text-muted">
+                    <Tooltip content={`${user.citationCount} 次被引用`}>
+                      <span className={`inline-flex items-center gap-1 whitespace-nowrap tabular-nums ${user.citationCount > 0 ? 'font-medium text-ink' : ''}`} data-tooltip={`${user.citationCount} 次被引用`}>
+                        <Link2 size={12} />{user.citationCount}
                       </span>
+                    </Tooltip>
+                    {user.citationCount > 0 && (
+                      <Tooltip content={adoptTooltip}>
+                        <span className="inline-flex items-center gap-1 whitespace-nowrap font-medium tabular-nums text-adopt" data-tooltip={adoptTooltip}>
+                          <Check size={12} />{adoptRate}%
+                        </span>
+                      </Tooltip>
                     )}
-                    <span className="inline-flex items-center gap-1 whitespace-nowrap">
-                      <MessageCircle size={12} />{user.expressionCount} 条表达
-                    </span>
+                    <Tooltip content={`${user.expressionCount} 条表达`}>
+                      <span className="inline-flex items-center gap-1 whitespace-nowrap tabular-nums" data-tooltip={`${user.expressionCount} 条表达`}>
+                        <MessageCircle size={12} />{user.expressionCount}
+                      </span>
+                    </Tooltip>
                     {user.recentActionAt && (
                       <time dateTime={user.recentActionAt} title={formatFullPublicationTime(user.recentActionAt)}>
                         最近活跃 {formatPublicationTime(user.recentActionAt)}
@@ -92,20 +108,25 @@ export function DiscoveryUserList({
                   {topExpressions.slice(0, 2).map((expr) => {
                     const label = expr.expressionTitle?.trim() || getMarkdownSummary(expr.expressionMarkdown) || '表达'
                     return (
-                      <button
-                        key={expr.uuid}
-                        type="button"
-                        onClick={() => onOpenExpression?.(expr.graphUuid, expr.uuid)}
-                        className="group/expr flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-sm border-0 bg-transparent px-0 py-0.5 text-left text-xs leading-5 text-muted transition-colors focus-visible:outline-2 focus-visible:outline-signal"
-                        title={`查看「${expr.graphTitle}」中的高被引表达：${label}`}
-                      >
-                        <span className="min-w-0 flex-1 truncate transition-colors group-hover/expr:text-signal">
-                          <span className="text-copy">{expr.graphTitle}</span>
-                          {' · '}
-                          <span className="font-medium text-ink group-hover/expr:text-signal">{label}</span>
-                        </span>
-                        <span className="shrink-0 whitespace-nowrap">被引用 {expr.citationCount} 次</span>
-                      </button>
+                      <div key={expr.uuid} className="flex min-w-0 items-center gap-2.5">
+                        <button
+                          type="button"
+                          onClick={() => onOpenExpression?.(expr.graphUuid, expr.uuid)}
+                          className="group/expr flex min-w-0 flex-1 cursor-pointer items-center rounded-sm border-0 bg-transparent px-0 py-0.5 text-left text-xs leading-5 transition-colors focus-visible:outline-2 focus-visible:outline-signal"
+                          title={`查看「${expr.graphTitle}」中的高被引表达：${label}`}
+                        >
+                          <span className="min-w-0 flex-1 truncate transition-colors group-hover/expr:text-signal">
+                            <span className="text-copy">{expr.graphTitle}</span>
+                            {' · '}
+                            <span className="font-medium text-ink group-hover/expr:text-signal">{label}</span>
+                          </span>
+                        </button>
+                        <Tooltip content={`${expr.citationCount} 次被引用`}>
+                          <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs leading-5 text-muted tabular-nums" data-tooltip={`${expr.citationCount} 次被引用`}>
+                            <Link2 size={11} />{expr.citationCount}
+                          </span>
+                        </Tooltip>
+                      </div>
                     )
                   })}
                 </div>
