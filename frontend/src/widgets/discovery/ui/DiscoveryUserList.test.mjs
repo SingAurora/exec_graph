@@ -1,8 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { ToastProvider } from '../../../shared/ui/toast/Toast.tsx'
 import { DiscoveryUserList } from './DiscoveryUserList.tsx'
 
 const makeUser = (overrides = {}) => ({
@@ -49,36 +47,29 @@ const makeUser = (overrides = {}) => ({
 })
 
 describe('DiscoveryUserList', () => {
-  test('renders author citation stats, non-zero stance counts, up to 2 top expressions, and clean hover styles', () => {
+  test('renders author citation stats, non-zero stance counts, up to 2 top expressions without follow buttons', () => {
     const html = renderToStaticMarkup(
-      createElement(
-        ToastProvider,
-        null,
-        createElement(DiscoveryUserList, {
-          users: [
-            makeUser(),
-            makeUser({
-              uuid: 'user-self',
-              name: '我自己',
-              bio: '',
-              citationCount: 0,
-              adoptCount: 0,
-              doubtCount: 0,
-              rejectCount: 0,
-              expressionCount: 1,
-              recentActionAt: undefined,
-              topExpressions: [],
-            }),
-          ],
-          currentUserUuid: 'user-self',
-          followingUserUuids: ['user-1'],
-          searchQuery: '火候',
-          active: true,
-          hasMore: false,
-          onSetUserFollow: async () => true,
-          onOpenExpression() {},
-        }),
-      ),
+      createElement(DiscoveryUserList, {
+        users: [
+          makeUser(),
+          makeUser({
+            uuid: 'user-2',
+            name: '作者乙',
+            bio: '',
+            citationCount: 0,
+            adoptCount: 0,
+            doubtCount: 0,
+            rejectCount: 0,
+            expressionCount: 1,
+            recentActionAt: undefined,
+            topExpressions: [],
+          }),
+        ],
+        searchQuery: '火候',
+        active: true,
+        hasMore: false,
+        onOpenExpression() {},
+      }),
     )
 
     expect(html).toContain('作者甲')
@@ -95,8 +86,9 @@ describe('DiscoveryUserList', () => {
     expect(html).toContain('红烧肉火候')
     expect(html).toContain('冰糖炒至枣红微泡时下肉')
     expect(html).not.toContain('不应展示第三条')
-    expect(html).toContain('已关注')
-    expect(html).toContain('我自己')
+    expect(html).not.toContain('关注用户')
+    expect(html).not.toContain('已关注')
+    expect(html).toContain('作者乙')
     expect(html).toContain('暂无简介')
     expect(html).toContain('没有更多了')
     expect(html).not.toContain('hover:bg-soft')
@@ -107,30 +99,13 @@ describe('DiscoveryUserList', () => {
     expect(listHtml).not.toContain('focusable=')
   })
 
-  test('hides follow button when follow handler is omitted and renders empty state on no hits', () => {
-    const readOnlyHtml = renderToStaticMarkup(
-      createElement(
-        ToastProvider,
-        null,
-        createElement(DiscoveryUserList, {
-          users: [makeUser({ topExpressions: [] })],
-          active: true,
-        }),
-      ),
-    )
-    expect(readOnlyHtml).toContain('作者甲')
-    expect(readOnlyHtml).not.toContain('关注用户')
-
+  test('renders empty state when search has no matching users', () => {
     const emptySearchHtml = renderToStaticMarkup(
-      createElement(
-        QueryClientProvider,
-        { client: new QueryClient() },
-        createElement(DiscoveryUserList, {
-          users: [],
-          searchQuery: '不存在的关键词',
-          active: true,
-        }),
-      ),
+      createElement(DiscoveryUserList, {
+        users: [],
+        searchQuery: '不存在的关键词',
+        active: true,
+      }),
     )
     expect(emptySearchHtml).toContain('没有找到匹配的用户')
     expect(emptySearchHtml).toContain('换个关键词试试')

@@ -27,12 +27,9 @@ type Props = {
   graphs: Graph[]
   users: UserProfile[]
   active: boolean
-  currentUserUuid?: string
-  followingUserUuids?: string[]
   onOpenNode: (node: ActionNode, mode: ActionDocumentMode) => void
   onOpenExpression?: (graphUuid: string, nodeUuid: string) => void
   onOpenGraph: (id: string) => void
-  onSetUserFollow?: (id: string, following: boolean) => boolean | Promise<boolean>
   onSearchGraphs?: (keyword: string) => void
   showRecentGraphs?: boolean
   remoteFeed?: boolean
@@ -44,12 +41,9 @@ export function Discovery({
   graphs,
   users,
   active,
-  currentUserUuid,
-  followingUserUuids = [],
   onOpenNode,
   onOpenExpression,
   onOpenGraph,
-  onSetUserFollow,
   showRecentGraphs = true,
   remoteFeed = false,
 }: Props) {
@@ -269,7 +263,7 @@ export function Discovery({
           <div className={showRecentGraphs ? "mt-1 grid grid-cols-[minmax(0,1fr)_220px] items-start gap-7 max-[800px]:grid-cols-1" : "mt-1 grid grid-cols-1"}>
             <div className="min-w-0">
               <TabsContent value="expressions" keepMounted><ActionPostList key={`${deferredQuery}:${expressionSort}`} nodes={visibleExpressions} actions={publicActions} users={sourceUsers} mode="expression" searchQuery={deferredQuery} infinite={!remoteFeed} showEnd={!remoteFeed || !hasMoreExpressions} active={active && tab === 'expressions'} onExplore={onOpenNode} renderContext={context} /></TabsContent>
-              <TabsContent value="users" keepMounted><DiscoveryUserList users={visibleUsers} currentUserUuid={currentUserUuid} followingUserUuids={followingUserUuids} searchQuery={deferredUserQuery} active={active && tab === 'users'} hasMore={remoteFeed ? Boolean(hasMoreUsers) : false} loadingMore={remoteFeed ? loadingMoreUsers : false} onLoadMore={remoteFeed ? () => { void fetchMoreUsers() } : undefined} onSetUserFollow={onSetUserFollow} onOpenExpression={handleOpenExpression} /></TabsContent>
+              <TabsContent value="users" keepMounted><DiscoveryUserList users={visibleUsers} searchQuery={deferredUserQuery} active={active && tab === 'users'} hasMore={remoteFeed ? Boolean(hasMoreUsers) : false} loadingMore={remoteFeed ? loadingMoreUsers : false} onLoadMore={remoteFeed ? () => { void fetchMoreUsers() } : undefined} onOpenExpression={handleOpenExpression} /></TabsContent>
             </div>
             {showRecentGraphs && <RecentGraphsAside items={graphActivities} active={active} remote={remoteFeed} onOpen={onOpenGraph} />}
           </div>
