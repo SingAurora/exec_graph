@@ -24,7 +24,7 @@ const renderCard = (profileOverrides = {}, stats = { expressions: 12, actions: 3
   )
 
 describe('SidebarProfileCard', () => {
-  test('merges avatar, name and location into one profile link alongside two stat links', () => {
+  test('merges avatar, name and location into one profile link alongside two icon stat links', () => {
     const html = renderCard()
     const profileHref = `#profile?userUuid=${encodeURIComponent(baseProfile.uuid)}`
 
@@ -34,34 +34,40 @@ describe('SidebarProfileCard', () => {
     expect(html).toContain('>主页<')
     expect(html).toContain('乔')
     expect(html).toContain('福建省')
-  })
-
-  test('renders symmetrical two-column stats for expressions and actions', () => {
-    const html = renderCard({}, { expressions: 12, actions: 34 })
-    const profileHref = `#profile?userUuid=${encodeURIComponent(baseProfile.uuid)}`
-
-    expect(html).toContain('grid-cols-2')
-    expect(html).not.toContain('grid-cols-3')
     expect(html).toContain(`href="${profileHref}&amp;tab=expressions"`)
     expect(html).toContain(`href="${profileHref}&amp;tab=actions"`)
-    expect(html).toContain('>12<')
-    expect(html).toContain('>表达<')
-    expect(html).toContain('>34<')
-    expect(html).toContain('>行动<')
+    expect(html).toContain('data-tooltip="12 条表达"')
+    expect(html).toContain('data-tooltip="34 条行动"')
+    expect(html).not.toContain('title="查看全部表达')
+    expect(html).not.toContain('title="查看全部行动')
+    expect(html).not.toContain('grid-cols-2')
   })
 
-  test('clamps non-empty bio summaries to two lines and omits empty or image-only bios', () => {
+  test('renders real compact markdown in a height-capped container and keeps image-only markdown bios visible', () => {
     const withBio = renderCard()
-    expect(withBio).toContain('line-clamp-2')
-    expect(withBio).toContain('认真吃饭 每天记录一件小事。')
-    expect(withBio).not.toContain('<strong>')
+    expect(withBio).toContain('max-h-[128px]')
+    expect(withBio).toContain('overflow-hidden')
+    expect(withBio).toContain('<strong>认真吃饭</strong>')
+    expect(withBio).toContain('每天记录一件小事。')
+    expect(withBio).not.toContain('line-clamp-2')
 
+    const imageOnlyMarkdown = renderCard({ bio: '![封面][cover]\n\n[cover]: /cover.jpg', bioMarkdown: true })
+    expect(imageOnlyMarkdown).toContain('profile-biography')
+    expect(imageOnlyMarkdown).toContain('src="/cover.jpg"')
+  })
+
+  test('omits empty bios and image-only plain bios without placeholder copy', () => {
     const emptyBio = renderCard({ bio: '   ' })
     expect(emptyBio).not.toContain('该用户没有更多想表达的事情。')
     expect(emptyBio).not.toContain('profile-biography')
 
-    const imageOnlyBio = renderCard({ bio: '![封面][cover]\n\n[cover]: /cover.jpg' })
-    expect(imageOnlyBio).not.toContain('该用户没有更多想表达的事情。')
-    expect(imageOnlyBio).not.toContain('profile-biography')
+    const imageOnlyPlain = renderCard({ bio: '![封面][cover]\n\n[cover]: /cover.jpg', bioMarkdown: false })
+    expect(imageOnlyPlain).not.toContain('该用户没有更多想表达的事情。')
+    expect(imageOnlyPlain).not.toContain('profile-biography')
+
+    const plainTextBio = renderCard({ bio: '**认真吃饭**\n\n每天记录一件小事。', bioMarkdown: false })
+    expect(plainTextBio).toContain('profile-biography')
+    expect(plainTextBio).toContain('认真吃饭')
+    expect(plainTextBio).not.toContain('<strong>')
   })
 })

@@ -104,17 +104,17 @@ export function AppShell({
                         href={'#' + view} key={view}><Icon size={19} strokeWidth={1.8}/>{label}</a>)}
                 </nav>
                 {/* 底部：加载时隐藏资料卡和退出，只保留主题切换。 */}
-                <div className="mt-auto grid gap-5">
+                <div className="mt-auto grid gap-3">
                     {!loading && profile && profileStats && <SidebarProfileCard profile={profile} stats={profileStats}/>}
-                    <div className="grid gap-2">
-                        <div className={loading ? 'grid gap-[7px]' : 'grid grid-cols-2 gap-[7px]'}>
+                    <div className="grid gap-1.5">
+                        <div className={loading ? 'grid gap-[7px]' : 'grid grid-cols-2 gap-1.5'}>
                             <button
-                                className="inline-flex min-h-[34px] items-center justify-center gap-1.5 rounded-md border border-line bg-transparent px-[7px] py-1.5 text-xs font-semibold text-muted transition hover:border-signal hover:text-signal"
-                                type="button" onClick={toggleTheme}><span className="inline-flex">{theme === 'dark' ? <Sun size={15}/> :
-                                <Moon size={15}/>}</span>{theme === 'dark' ? '浅色模式' : '深色模式'}</button>
+                                className="inline-flex min-h-[32px] items-center justify-center gap-1.5 rounded-md bg-transparent px-2 py-1.5 text-xs font-medium text-muted transition hover:bg-soft hover:text-signal"
+                                type="button" onClick={toggleTheme}><span className="inline-flex">{theme === 'dark' ? <Sun size={14}/> :
+                                <Moon size={14}/>}</span>{theme === 'dark' ? '浅色模式' : '深色模式'}</button>
                             {!loading && onLogout && <button
-                                className="inline-flex min-h-[34px] items-center justify-center gap-1.5 rounded-md border border-line bg-transparent px-[7px] py-1.5 text-xs font-semibold text-muted transition hover:border-coral hover:text-coral"
-                                type="button" onClick={onLogout}><span className="inline-flex"><LogOut size={15}/></span>退出登录</button>}
+                                className="inline-flex min-h-[32px] items-center justify-center gap-1.5 rounded-md bg-transparent px-2 py-1.5 text-xs font-medium text-muted transition hover:bg-soft hover:text-coral"
+                                type="button" onClick={onLogout}><span className="inline-flex"><LogOut size={14}/></span>退出登录</button>}
                         </div>
                         <SiteFooter />
                     </div>

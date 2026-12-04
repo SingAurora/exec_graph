@@ -1,11 +1,13 @@
-import { ChevronRight } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { ChevronRight, Footprints, MessageCircle } from 'lucide-react'
 import type { UserProfile } from '../../entities/profile/model/types'
 import { Avatar } from '../../shared/ui/Avatar'
 import { GenderMark } from '../../shared/ui/profile/GenderMark'
 import { ProfileBiography } from '../../entities/profile/ui/ProfileBiography'
+import { hasCompactBiography } from '../../entities/profile/lib/biography'
 import { ProfileCover } from '../../entities/profile/ui/ProfileCover'
 import { formatMainlandLocation } from '../../entities/profile/model/mainland-regions'
-import { getMarkdownSummary } from '../../shared/lib/markdownSummary'
+import { Tooltip } from '../../shared/ui/tooltip/Tooltip'
 
 /** Personal content totals, using the same definitions as the public profile. */
 export type SidebarProfileStats = {
@@ -16,15 +18,43 @@ export type SidebarProfileStats = {
 /** Identifies the signed-in account and links to its public content categories. */
 export function SidebarProfileCard({ profile, stats }: { profile: UserProfile; stats: SidebarProfileStats }) {
   const profileHref = '#profile?userUuid=' + encodeURIComponent(profile.uuid)
-  const hasBioSummary = Boolean(getMarkdownSummary(profile.bio))
+  const bioMarkdown = profile.bioMarkdown ?? false
+  const showBiography = hasCompactBiography(profile.bio, bioMarkdown)
+  const bioViewportRef = useRef<HTMLDivElement>(null)
+  const bioContentRef = useRef<HTMLDivElement>(null)
+  const [bioOverflowing, setBioOverflowing] = useState(false)
+
+  useEffect(() => {
+    if (!showBiography) {
+      setBioOverflowing(false)
+      return
+    }
+    const viewport = bioViewportRef.current
+    const content = bioContentRef.current
+    if (!viewport || !content) return
+
+    const updateOverflow = () => {
+      const overflowing = content.scrollHeight > viewport.clientHeight + 1 || viewport.scrollHeight > viewport.clientHeight + 1
+      setBioOverflowing((current) => (current === overflowing ? current : overflowing))
+    }
+
+    updateOverflow()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(updateOverflow)
+    observer.observe(viewport)
+    observer.observe(content)
+    return () => observer.disconnect()
+  }, [showBiography, profile.bio, bioMarkdown])
+
   const categories = [
-    { tab: 'expressions', label: '表达', count: stats.expressions },
-    { tab: 'actions', label: '行动', count: stats.actions },
+    { tab: 'expressions', label: '表达', count: stats.expressions, Icon: MessageCircle },
+    { tab: 'actions', label: '行动', count: stats.actions, Icon: Footprints },
   ]
+
   return (
     <section className="overflow-hidden rounded-lg border border-line bg-surface">
       <ProfileCover image={profile.backgroundImage} size="compact" />
-      <div className="px-3 pb-3">
+      <div className="px-3.5 pb-3">
         <a
           className="group block rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
           href={profileHref}
@@ -47,26 +77,40 @@ export function SidebarProfileCard({ profile, stats }: { profile: UserProfile; s
               </span>
             </span>
             {profile.location && (
-              <span className="truncate text-xs text-muted">{formatMainlandLocation(profile.location.code)}</span>
+              <span className="truncate text-[11px] leading-4 text-muted">{formatMainlandLocation(profile.location.code)}</span>
             )}
           </div>
         </a>
-        {hasBioSummary && (
-          <div className="mt-2.5">
-            <ProfileBiography biography={profile.bio} markdown={profile.bioMarkdown ?? false} compact summary />
+        {showBiography && (
+          <div
+            ref={bioViewportRef}
+            className="relative mt-2.5 max-h-[128px] overflow-hidden"
+            data-bio-truncated={bioOverflowing ? 'true' : undefined}
+          >
+            <div ref={bioContentRef}>
+              <ProfileBiography biography={profile.bio} markdown={bioMarkdown} compact />
+            </div>
+            {bioOverflowing && (
+              <a
+                href={profileHref}
+                title={`查看${profile.name}的完整简介`}
+                className="absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-surface via-surface/85 to-transparent focus-visible:outline-2 focus-visible:outline-signal"
+              />
+            )}
           </div>
         )}
-        <nav className="mt-3 grid grid-cols-2 divide-x divide-line/60 border-t border-line/60 pt-2.5">
-          {categories.map(({ tab, label, count }) => (
-            <a
-              className="group grid min-w-0 gap-0.5 rounded-sm py-0.5 first:pr-2.5 last:pl-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
-              href={profileHref + '&tab=' + tab}
-              title={`查看全部${label}，共 ${count} 条`}
-              key={tab}
-            >
-              <strong className="truncate text-[17px] font-semibold leading-5 text-ink tabular-nums transition-colors group-hover:text-signal">{count}</strong>
-              <span className="text-[11px] text-muted transition-colors group-hover:text-signal">{label}</span>
-            </a>
+        <nav className="mt-3 flex items-center gap-4 border-t border-line/60 pt-2.5 text-xs leading-5 text-muted">
+          {categories.map(({ tab, label, count, Icon }) => (
+            <Tooltip key={tab} content={`${count} 条${label}`}>
+              <a
+                className="inline-flex items-center gap-1 whitespace-nowrap rounded-sm tabular-nums transition-colors hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+                href={profileHref + '&tab=' + tab}
+                data-tooltip={`${count} 条${label}`}
+              >
+                <Icon size={13} strokeWidth={1.8} />
+                {count}
+              </a>
+            </Tooltip>
           ))}
         </nav>
       </div>

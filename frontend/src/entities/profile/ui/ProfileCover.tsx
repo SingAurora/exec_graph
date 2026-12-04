@@ -9,13 +9,14 @@ export function ProfileCover({image, size, preview = false}: {
     preview?: boolean
 }) {
     const [failedImage, setFailedImage] = useState<string>()
-    const sizeClass = {header: 'aspect-[5/1] rounded-lg', preview: 'aspect-[5/1] rounded-lg', sidebar: 'h-16', compact: 'h-12'}[size]
+    const isCardCover = size === 'compact' || size === 'sidebar'
+    const sizeClass = {header: 'aspect-[5/1] rounded-lg', preview: 'aspect-[5/1] rounded-lg', sidebar: 'h-16', compact: 'h-14'}[size]
     const source = image && image !== failedImage ? image : defaultProfileBackground
     return (
         <div className={`relative overflow-hidden bg-soft ${sizeClass}`}>
             {source !== failedImage &&
-                <img className={`absolute inset-0 size-full object-cover${size === 'compact' ? ' dark:brightness-90' : ''}`} src={source} alt="" onError={() => setFailedImage(source)}/>}
-            {size === 'compact' &&
+                <img className={`absolute inset-0 size-full object-cover${isCardCover ? ' dark:brightness-90' : ''}`} src={source} alt="" onError={() => setFailedImage(source)}/>}
+            {isCardCover &&
                 <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/15 via-transparent to-transparent dark:from-black/30"/>}
             {preview && source !== failedImage &&
                 <ImagePreviewTrigger image={{url: source, alt: '主页背景'}} className="absolute inset-0 size-full rounded-lg"/>}

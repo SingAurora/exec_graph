@@ -18,10 +18,12 @@ describe('public profile preview', () => {
     expect(html).not.toContain(profile.email)
   })
 
-  test('only the preview avatar and name navigate to the encoded profile route', () => {
+  test('merges avatar, homepage hint and name into one encoded profile link without leaking private account data', () => {
     const html = renderCard()
-    expect(html.match(/<a /g)).toHaveLength(2)
-    expect(html.split(`href="#profile?userUuid=${encodeURIComponent(profile.uuid)}"`)).toHaveLength(3)
+    expect(html.match(/<a /g)).toHaveLength(1)
+    expect(html).toContain(`href="#profile?userUuid=${encodeURIComponent(profile.uuid)}"`)
+    expect(html).toContain('title="查看乔的主页"')
+    expect(html).toContain('>主页<')
     expect(html).toContain('认真吃饭')
     expect(html).not.toContain('href="https://example.com"')
     expect(html).not.toContain(profile.email)
@@ -33,9 +35,9 @@ describe('public profile preview', () => {
     expect(html).not.toContain('**认真吃饭**')
   })
 
-  test('preserves graph return context in both profile links', () => {
+  test('preserves graph return context in the profile link', () => {
     const href = '#profile?userUuid=jo&fromGraph=cooking&fromTab=explore'
-    expect(renderCard({ href }).split('href="' + href.replaceAll('&', '&amp;') + '"')).toHaveLength(3)
+    expect(renderCard({ href })).toContain('href="' + href.replaceAll('&', '&amp;') + '"')
   })
 
   test('missing profiles retain a usable identity and profile destination', () => {
@@ -44,7 +46,9 @@ describe('public profile preview', () => {
     expect(html).toContain('href="#profile?userUuid=unknown-user"')
   })
 
-  test('shows the default biography prompt when the profile biography is empty', () => {
-    expect(renderCard({ profile: { ...profile, bio: ' ' } })).toContain('该用户没有更多想表达的事情。')
+  test('omits empty biography without showing placeholder copy', () => {
+    const html = renderCard({ profile: { ...profile, bio: ' ' } })
+    expect(html).not.toContain('该用户没有更多想表达的事情。')
+    expect(html).not.toContain('profile-biography')
   })
 })
