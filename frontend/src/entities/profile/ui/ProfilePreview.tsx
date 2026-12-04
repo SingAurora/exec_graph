@@ -1,11 +1,14 @@
-import { useState, type ReactNode } from 'react'
+import { useContext, useState, type ReactNode } from 'react'
+import { QueryClientContext, useQuery } from '@tanstack/react-query'
 import { ChevronRight } from 'lucide-react'
 import { HoverCard } from 'radix-ui'
 import type { UserProfile } from '../model/types'
 import { Avatar } from '../../../shared/ui/Avatar'
 import { GenderMark } from '../../../shared/ui/profile/GenderMark'
 import { ProfileBiography } from './ProfileBiography'
+import { ProfileStatsRow } from './ProfileStatsRow'
 import { hasCompactBiography } from '../lib/biography'
+import { profileStatsKey, readProfileStats, type ProfileStats } from '../api/profiles'
 import { ProfileCover } from './ProfileCover'
 import { formatMainlandLocation } from '../model/mainland-regions'
 
@@ -13,13 +16,27 @@ type ProfilePreviewProps = {
   profile?: UserProfile
   userUuid: string
   href?: string
+  stats?: ProfileStats
   className?: string
   children: ReactNode
 }
 
+function ConnectedProfilePreviewCard({ profile, userUuid, href, stats: initialStats, onNavigate }: Pick<ProfilePreviewProps, 'profile' | 'userUuid' | 'href' | 'stats'> & { onNavigate?: () => void }) {
+  const { data } = useQuery({
+    queryKey: profileStatsKey(userUuid),
+    queryFn: ({ signal }) => readProfileStats(userUuid, signal),
+    enabled: Boolean(userUuid) && !initialStats,
+    staleTime: 60_000,
+  })
+  return (
+    <ProfilePreviewCard profile={profile} userUuid={userUuid} href={href} stats={initialStats ?? data} onNavigate={onNavigate} />
+  )
+}
+
 /** 鼠标悬浮展示轻量个人资料卡，点击头像或昵称直接进入个人主页。 */
-export function ProfilePreview({ profile, userUuid, href, className = '', children }: ProfilePreviewProps) {
+export function ProfilePreview({ profile, userUuid, href, stats, className = '', children }: ProfilePreviewProps) {
   const [open, setOpen] = useState(false)
+  const queryClient = useContext(QueryClientContext)
   const profileHref = href ?? '#profile?userUuid=' + encodeURIComponent(userUuid)
 
   return (
@@ -38,7 +55,11 @@ export function ProfilePreview({ profile, userUuid, href, className = '', childr
       </HoverCard.Trigger>
       <HoverCard.Portal>
         <HoverCard.Content className="pointer-events-auto z-[90] max-h-[calc(100dvh-24px)] w-72 max-w-[calc(100vw-24px)] overflow-y-auto overscroll-contain rounded-lg border border-line bg-surface text-ink shadow-app outline-none" sideOffset={8} collisionPadding={12} align="start">
-          <ProfilePreviewCard profile={profile} userUuid={userUuid} href={profileHref} onNavigate={() => setOpen(false)} />
+          {queryClient ? (
+            <ConnectedProfilePreviewCard profile={profile} userUuid={userUuid} href={profileHref} stats={stats} onNavigate={() => setOpen(false)} />
+          ) : (
+            <ProfilePreviewCard profile={profile} userUuid={userUuid} href={profileHref} stats={stats} onNavigate={() => setOpen(false)} />
+          )}
         </HoverCard.Content>
       </HoverCard.Portal>
     </HoverCard.Root>
@@ -46,7 +67,7 @@ export function ProfilePreview({ profile, userUuid, href, className = '', childr
 }
 
 /** Public-only card content; account email stays in the signed-in sidebar card. */
-export function ProfilePreviewCard({ profile, userUuid, href, onNavigate }: Pick<ProfilePreviewProps, 'profile' | 'userUuid' | 'href'> & { onNavigate?: () => void }) {
+export function ProfilePreviewCard({ profile, userUuid, href, stats, onNavigate }: Pick<ProfilePreviewProps, 'profile' | 'userUuid' | 'href' | 'stats'> & { onNavigate?: () => void }) {
   const name = profile?.name ?? userUuid
   const profileHref = href ?? '#profile?userUuid=' + encodeURIComponent(userUuid)
   const bioMarkdown = profile?.bioMarkdown ?? false
@@ -85,6 +106,7 @@ export function ProfilePreviewCard({ profile, userUuid, href, onNavigate }: Pick
             )}
           </div>
         </a>
+        {stats && <ProfileStatsRow stats={stats} profileHref={profileHref} onNavigate={onNavigate} className="mt-1.5" />}
         {showBiography && profile && (
           <div className="mt-2.5">
             <ProfileBiography biography={profile.bio} markdown={bioMarkdown} compact />

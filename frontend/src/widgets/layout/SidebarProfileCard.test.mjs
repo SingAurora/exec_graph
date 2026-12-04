@@ -15,7 +15,7 @@ const baseProfile = {
   location: { code: '350206' },
 }
 
-const renderCard = (profileOverrides = {}, stats = { expressions: 12, actions: 34 }) =>
+const renderCard = (profileOverrides = {}, stats = { expressions: 12, actions: 34, citations: 8 }) =>
   renderToStaticMarkup(
     createElement(SidebarProfileCard, {
       profile: { ...baseProfile, ...profileOverrides },
@@ -24,7 +24,7 @@ const renderCard = (profileOverrides = {}, stats = { expressions: 12, actions: 3
   )
 
 describe('SidebarProfileCard', () => {
-  test('merges avatar, name and location into one profile link alongside two icon stat links', () => {
+  test('renders profile link and icon stats row below location and before biography', () => {
     const html = renderCard()
     const profileHref = `#profile?userUuid=${encodeURIComponent(baseProfile.uuid)}`
 
@@ -38,9 +38,21 @@ describe('SidebarProfileCard', () => {
     expect(html).toContain(`href="${profileHref}&amp;tab=actions"`)
     expect(html).toContain('data-tooltip="12 条表达"')
     expect(html).toContain('data-tooltip="34 条行动"')
-    expect(html).not.toContain('title="查看全部表达')
-    expect(html).not.toContain('title="查看全部行动')
+    expect(html).toContain('data-tooltip="8 次被引用"')
+    expect(html).not.toContain('border-t border-line/60 pt-2.5')
     expect(html).not.toContain('grid-cols-2')
+
+    const locationIndex = html.indexOf('福建省')
+    const exprIndex = html.indexOf('12 条表达')
+    const actionIndex = html.indexOf('34 条行动')
+    const citationIndex = html.indexOf('8 次被引用')
+    const bioIndex = html.indexOf('认真吃饭')
+
+    expect(locationIndex).toBeGreaterThan(-1)
+    expect(exprIndex).toBeGreaterThan(locationIndex)
+    expect(actionIndex).toBeGreaterThan(exprIndex)
+    expect(citationIndex).toBeGreaterThan(actionIndex)
+    expect(bioIndex).toBeGreaterThan(citationIndex)
   })
 
   test('renders real compact markdown in a height-capped container and keeps image-only markdown bios visible', () => {

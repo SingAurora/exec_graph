@@ -1,19 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
-import { ChevronRight, Footprints, MessageCircle } from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
 import type { UserProfile } from '../../entities/profile/model/types'
 import { Avatar } from '../../shared/ui/Avatar'
 import { GenderMark } from '../../shared/ui/profile/GenderMark'
 import { ProfileBiography } from '../../entities/profile/ui/ProfileBiography'
+import { ProfileStatsRow } from '../../entities/profile/ui/ProfileStatsRow'
 import { hasCompactBiography } from '../../entities/profile/lib/biography'
+import type { ProfileStats } from '../../entities/profile/api/profiles'
 import { ProfileCover } from '../../entities/profile/ui/ProfileCover'
 import { formatMainlandLocation } from '../../entities/profile/model/mainland-regions'
-import { Tooltip } from '../../shared/ui/tooltip/Tooltip'
 
 /** Personal content totals, using the same definitions as the public profile. */
-export type SidebarProfileStats = {
-  actions: number
-  expressions: number
-}
+export type SidebarProfileStats = Omit<ProfileStats, 'citations'> & { citations?: number }
 
 /** Identifies the signed-in account and links to its public content categories. */
 export function SidebarProfileCard({ profile, stats }: { profile: UserProfile; stats: SidebarProfileStats }) {
@@ -46,15 +44,10 @@ export function SidebarProfileCard({ profile, stats }: { profile: UserProfile; s
     return () => observer.disconnect()
   }, [showBiography, profile.bio, bioMarkdown])
 
-  const categories = [
-    { tab: 'expressions', label: '表达', count: stats.expressions, Icon: MessageCircle },
-    { tab: 'actions', label: '行动', count: stats.actions, Icon: Footprints },
-  ]
-
   return (
     <section className="overflow-hidden rounded-lg border border-line bg-surface">
       <ProfileCover image={profile.backgroundImage} size="compact" />
-      <div className="px-3.5 pb-3">
+      <div className="px-3.5 pb-3.5">
         <a
           className="group block rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
           href={profileHref}
@@ -81,6 +74,7 @@ export function SidebarProfileCard({ profile, stats }: { profile: UserProfile; s
             )}
           </div>
         </a>
+        <ProfileStatsRow stats={stats} profileHref={profileHref} className="mt-1.5" />
         {showBiography && (
           <div
             ref={bioViewportRef}
@@ -99,20 +93,6 @@ export function SidebarProfileCard({ profile, stats }: { profile: UserProfile; s
             )}
           </div>
         )}
-        <nav className="mt-3 flex items-center gap-4 border-t border-line/60 pt-2.5 text-xs leading-5 text-muted">
-          {categories.map(({ tab, label, count, Icon }) => (
-            <Tooltip key={tab} content={`${count} 条${label}`}>
-              <a
-                className="inline-flex items-center gap-1 whitespace-nowrap rounded-sm tabular-nums transition-colors hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
-                href={profileHref + '&tab=' + tab}
-                data-tooltip={`${count} 条${label}`}
-              >
-                <Icon size={13} strokeWidth={1.8} />
-                {count}
-              </a>
-            </Tooltip>
-          ))}
-        </nav>
       </div>
     </section>
   )

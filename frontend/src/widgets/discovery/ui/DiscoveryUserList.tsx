@@ -51,15 +51,16 @@ export function DiscoveryUserList({
         {users.map((user) => {
           const bioSummary = getMarkdownSummary(user.bio)
           const topExpressions = user.topExpressions ?? []
+          const previewStats = { expressions: user.expressionCount, actions: user.actionCount, citations: user.citationCount }
           return (
             <li key={user.uuid} className="py-5" data-user-id={user.uuid}>
               <div className="flex min-w-0 items-start gap-3.5">
-                <ProfilePreview profile={user} userUuid={user.uuid} className="inline-flex shrink-0 rounded-full focus-visible:outline-2 focus-visible:outline-signal">
+                <ProfilePreview profile={user} userUuid={user.uuid} stats={previewStats} className="inline-flex shrink-0 rounded-full focus-visible:outline-2 focus-visible:outline-signal">
                   <Avatar profile={user} size="medium" shape="circle" />
                 </ProfilePreview>
                 <div className="min-w-0 flex-1">
                   <div className="flex min-w-0 items-center">
-                    <ProfilePreview profile={user} userUuid={user.uuid} className="min-w-0 rounded-sm hover:text-signal focus-visible:outline-2 focus-visible:outline-signal">
+                    <ProfilePreview profile={user} userUuid={user.uuid} stats={previewStats} className="min-w-0 rounded-sm hover:text-signal focus-visible:outline-2 focus-visible:outline-signal">
                       <strong className="block truncate text-base font-semibold leading-6 transition-colors"><HighlightedText text={user.name} query={searchQuery} /></strong>
                     </ProfilePreview>
                   </div>

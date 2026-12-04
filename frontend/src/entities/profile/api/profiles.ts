@@ -12,8 +12,8 @@ export type AccountProfile = UserProfile & { version: number }
 /** 当前会话资料；认证使用 localStorage 中的 Bearer token。 */
 export type SessionView = { user: AccountProfile; token?: string }
 
-/** 侧栏使用的当前账号统计。 */
-export type ProfileStats = { actions: number; expressions: number }
+/** 个人资料卡与主页共用的账号统计。 */
+export type ProfileStats = { actions: number; expressions: number; citations: number }
 
 /** 账号统计缓存键，按用户隔离。 */
 export const profileStatsKey = (userUuid: string) => ['profiles', userUuid, 'stats'] as const

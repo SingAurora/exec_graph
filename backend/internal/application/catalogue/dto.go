@@ -129,10 +129,11 @@ type ActionView struct {
 	CreatedAt              time.Time        `json:"createdAt"`
 }
 
-// ProfileStatsView 是侧栏需要的当前账号统计。
+// ProfileStatsView 是个人资料卡与主页需要的统计信息。
 type ProfileStatsView struct {
 	Actions     int `json:"actions"`
 	Expressions int `json:"expressions"`
+	Citations   int `json:"citations"`
 }
 
 // FollowingView 是当前账户的显式关注集合。

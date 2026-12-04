@@ -262,16 +262,20 @@ func (r *Repository) graphs(ctx context.Context, graphs []model.Graph) ([]app.Gr
 	return result, nil
 }
 
-// ProfileStats 计算侧栏统计，不读取完整行动上下文。
+// ProfileStats 计算个人资料卡与主页统计，不读取完整行动上下文。
 func (r *Repository) ProfileStats(ctx context.Context, userUUID string) (app.ProfileStatsView, error) {
 	var out app.ProfileStatsView
 	var actions int64
-	if err := r.db.WithContext(ctx).Table("action_nodes").Where("author_uuid = ?", userUUID).Count(&actions).Error; err != nil {
+	if err := r.db.WithContext(ctx).Table("action_nodes AS n").
+		Joins("JOIN graphs g ON g.uuid = n.graph_uuid AND g.deleted_at IS NULL").
+		Where("n.author_uuid = ?", userUUID).
+		Count(&actions).Error; err != nil {
 		return out, err
 	}
 	out.Actions = int(actions)
 	var expressions int64
 	if err := r.db.WithContext(ctx).Table("action_nodes AS n").
+		Joins("JOIN graphs g ON g.uuid = n.graph_uuid AND g.deleted_at IS NULL").
 		Joins("JOIN action_document_states s ON s.node_uuid = n.uuid AND s.kind = 'expression'").
 		Joins("JOIN action_document_versions v ON v.uuid = s.effective_version_uuid").
 		Where("n.author_uuid = ? AND TRIM(v.markdown) <> ''", userUUID).
@@ -279,6 +283,17 @@ func (r *Repository) ProfileStats(ctx context.Context, userUUID string) (app.Pro
 		return out, err
 	}
 	out.Expressions = int(expressions)
+	var citations int64
+	if err := r.db.WithContext(ctx).Table("action_references AS r").
+		Joins("JOIN graphs rg ON rg.uuid = r.graph_uuid AND rg.deleted_at IS NULL").
+		Joins("JOIN action_nodes sn ON sn.uuid = r.source_node_uuid").
+		Joins("JOIN graphs sg ON sg.uuid = sn.graph_uuid AND sg.deleted_at IS NULL").
+		Where("r.kind = 'citation' AND sn.author_uuid = ?", userUUID).
+		Distinct("r.uuid").
+		Count(&citations).Error; err != nil {
+		return out, err
+	}
+	out.Citations = int(citations)
 	return out, nil
 }
 

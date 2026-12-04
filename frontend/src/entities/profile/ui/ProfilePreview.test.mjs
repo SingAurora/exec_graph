@@ -3,7 +3,16 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { ProfilePreview, ProfilePreviewCard } from './ProfilePreview.tsx'
 
-const profile = { uuid: 'user /乔', id: 'user /乔', name: '乔', avatar: '', gender: 'unknown', email: 'private@example.com', bio: '**认真吃饭**\n\n[外部链接](https://example.com)' }
+const profile = {
+  uuid: 'user /乔',
+  id: 'user /乔',
+  name: '乔',
+  avatar: '',
+  gender: 'unknown',
+  email: 'private@example.com',
+  bio: '**认真吃饭**\n\n[外部链接](https://example.com)',
+  location: { code: '350206' },
+}
 const renderCard = (props = {}) => renderToStaticMarkup(createElement(ProfilePreviewCard, { profile, userUuid: profile.uuid, ...props }))
 
 describe('public profile preview', () => {
@@ -21,9 +30,30 @@ describe('public profile preview', () => {
     expect(html).toContain(`href="#profile?userUuid=${encodeURIComponent(profile.uuid)}"`)
     expect(html).toContain('title="查看乔的主页"')
     expect(html).toContain('>主页<')
+    expect(html).toContain('乔')
+    expect(html).toContain('福建省')
     expect(html).toContain('认真吃饭')
     expect(html).not.toContain('href="https://example.com"')
     expect(html).not.toContain(profile.email)
+  })
+
+  test('renders expression, action and citation icon stats below location and before biography when stats are supplied', () => {
+    const html = renderCard({ stats: { expressions: 12, actions: 34, citations: 8 } })
+    expect(html).toContain('data-tooltip="12 条表达"')
+    expect(html).toContain('data-tooltip="34 条行动"')
+    expect(html).toContain('data-tooltip="8 次被引用"')
+
+    const locationIndex = html.indexOf('福建省')
+    const exprIndex = html.indexOf('12 条表达')
+    const actionIndex = html.indexOf('34 条行动')
+    const citationIndex = html.indexOf('8 次被引用')
+    const bioIndex = html.indexOf('认真吃饭')
+
+    expect(locationIndex).toBeGreaterThan(-1)
+    expect(exprIndex).toBeGreaterThan(locationIndex)
+    expect(actionIndex).toBeGreaterThan(exprIndex)
+    expect(citationIndex).toBeGreaterThan(actionIndex)
+    expect(bioIndex).toBeGreaterThan(citationIndex)
   })
 
   test('renders markdown biography when the profile enables it and keeps images non-zoomable', () => {

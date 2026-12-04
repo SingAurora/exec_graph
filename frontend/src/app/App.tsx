@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useQuery } from '@tanstack/react-query'
 import { followingKeys, readFollowing } from '../entities/following/api/following'
-import { profileStatsKey, readProfileStats } from '../entities/profile/api/profiles'
+import { profileStatsKey, readProfileStats, type ProfileStats } from '../entities/profile/api/profiles'
 import { useGraphContext } from './model/useGraphContext'
 import { useAppCommands } from './model/useAppCommands'
 import { isAppView, isAuthView } from '../shared/lib/navigation'
@@ -35,7 +35,7 @@ import { AppShell } from '../widgets/layout/AppShell'
 import { SettingsPanel } from '../widgets/settings/SettingsPanel'
 import { ActionArchivePage } from '../pages/ActionArchivePage'
 
-const emptyProfileStats = { actions: 0, expressions: 0 }
+const emptyProfileStats: ProfileStats = { actions: 0, expressions: 0, citations: 0 }
 const emptySources: FollowedSources = { userUuids: [], graphUuids: [], users: [] }
 
 function AuthLoading() {
@@ -140,7 +140,7 @@ export function App() {
 /** 应用装配层：把 Query 中的业务数据、路由和写入回调连接到页面及工作区。 */
 function AppContent({ profile, sources, profileStats, onLogout }: {
   profile: AccountProfile; sources: FollowedSources
-  profileStats: { actions: number; expressions: number }
+  profileStats: ProfileStats
   onLogout: () => Promise<void>
 }) {
   // ── 数据、路由和本地界面状态 ──
