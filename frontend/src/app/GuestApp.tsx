@@ -1,8 +1,10 @@
-import { ArrowLeft, LogIn } from 'lucide-react'
+import { Compass, LogIn, Moon, Sun } from 'lucide-react'
 import { isAppView, useHashRoute } from '../shared/lib/navigation'
 import { AppBackdrop } from '../widgets/layout/AppBackdrop'
 import { Brand } from '../shared/ui/Brand'
+import { BackButton } from '../shared/ui/navigation/BackButton'
 import { SiteFooter } from '../shared/ui/SiteFooter'
+import { useAppearanceStore } from '../features/appearance/model/appearance-store'
 import { Discovery } from '../widgets/discovery/ui/Discovery'
 import { GraphPage } from '../pages/GraphPage'
 import type { ActionDocumentMode, ActionNode } from '../entities/action/model/types'
@@ -10,14 +12,16 @@ import { useGraphContext } from './model/useGraphContext'
 
 type GuestAppProps = { remoteFeed?: boolean }
 
-/** 未登录入口：只读浏览公开表达和行动，任何写操作都引导登录。 */
+/** 未登录入口：与登录后两栏对称，左侧固定栏常驻导航、登录引导和站点备案信息。 */
 export function GuestApp({ remoteFeed = false }: GuestAppProps) {
   const [route, navigate] = useHashRoute('home', isAppView)
+  const theme = useAppearanceStore((state) => state.theme)
+  const toggleTheme = useAppearanceStore((state) => state.toggleTheme)
   const query = new URLSearchParams(window.location.hash.split('?')[1])
   const graphUuid = query.get('graphUuid') ?? ''
   const { graph: selectedGraph, actions: selectedActions, users } = useGraphContext('public', graphUuid, route === 'graph')
   const login = () => { window.location.hash = 'login' }
-  const openGraph = (graphUuid: string) => { window.location.hash = 'graph?graphUuid=' + encodeURIComponent(graphUuid) }
+  const openGraph = (id: string) => { window.location.hash = 'graph?graphUuid=' + encodeURIComponent(id) }
   const openNode = (node: Pick<ActionNode, 'graphUuid' | 'uuid'>, mode: ActionDocumentMode) => {
     window.location.hash = 'graph?' + new URLSearchParams({ graphUuid: node.graphUuid, nodeUuid: node.uuid, document: mode }).toString()
   }
@@ -30,55 +34,88 @@ export function GuestApp({ remoteFeed = false }: GuestAppProps) {
     : referenceUuid ? { requestId: `guest:${referenceUuid}`, referenceUuid } : undefined
 
   return (
-    <div className="relative isolate mx-auto flex min-h-screen w-[min(1200px,calc(100%-72px))] flex-col pt-[30px] max-[1000px]:w-[min(920px,calc(100%-48px))]">
+    <div className="relative isolate mx-auto grid min-h-screen w-[min(1200px,calc(100%-72px))] grid-cols-[224px_minmax(0,880px)] gap-[62px] max-[1000px]:w-[min(920px,calc(100%-48px))] max-[1000px]:grid-cols-[190px_minmax(0,1fr)] max-[1000px]:gap-[38px]">
       <AppBackdrop />
-      <header className="flex min-h-[66px] items-center justify-between gap-4">
+      {/* ── 左侧固定栏：品牌、公开导航、登录引导与站点备案 ── */}
+      <aside className="sticky top-0 flex h-screen flex-col py-[30px] pb-6">
         <a className="inline-flex w-max rounded-sm" href="#home" title="引序 公开内容"><Brand /></a>
-        <div className="flex items-center gap-2">
-          {selectedGraph && <button className="quiet-button" type="button" onClick={() => navigate('home')}><ArrowLeft size={15} />返回</button>}
-          <button className="quiet-button" type="button" onClick={login} title="登录引序"><LogIn size={15} />登录</button>
-        </div>
-      </header>
-      {selectedGraph ? (
-        <main className="flex-1 pb-20">
-          <div className="mx-auto w-full max-w-[1000px]">
-          <GraphPage
-            graph={selectedGraph}
-            active
-            externalFocus={externalFocus}
-            currentUserUuid=""
-            users={users}
-            actions={selectedActions}
-            onCreateAction={login}
-            onContinueAction={login}
-            onOpenActionArchive={login}
-            onUpdateGraph={() => undefined}
-            onEditExpression={login}
-            onPublishNodeDocument={async () => { login() }}
-            onDeleteNode={async () => { login() }}
-            onDeleteGraph={() => { login(); return false }}
-            following={false}
-            onSetGraphFollow={() => { login(); return false }}
-          />
+        <nav className="mt-7 grid gap-1.5">
+          <a
+            className={'flex items-center gap-3 rounded-lg px-3 py-3 text-[15px] font-medium transition hover:bg-soft hover:text-ink ' + (!selectedGraph ? 'bg-soft font-semibold text-signal' : 'text-muted')}
+            href="#home"
+          >
+            <Compass size={19} strokeWidth={1.8} />
+            发现
+          </a>
+        </nav>
+        <section className="mt-5 grid gap-3 rounded-lg border border-line bg-surface p-3.5">
+          <p className="text-xs leading-5 text-muted">记录真实行动与公开表达，在引用与回应中推进思考。</p>
+          <div className="grid gap-1.5">
+            <button className="primary-button w-full" type="button" onClick={login} title="登录引序">
+              <LogIn size={15} />
+              登录引序
+            </button>
+            <a className="quiet-button w-full" href="#register">注册账号</a>
           </div>
-        </main>
-      ) : (
-        <main className="flex-1 pb-20">
-          <Discovery
-            actions={[]}
-            graphs={[]}
-            users={users}
-            active
-            showRecentGraphs={false}
-            remoteFeed={remoteFeed}
-            onOpenNode={openNode}
-            onOpenExpression={(graphUuid, nodeUuid) => openNode({ graphUuid, uuid: nodeUuid }, 'expression')}
-            onOpenGraph={openGraph}
-            onSearchGraphs={() => undefined}
-          />
-        </main>
-      )}
-      <SiteFooter className="pb-10 pt-4" />
+        </section>
+        <div className="mt-auto grid gap-3">
+          <button
+            className="inline-flex min-h-[32px] w-full items-center justify-center gap-1.5 rounded-md bg-transparent px-2 py-1.5 text-xs font-medium text-muted transition hover:bg-soft hover:text-signal"
+            type="button"
+            onClick={toggleTheme}
+          >
+            <span className="inline-flex">{theme === 'dark' ? <Sun size={14} /> : <Moon size={14} />}</span>
+            {theme === 'dark' ? '浅色模式' : '深色模式'}
+          </button>
+          <SiteFooter />
+        </div>
+      </aside>
+      {/* ── 主内容区 ── */}
+      <main className={'relative min-w-0 pt-[30px] ' + (selectedGraph ? 'pb-0' : 'pb-20')} id="top">
+        {selectedGraph ? (
+          <>
+            <div className="absolute -left-[38px] top-[30px] z-10">
+              <BackButton label="返回发现" onBack={() => navigate('home')} />
+            </div>
+            <GraphPage
+              graph={selectedGraph}
+              active
+              externalFocus={externalFocus}
+              currentUserUuid=""
+              users={users}
+              actions={selectedActions}
+              onCreateAction={login}
+              onContinueAction={login}
+              onOpenActionArchive={login}
+              onUpdateGraph={() => undefined}
+              onEditExpression={login}
+              onPublishNodeDocument={async () => { login() }}
+              onDeleteNode={async () => { login() }}
+              onDeleteGraph={() => { login(); return false }}
+              following={false}
+              onSetGraphFollow={() => { login(); return false }}
+            />
+          </>
+        ) : (
+          <>
+            <header className="flex min-h-[66px] items-center border-b border-line">
+              <h1 className="text-[22px] font-semibold tracking-tight">发现</h1>
+            </header>
+            <Discovery
+              actions={[]}
+              graphs={[]}
+              users={users}
+              active
+              showRecentGraphs={false}
+              remoteFeed={remoteFeed}
+              onOpenNode={openNode}
+              onOpenExpression={(id, nodeUuid) => openNode({ graphUuid: id, uuid: nodeUuid }, 'expression')}
+              onOpenGraph={openGraph}
+              onSearchGraphs={() => undefined}
+            />
+          </>
+        )}
+      </main>
     </div>
   )
 }

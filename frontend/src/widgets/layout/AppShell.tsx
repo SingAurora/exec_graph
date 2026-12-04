@@ -6,7 +6,6 @@ import {BackButton} from '../../shared/ui/navigation/BackButton'
 import {Brand} from '../../shared/ui/Brand'
 import {SidebarProfileCard, type SidebarProfileStats} from './SidebarProfileCard'
 import {AppBackdrop} from './AppBackdrop'
-import {SiteFooter} from '../../shared/ui/SiteFooter'
 import {useAppearanceStore} from '../../features/appearance/model/appearance-store'
 
 type AppShellProps = {
@@ -106,17 +105,14 @@ export function AppShell({
                 {/* 底部：加载时隐藏资料卡和退出，只保留主题切换。 */}
                 <div className="mt-auto grid gap-3">
                     {!loading && profile && profileStats && <SidebarProfileCard profile={profile} stats={profileStats}/>}
-                    <div className="grid gap-1.5">
-                        <div className={loading ? 'grid gap-[7px]' : 'grid grid-cols-2 gap-1.5'}>
-                            <button
-                                className="inline-flex min-h-[32px] items-center justify-center gap-1.5 rounded-md bg-transparent px-2 py-1.5 text-xs font-medium text-muted transition hover:bg-soft hover:text-signal"
-                                type="button" onClick={toggleTheme}><span className="inline-flex">{theme === 'dark' ? <Sun size={14}/> :
-                                <Moon size={14}/>}</span>{theme === 'dark' ? '浅色模式' : '深色模式'}</button>
-                            {!loading && onLogout && <button
-                                className="inline-flex min-h-[32px] items-center justify-center gap-1.5 rounded-md bg-transparent px-2 py-1.5 text-xs font-medium text-muted transition hover:bg-soft hover:text-coral"
-                                type="button" onClick={onLogout}><span className="inline-flex"><LogOut size={14}/></span>退出登录</button>}
-                        </div>
-                        <SiteFooter />
+                    <div className={loading ? 'grid gap-[7px]' : 'grid grid-cols-2 gap-1.5'}>
+                        <button
+                            className="inline-flex min-h-[32px] items-center justify-center gap-1.5 rounded-md bg-transparent px-2 py-1.5 text-xs font-medium text-muted transition hover:bg-soft hover:text-signal"
+                            type="button" onClick={toggleTheme}><span className="inline-flex">{theme === 'dark' ? <Sun size={14}/> :
+                            <Moon size={14}/>}</span>{theme === 'dark' ? '浅色模式' : '深色模式'}</button>
+                        {!loading && onLogout && <button
+                            className="inline-flex min-h-[32px] items-center justify-center gap-1.5 rounded-md bg-transparent px-2 py-1.5 text-xs font-medium text-muted transition hover:bg-soft hover:text-coral"
+                            type="button" onClick={onLogout}><span className="inline-flex"><LogOut size={14}/></span>退出登录</button>}
                     </div>
                 </div>
             </aside>
