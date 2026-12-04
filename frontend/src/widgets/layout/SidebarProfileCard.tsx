@@ -84,7 +84,7 @@ export function SidebarProfileCard({ profile, stats }: { profile: UserProfile; s
         {showBiography && (
           <div
             ref={bioViewportRef}
-            className="relative mt-2.5 max-h-[128px] overflow-hidden"
+            className="relative mt-2.5 max-h-[clamp(160px,28dvh,260px)] overflow-hidden"
             data-bio-truncated={bioOverflowing ? 'true' : undefined}
           >
             <div ref={bioContentRef}>

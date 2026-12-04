@@ -66,13 +66,14 @@ describe('MarkReadButton', () => {
     expect(unreadArticle).toContain('rounded-full bg-coral')
     expect(unreadArticle).toContain('title="未读通知"')
     expect(unreadArticle).toContain('title="标为已读"')
-    expect(unreadArticle.match(/<button\b/g)).toHaveLength(3)
-    expect(unreadArticle.match(/<\/button>/g)).toHaveLength(3)
+    expect(unreadArticle).toContain('href="#profile?userUuid=user-1"')
+    expect(unreadArticle.match(/<button\b/g)).toHaveLength(2)
+    expect(unreadArticle.match(/<\/button>/g)).toHaveLength(2)
     expect(unreadArticle).not.toMatch(/<button\b[^>]*>(?:(?!<\/button>)[\s\S])*<button\b/)
 
     expect(readArticle).not.toContain('title="未读通知"')
     expect(readArticle).not.toContain('title="标为已读"')
-    expect(readArticle.match(/<button\b/g)).toHaveLength(2)
+    expect(readArticle.match(/<button\b/g)).toHaveLength(1)
   })
 
   test('renders graph avatar and title in header and author with user icon and time in footer when renderPrimary is provided', () => {
@@ -125,7 +126,8 @@ describe('MarkReadButton', () => {
     expect(unreadArticle).not.toContain('line-clamp-2')
     expect(unreadArticle).toContain('次被引用')
     expect(unreadArticle).toContain('title="标为已读"')
-    expect(unreadArticle.match(/<button\b/g)).toHaveLength(4)
+    expect(unreadArticle).toContain('href="#profile?userUuid=user-1"')
+    expect(unreadArticle.match(/<button\b/g)).toHaveLength(3)
     expect(unreadArticle).not.toMatch(/<button\b[^>]*>(?:(?!<\/button>)[\s\S])*<button\b/)
 
     expect(readArticle.indexOf('番茄面复盘')).toBeLessThan(readArticle.indexOf('表达内容 2'))
@@ -134,7 +136,7 @@ describe('MarkReadButton', () => {
     expect(readArticle).toContain('lucide-user-round')
     expect(readArticle).toContain('line-clamp-3')
     expect(readArticle).not.toContain('title="标为已读"')
-    expect(readArticle.match(/<button\b/g)).toHaveLength(3)
+    expect(readArticle.match(/<button\b/g)).toHaveLength(2)
   })
 
   test('renders action-first citation header before indented stance opinion and hides citation counts sitewide', () => {

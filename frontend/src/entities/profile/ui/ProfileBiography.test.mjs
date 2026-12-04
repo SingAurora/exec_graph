@@ -64,7 +64,12 @@ describe('Markdown biographies', () => {
       expect(html).toContain('站内')
       expect(html).toContain('hello@example.com')
       expect(html).toContain('src="/photo.jpg"')
-      expect(html).toContain('查看图片：配图')
+      if (compact) {
+        expect(html).toContain('record-document-figure-static')
+        expect(html).not.toContain('查看图片：配图')
+      } else {
+        expect(html).toContain('查看图片：配图')
+      }
     }
   })
 })

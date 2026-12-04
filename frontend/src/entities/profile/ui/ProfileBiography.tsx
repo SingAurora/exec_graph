@@ -25,7 +25,7 @@ export function ProfileBiography({ biography, markdown = false, compact = false,
   }
   return (
     <div className={'profile-biography' + (compact ? ' profile-biography-compact' : '')}>
-      <MarkdownContent markdown={biography} showImageCaptions={false} allowLinks={false} imageVariant={compact ? 'compact' : 'profile'} />
+      <MarkdownContent markdown={biography} showImageCaptions={false} allowLinks={false} allowImagePreview={!compact} imageVariant={compact ? 'compact' : 'profile'} />
     </div>
   )
 }

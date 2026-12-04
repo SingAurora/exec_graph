@@ -45,7 +45,7 @@ describe('SidebarProfileCard', () => {
 
   test('renders real compact markdown in a height-capped container and keeps image-only markdown bios visible', () => {
     const withBio = renderCard()
-    expect(withBio).toContain('max-h-[128px]')
+    expect(withBio).toContain('max-h-[clamp(160px,28dvh,260px)]')
     expect(withBio).toContain('overflow-hidden')
     expect(withBio).toContain('<strong>认真吃饭</strong>')
     expect(withBio).toContain('每天记录一件小事。')
@@ -54,6 +54,9 @@ describe('SidebarProfileCard', () => {
     const imageOnlyMarkdown = renderCard({ bio: '![封面][cover]\n\n[cover]: /cover.jpg', bioMarkdown: true })
     expect(imageOnlyMarkdown).toContain('profile-biography')
     expect(imageOnlyMarkdown).toContain('src="/cover.jpg"')
+    expect(imageOnlyMarkdown).toContain('record-document-figure-static')
+    expect(imageOnlyMarkdown).not.toContain('查看图片：')
+    expect(imageOnlyMarkdown).not.toContain('tabindex="0"')
   })
 
   test('omits empty bios and image-only plain bios without placeholder copy', () => {

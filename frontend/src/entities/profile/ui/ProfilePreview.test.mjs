@@ -1,20 +1,17 @@
 import { describe, expect, test } from 'bun:test'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { Popover } from 'radix-ui'
 import { ProfilePreview, ProfilePreviewCard } from './ProfilePreview.tsx'
 
 const profile = { uuid: 'user /乔', id: 'user /乔', name: '乔', avatar: '', gender: 'unknown', email: 'private@example.com', bio: '**认真吃饭**\n\n[外部链接](https://example.com)' }
-const renderCard = (props = {}) => renderToStaticMarkup(createElement(Popover.Root, null,
-  createElement(ProfilePreviewCard, { profile, userUuid: profile.uuid, ...props }),
-))
+const renderCard = (props = {}) => renderToStaticMarkup(createElement(ProfilePreviewCard, { profile, userUuid: profile.uuid, ...props }))
 
 describe('public profile preview', () => {
-  test('the identity opens a popover without navigating directly or rendering private account data', () => {
+  test('the identity links directly to the profile while keeping the hover card closed by default and hiding private account data', () => {
     const html = renderToStaticMarkup(createElement(ProfilePreview, { profile, userUuid: profile.uuid }, profile.name))
-    expect(html).toContain('title="查看乔的资料"')
+    expect(html).toContain(`href="#profile?userUuid=${encodeURIComponent(profile.uuid)}"`)
     expect(html).toContain('data-state="closed"')
-    expect(html).not.toContain('href=')
+    expect(html).not.toContain('title="查看乔的资料"')
     expect(html).not.toContain(profile.email)
   })
 
@@ -29,10 +26,13 @@ describe('public profile preview', () => {
     expect(html).not.toContain(profile.email)
   })
 
-  test('renders markdown biography when the profile enables it', () => {
-    const html = renderCard({ profile: { ...profile, bioMarkdown: true } })
+  test('renders markdown biography when the profile enables it and keeps images non-zoomable', () => {
+    const html = renderCard({ profile: { ...profile, bioMarkdown: true, bio: '**认真吃饭**\n\n![配图](/photo.jpg)' } })
     expect(html).toContain('<strong>认真吃饭</strong>')
     expect(html).not.toContain('**认真吃饭**')
+    expect(html).toContain('src="/photo.jpg"')
+    expect(html).toContain('record-document-figure-static')
+    expect(html).not.toContain('查看图片：')
   })
 
   test('preserves graph return context in the profile link', () => {

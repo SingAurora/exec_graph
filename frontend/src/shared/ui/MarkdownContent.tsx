@@ -8,12 +8,13 @@ import type { PostImage } from '../model/content'
 import { ImagePreview } from './ImagePreview'
 
 /** Reads text and full-ratio images in document order, with a shared image preview. */
-function MarkdownImage({ src, alt, title, onOpen, showCaption }: {
+function MarkdownImage({ src, alt, title, onOpen, showCaption, allowPreview }: {
   src?: string
   alt?: string
   title?: string
   onOpen: (image: HTMLImageElement) => void
   showCaption: boolean
+  allowPreview: boolean
 }) {
   const [status, setStatus] = useState<'loading' | 'loaded' | 'error'>('loading')
   if (status === 'error') {
@@ -24,20 +25,33 @@ function MarkdownImage({ src, alt, title, onOpen, showCaption }: {
       </span>
     )
   }
+  const figureClass = [
+    'record-document-figure',
+    status === 'loading' ? 'record-document-figure-loading' : '',
+    !allowPreview ? 'record-document-figure-static' : '',
+  ].filter(Boolean).join(' ')
   return (
-    <span className={status === 'loading' ? 'record-document-figure record-document-figure-loading' : 'record-document-figure'}>
+    <span className={figureClass}>
       {status === 'loading' && <span className="record-document-loading" />}
-      <img src={src} alt={alt ?? ''} title={title ?? `查看图片：${alt || '文档图片'}`} loading="lazy" decoding="async" referrerPolicy="no-referrer" tabIndex={0}
+      <img
+        src={src}
+        alt={alt ?? ''}
+        title={allowPreview ? (title ?? `查看图片：${alt || '文档图片'}`) : title}
+        loading="lazy"
+        decoding="async"
+        referrerPolicy="no-referrer"
+        tabIndex={allowPreview ? 0 : undefined}
         onLoad={() => setStatus('loaded')}
         onError={() => setStatus('error')}
-        onClick={(event) => { event.preventDefault(); event.stopPropagation(); onOpen(event.currentTarget) }}
-        onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); event.stopPropagation(); onOpen(event.currentTarget) } }} />
+        onClick={allowPreview ? (event) => { event.preventDefault(); event.stopPropagation(); onOpen(event.currentTarget) } : undefined}
+        onKeyDown={allowPreview ? (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); event.stopPropagation(); onOpen(event.currentTarget) } } : undefined}
+      />
       {showCaption && alt && <span className="record-document-caption">{alt}</span>}
     </span>
   )
 }
 
-export function MarkdownContent({ markdown, images = [], showImageCaptions = true, allowLinks = true, imageVariant = 'document', className = '' }: { markdown: string; images?: PostImage[]; showImageCaptions?: boolean; allowLinks?: boolean; imageVariant?: 'document' | 'profile' | 'compact'; className?: string }) {
+export function MarkdownContent({ markdown, images = [], showImageCaptions = true, allowLinks = true, allowImagePreview = true, imageVariant = 'document', className = '' }: { markdown: string; images?: PostImage[]; showImageCaptions?: boolean; allowLinks?: boolean; allowImagePreview?: boolean; imageVariant?: 'document' | 'profile' | 'compact'; className?: string }) {
   const document = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLImageElement | null>(null)
   const [preview, setPreview] = useState<{ images: PostImage[]; index: number } | null>(null)
@@ -51,13 +65,25 @@ export function MarkdownContent({ markdown, images = [], showImageCaptions = tru
     setPreview({ images: elements.map((element) => ({ url: element.currentSrc || element.src, alt: element.alt })), index })
   }, [])
 
-  const renderImage = useCallback(({ src, alt, title }: ComponentPropsWithoutRef<'img'>) => <MarkdownImage src={src} alt={alt} title={title} onOpen={openImage} showCaption={showImageCaptions} />, [openImage, showImageCaptions])
+  const renderImage = useCallback(({ src, alt, title }: ComponentPropsWithoutRef<'img'>) => (
+    <MarkdownImage src={src} alt={alt} title={title} onOpen={openImage} showCaption={showImageCaptions} allowPreview={allowImagePreview} />
+  ), [openImage, showImageCaptions, allowImagePreview])
+
+  const content = (
+    <div className={`record-markdown record-markdown-${imageVariant} ${className}`.trim()} ref={document}>
+      <ReactMarkdown remarkPlugins={[remarkGfm, [remarkDocumentImages, { images }]]} disallowedElements={allowLinks ? undefined : ['a']} unwrapDisallowed components={{ img: renderImage }}>{source}</ReactMarkdown>
+    </div>
+  )
+
+  if (!allowImagePreview) {
+    return (
+      content
+    )
+  }
 
   return (
     <Dialog.Root open={preview !== null} onOpenChange={(open) => { if (!open) setPreview(null) }}>
-      <div className={`record-markdown record-markdown-${imageVariant} ${className}`.trim()} ref={document}>
-        <ReactMarkdown remarkPlugins={[remarkGfm, [remarkDocumentImages, { images }]]} disallowedElements={allowLinks ? undefined : ['a']} unwrapDisallowed components={{ img: renderImage }}>{source}</ReactMarkdown>
-      </div>
+      {content}
       <ImagePreview images={preview?.images ?? []} selectedIndex={preview?.index ?? null}
         onSelectImage={(index) => setPreview((current) => current ? { ...current, index } : null)}
         onCloseAutoFocus={(event) => { event.preventDefault(); trigger.current?.focus({ preventScroll: true }) }} />
