@@ -118,9 +118,14 @@ func (r *Repository) FollowingCitationTargetIDs(ctx context.Context, userUUID st
 	}, offset, limit)
 }
 
-// ProfileCitationTargetIDs 选出指定用户作为引用作者的 Paper。
-func (r *Repository) ProfileCitationTargetIDs(ctx context.Context, userUUID string, offset, limit int) ([]string, int, error) {
+// ProfileCitationTargetIDs 选出指定用户发起的或收到的引用所对应的 Paper。
+func (r *Repository) ProfileCitationTargetIDs(ctx context.Context, userUUID, direction string, offset, limit int) ([]string, int, error) {
 	return r.citationTargetIDs(ctx, func(q *gorm.DB) *gorm.DB {
+		if direction == "incoming" {
+			return q.Joins("JOIN action_nodes AS source ON source.uuid = r.source_node_uuid").
+				Joins("JOIN graphs sg ON sg.uuid = source.graph_uuid AND sg.deleted_at IS NULL").
+				Where("source.author_uuid = ?", userUUID)
+		}
 		return q.Where("target.author_uuid = ?", userUUID)
 	}, offset, limit)
 }

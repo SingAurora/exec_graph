@@ -42,11 +42,13 @@ export type ProfileActionPage = {
 
 export type ProfileGraphPage = { items: GraphView[]; total: number; hasMore: boolean }
 
+export type ProfileCitationDirection = 'outgoing' | 'incoming'
+
 export const profileTabKeys = {
   highlights: (userUuid: string) => ['profiles', userUuid, 'highlights'] as const,
   expressions: (userUuid: string) => ['profiles', userUuid, 'expressions'] as const,
   actions: (userUuid: string) => ['profiles', userUuid, 'actions'] as const,
-  citations: (userUuid: string) => ['profiles', userUuid, 'citations'] as const,
+  citations: (userUuid: string, direction: ProfileCitationDirection = 'outgoing') => ['profiles', userUuid, 'citations', direction] as const,
   graphs: (userUuid: string) => ['profiles', userUuid, 'graphs'] as const,
 }
 
@@ -54,7 +56,7 @@ function actionPage(
   path: `/api/commands/${string}/${string}`,
   userUuid: string,
   signal?: AbortSignal,
-  options?: { keyword?: string; page?: number; pageSize?: number },
+  options?: { keyword?: string; direction?: ProfileCitationDirection; page?: number; pageSize?: number },
 ) {
   const query: Record<string, string | number | boolean | undefined> = {
     userUuid,
@@ -63,6 +65,7 @@ function actionPage(
   }
   const keyword = options?.keyword?.trim()
   if (keyword) query.keyword = keyword
+  if (options?.direction) query.direction = options.direction
   return getAPI<{ items: ActionContextNode[]; actions: ActionContextNode[]; graphs: GraphView[]; total: number; hasMore: boolean }>(path, query, { signal })
     .then((data) => ({ items: data.items.map(actionFromView), actions: data.actions.map(actionFromView), graphs: data.graphs, total: data.total, hasMore: data.hasMore }))
 }
@@ -91,8 +94,12 @@ export function readProfileActions(userUuid: string, signal?: AbortSignal): Prom
   return actionPage('/api/commands/profiles/action/getList', userUuid, signal)
 }
 
-export function readProfileCitations(userUuid: string, signal?: AbortSignal): Promise<ProfileActionPage> {
-  return actionPage('/api/commands/profiles/citation/getList', userUuid, signal)
+export function readProfileCitations(
+  userUuid: string,
+  signal?: AbortSignal,
+  direction: ProfileCitationDirection = 'outgoing',
+): Promise<ProfileActionPage> {
+  return actionPage('/api/commands/profiles/citation/getList', userUuid, signal, { direction })
 }
 
 export function readProfileGraphs(userUuid: string, pageSize: number, signal?: AbortSignal): Promise<ProfileGraphPage> {

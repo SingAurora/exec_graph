@@ -10,20 +10,22 @@ import (
 
 type stubCatalogueRepo struct {
 	Repository
-	gotFeedKind        string
-	gotFeedKeyword     string
-	gotFeedSort        string
-	gotUserKeyword     string
-	gotUserSort        string
-	gotProfileUser     string
-	gotProfileResource string
-	gotProfileKeyword  string
-	feedNodeIDs        []string
-	highlightNodeIDs   []string
-	resourceNodeIDs    []string
-	nodeContext        []ActionView
-	graphs             []GraphView
-	feedUsers          []FeedUserView
+	gotFeedKind          string
+	gotFeedKeyword       string
+	gotFeedSort          string
+	gotUserKeyword       string
+	gotUserSort          string
+	gotProfileUser       string
+	gotProfileResource   string
+	gotProfileKeyword    string
+	gotCitationDirection string
+	feedNodeIDs          []string
+	highlightNodeIDs     []string
+	resourceNodeIDs      []string
+	citationTargetIDs    []string
+	nodeContext          []ActionView
+	graphs               []GraphView
+	feedUsers            []FeedUserView
 }
 
 func (s *stubCatalogueRepo) FeedNodeIDs(_ context.Context, kind, keyword, sort string, _, _ int) ([]string, int, error) {
@@ -49,6 +51,12 @@ func (s *stubCatalogueRepo) ProfileResourceNodeIDs(_ context.Context, userUUID, 
 	s.gotProfileResource = resource
 	s.gotProfileKeyword = keyword
 	return s.resourceNodeIDs, len(s.resourceNodeIDs), nil
+}
+
+func (s *stubCatalogueRepo) ProfileCitationTargetIDs(_ context.Context, userUUID, direction string, _, _ int) ([]string, int, error) {
+	s.gotProfileUser = userUUID
+	s.gotCitationDirection = direction
+	return s.citationTargetIDs, len(s.citationTargetIDs), nil
 }
 
 func (s *stubCatalogueRepo) NodeContext(_ context.Context, _ []string) ([]ActionView, error) {
@@ -187,5 +195,37 @@ func TestProfileActionPageForwardsTrimmedKeyword(t *testing.T) {
 	}
 	if len(out.Items) != 1 || out.Items[0].ID != "n-1" {
 		t.Fatalf("unexpected items: %+v", out.Items)
+	}
+}
+
+func TestProfileCitationPageValidatesAndForwardsDirection(t *testing.T) {
+	repo := &stubCatalogueRepo{
+		citationTargetIDs: []string{"t-1"},
+		nodeContext:       []ActionView{{ID: "t-1", GraphID: "g-1"}},
+		graphs:            []GraphView{{ID: "g-1", Title: "图一"}},
+	}
+	svc := New(repo)
+
+	if _, err := svc.ProfileCitationPage(context.Background(), "u-1", "", 1, 20); err != nil {
+		t.Fatalf("unexpected error for empty direction: %v", err)
+	}
+	if repo.gotCitationDirection != "outgoing" {
+		t.Fatalf("expected default direction=outgoing, got %q", repo.gotCitationDirection)
+	}
+
+	if _, err := svc.ProfileCitationPage(context.Background(), "u-1", " incoming ", 1, 20); err != nil {
+		t.Fatalf("unexpected error for incoming direction: %v", err)
+	}
+	if repo.gotCitationDirection != "incoming" {
+		t.Fatalf("expected trimmed direction=incoming, got %q", repo.gotCitationDirection)
+	}
+
+	if _, err := svc.ProfileCitationPage(context.Background(), "u-1", "both", 1, 20); err == nil {
+		t.Fatal("expected fault.Invalid for bogus direction")
+	} else {
+		var appErr *fault.Error
+		if !errors.As(err, &appErr) || appErr.Code != fault.Invalid {
+			t.Fatalf("expected fault.Invalid, got %v", err)
+		}
 	}
 }

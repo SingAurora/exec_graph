@@ -194,10 +194,17 @@ func (s *Service) FeedUserPage(ctx context.Context, keyword, sort string, page, 
 	return FeedUserPageView{Items: items, Page: page, PageSize: size, Total: total, HasMore: page*size < total}, nil
 }
 
-// ProfileCitationPage 读取指定用户发起的引用。
-func (s *Service) ProfileCitationPage(ctx context.Context, userUUID string, page, size int) (ActionPageView, error) {
+// ProfileCitationPage 读取指定用户发起的或收到的引用。
+func (s *Service) ProfileCitationPage(ctx context.Context, userUUID, direction string, page, size int) (ActionPageView, error) {
+	direction = strings.TrimSpace(direction)
+	if direction == "" {
+		direction = "outgoing"
+	}
+	if direction != "outgoing" && direction != "incoming" {
+		return ActionPageView{}, fault.New(fault.Invalid, "引用方向参数不合法")
+	}
 	page, size = normalizePage(page, size)
-	ids, total, err := s.repository.ProfileCitationTargetIDs(ctx, userUUID, (page-1)*size, size)
+	ids, total, err := s.repository.ProfileCitationTargetIDs(ctx, userUUID, direction, (page-1)*size, size)
 	if err != nil {
 		return ActionPageView{}, err
 	}

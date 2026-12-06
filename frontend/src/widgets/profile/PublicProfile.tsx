@@ -3,7 +3,7 @@ import { getPublishedExpressions } from '../../entities/action/lib/published'
 import type { ActionReference } from '../../entities/action/lib/references'
 import type { ActionDocumentMode, ActionNode } from '../../entities/action/model/types'
 import type { Graph } from '../../entities/graph/model/types'
-import type { ProfileStats } from '../../entities/profile/api/profiles'
+import type { ProfileCitationDirection, ProfileStats } from '../../entities/profile/api/profiles'
 import type { UserProfile } from '../../entities/profile/model/types'
 import { ProfileCover } from '../../entities/profile/ui/ProfileCover'
 import { ProfileBiography } from '../../entities/profile/ui/ProfileBiography'
@@ -20,7 +20,7 @@ import { ProfileHome } from './ProfileHome'
 import { ProfileHighlights } from './ProfileHighlights'
 
 /** 本人与他人共用的公开主页，组织主页展示（精选表达与时间线）以及内容明细栏目。 */
-export function PublicProfile({ profile, currentUserUuid, following, users, graphs, actions, highlightItems, highlightActions, highlightGraphs, active, activityTabRequest, tab, onTabChange, stats, onCreateGraph, onSetUserFollow, onOpenGraph, onOpenNode, onOpenReference }: {
+export function PublicProfile({ profile, currentUserUuid, following, users, graphs, actions, highlightItems, highlightActions, highlightGraphs, active, activityTabRequest, tab, onTabChange, citationDirection, onCitationDirectionChange, citationsLoading, stats, onCreateGraph, onSetUserFollow, onOpenGraph, onOpenNode, onOpenReference }: {
   profile: UserProfile; currentUserUuid: string; following: boolean; users: UserProfile[]
   graphs: Graph[]; actions: ActionNode[]
   highlightItems?: ActionNode[]; highlightActions?: ActionNode[]; highlightGraphs?: Graph[]
@@ -28,6 +28,9 @@ export function PublicProfile({ profile, currentUserUuid, following, users, grap
   activityTabRequest?: ComponentProps<typeof ActivityFeed>['tabRequest']
   tab?: ActivityTab
   onTabChange?: (tab: ActivityTab) => void
+  citationDirection?: ProfileCitationDirection
+  onCitationDirectionChange?: (direction: ProfileCitationDirection) => void
+  citationsLoading?: boolean
   stats?: ProfileStats
   onCreateGraph?: (input: CreateGraphInput) => void
   onSetUserFollow: (id: string, following: boolean) => boolean | Promise<boolean>; onOpenGraph: (id: string) => void
@@ -56,6 +59,9 @@ export function PublicProfile({ profile, currentUserUuid, following, users, grap
         tabRequest={activityTabRequest}
         tab={tab}
         onTabChange={onTabChange}
+        citationDirection={citationDirection}
+        onCitationDirectionChange={onCitationDirectionChange}
+        citationsLoading={citationsLoading}
         contentHeaderTrailing={!self ? (
           <span className="inline-flex min-w-0 items-center gap-2 pb-1 text-xs text-muted">
             <Avatar profile={profile} size="tiny" shape="circle" />
