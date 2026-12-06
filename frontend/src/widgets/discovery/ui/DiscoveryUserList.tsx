@@ -71,7 +71,31 @@ export function DiscoveryUserList({
                       <HighlightedText text={bioExcerpt} query={searchQuery} />
                     </p>
                   )}
-                  <div className="mt-1.5 flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs leading-5 text-muted">
+                  {topExpressions.length > 0 && (
+                    <div className="mt-2 divide-y divide-line/40 rounded-lg bg-soft/60 px-3 py-1">
+                      {topExpressions.slice(0, 2).map((expr) => {
+                        const label = expr.expressionTitle?.trim() || getMarkdownSummary(expr.expressionMarkdown) || '表达'
+                        return (
+                          <div key={expr.uuid} className="flex min-w-0 items-center gap-3 py-1.5">
+                            <button
+                              type="button"
+                              onClick={() => onOpenExpression?.(expr.graphUuid, expr.uuid)}
+                              className="min-w-0 flex-1 cursor-pointer truncate rounded-sm border-0 bg-transparent px-0 text-left text-xs font-medium leading-5 text-ink transition-colors hover:text-signal focus-visible:outline-2 focus-visible:outline-signal"
+                              title={`查看高被引表达：${label}`}
+                            >
+                              {label}
+                            </button>
+                            <Tooltip content={`${expr.citationCount} 次被引用`}>
+                              <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs leading-5 text-muted tabular-nums" data-tooltip={`${expr.citationCount} 次被引用`}>
+                                <Link2 size={11} />{expr.citationCount}
+                              </span>
+                            </Tooltip>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  )}
+                  <div className={`${topExpressions.length > 0 ? 'mt-2' : 'mt-1.5'} flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs leading-5 text-muted`}>
                     <Tooltip content={`${user.expressionCount} 条表达`}>
                       <span className="inline-flex items-center gap-1 whitespace-nowrap tabular-nums" data-tooltip={`${user.expressionCount} 条表达`}>
                         <MessageCircle size={12} />{user.expressionCount}
@@ -95,30 +119,6 @@ export function DiscoveryUserList({
                   </div>
                 </div>
               </div>
-              {topExpressions.length > 0 && (
-                <div className="ml-[54px] mt-2.5 divide-y divide-line/40 rounded-lg bg-soft/60 px-3 py-1 max-[520px]:ml-0">
-                  {topExpressions.slice(0, 2).map((expr) => {
-                    const label = expr.expressionTitle?.trim() || getMarkdownSummary(expr.expressionMarkdown) || '表达'
-                    return (
-                      <div key={expr.uuid} className="flex min-w-0 items-center gap-3 py-1.5">
-                        <button
-                          type="button"
-                          onClick={() => onOpenExpression?.(expr.graphUuid, expr.uuid)}
-                          className="min-w-0 flex-1 cursor-pointer truncate rounded-sm border-0 bg-transparent px-0 text-left text-xs font-medium leading-5 text-ink transition-colors hover:text-signal focus-visible:outline-2 focus-visible:outline-signal"
-                          title={`查看高被引表达：${label}`}
-                        >
-                          {label}
-                        </button>
-                        <Tooltip content={`${expr.citationCount} 次被引用`}>
-                          <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs leading-5 text-muted tabular-nums" data-tooltip={`${expr.citationCount} 次被引用`}>
-                            <Link2 size={11} />{expr.citationCount}
-                          </span>
-                        </Tooltip>
-                      </div>
-                    )
-                  })}
-                </div>
-              )}
             </li>
           )
         })}
