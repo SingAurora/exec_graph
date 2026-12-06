@@ -1,32 +1,50 @@
-import { Footprints, Home, Layers, Link2, MessageCircle, Network, Search } from 'lucide-react'
-import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { Footprints, Home, Layers, Link2, MessageCircle, Network } from 'lucide-react'
+import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { getGraphActivity } from '../../entities/graph/lib/activity'
+import { searchGraphs } from '../../entities/graph/lib/search'
 import { GraphContextLink } from '../../entities/graph/ui/GraphContextLink'
 import { getPublishedExpressions } from '../../entities/action/lib/published'
 import { getActionReferences, type ActionReference } from '../../entities/action/lib/references'
 import { sortActionsNewestFirst } from '../../entities/action/lib/expressions'
+import { searchActions, searchExpressions } from '../../entities/action/lib/search'
 import type { ActionDocumentMode, ActionNode } from '../../entities/action/model/types'
 import type { Graph } from '../../entities/graph/model/types'
 import type { UserProfile } from '../../entities/profile/model/types'
+import { SearchInput } from '../../shared/ui/SearchInput'
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from '../../shared/ui/tabs/Tabs'
 import { ActionPostList } from '../action-posts/ui/ActionPostList'
 import { GraphList } from '../graphs/GraphList'
 import { CitationList } from '../citation-list/ui/CitationList'
-import { ProfileSearch } from '../profile-search/ui/ProfileSearch'
 import { getRetainedTabScrollTop } from '../../shared/lib/tab-scroll'
 
-export type ActivityTab = 'home' | 'expressions' | 'citations' | 'actions' | 'graphs' | 'search'
+export type ActivityTab = 'home' | 'expressions' | 'citations' | 'actions' | 'graphs'
 
 type ActivityPrimaryTab = 'home' | 'content'
 type ActivityDetailTab = Exclude<ActivityTab, 'home'>
+type SearchableDetailTab = 'expressions' | 'actions' | 'graphs'
 
 const detailTabs: Array<{ value: ActivityDetailTab; label: string; icon: typeof MessageCircle }> = [
   { value: 'expressions', label: '表达', icon: MessageCircle },
   { value: 'citations', label: '引用', icon: Link2 },
   { value: 'actions', label: '行动', icon: Footprints },
   { value: 'graphs', label: '图', icon: Network },
-  { value: 'search', label: '搜索', icon: Search },
 ]
+
+const searchConfigs: Record<SearchableDetailTab, { label: string; placeholder: string; unit: string }> = {
+  expressions: { label: '表达', placeholder: '搜索表达标题或正文', unit: '条' },
+  actions: { label: '行动', placeholder: '搜索行动正文或节点编号', unit: '条' },
+  graphs: { label: '图', placeholder: '搜索图名称或简介', unit: '个' },
+}
+
+const emptySearchMap: Record<SearchableDetailTab, string> = {
+  expressions: '',
+  actions: '',
+  graphs: '',
+}
+
+function isSearchableTab(tab: ActivityDetailTab): tab is SearchableDetailTab {
+  return tab === 'expressions' || tab === 'actions' || tab === 'graphs'
+}
 
 /** Retains the public profile's two-level tabs, detail subtabs and reading positions. */
 export function ActivityFeed({ actions, allActions = actions, users, graphs, authorUuids, graphItems, active = true, compactTabs = false, tabRequest, tab: controlledTab, onTabChange, home, contentHeaderTrailing, graphToolbar, onOpenNode, onOpenReference, onOpenGraph }: {
@@ -45,6 +63,8 @@ export function ActivityFeed({ actions, allActions = actions, users, graphs, aut
 }) {
   const [internalTab, setInternalTab] = useState<ActivityTab>(home ? 'home' : 'expressions')
   const [lastDetailTab, setLastDetailTab] = useState<ActivityDetailTab>(() => (controlledTab && controlledTab !== 'home' ? controlledTab : 'expressions'))
+  const [searchDrafts, setSearchDrafts] = useState(emptySearchMap)
+  const [submittedQueries, setSubmittedQueries] = useState(emptySearchMap)
   const tab = controlledTab ?? internalTab
   const detailTab: ActivityDetailTab = tab !== 'home' ? tab : (lastDetailTab === 'graphs' && !graphItems ? 'expressions' : lastDetailTab)
   const primaryTab: ActivityPrimaryTab = home && tab === 'home' ? 'home' : 'content'
@@ -87,53 +107,88 @@ export function ActivityFeed({ actions, allActions = actions, users, graphs, aut
     }
     if (value === 'content') switchTab(detailTab)
   }
-  const include = (node: ActionNode) => !authorUuids || authorUuids.includes(node.authorUuid)
-  const expressions = getPublishedExpressions(allActions, authorUuids).filter((node) => actions.some((action) => action.uuid === node.uuid))
-  const facts = sortActionsNewestFirst(actions.filter(include))
+  const expressions = useMemo(
+    () => getPublishedExpressions(allActions, authorUuids).filter((node) => actions.some((action) => action.uuid === node.uuid)),
+    [allActions, authorUuids, actions],
+  )
+  const facts = useMemo(
+    () => sortActionsNewestFirst(actions.filter((node) => !authorUuids || authorUuids.includes(node.authorUuid))),
+    [actions, authorUuids],
+  )
+  const visibleExpressions = useMemo(
+    () => submittedQueries.expressions ? searchExpressions(expressions, allActions, submittedQueries.expressions) : expressions,
+    [allActions, expressions, submittedQueries.expressions],
+  )
+  const visibleFacts = useMemo(
+    () => submittedQueries.actions ? searchActions(facts, submittedQueries.actions) : facts,
+    [facts, submittedQueries.actions],
+  )
+  const visibleGraphs = useMemo(
+    () => graphItems ? (submittedQueries.graphs ? searchGraphs(graphItems, submittedQueries.graphs) : graphItems) : undefined,
+    [graphItems, submittedQueries.graphs],
+  )
   const context = (node: ActionNode) => <GraphContextLink id={node.graphUuid} title={graphs.find((graph) => graph.uuid === node.graphUuid)?.title} onOpen={onOpenGraph} />
   const citationReferences = getActionReferences(allActions).filter((reference) => reference.isCitation && (!authorUuids || authorUuids.includes(reference.target.authorUuid)))
   const citationContext = (reference: ReturnType<typeof getActionReferences>[number]) => <GraphContextLink id={reference.target.graphUuid} title={graphs.find((graph) => graph.uuid === reference.target.graphUuid)?.title} onOpen={onOpenGraph} />
   const visibleDetailTabs = detailTabs.filter(({ value }) => value !== 'graphs' || Boolean(graphItems))
+  const searchableTab = isSearchableTab(detailTab) ? detailTab : undefined
+  const activeSearchConfig = searchableTab ? searchConfigs[searchableTab] : undefined
   const detailNav = (
-    <div className="flex flex-wrap items-center gap-1.5 py-2.5" data-profile-subtabs="content">
-      {visibleDetailTabs.map(({ value, label, icon: Icon }) => {
-        const isActive = detailTab === value
-        return (
-          <button
-            key={value}
-            type="button"
-            data-active={isActive}
-            data-profile-subtab={value}
-            onClick={() => switchTab(value)}
-            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium leading-4 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal ${isActive ? 'border-signal/35 bg-signal-soft text-signal' : 'border-line bg-surface text-muted hover:text-ink'}`}
-          >
-            <Icon size={13} />
-            <span>{label}</span>
-          </button>
-        )
-      })}
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-2.5" data-profile-subtabs="content">
+      <div className="flex flex-wrap items-center gap-1.5">
+        {visibleDetailTabs.map(({ value, label, icon: Icon }) => {
+          const isActive = detailTab === value
+          return (
+            <button
+              key={value}
+              type="button"
+              data-active={isActive}
+              data-profile-subtab={value}
+              onClick={() => switchTab(value)}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium leading-4 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal ${isActive ? 'border-signal/35 bg-signal-soft text-signal' : 'border-line bg-surface text-muted hover:text-ink'}`}
+            >
+              <Icon size={13} />
+              <span>{label}</span>
+            </button>
+          )
+        })}
+      </div>
+      {searchableTab && activeSearchConfig && (
+        <SearchInput
+          label={activeSearchConfig.label}
+          placeholder={activeSearchConfig.placeholder}
+          value={searchDrafts[searchableTab]}
+          size="standard"
+          onChange={(next) => setSearchDrafts((current) => ({ ...current, [searchableTab]: next }))}
+          onSubmit={() => setSubmittedQueries((current) => ({ ...current, [searchableTab]: searchDrafts[searchableTab].trim() }))}
+          onClear={() => {
+            setSearchDrafts((current) => ({ ...current, [searchableTab]: '' }))
+            setSubmittedQueries((current) => ({ ...current, [searchableTab]: '' }))
+          }}
+        />
+      )}
     </div>
   )
   const detailPanels = (
     <>
       <div hidden={detailTab !== 'expressions'}>
-        <ActionPostList nodes={expressions} actions={allActions} users={users} mode="expression" infinite active={active && tab === 'expressions'} onExplore={onOpenNode} renderContext={context} />
+        {submittedQueries.expressions && <p className="pt-2 text-xs leading-5 text-muted">找到 {visibleExpressions.length} {searchConfigs.expressions.unit}{searchConfigs.expressions.label}</p>}
+        <ActionPostList nodes={visibleExpressions} actions={allActions} users={users} mode="expression" searchQuery={submittedQueries.expressions} infinite active={active && tab === 'expressions'} onExplore={onOpenNode} renderContext={context} />
       </div>
       <div hidden={detailTab !== 'citations'}>
         <CitationList references={citationReferences} users={users} active={active && tab === 'citations'} infinite={false} showEnd onExplore={(reference) => onOpenReference ? onOpenReference(reference) : onOpenNode(reference.target, 'expression')} onOpenSource={(reference) => onOpenNode(reference.source, 'expression')} renderContext={citationContext} />
       </div>
       <div hidden={detailTab !== 'actions'}>
-        <ActionPostList nodes={facts} actions={allActions} users={users} mode="objective" infinite active={active && tab === 'actions'} onExplore={onOpenNode} renderContext={context} />
+        {submittedQueries.actions && <p className="pt-2 text-xs leading-5 text-muted">找到 {visibleFacts.length} {searchConfigs.actions.unit}{searchConfigs.actions.label}</p>}
+        <ActionPostList nodes={visibleFacts} actions={allActions} users={users} mode="objective" searchQuery={submittedQueries.actions} infinite active={active && tab === 'actions'} onExplore={onOpenNode} renderContext={context} />
       </div>
-      {graphItems && (
+      {visibleGraphs && (
         <div hidden={detailTab !== 'graphs'}>
           {graphToolbar}
-          <GraphList items={graphItems.map((graph) => getGraphActivity(graph, allActions))} onOpen={onOpenGraph} infinite active={active && tab === 'graphs'} />
+          {submittedQueries.graphs && <p className="pt-3 text-xs leading-5 text-muted">找到 {visibleGraphs.length} {searchConfigs.graphs.unit}{searchConfigs.graphs.label}</p>}
+          <GraphList items={visibleGraphs.map((graph) => getGraphActivity(graph, allActions))} searchQuery={submittedQueries.graphs} onOpen={onOpenGraph} infinite active={active && tab === 'graphs'} />
         </div>
       )}
-      <div hidden={detailTab !== 'search'}>
-        <ProfileSearch active={active && tab === 'search'} expressions={expressions} actions={facts} allActions={allActions} graphs={graphItems} users={users} profileUuid={authorUuids?.length === 1 ? authorUuids[0] : undefined} onOpenNode={onOpenNode} onOpenGraph={onOpenGraph} renderContext={context} />
-      </div>
     </>
   )
   if (!home) {

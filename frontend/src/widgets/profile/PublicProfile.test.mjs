@@ -216,8 +216,8 @@ describe('PublicProfile', () => {
     expect(highlightSection).not.toContain('000004')
   })
 
-  test('renders detail subtab pills under 内容 when viewing detail tabs and shows compact author chip for visitors', () => {
-    const html = renderToStaticMarkup(
+  test('renders four detail subtab pills and inline search box for expressions/actions/graphs while hiding it on citations', () => {
+    const actionsHtml = renderToStaticMarkup(
       createElement(
         ToastProvider,
         null,
@@ -237,14 +237,36 @@ describe('PublicProfile', () => {
       ),
     )
 
-    expect(html).toContain('data-profile-subtabs="content"')
-    expect(html).toContain('data-profile-subtab="expressions"')
-    expect(html).toContain('data-profile-subtab="citations"')
-    expect(html).toContain('data-profile-subtab="actions"')
-    expect(html).toMatch(/data-active="true"[^>]*data-profile-subtab="actions"|data-profile-subtab="actions"[^>]*data-active="true"/)
-    expect(html).toContain('data-profile-subtab="graphs"')
-    expect(html).toContain('data-profile-subtab="search"')
-    expect(html).toMatch(/data-state="inactive"[^>]*><div class="pt-4"><header/)
-    expect(html).toMatch(/<span class="max-w-36 truncate font-medium text-ink">乔<\/span>/)
+    expect(actionsHtml).toContain('data-profile-subtabs="content"')
+    expect(actionsHtml).toContain('data-profile-subtab="expressions"')
+    expect(actionsHtml).toContain('data-profile-subtab="citations"')
+    expect(actionsHtml).toContain('data-profile-subtab="actions"')
+    expect(actionsHtml).toMatch(/data-active="true"[^>]*data-profile-subtab="actions"|data-profile-subtab="actions"[^>]*data-active="true"/)
+    expect(actionsHtml).toContain('data-profile-subtab="graphs"')
+    expect(actionsHtml).not.toContain('data-profile-subtab="search"')
+    expect(actionsHtml).toContain('placeholder="搜索行动正文或节点编号"')
+    expect(actionsHtml).toMatch(/data-state="inactive"[^>]*><div class="pt-4"><header/)
+    expect(actionsHtml).toMatch(/<span class="max-w-36 truncate font-medium text-ink">乔<\/span>/)
+
+    const citationsHtml = renderToStaticMarkup(
+      createElement(
+        ToastProvider,
+        null,
+        createElement(PublicProfile, {
+          profile: baseProfile,
+          currentUserUuid: 'viewer-2',
+          following: false,
+          users: [baseProfile],
+          graphs: [],
+          actions: [],
+          tab: 'citations',
+          active: true,
+          onSetUserFollow: () => false,
+          onOpenGraph() {},
+          onOpenNode() {},
+        }),
+      ),
+    )
+    expect(citationsHtml).not.toContain('type="search"')
   })
 })
