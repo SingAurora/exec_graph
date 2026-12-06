@@ -3,9 +3,11 @@ import { getPublishedExpressions } from '../../entities/action/lib/published'
 import type { ActionReference } from '../../entities/action/lib/references'
 import type { ActionDocumentMode, ActionNode } from '../../entities/action/model/types'
 import type { Graph } from '../../entities/graph/model/types'
+import type { ProfileStats } from '../../entities/profile/api/profiles'
 import type { UserProfile } from '../../entities/profile/model/types'
 import { ProfileCover } from '../../entities/profile/ui/ProfileCover'
 import { ProfileBiography } from '../../entities/profile/ui/ProfileBiography'
+import { ProfileStatsRow } from '../../entities/profile/ui/ProfileStatsRow'
 import { formatMainlandLocation } from '../../entities/profile/model/mainland-regions'
 import { Avatar } from '../../shared/ui/Avatar'
 import { ImagePreviewTrigger } from '../../shared/ui/ImagePreviewTrigger'
@@ -18,14 +20,13 @@ import { ProfileHome } from './ProfileHome'
 import { ProfileHighlights } from './ProfileHighlights'
 
 /** 本人与他人共用的公开主页，组织精选、时间线、表达、行动和图等栏目。 */
-export function PublicProfile({ profile, currentUserUuid, following, users, graphs, actions, active, activityTabRequest, tab, onTabChange, stats, graphCount, onCreateGraph, onSetUserFollow, onOpenGraph, onOpenNode, onOpenReference }: {
+export function PublicProfile({ profile, currentUserUuid, following, users, graphs, actions, active, activityTabRequest, tab, onTabChange, stats, onCreateGraph, onSetUserFollow, onOpenGraph, onOpenNode, onOpenReference }: {
   profile: UserProfile; currentUserUuid: string; following: boolean; users: UserProfile[]
   graphs: Graph[]; actions: ActionNode[]; active?: boolean
   activityTabRequest?: ComponentProps<typeof ActivityFeed>['tabRequest']
   tab?: ActivityTab
   onTabChange?: (tab: ActivityTab) => void
-  stats?: { actions: number; expressions: number }
-  graphCount?: number
+  stats?: ProfileStats
   onCreateGraph?: (input: CreateGraphInput) => void
   onSetUserFollow: (id: string, following: boolean) => boolean | Promise<boolean>; onOpenGraph: (id: string) => void
   onOpenNode: (node: ActionNode, mode: ActionDocumentMode) => void
@@ -34,6 +35,11 @@ export function PublicProfile({ profile, currentUserUuid, following, users, grap
   const authorActions = actions.filter((node) => node.authorUuid === profile.uuid)
   const related = graphs.filter((graph) => graph.ownerUuid === profile.uuid)
   const expressionCount = stats?.expressions ?? getPublishedExpressions(actions).filter((node) => node.authorUuid === profile.uuid).length
+  const profileStats: ProfileStats = {
+    expressions: expressionCount,
+    actions: stats?.actions ?? authorActions.length,
+    citations: stats?.citations ?? 0,
+  }
   const self = profile.uuid === currentUserUuid
   const avatar = <Avatar profile={profile} size="xlarge" shape="circle" />
   return (
@@ -46,9 +52,9 @@ export function PublicProfile({ profile, currentUserUuid, following, users, grap
         <div className="mt-2 grid min-w-0 gap-0.5 px-6">
           <h2 className="flex min-w-0 items-center gap-1.5 text-xl font-semibold" title={profile.name}><span className="min-w-0 truncate">{profile.name}</span><span className="shrink-0"><GenderMark gender={profile.gender} /></span></h2>
           {profile.location && <p className="text-sm text-muted">{formatMainlandLocation(profile.location.code)}</p>}
+          <ProfileStatsRow stats={profileStats} size="regular" className="mt-1.5" />
         </div>
         <div className="mt-3 px-5"><ProfileBiography biography={profile.bio} markdown={profile.bioMarkdown ?? false} /></div>
-        <div className="mt-4 flex flex-wrap gap-x-7 gap-y-2 px-5 text-sm text-muted"><span><strong className="font-semibold text-ink">{expressionCount}</strong> 表达</span><span><strong className="font-semibold text-ink">{stats?.actions ?? authorActions.length}</strong> 行动</span><span><strong className="font-semibold text-ink">{graphCount ?? related.length}</strong> 图</span></div>
       </header>
       <ActivityFeed actions={actions} graphs={graphs} users={users} authorUuids={[profile.uuid]} graphItems={related} active={active} tabRequest={activityTabRequest} tab={tab} onTabChange={onTabChange}
         home={(homeActive) => <><ProfileHighlights profile={profile} self={self} actions={actions} graphs={graphs} users={users} onOpenNode={onOpenNode} /><ProfileHome userUuid={profile.uuid} actions={actions} active={homeActive} onOpenNode={onOpenNode} /></>}

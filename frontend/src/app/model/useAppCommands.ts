@@ -25,7 +25,6 @@ export function useAppCommands(scope: string) {
     // 个人主页的图列表同时受“发起”和“参与”影响，任何图或节点写入后都要失效。
     const invalidateProfileGraphs = () => {
         void client.invalidateQueries({queryKey: profileTabKeys.graphs(scope)})
-        void client.invalidateQueries({queryKey: profileTabKeys.graphCount(scope)})
     }
     // 先用响应替换当前账号相关缓存里的节点，再标记失效，让活跃查询与服务重新对齐。
     const updateNode = (view: ActionContextNode) => {

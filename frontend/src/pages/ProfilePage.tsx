@@ -15,7 +15,7 @@ function readProfileRoute(currentUserUuid: string) {
   return { userUuid: view === '#profile' ? query.get('userUuid') ?? '' : currentUserUuid, activityTabRequest }
 }
 
-type ProfilePageProps = Omit<ComponentProps<typeof PublicProfile>, 'profile' | 'following' | 'activityTabRequest' | 'tab' | 'onTabChange' | 'stats' | 'graphCount' | 'users' | 'graphs' | 'actions'> & { followingIds: string[]; cacheFirstLevel?: boolean }
+type ProfilePageProps = Omit<ComponentProps<typeof PublicProfile>, 'profile' | 'following' | 'activityTabRequest' | 'tab' | 'onTabChange' | 'stats' | 'users' | 'graphs' | 'actions'> & { followingIds: string[]; cacheFirstLevel?: boolean }
 type ProfileSlotProps = ProfilePageProps & {
   userUuid: string
   followingIds: string[]
@@ -30,7 +30,6 @@ function ProfileSlot({ userUuid, followingIds, request, active, cacheFirstLevel,
   const [tab, setTab] = useState<ActivityTab>(request?.value ?? 'home')
   const info = useQuery({ queryKey: ['profiles', userUuid, 'info'], queryFn: ({ signal }) => readProfileInfo(userUuid, signal), enabled: active && Boolean(userUuid), ...cacheOptions })
   const stats = useQuery({ queryKey: profileStatsKey(userUuid), queryFn: ({ signal }) => readProfileStats(userUuid, signal), enabled: active && Boolean(userUuid), ...cacheOptions })
-  const graphCount = useQuery({ queryKey: profileTabKeys.graphCount(userUuid), queryFn: ({ signal }) => readProfileGraphs(userUuid, 1, signal), enabled: active && Boolean(userUuid), ...cacheOptions })
   const graphList = useQuery({ queryKey: profileTabKeys.graphs(userUuid), queryFn: ({ signal }) => readProfileGraphs(userUuid, 50, signal), enabled: active && Boolean(userUuid) && tab === 'graphs', ...cacheOptions })
   const expressions = useQuery({ queryKey: profileTabKeys.expressions(userUuid), queryFn: ({ signal }) => readProfileExpressions(userUuid, signal), enabled: active && Boolean(userUuid) && tab === 'expressions', ...cacheOptions })
   const citations = useQuery({ queryKey: profileTabKeys.citations(userUuid), queryFn: ({ signal }) => readProfileCitations(userUuid, signal), enabled: active && Boolean(userUuid) && tab === 'citations', ...cacheOptions })
@@ -56,7 +55,6 @@ function ProfileSlot({ userUuid, followingIds, request, active, cacheFirstLevel,
       graphs={tabGraphs}
       actions={tabActions}
       stats={stats.data}
-      graphCount={graphCount.data?.total}
       active={active}
       activityTabRequest={request}
       tab={tab}

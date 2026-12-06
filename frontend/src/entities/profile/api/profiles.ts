@@ -47,7 +47,6 @@ export const profileTabKeys = {
   actions: (userUuid: string) => ['profiles', userUuid, 'actions'] as const,
   citations: (userUuid: string) => ['profiles', userUuid, 'citations'] as const,
   graphs: (userUuid: string) => ['profiles', userUuid, 'graphs'] as const,
-  graphCount: (userUuid: string) => ['profiles', userUuid, 'graphCount'] as const,
 }
 
 function actionPage(path: `/api/commands/${string}/${string}`, userUuid: string, signal?: AbortSignal) {
