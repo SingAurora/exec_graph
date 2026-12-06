@@ -7,7 +7,7 @@ import { GraphAvatar } from './GraphAvatar'
 export function GraphHeader({ graph, participantCount, expressionCount, actions }: { graph: Graph; participantCount: number; expressionCount: number; actions?: ReactNode }) {
   return (
     <header className="relative isolate flex min-h-[240px] items-end overflow-hidden rounded-lg border border-line bg-soft">
-      <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url("${graph.backgroundImage?.trim() || defaultGraphBackground}")` }} />
+      <div className="absolute inset-0 bg-cover bg-center dark:brightness-90" style={{ backgroundImage: `url("${graph.backgroundImage?.trim() || defaultGraphBackground}")` }} />
       <div className="relative flex w-full min-w-0 items-center gap-2.5 border-t border-none bg-white/30 px-6 py-4 backdrop-blur-sm backdrop-saturate-150 dark:border-none dark:bg-black/30">
         <span className="inline-flex flex-none rounded-xl ring-1 ring-white/60 dark:ring-white/20"><GraphAvatar graph={graph} size="card" /></span>
         <div className="min-w-0 flex-1">
