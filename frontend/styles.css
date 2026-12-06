@@ -277,7 +277,15 @@
   .record-markdown h3 { margin: 22px 0 8px; color: var(--ink); font-size: 15px; line-height: 1.6; font-weight: 600; }
   .record-markdown p { margin: 10px 0 0; }
   .record-markdown ul, .record-markdown ol { margin: 10px 0 0; padding-left: 22px; }
+  .record-markdown ul { list-style-type: disc; }
+  .record-markdown ul ul { list-style-type: circle; }
+  .record-markdown ul ul ul { list-style-type: square; }
+  .record-markdown ol { list-style-type: decimal; }
+  .record-markdown ul.contains-task-list { list-style-type: none; padding-left: 0; }
   .record-markdown li { margin-top: 5px; }
+  .record-markdown li::marker { color: var(--muted); }
+  .record-markdown li > p { margin-top: 0; }
+  .record-markdown li > ul, .record-markdown li > ol { margin-top: 4px; }
   .record-markdown strong { color: var(--ink); font-weight: 600; }
   /* 对话气泡使用更紧凑、偏聊天的排版，避免复用文档的大标题和大段间距。 */
   .chat-markdown { color: var(--ink); font-size: 14px; line-height: 1.72; letter-spacing: .002em; overflow-wrap: anywhere; }
@@ -288,8 +296,15 @@
   .chat-markdown h2 { margin: 14px 0 6px; font-size: 16px; line-height: 1.5; }
   .chat-markdown h3 { margin: 12px 0 5px; font-size: 15px; line-height: 1.55; }
   .chat-markdown ul, .chat-markdown ol { margin: 8px 0 0; padding-left: 20px; }
+  .chat-markdown ul { list-style-type: disc; }
+  .chat-markdown ul ul { list-style-type: circle; }
+  .chat-markdown ul ul ul { list-style-type: square; }
+  .chat-markdown ol { list-style-type: decimal; }
+  .chat-markdown ul.contains-task-list { list-style-type: none; padding-left: 0; }
   .chat-markdown li { margin-top: 3px; }
+  .chat-markdown li::marker { color: var(--muted); }
   .chat-markdown li > p { margin-top: 0; }
+  .chat-markdown li > ul, .chat-markdown li > ol { margin-top: 3px; }
   .chat-markdown blockquote { margin: 10px 0 0; border-left: 2px solid var(--line); padding-left: 10px; color: var(--muted); }
   .chat-markdown code { border-radius: 4px; background: var(--soft); padding: 1px 4px; font-size: .92em; }
   .chat-markdown pre { margin: 10px 0 0; overflow-x: auto; border-radius: 6px; background: var(--soft); padding: 10px 12px; }
