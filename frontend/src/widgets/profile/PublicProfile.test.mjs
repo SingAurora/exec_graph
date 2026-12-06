@@ -99,15 +99,76 @@ describe('PublicProfile', () => {
     expect(html).not.toContain('h-[420px]')
     expect(html).toContain('完成 5 公里晨跑')
     expect(html).toContain('晨跑计划')
+    expect(html).toContain('挑几条最能代表你想法的表达放在这里，最多 5 条')
+    expect(html).toContain('挑选表达')
 
     const headerIndex = html.indexOf('<header')
     const homePanelIndex = html.indexOf('role="tabpanel"')
-    const highlightsIndex = html.indexOf('主页精选')
+    const highlightsIndex = html.indexOf('精选表达')
     const timelineIndex = html.indexOf('时间线')
     expect(homePanelIndex).toBeGreaterThan(-1)
     expect(headerIndex).toBeGreaterThan(homePanelIndex)
     expect(highlightsIndex).toBeGreaterThan(headerIndex)
     expect(timelineIndex).toBeGreaterThan(highlightsIndex)
+  })
+
+  test('renders curated highlight cards from highlightItems without repeating author identity or being capped at 50 actions', () => {
+    const html = renderToStaticMarkup(
+      createElement(
+        ToastProvider,
+        null,
+        createElement(PublicProfile, {
+          profile: baseProfile,
+          currentUserUuid: 'viewer-2',
+          following: false,
+          users: [baseProfile],
+          graphs: [],
+          actions: [],
+          highlightGraphs: [
+            {
+              uuid: 'graph-old',
+              title: '早期长期思考',
+              description: '',
+              ownerUuid: 'user-1',
+              createdAt: '2026-01-01T08:00:00Z',
+            },
+          ],
+          highlightItems: [
+            {
+              uuid: 'node-old',
+              graphUuid: 'graph-old',
+              parentUuid: null,
+              authorUuid: 'user-1',
+              markdown: '早期行动内容',
+              expressionTitle: '为什么只记录真实推进',
+              expressionMarkdown: '**先行动，再表达**：让观点长在具体实践之上。',
+              images: [],
+              citationCount: 7,
+              createdAt: '2026-01-02T08:00:00Z',
+              number: 3,
+              code: '000003',
+              branchOrder: 1,
+            },
+          ],
+          tab: 'home',
+          active: true,
+          onSetUserFollow: () => false,
+          onOpenGraph() {},
+          onOpenNode() {},
+        }),
+      ),
+    )
+
+    expect(html).toContain('精选表达')
+    expect(html).toContain('data-highlight-node="node-old"')
+    expect(html).toContain('为什么只记录真实推进')
+    expect(html).toContain('先行动，再表达：让观点长在具体实践之上。')
+    expect(html).toContain('早期长期思考')
+    expect(html).toContain('节点 000003')
+    expect(html).toContain('data-tooltip="被引用 7 次"')
+    expect(html).toContain('>7<')
+    const highlightSection = html.match(/<section class="border-b border-line py-5">[\s\S]*?<\/section>/)?.[0] ?? ''
+    expect(highlightSection).not.toContain('bg-avatar-bg')
   })
 
   test('renders detail subtab pills under 内容 when viewing detail tabs and shows compact author chip for visitors', () => {

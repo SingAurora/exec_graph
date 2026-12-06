@@ -19,10 +19,12 @@ import type { CreateGraphInput } from '../../features/graph/model/types'
 import { ProfileHome } from './ProfileHome'
 import { ProfileHighlights } from './ProfileHighlights'
 
-/** 本人与他人共用的公开主页，组织主页展示（精选与时间线）以及内容明细栏目。 */
-export function PublicProfile({ profile, currentUserUuid, following, users, graphs, actions, active, activityTabRequest, tab, onTabChange, stats, onCreateGraph, onSetUserFollow, onOpenGraph, onOpenNode, onOpenReference }: {
+/** 本人与他人共用的公开主页，组织主页展示（精选表达与时间线）以及内容明细栏目。 */
+export function PublicProfile({ profile, currentUserUuid, following, users, graphs, actions, highlightItems, highlightGraphs, active, activityTabRequest, tab, onTabChange, stats, onCreateGraph, onSetUserFollow, onOpenGraph, onOpenNode, onOpenReference }: {
   profile: UserProfile; currentUserUuid: string; following: boolean; users: UserProfile[]
-  graphs: Graph[]; actions: ActionNode[]; active?: boolean
+  graphs: Graph[]; actions: ActionNode[]
+  highlightItems?: ActionNode[]; highlightGraphs?: Graph[]
+  active?: boolean
   activityTabRequest?: ComponentProps<typeof ActivityFeed>['tabRequest']
   tab?: ActivityTab
   onTabChange?: (tab: ActivityTab) => void
@@ -74,7 +76,16 @@ export function PublicProfile({ profile, currentUserUuid, following, users, grap
               </div>
               <div className="mt-3 px-5"><ProfileBiography biography={profile.bio} markdown={profile.bioMarkdown ?? false} /></div>
             </header>
-            <ProfileHighlights profile={profile} self={self} actions={actions} graphs={graphs} users={users} onOpenNode={onOpenNode} />
+            <ProfileHighlights
+              profile={profile}
+              self={self}
+              actions={actions}
+              graphs={graphs}
+              highlightItems={highlightItems}
+              highlightGraphs={highlightGraphs}
+              onOpenNode={onOpenNode}
+              onOpenGraph={onOpenGraph}
+            />
             <ProfileHome userUuid={profile.uuid} actions={actions} graphs={graphs} active={homeActive} onOpenNode={onOpenNode} onOpenGraph={onOpenGraph} />
           </div>
         )}

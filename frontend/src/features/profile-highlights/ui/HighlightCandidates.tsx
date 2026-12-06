@@ -1,34 +1,47 @@
-import { Plus } from 'lucide-react'
-import { useRef, useState, type ReactNode } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { Check, Plus } from 'lucide-react'
+import { useMemo, useRef, useState, type ReactNode } from 'react'
 import type { ProfileHighlightEntry } from '../../../entities/action/lib/profile-highlights'
 import type { Graph } from '../../../entities/graph/model/types'
-import { useInfiniteList } from '../../../shared/lib/useInfiniteList'
-import { ListEnd } from '../../../shared/ui/ListEnd'
+import { readProfileExpressions } from '../../../entities/profile/api/profiles'
 import { ListEmptyState } from '../../../shared/ui/empty-state/EmptyState'
+import { ListSkeleton } from '../../../shared/ui/ListSkeleton'
 import { Pagination } from '../../../shared/ui/Pagination'
 import { SearchInput } from '../../../shared/ui/SearchInput'
-import { searchHighlightCandidates } from '../lib/search'
 
-const searchPageSize = 6
+const candidatePageSize = 10
 
-/** 完整候选的添加列表：普通浏览逐批加载，显式搜索先筛选全量内容再分页；隐藏时暂停观察。 */
-export function HighlightCandidates({ active, candidates, graphs, full, onAdd, renderEntry }: {
+/** 远端检索并分页浏览本人全部已发布表达，突破前 50 条限制。 */
+export function HighlightCandidates({ userUuid, active, selectedIds, full, onAdd, renderEntry }: {
+  userUuid: string
   active: boolean
-  candidates: ProfileHighlightEntry[]
-  graphs: Graph[]
+  selectedIds: string[]
   full: boolean
-  onAdd: (id: string) => void
-  renderEntry: (entry: ProfileHighlightEntry, keyword?: string) => ReactNode
+  onAdd: (entry: ProfileHighlightEntry, graph?: Graph) => void
+  renderEntry: (entry: ProfileHighlightEntry, graph?: Graph, keyword?: string) => ReactNode
 }) {
   const [input, setInput] = useState('')
   const [keyword, setKeyword] = useState('')
   const [page, setPage] = useState(1)
   const scrollRef = useRef<HTMLDivElement>(null)
-  const matches = searchHighlightCandidates(candidates, graphs, keyword)
-  const pageCount = Math.max(1, Math.ceil(matches.length / searchPageSize))
+
+  const query = useQuery({
+    queryKey: ['profiles', userUuid, 'highlight-candidates', keyword, page],
+    queryFn: ({ signal }) => readProfileExpressions(userUuid, signal, { keyword, page, pageSize: candidatePageSize }),
+    enabled: active && Boolean(userUuid),
+  })
+
+  const entries = useMemo<ProfileHighlightEntry[]>(() => (
+    (query.data?.items ?? [])
+      .map((node) => ({ node, markdown: node.expressionMarkdown ?? '' }))
+      .filter(({ markdown }) => Boolean(markdown.trim()))
+  ), [query.data?.items])
+
+  const graphsById = useMemo(() => new Map((query.data?.graphs ?? []).map((graph) => [graph.uuid, graph])), [query.data?.graphs])
+  const total = query.data?.total ?? 0
+  const pageCount = Math.max(1, Math.ceil(total / candidatePageSize))
   const currentPage = Math.min(page, pageCount)
-  const { visibleCount, endRef, hasMore } = useInfiniteList({ itemCount: matches.length, infinite: !keyword, active })
-  const visible = keyword ? matches.slice((currentPage - 1) * searchPageSize, currentPage * searchPageSize) : matches.slice(0, visibleCount)
+
   const submit = (next: string) => {
     setKeyword(next.trim())
     setPage(1)
@@ -38,19 +51,55 @@ export function HighlightCandidates({ active, candidates, graphs, full, onAdd, r
   return (
     <section id="highlight-candidates" hidden={!active}>
       <form className="mb-3 flex items-center gap-2" onSubmit={(event) => { event.preventDefault(); submit(input) }}>
-        <div className="min-w-0 flex-1"><SearchInput size="wide" label="表达、行动或图名" value={input} onChange={setInput} onClear={() => { setInput(''); submit('') }} /></div>
+        <div className="min-w-0 flex-1">
+          <SearchInput
+            size="wide"
+            label="表达、图名或节点编号"
+            value={input}
+            onChange={setInput}
+            onSubmit={() => submit(input)}
+            onClear={() => { setInput(''); submit('') }}
+          />
+        </div>
         <button type="submit" className="primary-button">搜索</button>
       </form>
-      <p className="mb-2 text-xs text-muted">{keyword ? '搜索结果' : '可选表达'} · 共 {matches.length} 条</p>
+      <p className="mb-2 text-xs text-muted">{keyword ? '搜索结果' : '可选表达'} · 共 {total} 条</p>
       <div ref={scrollRef} className="max-h-[40dvh] overflow-x-hidden overflow-y-auto overscroll-contain pr-4 [scrollbar-gutter:stable]">
-        {!matches.length && <ListEmptyState compact />}
-        <ul className="divide-y divide-line">{visible.map((entry) => <li key={entry.node.uuid} className="py-3">
-          {renderEntry(entry, keyword)}
-          <div className="mt-2 flex justify-end"><button type="button" className="icon-button" title="添加表达" disabled={full} onClick={() => onAdd(entry.node.uuid)}><Plus size={16} /></button></div>
-        </li>)}</ul>
-        {!keyword && (hasMore || matches.length > 0) && <ListEnd ref={endRef} hasMore={hasMore} doneLabel={matches.length ? '已显示全部可选表达' : undefined} className="py-3" />}
+        {query.isLoading && <ListSkeleton rows={3} />}
+        {query.isError && <p className="py-4 text-xs text-coral">{query.error instanceof Error ? query.error.message : '加载表达列表失败'}</p>}
+        {!query.isLoading && !query.isError && !entries.length && <ListEmptyState compact />}
+        {entries.length > 0 && (
+          <ul className="divide-y divide-line">
+            {entries.map((entry) => {
+              const graph = graphsById.get(entry.node.graphUuid)
+              const alreadySelected = selectedIds.includes(entry.node.uuid)
+              return (
+                <li key={entry.node.uuid} className="py-3">
+                  {renderEntry(entry, graph, keyword)}
+                  <div className="mt-2 flex justify-end">
+                    <button
+                      type="button"
+                      className="icon-button"
+                      title={alreadySelected ? '已在精选列表中' : '添加表达'}
+                      disabled={full || alreadySelected}
+                      onClick={() => onAdd(entry, graph)}
+                    >
+                      {alreadySelected ? <Check size={16} /> : <Plus size={16} />}
+                    </button>
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+        )}
       </div>
-      {keyword && pageCount > 1 && <Pagination currentPage={currentPage} pageCount={pageCount} onChange={(next) => { setPage(next); scrollRef.current?.scrollTo({ top: 0 }) }} />}
+      {total > candidatePageSize && (
+        <Pagination
+          currentPage={currentPage}
+          pageCount={pageCount}
+          onChange={(next) => { setPage(next); scrollRef.current?.scrollTo({ top: 0 }) }}
+        />
+      )}
     </section>
   )
 }

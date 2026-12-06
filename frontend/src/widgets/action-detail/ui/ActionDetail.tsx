@@ -14,6 +14,7 @@ import { MarkdownContent } from '../../../shared/ui/MarkdownContent'
 import { HelpPopover } from '../../../shared/ui/help/HelpPopover'
 import { DetailPanelControls } from '../../../shared/ui/DetailPanelControls'
 import type { NodeDocument } from '../../../features/action-generation/api/generation'
+import { ToggleProfileHighlightButton } from '../../../features/profile-highlights/ui/ToggleProfileHighlightButton'
 
 /** 头部只显示承接和合入的直接来源；完整祖先背景留在形成过程展示。 */
 function ActionSources({ node, actions, users, onSelect }: { node: ActionNode; actions: ActionNode[]; users: UserProfile[]; onSelect: (id: string) => void }) {
@@ -136,10 +137,16 @@ export function ActionDetail({ node, actions, users, author, isHighlightTip, onH
     const published = (kind === 'expression' ? node.expressionMarkdown : '')?.trim() ?? ''
     const document = documentFor(kind)
     const draft = document?.draftMarkdown?.trim() ?? ''
-    if (published) return <>
-      {terminal && <button className="quiet-button" type="button" onClick={() => onEditExpression(node)}>编辑表达</button>}
-      {moreMenu(false)}
-    </>
+    if (published) {
+      const canHighlight = isAuthor && (!node.expressionSupplement || node.expressionSupplement.authorUuid === node.authorUuid)
+      return (
+        <>
+          {terminal && <button className="quiet-button" type="button" onClick={() => onEditExpression(node)}>编辑表达</button>}
+          {canHighlight && <ToggleProfileHighlightButton nodeUuid={node.uuid} />}
+          {moreMenu(false)}
+        </>
+      )
+    }
     if (!isAuthor) return <span className="text-xs text-muted">作者尚未发布表达</span>
     if (document?.status === 'failed' || draft) return <button className="primary-button" type="button" onClick={() => onEditExpression(node)}>编辑表达</button>
     return <button className="primary-button" type="button" onClick={() => onEditExpression(node)}>生成表达</button>

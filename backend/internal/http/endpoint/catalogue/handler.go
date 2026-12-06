@@ -185,6 +185,21 @@ func (h *Handler) ProfileCitationList(c *gin.Context) {
 	common.Reply(c, out)
 }
 
+// ProfileHighlightList 读取用户精选表达列表。
+func (h *Handler) ProfileHighlightList(c *gin.Context) {
+	uuid, err := common.Query(c, "userUuid")
+	if err != nil {
+		common.Fail(c, err)
+		return
+	}
+	out, err := h.service.ProfileHighlightList(c.Request.Context(), uuid)
+	if err != nil {
+		common.Fail(c, err)
+		return
+	}
+	common.Reply(c, out)
+}
+
 // ProfileExpressionList 读取用户表达列表。
 func (h *Handler) ProfileExpressionList(c *gin.Context) { h.profileResource(c, "expression") }
 
@@ -211,7 +226,7 @@ func (h *Handler) profileResource(c *gin.Context, resource string) {
 		common.Reply(c, out)
 		return
 	}
-	out, err := h.service.ProfileActionPage(c.Request.Context(), uuid, resource, page, size)
+	out, err := h.service.ProfileActionPage(c.Request.Context(), uuid, resource, c.Query("keyword"), page, size)
 	if err != nil {
 		common.Fail(c, err)
 		return

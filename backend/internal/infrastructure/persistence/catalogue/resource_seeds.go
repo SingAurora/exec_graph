@@ -2,7 +2,10 @@ package catalogue
 
 import (
 	"context"
+	"strconv"
+	"strings"
 
+	"github.com/singaurora/exec-graph/backend/internal/shared/constants"
 	"github.com/singaurora/exec-graph/backend/internal/shared/fault"
 	"gorm.io/gorm"
 )
@@ -30,8 +33,38 @@ func resourceRows(q *gorm.DB, offset, limit int) ([]string, int, error) {
 	return ids, int(total), rows.Err()
 }
 
-// ProfileResourceNodeIDs 按资源选出个人主页当前页的种子节点。
-func (r *Repository) ProfileResourceNodeIDs(ctx context.Context, userUUID, resource string, offset, limit int) ([]string, int, error) {
+// ProfileHighlightNodeIDs 按个人保存的精选顺序返回全部有效的精选表达节点 UUID，不受分页上限截断。
+func (r *Repository) ProfileHighlightNodeIDs(ctx context.Context, userUUID string) ([]string, error) {
+	rows, err := r.db.WithContext(ctx).Table("profile_highlights AS h").
+		Select("h.node_uuid").
+		Joins("JOIN action_nodes n ON n.uuid = h.node_uuid").
+		Joins("JOIN graphs g ON g.uuid = n.graph_uuid AND g.deleted_at IS NULL").
+		Joins("JOIN action_document_states s ON s.node_uuid = n.uuid AND s.kind = 'expression'").
+		Joins("JOIN action_document_versions v ON v.uuid = s.effective_version_uuid").
+		Joins("LEFT JOIN action_document_versions lv ON lv.uuid = s.local_version_uuid").
+		Where("h.user_uuid = ? AND v.mode = ? AND v.actor_uuid = h.user_uuid AND (n.author_uuid = h.user_uuid OR lv.actor_uuid = h.user_uuid) AND TRIM(v.markdown) <> ''", userUUID, "update").
+		Order("h.position ASC").
+		Limit(constants.HighlightLimit).
+		Rows()
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	ids := make([]string, 0, constants.HighlightLimit)
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		if id != "" {
+			ids = append(ids, id)
+		}
+	}
+	return ids, rows.Err()
+}
+
+// ProfileResourceNodeIDs 按资源选出个人主页当前页的种子节点，表达支持多词关键词筛选。
+func (r *Repository) ProfileResourceNodeIDs(ctx context.Context, userUUID, resource, keyword string, offset, limit int) ([]string, int, error) {
 	db := r.db.WithContext(ctx)
 	switch resource {
 	case "action":
@@ -43,6 +76,15 @@ func (r *Repository) ProfileResourceNodeIDs(ctx context.Context, userUUID, resou
 			Joins("JOIN action_document_states s ON s.node_uuid = n.uuid AND s.kind = 'expression'").
 			Joins("JOIN action_document_versions v ON v.uuid = s.effective_version_uuid").
 			Where("n.author_uuid = ? AND TRIM(v.markdown) <> ''", userUUID)
+		for _, term := range splitSearchTerms(keyword) {
+			like := "%" + escapeLike(term) + "%"
+			trimmedNum := strings.TrimPrefix(term, "#")
+			if num, err := strconv.Atoi(trimmedNum); err == nil && num > 0 {
+				q = q.Where("(n.expression_title LIKE ? OR v.markdown LIKE ? OR g.title LIKE ? OR n.number = ?)", like, like, like, num)
+			} else {
+				q = q.Where("(n.expression_title LIKE ? OR v.markdown LIKE ? OR g.title LIKE ?)", like, like, like)
+			}
+		}
 		return resourceRows(q, offset, limit)
 	default:
 		return nil, 0, fault.New(fault.Invalid, "个人主页资源类型不合法")

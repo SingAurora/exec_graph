@@ -1,6 +1,6 @@
 import { ArrowDown, ArrowLeft, ArrowUp, Plus, Trash2 } from 'lucide-react'
 import { useRef, useState, type RefObject } from 'react'
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useAuthStore } from '../../auth/model/auth-store'
 import type { ProfileHighlights } from '../../../entities/profile/model/types'
 import { profileHighlightLimit } from '../../../entities/profile/model/highlights'
@@ -12,31 +12,41 @@ import { getNodeCode } from '../../../entities/action/lib/node-code'
 import { getSearchExcerpt } from '../../../shared/lib/search'
 import { HighlightedText } from '../../../shared/ui/HighlightedText'
 import { setProfileHighlights } from '../api/commands'
+import { syncProfileHighlightsCache } from '../lib/sync'
 import { HighlightCandidates } from './HighlightCandidates'
 
-/** 主页精选的唯一管理入口；添加、移出和排序都只修改草稿，保存后统一生效。 */
-export function ChooseProfileHighlights({ userUuid, highlights, candidates, graphs, returnFocusRef, onClose }: {
+/** 精选表达的集中管理弹窗；添加、移出和排序只在保存后统一生效并同步主页缓存。 */
+export function ChooseProfileHighlights({ userUuid, highlights, initialEntries, graphs, returnFocusRef, onClose }: {
   userUuid: string
   highlights?: ProfileHighlights
-  candidates: ProfileHighlightEntry[]
+  initialEntries: ProfileHighlightEntry[]
   graphs: Graph[]
   returnFocusRef: RefObject<HTMLElement | null>
   onClose: () => void
 }) {
-  const [draft, setDraft] = useState(() => [...new Set(highlights?.expressionNodeUuids ?? [])].filter((id) => candidates.some(({ node }) => node.uuid === id)).slice(0, profileHighlightLimit))
+  const [knownEntries, setKnownEntries] = useState(() => new Map(initialEntries.map((entry) => [entry.node.uuid, entry])))
+  const [knownGraphs, setKnownGraphs] = useState(() => new Map(graphs.map((graph) => [graph.uuid, graph])))
+  const [draft, setDraft] = useState(() => {
+    const initialIds = initialEntries.map((entry) => entry.node.uuid)
+    if (initialIds.length > 0) return [...new Set(initialIds)].slice(0, profileHighlightLimit)
+    return [...new Set(highlights?.expressionNodeUuids ?? [])].filter((id) => knownEntries.has(id)).slice(0, profileHighlightLimit)
+  })
   const [adding, setAdding] = useState(false)
   const addRef = useRef<HTMLButtonElement>(null)
   const scrollRef = useRef<HTMLElement>(null)
-  const selected = draft.flatMap((id) => candidates.filter(({ node }) => node.uuid === id))
-  const available = candidates.filter(({ node }) => !draft.includes(node.uuid))
+  const selected = draft.flatMap((id) => {
+    const entry = knownEntries.get(id)
+    return entry ? [entry] : []
+  })
   const currentUser = useAuthStore((state) => state.user)
+  const queryClient = useQueryClient()
   const save = useMutation({
     mutationFn: async () => {
       if (!currentUser || currentUser.uuid !== userUuid) throw new Error('当前账户已变化，请重新打开主页')
       return setProfileHighlights({ expressionNodeUuids: draft, expectedVersion: currentUser.version }, {})
     },
     onSuccess(user) {
-      useAuthStore.getState().setUser(user)
+      syncProfileHighlightsCache(queryClient, user)
       onClose()
     },
     onError() {
@@ -53,14 +63,25 @@ export function ChooseProfileHighlights({ userUuid, highlights, candidates, grap
     next[target] = moved
     return next
   })
-  const describe = ({ node, markdown }: ProfileHighlightEntry, keyword = '') => <div className="min-w-0 flex-1">
-    <p className="text-xs text-muted"><HighlightedText text={graphs.find((graph) => graph.uuid === node.graphUuid)?.title ?? node.graphUuid} query={keyword} /> · #{node.number}</p>
-    <p className="mt-1 break-words text-sm font-medium leading-6"><HighlightedText text={node.expressionTitle || `行动 ${getNodeCode(node)}`} query={keyword} /></p>
-    <p className="mt-1 line-clamp-2 break-words text-sm leading-6 text-copy"><HighlightedText text={getSearchExcerpt(getMarkdownSummary(markdown), keyword)} query={keyword} /></p>
-  </div>
+  const describe = ({ node, markdown }: ProfileHighlightEntry, graph?: Graph, keyword = '') => {
+    const resolvedGraph = graph ?? knownGraphs.get(node.graphUuid)
+    return (
+      <div className="min-w-0 flex-1">
+        <p className="text-xs text-muted">
+          <HighlightedText text={resolvedGraph?.title ?? node.graphUuid} query={keyword} /> · #{node.number}
+        </p>
+        <p className="mt-1 break-words text-sm font-medium leading-6">
+          <HighlightedText text={node.expressionTitle || `表达 ${getNodeCode(node)}`} query={keyword} />
+        </p>
+        <p className="mt-1 line-clamp-2 break-words text-sm leading-6 text-copy">
+          <HighlightedText text={getSearchExcerpt(getMarkdownSummary(markdown), keyword)} query={keyword} />
+        </p>
+      </div>
+    )
+  }
 
   return (
-    <Dialog open title="编辑主页精选" description="最多选择五个表达。添加、移出和排序在保存后生效。" className="w-[min(calc(100%-32px),640px)] rounded-lg p-6" returnFocusRef={returnFocusRef} onOpenChange={(open) => { if (!open && !save.isPending) onClose() }}>
+    <Dialog open title="编辑精选表达" description="最多选择 5 条最能代表你想法的表达。添加、移出和排序在保存后生效。" className="w-[min(calc(100%-32px),640px)] rounded-lg p-6" returnFocusRef={returnFocusRef} onOpenChange={(open) => { if (!open && !save.isPending) onClose() }}>
       <div className="mt-5">
         <fieldset disabled={save.isPending} className="contents">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-3"><span className="text-xs tabular-nums text-muted">已选 {draft.length} / {profileHighlightLimit}</span>
@@ -69,7 +90,7 @@ export function ChooseProfileHighlights({ userUuid, highlights, candidates, grap
           {draft.length >= profileHighlightLimit && <p className="mb-2 text-xs text-muted">已选满 5 个，可先移出再添加</p>}
           <section ref={scrollRef} hidden={adding} className="max-h-[50dvh] overflow-x-hidden overflow-y-auto overscroll-contain pr-4 [scrollbar-gutter:stable]">
             <h3 className="text-sm font-semibold">精选表达</h3>
-            {!selected.length && <p className="py-5 text-sm text-muted">尚未精选表达</p>}
+            {!selected.length && <p className="py-5 text-sm text-muted">尚未挑选精选表达</p>}
             <ol className="divide-y divide-line">{selected.map((entry, index) => <li key={entry.node.uuid} className="py-3">
               <div className="flex items-start gap-3"><span className="w-4 shrink-0 text-sm tabular-nums text-muted">{index + 1}</span>{describe(entry)}</div>
               <div className="mt-2 flex justify-end gap-1">
@@ -79,7 +100,30 @@ export function ChooseProfileHighlights({ userUuid, highlights, candidates, grap
               </div>
             </li>)}</ol>
           </section>
-          <HighlightCandidates active={adding} candidates={available} graphs={graphs} full={draft.length >= profileHighlightLimit} renderEntry={describe} onAdd={(id) => { setDraft((current) => current.length < profileHighlightLimit && !current.includes(id) ? [...current, id] : current); addRef.current?.focus() }} />
+          <HighlightCandidates
+            userUuid={userUuid}
+            active={adding}
+            selectedIds={draft}
+            full={draft.length >= profileHighlightLimit}
+            renderEntry={describe}
+            onAdd={(entry, graph) => {
+              setKnownEntries((current) => {
+                const next = new Map(current)
+                next.set(entry.node.uuid, entry)
+                return next
+              })
+              if (graph) {
+                setKnownGraphs((current) => {
+                  if (current.has(graph.uuid)) return current
+                  const next = new Map(current)
+                  next.set(graph.uuid, graph)
+                  return next
+                })
+              }
+              setDraft((current) => current.length < profileHighlightLimit && !current.includes(entry.node.uuid) ? [...current, entry.node.uuid] : current)
+              addRef.current?.focus()
+            }}
+          />
           <div className="mt-5 flex justify-end gap-2"><button type="button" className="quiet-button" onClick={onClose}>取消</button><button type="button" className="primary-button" disabled={!currentUser || currentUser.uuid !== userUuid || save.isPending} onClick={() => { if (!save.isPending && currentUser?.uuid === userUuid) save.mutate() }}>{save.isPending ? '保存中…' : '保存精选'}</button></div>
         </fieldset>
         {save.error && <p className="mt-3 text-xs text-coral">{save.error.message}</p>}

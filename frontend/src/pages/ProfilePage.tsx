@@ -2,7 +2,7 @@ import { useLayoutEffect, useMemo, useRef, useState, type ComponentProps } from 
 import { useQuery } from '@tanstack/react-query'
 import { PublicProfile } from '../widgets/profile/PublicProfile'
 import type { ActivityTab } from '../widgets/feed/ActivityFeed'
-import { profileStatsKey, profileTabKeys, readProfileActions, readProfileCitations, readProfileExpressions, readProfileGraphs, readProfileInfo, readProfileStats } from '../entities/profile/api/profiles'
+import { profileStatsKey, profileTabKeys, readProfileActions, readProfileCitations, readProfileExpressions, readProfileGraphs, readProfileHighlights, readProfileInfo, readProfileStats } from '../entities/profile/api/profiles'
 import { ListSkeleton } from '../shared/ui/ListSkeleton'
 import { firstLevelPageCache } from '../shared/lib/query-cache'
 
@@ -30,6 +30,7 @@ function ProfileSlot({ userUuid, followingIds, request, active, cacheFirstLevel,
   const [tab, setTab] = useState<ActivityTab>(request?.value ?? 'home')
   const info = useQuery({ queryKey: ['profiles', userUuid, 'info'], queryFn: ({ signal }) => readProfileInfo(userUuid, signal), enabled: active && Boolean(userUuid), ...cacheOptions })
   const stats = useQuery({ queryKey: profileStatsKey(userUuid), queryFn: ({ signal }) => readProfileStats(userUuid, signal), enabled: active && Boolean(userUuid), ...cacheOptions })
+  const highlights = useQuery({ queryKey: profileTabKeys.highlights(userUuid), queryFn: ({ signal }) => readProfileHighlights(userUuid, signal), enabled: active && Boolean(userUuid) && tab === 'home', ...cacheOptions })
   const graphList = useQuery({ queryKey: profileTabKeys.graphs(userUuid), queryFn: ({ signal }) => readProfileGraphs(userUuid, 50, signal), enabled: active && Boolean(userUuid) && tab === 'graphs', ...cacheOptions })
   const expressions = useQuery({ queryKey: profileTabKeys.expressions(userUuid), queryFn: ({ signal }) => readProfileExpressions(userUuid, signal), enabled: active && Boolean(userUuid) && tab === 'expressions', ...cacheOptions })
   const citations = useQuery({ queryKey: profileTabKeys.citations(userUuid), queryFn: ({ signal }) => readProfileCitations(userUuid, signal), enabled: active && Boolean(userUuid) && tab === 'citations', ...cacheOptions })
@@ -54,6 +55,8 @@ function ProfileSlot({ userUuid, followingIds, request, active, cacheFirstLevel,
       users={users}
       graphs={tabGraphs}
       actions={tabActions}
+      highlightItems={highlights.data?.items}
+      highlightGraphs={highlights.data?.graphs}
       stats={stats.data}
       active={active}
       activityTabRequest={request}

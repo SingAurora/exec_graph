@@ -81,13 +81,34 @@ func (s *Service) ProfileInfo(ctx context.Context, userUUID string) (ProfileView
 	return s.repository.Profile(ctx, userUUID)
 }
 
-// ProfileActionPage 按资源读取用户表达、约定或行动页，只加载种子节点和祖先。
-func (s *Service) ProfileActionPage(ctx context.Context, userUUID, resource string, page, size int) (ActionPageView, error) {
+// ProfileHighlightList 读取用户主页的全部精选表达，严格保留精选排序并返回所需上下文。
+func (s *Service) ProfileHighlightList(ctx context.Context, userUUID string) (ActionPageView, error) {
+	ids, err := s.repository.ProfileHighlightNodeIDs(ctx, userUUID)
+	if err != nil {
+		return ActionPageView{}, err
+	}
+	if len(ids) == 0 {
+		return ActionPageView{Items: []ActionView{}, Actions: []ActionView{}, Graphs: []GraphView{}, Page: 1, PageSize: 0, Total: 0, HasMore: false}, nil
+	}
+	actions, err := s.repository.NodeContext(ctx, ids)
+	if err != nil {
+		return ActionPageView{}, err
+	}
+	graphs, err := s.graphsForActions(ctx, actions)
+	if err != nil {
+		return ActionPageView{}, err
+	}
+	items := buildActionItems(ids, actions)
+	return ActionPageView{Items: items, Actions: actions, Graphs: graphs, Page: 1, PageSize: len(items), Total: len(items), HasMore: false}, nil
+}
+
+// ProfileActionPage 按资源读取用户表达、约定或行动页，只加载种子节点和祖先；表达支持关键词筛选。
+func (s *Service) ProfileActionPage(ctx context.Context, userUUID, resource, keyword string, page, size int) (ActionPageView, error) {
 	page, size = normalizePage(page, size)
 	if resource != "action" && resource != "expression" {
 		return ActionPageView{}, fault.New(fault.Invalid, "个人主页资源类型不合法")
 	}
-	ids, total, err := s.repository.ProfileResourceNodeIDs(ctx, userUUID, resource, (page-1)*size, size)
+	ids, total, err := s.repository.ProfileResourceNodeIDs(ctx, userUUID, resource, strings.TrimSpace(keyword), (page-1)*size, size)
 	if err != nil {
 		return ActionPageView{}, err
 	}

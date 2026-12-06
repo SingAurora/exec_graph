@@ -43,14 +43,27 @@ export type ProfileActionPage = {
 export type ProfileGraphPage = { items: GraphView[]; total: number; hasMore: boolean }
 
 export const profileTabKeys = {
+  highlights: (userUuid: string) => ['profiles', userUuid, 'highlights'] as const,
   expressions: (userUuid: string) => ['profiles', userUuid, 'expressions'] as const,
   actions: (userUuid: string) => ['profiles', userUuid, 'actions'] as const,
   citations: (userUuid: string) => ['profiles', userUuid, 'citations'] as const,
   graphs: (userUuid: string) => ['profiles', userUuid, 'graphs'] as const,
 }
 
-function actionPage(path: `/api/commands/${string}/${string}`, userUuid: string, signal?: AbortSignal) {
-  return getAPI<{ items: ActionContextNode[]; actions: ActionContextNode[]; graphs: GraphView[]; total: number; hasMore: boolean }>(path, { userUuid, page: 1, pageSize: 50 }, { signal })
+function actionPage(
+  path: `/api/commands/${string}/${string}`,
+  userUuid: string,
+  signal?: AbortSignal,
+  options?: { keyword?: string; page?: number; pageSize?: number },
+) {
+  const query: Record<string, string | number | boolean | undefined> = {
+    userUuid,
+    page: options?.page ?? 1,
+    pageSize: options?.pageSize ?? 50,
+  }
+  const keyword = options?.keyword?.trim()
+  if (keyword) query.keyword = keyword
+  return getAPI<{ items: ActionContextNode[]; actions: ActionContextNode[]; graphs: GraphView[]; total: number; hasMore: boolean }>(path, query, { signal })
     .then((data) => ({ items: data.items.map(actionFromView), actions: data.actions.map(actionFromView), graphs: data.graphs, total: data.total, hasMore: data.hasMore }))
 }
 
@@ -58,8 +71,20 @@ export function readProfileInfo(userUuid: string, signal?: AbortSignal): Promise
   return getAPI('/api/commands/profiles/getInfo', { userUuid }, { signal })
 }
 
-export function readProfileExpressions(userUuid: string, signal?: AbortSignal): Promise<ProfileActionPage> {
-  return actionPage('/api/commands/profiles/expression/getList', userUuid, signal)
+export function readProfileHighlights(userUuid: string, signal?: AbortSignal): Promise<ProfileActionPage> {
+  return getAPI<{ items: ActionContextNode[]; actions: ActionContextNode[]; graphs: GraphView[]; total: number; hasMore: boolean }>(
+    '/api/commands/profiles/highlight/getList',
+    { userUuid },
+    { signal },
+  ).then((data) => ({ items: data.items.map(actionFromView), actions: data.actions.map(actionFromView), graphs: data.graphs, total: data.total, hasMore: data.hasMore }))
+}
+
+export function readProfileExpressions(
+  userUuid: string,
+  signal?: AbortSignal,
+  options?: { keyword?: string; page?: number; pageSize?: number },
+): Promise<ProfileActionPage> {
+  return actionPage('/api/commands/profiles/expression/getList', userUuid, signal, options)
 }
 
 export function readProfileActions(userUuid: string, signal?: AbortSignal): Promise<ProfileActionPage> {

@@ -10,15 +10,20 @@ import (
 
 type stubCatalogueRepo struct {
 	Repository
-	gotFeedKind    string
-	gotFeedKeyword string
-	gotFeedSort    string
-	gotUserKeyword string
-	gotUserSort    string
-	feedNodeIDs    []string
-	nodeContext    []ActionView
-	graphs         []GraphView
-	feedUsers      []FeedUserView
+	gotFeedKind        string
+	gotFeedKeyword     string
+	gotFeedSort        string
+	gotUserKeyword     string
+	gotUserSort        string
+	gotProfileUser     string
+	gotProfileResource string
+	gotProfileKeyword  string
+	feedNodeIDs        []string
+	highlightNodeIDs   []string
+	resourceNodeIDs    []string
+	nodeContext        []ActionView
+	graphs             []GraphView
+	feedUsers          []FeedUserView
 }
 
 func (s *stubCatalogueRepo) FeedNodeIDs(_ context.Context, kind, keyword, sort string, _, _ int) ([]string, int, error) {
@@ -32,6 +37,18 @@ func (s *stubCatalogueRepo) FeedUsersPage(_ context.Context, keyword, sort strin
 	s.gotUserKeyword = keyword
 	s.gotUserSort = sort
 	return s.feedUsers, len(s.feedUsers), nil
+}
+
+func (s *stubCatalogueRepo) ProfileHighlightNodeIDs(_ context.Context, userUUID string) ([]string, error) {
+	s.gotProfileUser = userUUID
+	return s.highlightNodeIDs, nil
+}
+
+func (s *stubCatalogueRepo) ProfileResourceNodeIDs(_ context.Context, userUUID, resource, keyword string, _, _ int) ([]string, int, error) {
+	s.gotProfileUser = userUUID
+	s.gotProfileResource = resource
+	s.gotProfileKeyword = keyword
+	return s.resourceNodeIDs, len(s.resourceNodeIDs), nil
 }
 
 func (s *stubCatalogueRepo) NodeContext(_ context.Context, _ []string) ([]ActionView, error) {
@@ -117,5 +134,58 @@ func TestFeedUserPageValidatesSortAndTrimsKeyword(t *testing.T) {
 	}
 	if repo.gotUserSort != "recent" || len(out.Items) != 1 || out.Items[0].CitationCount != 5 {
 		t.Fatalf("unexpected output: sort=%q out=%+v", repo.gotUserSort, out)
+	}
+}
+
+func TestProfileHighlightListOrdersItemsAndHandlesEmpty(t *testing.T) {
+	repo := &stubCatalogueRepo{}
+	svc := New(repo)
+
+	emptyOut, err := svc.ProfileHighlightList(context.Background(), "u-1")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if emptyOut.Items == nil || emptyOut.Actions == nil || emptyOut.Graphs == nil || len(emptyOut.Items) != 0 || emptyOut.HasMore {
+		t.Fatalf("expected non-nil empty highlight page, got %+v", emptyOut)
+	}
+
+	repo.highlightNodeIDs = []string{"n-2", "n-1"}
+	repo.nodeContext = []ActionView{
+		{ID: "n-1", GraphID: "g-1", ExpressionTitle: "第一条"},
+		{ID: "n-2", GraphID: "g-2", ExpressionTitle: "第二条"},
+	}
+	repo.graphs = []GraphView{
+		{ID: "g-1", Title: "图一"},
+		{ID: "g-2", Title: "图二"},
+	}
+	out, err := svc.ProfileHighlightList(context.Background(), "u-1")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if len(out.Items) != 2 || out.Items[0].ID != "n-2" || out.Items[1].ID != "n-1" || out.Total != 2 || out.HasMore {
+		t.Fatalf("expected highlights ordered by repository positions, got %+v", out)
+	}
+	if len(out.Graphs) != 2 {
+		t.Fatalf("expected 2 graphs loaded, got %d", len(out.Graphs))
+	}
+}
+
+func TestProfileActionPageForwardsTrimmedKeyword(t *testing.T) {
+	repo := &stubCatalogueRepo{
+		resourceNodeIDs: []string{"n-1"},
+		nodeContext:     []ActionView{{ID: "n-1", GraphID: "g-1"}},
+		graphs:          []GraphView{{ID: "g-1", Title: "图一"}},
+	}
+	svc := New(repo)
+
+	out, err := svc.ProfileActionPage(context.Background(), "u-1", "expression", "  番茄 沙瓤  ", 1, 10)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if repo.gotProfileUser != "u-1" || repo.gotProfileResource != "expression" || repo.gotProfileKeyword != "番茄 沙瓤" {
+		t.Fatalf("unexpected repo args: user=%q resource=%q keyword=%q", repo.gotProfileUser, repo.gotProfileResource, repo.gotProfileKeyword)
+	}
+	if len(out.Items) != 1 || out.Items[0].ID != "n-1" {
+		t.Fatalf("unexpected items: %+v", out.Items)
 	}
 }

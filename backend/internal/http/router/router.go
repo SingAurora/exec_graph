@@ -58,6 +58,8 @@ func New(auth *identity.Handler, read *catalogue.Handler, drafts *draft.Handler,
 	group.GET("/actions/context/getInfo", read.Actions)
 	// 用户主页资源。
 	group.GET("/profiles/getInfo", read.ProfileInfo)
+	// 读取用户主页精选表达列表。
+	group.GET("/profiles/highlight/getList", read.ProfileHighlightList)
 	group.GET("/profiles/expression/getList", read.ProfileExpressionList)
 	group.GET("/profiles/action/getList", read.ProfileActionList)
 	group.GET("/profiles/citation/getList", read.ProfileCitationList)
