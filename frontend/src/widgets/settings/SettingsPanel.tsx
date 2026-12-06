@@ -41,7 +41,7 @@ export function SettingsPanel({profile, onSave}: SettingsPanelProps) {
     const [saving, setSaving] = useState(false)
     const [activeTab, setActiveTab] = useState<SettingsTab>('profile')
     const {showToast} = useToast()
-    const visibleCategories = categories.filter((category) => (category.id !== 'components' && category.id !== 'updates') || profile.isTestAccount)
+    const visibleCategories = categories.filter((category) => category.id !== 'components' || profile.isTestAccount)
     const nameError = validateNickname(draft.name)
     const bioError = validateBiography(draft.bio)
     const bioLength = [...draft.bio.trim()].length
@@ -126,7 +126,7 @@ export function SettingsPanel({profile, onSave}: SettingsPanelProps) {
                                         <span
                                             className={`shrink-0 tabular-nums ${bioError ? 'text-coral' : 'text-muted'}`}>{bioLength}/{PROFILE_BIO_LIMIT}</span>
                                     </div>
-                                    <div className="flex items-center gap-2 text-xs leading-5 text-muted"><Switch id="profile-bio-markdown" checked={draft.bioMarkdown ?? false} onCheckedChange={(checked) => update('bioMarkdown', checked)} /><label htmlFor="profile-bio-markdown">markdown格式</label></div>
+                                    <div className="flex items-center gap-2 text-xs leading-5 text-muted"><Switch id="profile-bio-markdown" checked={draft.bioMarkdown ?? false} onCheckedChange={(checked) => update('bioMarkdown', checked)} /><label htmlFor="profile-bio-markdown">Markdown格式</label></div>
                                 </div>
                                 <div className="flex justify-end gap-2">
                                     <button className="quiet-button" type="button"
@@ -147,7 +147,7 @@ export function SettingsPanel({profile, onSave}: SettingsPanelProps) {
                     <AppearanceSettings/>
                 </TabsContent>
                 <TabsContent value="components" keepMounted><ComponentShowcase/></TabsContent>
-                {profile.isTestAccount && <TabsContent value="updates" keepMounted><VersionUpdates/></TabsContent>}
+                <TabsContent value="updates" keepMounted><VersionUpdates/></TabsContent>
             </TabsRoot>
         </section>
     )

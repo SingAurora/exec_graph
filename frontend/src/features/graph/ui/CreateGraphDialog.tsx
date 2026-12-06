@@ -46,7 +46,7 @@ export function CreateGraphDialog({ onClose, onCreate, returnFocusRef }: CreateG
             <span className="text-coral">{descriptionError}</span>
             <span className={`shrink-0 tabular-nums ${descriptionError ? 'text-coral' : 'text-muted'}`}>{descriptionLength}/{GRAPH_DESCRIPTION_LIMIT}</span>
           </div>
-          <div className="flex items-center gap-2 text-xs leading-5 text-muted"><Switch id="graph-create-description-markdown" checked={descriptionMarkdown} onCheckedChange={setDescriptionMarkdown} /><label htmlFor="graph-create-description-markdown">markdown格式</label></div>
+          <div className="flex items-center gap-2 text-xs leading-5 text-muted"><Switch id="graph-create-description-markdown" checked={descriptionMarkdown} onCheckedChange={setDescriptionMarkdown} /><label htmlFor="graph-create-description-markdown">Markdown格式</label></div>
         </div>
         <div className="mt-[15px] flex justify-end gap-[9px]"><button className="quiet-button" type="button" onClick={onClose}>取消</button><button className="primary-button" type="submit" disabled={!title.trim() || Boolean(titleError || descriptionError)}>发起行动图</button></div>
         </fieldset>
