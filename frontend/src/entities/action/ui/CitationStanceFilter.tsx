@@ -23,7 +23,7 @@ export function CitationStanceFilter({ value, onChange }: Props) {
         value={value || 'all'}
         options={options}
         onValueChange={(next) => onChange(next === 'all' ? '' : next as CitationStance)}
-        className="!h-9 !min-w-[104px] !rounded-md !border !border-line !bg-surface !px-2.5"
+        className="!h-9 !min-w-[80px] !rounded-md !border !border-line !bg-surface !px-2.5"
       />
     </span>
   )
