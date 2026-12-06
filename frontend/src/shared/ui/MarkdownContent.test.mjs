@@ -38,4 +38,28 @@ describe('document images', () => {
   test('does not turn image-looking code into a document image', () => {
     expect(imageSources(render('`![示例](/photo.jpg)`', [{ url: '/photo.jpg', alt: '附图' }]))).toEqual(['/photo.jpg'])
   })
+
+  test('wraps GFM tables for horizontal scrolling and renders headings, blockquotes, rules, and task lists', () => {
+    const html = render([
+      '#### 小标题',
+      '',
+      '> 一段引用',
+      '',
+      '- [x] 已完成任务',
+      '- 普通列表',
+      '',
+      '---',
+      '',
+      '| 列一 | 列二 |',
+      '| --- | --- |',
+      '| 内容 A | 内容 B |',
+    ].join('\n'))
+
+    expect(html).toContain('<h4>小标题</h4>')
+    expect(html).toContain('<blockquote>')
+    expect(html).toContain('<hr/>')
+    expect(html).toContain('contains-task-list')
+    expect(html).toContain('type="checkbox"')
+    expect(html).toContain('<div class="record-markdown-table"><table>')
+  })
 })

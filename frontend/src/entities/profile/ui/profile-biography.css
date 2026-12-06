@@ -11,7 +11,7 @@
   .profile-biography-compact.profile-biography-placeholder { font-size: 12.5px; line-height: 1.55; }
   .profile-biography-compact .record-markdown > * { margin: 0; }
   .profile-biography-compact .record-markdown > * + * { margin-top: 6px; }
-  .profile-biography-compact .record-markdown :is(h1, h2, h3, h4) { font-size: 13px; font-weight: 600; line-height: 1.45; color: var(--copy); }
+  .profile-biography-compact .record-markdown :is(h1, h2, h3, h4, h5, h6) { font-size: 13px; font-weight: 600; line-height: 1.45; color: var(--copy); }
   .profile-biography-compact .record-markdown strong { font-weight: 600; color: var(--copy); }
   .profile-biography-compact .record-markdown :is(ul, ol):not(.contains-task-list) { padding-left: 18px; }
   .profile-biography-compact .record-markdown li + li { margin-top: 2px; }

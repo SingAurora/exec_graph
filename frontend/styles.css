@@ -270,12 +270,21 @@
   .post-summary-clamp { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
   /* 个人时间线摘要最多两行，末尾省略号。 */
   .timeline-summary { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; text-overflow: ellipsis; }
-  /* 表达、约定等文档的 Markdown 排版；只影响此类内部的标题、段落和列表。 */
-  .record-markdown { color: var(--ink); font-size: 14px; line-height: 1.85; }
-  .record-markdown h1 { margin: 0 0 18px; font-size: 24px; line-height: 1.35; letter-spacing: -.03em; }
+  /* 表达、约定等文档的 Markdown 排版；只影响此类内部的标题、段落、引用、表格和列表。 */
+  .record-markdown { color: var(--ink); font-size: 14px; line-height: 1.85; overflow-wrap: break-word; }
+  .record-markdown > :first-child { margin-top: 0; }
+  .record-markdown > :last-child { margin-bottom: 0; }
+  .record-markdown h1 { margin: 0 0 18px; color: var(--ink); font-size: 24px; line-height: 1.35; font-weight: 600; letter-spacing: -.03em; }
   .record-markdown h2 { margin: 26px 0 8px; color: var(--ink); font-size: 16px; line-height: 1.5; font-weight: 600; }
   .record-markdown h3 { margin: 22px 0 8px; color: var(--ink); font-size: 15px; line-height: 1.6; font-weight: 600; }
+  .record-markdown h4, .record-markdown h5, .record-markdown h6 { margin: 16px 0 6px; color: var(--ink); font-size: 14px; line-height: 1.6; font-weight: 600; }
   .record-markdown p { margin: 10px 0 0; }
+  .record-markdown a { color: var(--signal); text-decoration: underline; text-underline-offset: 2px; }
+  .record-markdown a:hover { color: var(--signal-dark); }
+  .record-markdown blockquote { margin: 12px 0 0; border-left: 2px solid var(--line); padding-left: 12px; color: var(--muted); }
+  .record-markdown blockquote > :first-child { margin-top: 0; }
+  .record-markdown hr { margin: 16px 0; border: 0; border-top: 1px solid var(--line); }
+  .record-markdown del { color: var(--muted); }
   .record-markdown ul, .record-markdown ol { margin: 10px 0 0; padding-left: 22px; }
   .record-markdown ul { list-style-type: disc; }
   .record-markdown ul ul { list-style-type: circle; }
@@ -286,15 +295,25 @@
   .record-markdown li::marker { color: var(--muted); }
   .record-markdown li > p { margin-top: 0; }
   .record-markdown li > ul, .record-markdown li > ol { margin-top: 4px; }
+  .record-markdown input[type="checkbox"] { margin-right: 6px; vertical-align: -1px; accent-color: var(--signal); }
   .record-markdown strong { color: var(--ink); font-weight: 600; }
+  .record-markdown-table { margin: 12px 0 0; max-width: 100%; overflow-x: auto; }
+  .record-markdown table { width: 100%; margin: 12px 0 0; border-collapse: collapse; font-size: 13px; line-height: 1.7; }
+  .record-markdown-table table { margin-top: 0; }
+  .record-markdown th, .record-markdown td { border: 1px solid var(--line); padding: 7px 10px; text-align: left; vertical-align: top; }
+  .record-markdown th { background: var(--soft); font-weight: 600; }
+  .record-markdown code { border-radius: 4px; background: var(--soft); padding: 1px 4px; font-size: .92em; }
+  .record-markdown pre { margin: 12px 0 0; overflow-x: auto; border-radius: 6px; background: var(--soft); padding: 10px 12px; }
+  .record-markdown pre code { background: transparent; padding: 0; }
   /* 对话气泡使用更紧凑、偏聊天的排版，避免复用文档的大标题和大段间距。 */
   .chat-markdown { color: var(--ink); font-size: 14px; line-height: 1.72; letter-spacing: .002em; overflow-wrap: anywhere; }
   .chat-markdown > :first-child { margin-top: 0; }
   .chat-markdown > :last-child { margin-bottom: 0; }
   .chat-markdown p { margin: 8px 0 0; }
-  .chat-markdown h1 { margin: 14px 0 6px; font-size: 18px; line-height: 1.45; letter-spacing: -.02em; }
-  .chat-markdown h2 { margin: 14px 0 6px; font-size: 16px; line-height: 1.5; }
-  .chat-markdown h3 { margin: 12px 0 5px; font-size: 15px; line-height: 1.55; }
+  .chat-markdown h1 { margin: 14px 0 6px; font-size: 18px; line-height: 1.45; font-weight: 600; letter-spacing: -.02em; }
+  .chat-markdown h2 { margin: 14px 0 6px; font-size: 16px; line-height: 1.5; font-weight: 600; }
+  .chat-markdown h3 { margin: 12px 0 5px; font-size: 15px; line-height: 1.55; font-weight: 600; }
+  .chat-markdown h4, .chat-markdown h5, .chat-markdown h6 { margin: 10px 0 4px; font-size: 14px; line-height: 1.55; font-weight: 600; }
   .chat-markdown ul, .chat-markdown ol { margin: 8px 0 0; padding-left: 20px; }
   .chat-markdown ul { list-style-type: disc; }
   .chat-markdown ul ul { list-style-type: circle; }
@@ -305,12 +324,21 @@
   .chat-markdown li::marker { color: var(--muted); }
   .chat-markdown li > p { margin-top: 0; }
   .chat-markdown li > ul, .chat-markdown li > ol { margin-top: 3px; }
+  .chat-markdown input[type="checkbox"] { margin-right: 6px; vertical-align: -1px; accent-color: var(--signal); }
   .chat-markdown blockquote { margin: 10px 0 0; border-left: 2px solid var(--line); padding-left: 10px; color: var(--muted); }
+  .chat-markdown blockquote > :first-child { margin-top: 0; }
   .chat-markdown code { border-radius: 4px; background: var(--soft); padding: 1px 4px; font-size: .92em; }
   .chat-markdown pre { margin: 10px 0 0; overflow-x: auto; border-radius: 6px; background: var(--soft); padding: 10px 12px; }
   .chat-markdown pre code { background: transparent; padding: 0; }
   .chat-markdown a { color: var(--signal); text-decoration: underline; text-underline-offset: 2px; }
+  .chat-markdown a:hover { color: var(--signal-dark); }
+  .chat-markdown del { color: var(--muted); }
   .chat-markdown hr { margin: 12px 0; border: 0; border-top: 1px solid var(--line); }
+  .chat-markdown .record-markdown-table { margin-top: 10px; }
+  .chat-markdown table { width: 100%; margin: 10px 0 0; border-collapse: collapse; font-size: 13px; line-height: 1.7; }
+  .chat-markdown .record-markdown-table table { margin-top: 0; }
+  .chat-markdown th, .chat-markdown td { border: 1px solid var(--line); padding: 7px 10px; text-align: left; vertical-align: top; }
+  .chat-markdown th { background: var(--soft); font-weight: 600; }
   .chat-markdown-error, .chat-markdown-error a, .chat-markdown-error strong { color: var(--coral); }
   /* 文档图片保持比例且不超出容器；这里只定义外观，点击预览由组件逻辑处理。 */
   .record-document-figure { display: block; margin: 0; }
@@ -344,22 +372,6 @@
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
-
-/* Markdown 表格与代码块：草稿和对话统一留出内边距，避免文字贴住边框。 */
-.record-markdown table,
-.chat-markdown table { width: 100%; margin: 12px 0 0; border-collapse: collapse; font-size: 13px; line-height: 1.7; }
-.record-markdown th,
-.record-markdown td,
-.chat-markdown th,
-.chat-markdown td { border: 1px solid var(--line); padding: 7px 10px; text-align: left; vertical-align: top; }
-.record-markdown th,
-.chat-markdown th { background: var(--soft); font-weight: 600; }
-.record-markdown pre,
-.chat-markdown pre { margin: 12px 0 0; overflow-x: auto; border-radius: 6px; background: var(--soft); padding: 10px 12px; }
-.record-markdown code,
-.chat-markdown code { border-radius: 4px; background: var(--soft); padding: 1px 4px; font-size: .92em; }
-.record-markdown pre code,
-.chat-markdown pre code { background: transparent; padding: 0; }
 
 /* Markdown 图片加载失败时保留版式，避免破图标和无限空白。 */
 .record-document-figure-loading { min-height: 120px; }

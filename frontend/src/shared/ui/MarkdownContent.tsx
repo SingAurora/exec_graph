@@ -51,6 +51,15 @@ function MarkdownImage({ src, alt, title, onOpen, showCaption, allowPreview }: {
   )
 }
 
+/** Wraps Markdown tables in a scrollable container so wide tables do not stretch narrow cards. */
+function MarkdownTable({ children }: ComponentPropsWithoutRef<'table'>) {
+  return (
+    <div className="record-markdown-table">
+      <table>{children}</table>
+    </div>
+  )
+}
+
 export function MarkdownContent({ markdown, images = [], showImageCaptions = true, allowLinks = true, allowImagePreview = true, imageVariant = 'document', className = '' }: { markdown: string; images?: PostImage[]; showImageCaptions?: boolean; allowLinks?: boolean; allowImagePreview?: boolean; imageVariant?: 'document' | 'profile' | 'compact'; className?: string }) {
   const document = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLImageElement | null>(null)
@@ -71,7 +80,7 @@ export function MarkdownContent({ markdown, images = [], showImageCaptions = tru
 
   const content = (
     <div className={`record-markdown record-markdown-${imageVariant} ${className}`.trim()} ref={document}>
-      <ReactMarkdown remarkPlugins={[remarkGfm, [remarkDocumentImages, { images }]]} disallowedElements={allowLinks ? undefined : ['a']} unwrapDisallowed components={{ img: renderImage }}>{source}</ReactMarkdown>
+      <ReactMarkdown remarkPlugins={[remarkGfm, [remarkDocumentImages, { images }]]} disallowedElements={allowLinks ? undefined : ['a']} unwrapDisallowed components={{ img: renderImage, table: MarkdownTable }}>{source}</ReactMarkdown>
     </div>
   )
 
