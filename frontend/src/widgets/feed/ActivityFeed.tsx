@@ -5,6 +5,7 @@ import { searchGraphs } from '../../entities/graph/lib/search'
 import { GraphContextLink } from '../../entities/graph/ui/GraphContextLink'
 import { getPublishedExpressions } from '../../entities/action/lib/published'
 import { getActionReferences, type ActionReference } from '../../entities/action/lib/references'
+import { matchesCitationPeople } from '../../entities/action/lib/citation-filter'
 import { sortActionsNewestFirst } from '../../entities/action/lib/expressions'
 import { searchActions, searchExpressions } from '../../entities/action/lib/search'
 import type { ActionDocumentMode, ActionNode, CitationStance } from '../../entities/action/model/types'
@@ -76,6 +77,8 @@ export function ActivityFeed({ actions, allActions = actions, users, graphs, aut
   const [lastDetailTab, setLastDetailTab] = useState<ActivityDetailTab>(() => (controlledTab && controlledTab !== 'home' ? controlledTab : 'expressions'))
   const [internalCitationDirection, setInternalCitationDirection] = useState<ProfileCitationDirection>('outgoing')
   const [citationStance, setCitationStance] = useState<CitationStance | ''>('')
+  const [citationQuery, setCitationQuery] = useState('')
+  const [submittedCitationQuery, setSubmittedCitationQuery] = useState('')
   const [searchDrafts, setSearchDrafts] = useState(emptySearchMap)
   const [submittedQueries, setSubmittedQueries] = useState(emptySearchMap)
   const tab = controlledTab ?? internalTab
@@ -156,10 +159,10 @@ export function ActivityFeed({ actions, allActions = actions, users, graphs, aut
             : authorUuids.includes(reference.target.authorUuid)
           if (!matchesAuthor) return false
         }
-        return !citationStance || reference.stance === citationStance
+        return (!citationStance || reference.stance === citationStance) && matchesCitationPeople(reference, users, submittedCitationQuery)
       })
       .sort((a, b) => (Date.parse(b.target.createdAt) || 0) - (Date.parse(a.target.createdAt) || 0) || b.target.number - a.target.number)
-  ), [activeCitationDirection, allActions, authorUuids, citationStance])
+  ), [activeCitationDirection, allActions, authorUuids, citationStance, users, submittedCitationQuery])
   const citationContext = (reference: ReturnType<typeof getActionReferences>[number]) => <GraphContextLink id={reference.target.graphUuid} title={graphs.find((graph) => graph.uuid === reference.target.graphUuid)?.title} onOpen={onOpenGraph} />
   const visibleDetailTabs = detailTabs.filter(({ value }) => value !== 'graphs' || Boolean(graphItems))
   const searchableTab = isSearchableTab(detailTab) ? detailTab : undefined
@@ -186,6 +189,15 @@ export function ActivityFeed({ actions, allActions = actions, users, graphs, aut
       </div>
       {detailTab === 'citations' && (
         <div className="flex flex-wrap items-center gap-2" data-profile-citation-filters="true">
+          <SearchInput
+            label="引用"
+            placeholder="搜索引用人或被引用人"
+            value={citationQuery}
+            size="standard"
+            onChange={setCitationQuery}
+            onSubmit={() => setSubmittedCitationQuery(citationQuery.trim())}
+            onClear={() => { setCitationQuery(''); setSubmittedCitationQuery('') }}
+          />
           <div className="flex flex-wrap items-center gap-1.5">
             {citationDirectionOptions.map((option) => {
               const isActive = activeCitationDirection === option.value
@@ -230,9 +242,10 @@ export function ActivityFeed({ actions, allActions = actions, users, graphs, aut
         <ActionPostList nodes={visibleExpressions} actions={allActions} users={users} mode="expression" searchQuery={submittedQueries.expressions} infinite active={active && tab === 'expressions'} onExplore={onOpenNode} renderContext={context} />
       </div>
       <div hidden={detailTab !== 'citations'}>
+        {submittedCitationQuery && <p className="pt-2 text-xs leading-5 text-muted">找到 {citationReferences.length} 条引用</p>}
         {citationsLoading
           ? <div className="pt-4"><ListSkeleton rows={3} /></div>
-          : <CitationList references={citationReferences} users={users} active={active && tab === 'citations'} infinite={false} showEnd onExplore={(reference) => onOpenReference ? onOpenReference(reference) : onOpenNode(reference.target, 'expression')} onOpenSource={(reference) => onOpenNode(reference.source, 'expression')} renderContext={citationContext} />}
+          : <CitationList references={citationReferences} users={users} active={active && tab === 'citations'} infinite={false} showEnd searchQuery={submittedCitationQuery} onExplore={(reference) => onOpenReference ? onOpenReference(reference) : onOpenNode(reference.target, 'expression')} onOpenSource={(reference) => onOpenNode(reference.source, 'expression')} renderContext={citationContext} />}
       </div>
       <div hidden={detailTab !== 'actions'}>
         {submittedQueries.actions && <p className="pt-2 text-xs leading-5 text-muted">找到 {visibleFacts.length} {searchConfigs.actions.unit}{searchConfigs.actions.label}</p>}

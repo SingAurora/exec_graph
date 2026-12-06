@@ -216,7 +216,7 @@ describe('PublicProfile', () => {
     expect(highlightSection).not.toContain('000004')
   })
 
-  test('renders four detail subtab pills and inline search box for expressions/actions/graphs while hiding it on citations', () => {
+  test('renders detail subtab pills and inline search boxes for expressions/actions/graphs/citations', () => {
     const actionsHtml = renderToStaticMarkup(
       createElement(
         ToastProvider,
@@ -267,14 +267,13 @@ describe('PublicProfile', () => {
         }),
       ),
     )
-    expect(citationsHtml).not.toContain('type="search"')
+    expect(citationsHtml).toContain('placeholder="搜索引用人或被引用人"')
     expect(citationsHtml).toContain('data-profile-citation-filters="true"')
     expect(citationsHtml).toContain('data-citation-direction="outgoing"')
     expect(citationsHtml).toContain('data-citation-direction="incoming"')
     expect(citationsHtml).toMatch(/data-active="true"[^>]*data-citation-direction="outgoing"|data-citation-direction="outgoing"[^>]*data-active="true"/)
-    expect(citationsHtml).toContain('认可')
-    expect(citationsHtml).toContain('质疑')
-    expect(citationsHtml).toContain('反对')
+    expect(citationsHtml).toContain('title="引用态度"')
+    expect(citationsHtml).toContain('全部态度')
   })
 
   test('filters profile citations by outgoing and incoming direction', () => {

@@ -5,6 +5,7 @@ import {getActionParentUuids, getAncestors} from '../../../entities/action/lib/g
 import {getActionExpressionNodes, sortActionsNewestFirst} from '../../../entities/action/lib/expressions'
 import {getPublishedExpressions} from '../../../entities/action/lib/published'
 import {getActionReferences, type ActionReference} from '../../../entities/action/lib/references'
+import {matchesCitationPeople} from '../../../entities/action/lib/citation-filter'
 import {searchActions, searchExpressions} from '../../../entities/action/lib/search'
 import {CitationStanceFilter} from '../../../entities/action/ui/CitationStanceFilter'
 import {ExpressionSortFilter, type ExpressionSort} from '../../../entities/action/ui/ExpressionSortFilter'
@@ -162,6 +163,8 @@ export function GraphDetail({
     const [submittedListQuery, setSubmittedListQuery] = useState('')
     const [expressionSort, setExpressionSort] = useState<ExpressionSort>('recent')
     const [citationStance, setCitationStance] = useState<CitationStance | ''>('')
+    const [citationQuery, setCitationQuery] = useState('')
+    const [submittedCitationQuery, setSubmittedCitationQuery] = useState('')
     // ── 页面数据：三类列表语义不同，不能互相合并 ──
     // 表达展示所有节点的有效看法，行动展示全部记录，引用箭头展示态度和快照。
     const endpoints = useMemo(() => getActionExpressionNodes(actions), [actions])
@@ -187,7 +190,7 @@ export function GraphDetail({
             return cb - ca || Date.parse(b.createdAt) - Date.parse(a.createdAt)
         })
     }, [expressionNodes, actions, submittedListQuery, expressionSort, citationCountsByNode])
-    const visibleCitations = useMemo(() => references.filter((reference) => reference.isCitation && (!citationStance || reference.stance === citationStance)), [references, citationStance])
+    const visibleCitations = useMemo(() => references.filter((reference) => reference.isCitation && (!citationStance || reference.stance === citationStance) && matchesCitationPeople(reference, users, submittedCitationQuery)), [references, citationStance, users, submittedCitationQuery])
     const visibleFacts = useMemo(() => searchActions(facts, submittedListQuery), [facts, submittedListQuery])
     const participantUuids = [...new Set(actions.map((action) => action.authorUuid))]
     const contributorIds = useMemo(() => {
@@ -442,6 +445,19 @@ export function GraphDetail({
                                     </div>
                                 )}
                                 {activeTab === 'expressions' && <ExpressionSortFilter value={expressionSort} onChange={setExpressionSort} />}
+                                {activeTab === 'citations' && (
+                                    <div className="min-w-0 flex-1">
+                                        <SearchInput
+                                            label="引用"
+                                            placeholder="搜索引用人或被引用人"
+                                            value={citationQuery}
+                                            onChange={setCitationQuery}
+                                            onSubmit={() => setSubmittedCitationQuery(citationQuery.trim())}
+                                            onClear={() => { setCitationQuery(''); setSubmittedCitationQuery('') }}
+                                            size="wide"
+                                        />
+                                    </div>
+                                )}
                                 {activeTab === 'citations' && <CitationStanceFilter value={citationStance} onChange={setCitationStance} />}
                             </div>
                         </div>}
@@ -457,7 +473,7 @@ export function GraphDetail({
                     <GraphListPanel graph={graph} actionCount={actions.length} lastActionAt={facts[0]?.createdAt}
                                     participantUuids={participantUuids} users={users} contentRef={citationsScroll}>
                         <CitationList references={visibleCitations} users={users} active={active && activeTab === 'citations'}
-                                      infinite onExplore={openCitationInExplore}
+                                      infinite searchQuery={submittedCitationQuery} onExplore={openCitationInExplore}
                                       onOpenSource={(reference) => openInExplore(reference.source, 'expression')}/>
                     </GraphListPanel>
                 </TabsContent>
