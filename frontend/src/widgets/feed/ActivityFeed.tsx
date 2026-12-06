@@ -196,7 +196,6 @@ export function ActivityFeed({ actions, allActions = actions, users, graphs, aut
           }}
         />
       )}
-      {detailTab === 'graphs' && graphCreateAction && <div className="shrink-0">{graphCreateAction}</div>}
     </div>
   )
   const detailPanels = (
@@ -242,7 +241,7 @@ export function ActivityFeed({ actions, allActions = actions, users, graphs, aut
               <TabsTrigger value="home" compact={compactTabs}><span className="inline-flex items-center gap-1.5"><Home size={16} />主页</span></TabsTrigger>
               <TabsTrigger value="content" compact={compactTabs}><span className="inline-flex items-center gap-1.5"><Layers size={16} />内容</span></TabsTrigger>
             </TabsList>
-            {primaryTab === 'content' && contentHeaderTrailing}
+            {primaryTab === 'content' && (detailTab === 'graphs' && graphCreateAction ? graphCreateAction : contentHeaderTrailing)}
           </div>
           {primaryTab === 'content' && detailNav}
         </div>
