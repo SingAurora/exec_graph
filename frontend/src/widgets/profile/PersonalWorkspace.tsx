@@ -27,7 +27,7 @@ export function PersonalWorkspace({ profile, users, graphs, actions, onCreateGra
   const stats = [
     { value: ownActions.length, label: '行动', href: profileHref + '&tab=actions' },
     { value: expressions.length, label: '表达', href: profileHref + '&tab=expressions' },
-    { value: related.length, label: '图', href: '#graphs' },
+    { value: related.length, label: '图', href: '#my?tab=graphs' },
   ]
   const sections = [
     { id: 'actions', title: '最近行动', mode: 'objective' as const, nodes: ownActions.slice(0, recentItemLimit), empty: '还没有行动记录' },
@@ -58,7 +58,7 @@ export function PersonalWorkspace({ profile, users, graphs, actions, onCreateGra
                 </span>
               </button>)}
             </div> : <p className="py-4 text-center text-sm leading-6 text-muted">还没有参与或发起的行动图</p>}
-            <div className="mt-4 flex justify-end"><a className="inline-flex items-center gap-1 text-xs text-muted hover:text-signal" href="#graphs">全部行动图<ArrowRight size={13} /></a></div>
+            <div className="mt-4 flex justify-end"><a className="inline-flex items-center gap-1 text-xs text-muted hover:text-signal" href="#my?tab=graphs">全部行动图<ArrowRight size={13} /></a></div>
           </section>
         </aside>
       </div>

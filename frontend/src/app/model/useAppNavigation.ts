@@ -16,7 +16,7 @@ export function useAppNavigation(currentUserUuid: string) {
   const [revision, setRevision] = useState(0)
   // state 驱动画面更新；ref 让事件回调拿到最新地址，并保存不需要直接渲染的阅读记录。
   const currentHash = useRef(hash)
-  const graphBackHash = useRef('graphs')
+  const graphBackHash = useRef('my?tab=graphs')
   const profileBackHash = useRef('my')
   const positions = useRef(new Map<string, number>())
   useLayoutEffect(() => {

@@ -61,7 +61,7 @@ function WorkspaceFallback() {
   return (
     <div className="empty-state">
       <p>请先选择行动图和接续节点</p>
-      <a className="quiet-button" href="#graphs">浏览行动图</a>
+      <a className="quiet-button" href="#home">浏览发现</a>
     </div>
   )
 }

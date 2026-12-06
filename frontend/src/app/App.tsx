@@ -25,7 +25,6 @@ import { FeedPage } from '../pages/FeedPage'
 import { GraphSearchResultsPage } from '../pages/GraphSearchResultsPage'
 import { ProfilePage } from '../pages/ProfilePage'
 import { GraphPage } from '../pages/GraphPage'
-import { GraphsPage } from '../pages/GraphsPage'
 import { AuthScreen } from '../widgets/auth/AuthScreen'
 import { GuestApp } from './GuestApp'
 import { WorkspaceOutlet } from './ui/WorkspaceOutlet'
@@ -263,7 +262,7 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
     await commands.graphDelete.mutateAsync({ graphUuid: graphUuid, expectedVersion: graph.version, expectedNodeCount })
     setLastGraphUuid('')
     setArchiveActionId(undefined)
-    navigate('graphs')
+    navigate('my?tab=graphs')
     return true
   }
   const confirmAction = async (input: CreateActionInput) => {
@@ -303,7 +302,6 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
       graphTitle={selectedGraph?.title}
       backAction={
         route === 'graph-search' ? { label: '返回发现', onBack: () => navigate('home') }
-          : route === 'graphs' ? { label: '返回我的', onBack: () => navigate('my') }
             : route === 'graph' ? { label: '返回列表', onBack: () => navigate(graphBackHash) }
               : route === 'profile' && (!viewingOwnProfile || profileBackHash !== 'my')
                 ? { label: profileReturnGraph ? '返回行动图' : '返回', onBack: profileReturn }
@@ -338,12 +336,6 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
           scope={profile.uuid} sources={sources} active={route === 'following'}
           onOpenGraph={openGraph} onOpenNode={openNode} onOpenReference={openReference}
           onSetGraphFollow={setGraphFollow} onSetUserFollow={setUserFollow}
-        />
-      </div>
-      <div hidden={route !== 'graphs'}>
-        <GraphsPage
-          currentUserUuid={profile.uuid} active={route === 'graphs'}
-          onCreateGraph={createGraph} onOpenGraph={openGraph}
         />
       </div>
       {selectedGraph && (
@@ -396,7 +388,7 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
         ) : (
           <div className="empty-state">
             <p>请从行动节点查看形成过程</p>
-            <a className="quiet-button" href="#graphs">浏览行动图</a>
+            <a className="quiet-button" href="#home">浏览发现</a>
           </div>
         )
       )}
@@ -405,7 +397,7 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
           ? <div className="pt-6"><ListSkeleton rows={4} /></div>
           : <div className="empty-state">
             <p>行动图不存在或已删除</p>
-            <a className="quiet-button" href="#graphs">浏览行动图</a>
+            <a className="quiet-button" href="#home">浏览发现</a>
           </div>
       )}
       <div hidden={route !== 'settings'}>

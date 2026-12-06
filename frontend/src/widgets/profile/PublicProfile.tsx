@@ -92,7 +92,7 @@ export function PublicProfile({ profile, currentUserUuid, following, users, grap
             <ProfileHome userUuid={profile.uuid} actions={actions} graphs={graphs} active={homeActive} onOpenNode={onOpenNode} onOpenGraph={onOpenGraph} />
           </div>
         )}
-        graphToolbar={self && onCreateGraph && <div className="flex items-center justify-between gap-3 pt-4"><a href="#graphs" className="text-button text-xs">管理行动图</a><CreateGraphButton onCreate={onCreateGraph} compact /></div>}
+        graphToolbar={self && onCreateGraph && <div className="flex items-center justify-between gap-3 pt-4"><h2 className="text-base font-semibold tracking-tight">我创建的图</h2><CreateGraphButton onCreate={onCreateGraph} /></div>}
         onOpenNode={onOpenNode}
         onOpenReference={onOpenReference}
         onOpenGraph={onOpenGraph}
