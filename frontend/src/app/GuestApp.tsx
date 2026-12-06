@@ -1,10 +1,9 @@
-import { Compass, LogIn, Moon, Sun } from 'lucide-react'
+import { Compass, LogIn } from 'lucide-react'
 import { isAppView, useHashRoute } from '../shared/lib/navigation'
 import { AppBackdrop } from '../widgets/layout/AppBackdrop'
 import { Brand } from '../shared/ui/Brand'
 import { BackButton } from '../shared/ui/navigation/BackButton'
 import { SiteFooter } from '../shared/ui/SiteFooter'
-import { useAppearanceStore } from '../features/appearance/model/appearance-store'
 import { Discovery } from '../widgets/discovery/ui/Discovery'
 import { GraphPage } from '../pages/GraphPage'
 import type { ActionDocumentMode, ActionNode } from '../entities/action/model/types'
@@ -15,8 +14,6 @@ type GuestAppProps = { remoteFeed?: boolean }
 /** 未登录入口：与登录后两栏对称，左侧固定栏常驻导航、登录引导和站点备案信息。 */
 export function GuestApp({ remoteFeed = false }: GuestAppProps) {
   const [route, navigate] = useHashRoute('home', isAppView)
-  const theme = useAppearanceStore((state) => state.theme)
-  const toggleTheme = useAppearanceStore((state) => state.toggleTheme)
   const query = new URLSearchParams(window.location.hash.split('?')[1])
   const graphUuid = query.get('graphUuid') ?? ''
   const { graph: selectedGraph, actions: selectedActions, users } = useGraphContext('public', graphUuid, route === 'graph')
@@ -58,17 +55,7 @@ export function GuestApp({ remoteFeed = false }: GuestAppProps) {
             <a className="quiet-button w-full" href="#register">注册账号</a>
           </div>
         </section>
-        <div className="mt-auto grid gap-3">
-          <button
-            className="inline-flex min-h-[32px] w-full items-center justify-center gap-1.5 rounded-md bg-transparent px-2 py-1.5 text-xs font-medium text-muted transition hover:bg-soft hover:text-signal"
-            type="button"
-            onClick={toggleTheme}
-          >
-            <span className="inline-flex">{theme === 'dark' ? <Sun size={14} /> : <Moon size={14} />}</span>
-            {theme === 'dark' ? '浅色模式' : '深色模式'}
-          </button>
-          <SiteFooter />
-        </div>
+        <SiteFooter className="mt-auto" />
       </aside>
       {/* ── 主内容区 ── */}
       <main className={'relative min-w-0 pt-[30px] ' + (selectedGraph ? 'pb-0' : 'pb-20')} id="top">
