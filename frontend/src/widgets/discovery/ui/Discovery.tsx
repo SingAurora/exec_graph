@@ -57,11 +57,6 @@ export function Discovery({
   const [submittedUserQuery, setSubmittedUserQuery] = useState('')
   const [userSort, setUserSort] = useState<DiscoveryUserSort>('citations')
 
-  useRefreshOnActivate(remoteFeed && active, (client) => {
-    void client.invalidateQueries({ queryKey: ['feed'] })
-    void client.invalidateQueries({ queryKey: ['graphs', 'discovery'] })
-  })
-
   const { data: feed, isLoading, error, hasNextPage: hasMoreExpressions } = useInfiniteQuery({
     queryKey: feedKeys.feed('expressions', remoteFeed ? submittedQuery : '', remoteFeed ? expressionSort : 'citations'),
     queryFn: ({ pageParam, signal }) => readFeed('expressions', pageParam, {
@@ -92,6 +87,11 @@ export function Discovery({
     getNextPageParam: (lastPage, allPages) => lastPage.hasMore ? allPages.length + 1 : undefined,
     enabled: remoteFeed && active && tab === 'users',
     ...firstLevelPageCache,
+  })
+
+  useRefreshOnActivate(remoteFeed && active, (client) => {
+    void client.invalidateQueries({ queryKey: ['feed'] })
+    void client.invalidateQueries({ queryKey: ['graphs', 'discovery'] })
   })
 
   const feedActions = useMemo(() => [...new Map((feed?.pages ?? []).flatMap((page) => page.actions).map((node) => [node.uuid, node])).values()], [feed?.pages])

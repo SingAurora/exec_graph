@@ -56,7 +56,19 @@ describe('first-level page activation refresh', () => {
       // 模拟同页内 staleTime: Infinity：重新挂载或订阅激活查询不会二次请求。
       expect(activeObserver.getCurrentResult().isStale).toBe(false)
 
-      // 离开并切回一级页面时失效域前缀：只重刷当前激活查询，未激活子 Tab 不发请求。
+      // 离开并切回一级页面时先将活跃查询恢复为 enabled: true，再失效域前缀：只重刷当前激活查询，未激活子 Tab 不发请求。
+      activeObserver.setOptions({
+        queryKey: activeKey,
+        queryFn: async () => `expressions-${++activeReads}`,
+        enabled: false,
+        ...firstLevelPageCache,
+      })
+      activeObserver.setOptions({
+        queryKey: activeKey,
+        queryFn: async () => `expressions-${++activeReads}`,
+        enabled: true,
+        ...firstLevelPageCache,
+      })
       await client.invalidateQueries({ queryKey: ['profiles', 'user-1'] })
       expect(activeReads).toBe(2)
       expect(hiddenSubtabReads).toBe(0)

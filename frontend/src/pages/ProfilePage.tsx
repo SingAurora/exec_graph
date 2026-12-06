@@ -27,10 +27,6 @@ type ProfileSlotProps = ProfilePageProps & {
 function ProfileSlot({ userUuid, followingIds, request, active, ...props }: ProfileSlotProps) {
   const [tab, setTab] = useState<ActivityTab>(request?.value ?? 'home')
 
-  useRefreshOnActivate(active && Boolean(userUuid), (client) => {
-    void client.invalidateQueries({ queryKey: ['profiles', userUuid] })
-  })
-
   const info = useQuery({ queryKey: ['profiles', userUuid, 'info'], queryFn: ({ signal }) => readProfileInfo(userUuid, signal), enabled: active && Boolean(userUuid), ...firstLevelPageCache })
   const stats = useQuery({ queryKey: profileStatsKey(userUuid), queryFn: ({ signal }) => readProfileStats(userUuid, signal), enabled: active && Boolean(userUuid), ...firstLevelPageCache })
   const highlights = useQuery({ queryKey: profileTabKeys.highlights(userUuid), queryFn: ({ signal }) => readProfileHighlights(userUuid, signal), enabled: active && Boolean(userUuid) && tab === 'home', ...firstLevelPageCache })
@@ -38,6 +34,10 @@ function ProfileSlot({ userUuid, followingIds, request, active, ...props }: Prof
   const expressions = useQuery({ queryKey: profileTabKeys.expressions(userUuid), queryFn: ({ signal }) => readProfileExpressions(userUuid, signal), enabled: active && Boolean(userUuid) && tab === 'expressions', ...firstLevelPageCache })
   const citations = useQuery({ queryKey: profileTabKeys.citations(userUuid), queryFn: ({ signal }) => readProfileCitations(userUuid, signal), enabled: active && Boolean(userUuid) && tab === 'citations', ...firstLevelPageCache })
   const actions = useQuery({ queryKey: profileTabKeys.actions(userUuid), queryFn: ({ signal }) => readProfileActions(userUuid, signal), enabled: active && Boolean(userUuid) && (tab === 'home' || tab === 'actions'), ...firstLevelPageCache })
+
+  useRefreshOnActivate(active && Boolean(userUuid), (client) => {
+    void client.invalidateQueries({ queryKey: ['profiles', userUuid] })
+  })
 
   const tabData = tab === 'expressions' ? expressions.data : tab === 'citations' ? citations.data : actions.data
   const tabActions = useMemo(() => tab === 'graphs' ? [] : (tabData?.actions ?? []), [tab, tabData])

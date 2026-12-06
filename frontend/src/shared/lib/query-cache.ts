@@ -33,7 +33,10 @@ export function stepActivationRefresh(state: ActivationRefreshState, active: boo
   }
 }
 
-/** 离开保活页面再切回时触发缓存失效，只刷新当前活跃查询；同页子 Tab 仍复用 firstLevelPageCache 不重请。 */
+/**
+ * 离开保活页面再切回时触发缓存失效，只刷新当前活跃查询；同页子 Tab 仍复用 firstLevelPageCache 不重请。
+ * 必须放在同组件所有 useQuery / useInfiniteQuery 之后调用，确保 observer.setOptions 先将 enabled 切回 true。
+ */
 export function useRefreshOnActivate(active: boolean, onReactivate: (client: QueryClient) => void) {
   const client = useQueryClient()
   const stateRef = useRef<ActivationRefreshState>({ hasBeenActive: active, wasActive: active })
