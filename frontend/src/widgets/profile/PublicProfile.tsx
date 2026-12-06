@@ -17,7 +17,7 @@ import type { CreateGraphInput } from '../../features/graph/model/types'
 import { ProfileHome } from './ProfileHome'
 import { ProfileHighlights } from './ProfileHighlights'
 
-/** 本人与他人共用的公开主页，组织热力图、表达、行动和图等栏目。 */
+/** 本人与他人共用的公开主页，组织精选、时间线、表达、行动和图等栏目。 */
 export function PublicProfile({ profile, currentUserUuid, following, users, graphs, actions, active, activityTabRequest, tab, onTabChange, stats, graphCount, onCreateGraph, onSetUserFollow, onOpenGraph, onOpenNode, onOpenReference }: {
   profile: UserProfile; currentUserUuid: string; following: boolean; users: UserProfile[]
   graphs: Graph[]; actions: ActionNode[]; active?: boolean
