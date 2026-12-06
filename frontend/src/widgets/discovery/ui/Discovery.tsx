@@ -32,6 +32,7 @@ type Props = {
   onOpenGraph: (id: string) => void
   onSearchGraphs?: (keyword: string) => void
   showRecentGraphs?: boolean
+  compactTop?: boolean
   remoteFeed?: boolean
 }
 
@@ -45,6 +46,7 @@ export function Discovery({
   onOpenExpression,
   onOpenGraph,
   showRecentGraphs = true,
+  compactTop = false,
   remoteFeed = false,
 }: Props) {
   const [tab, setTab] = useState<'expressions' | 'users'>('expressions')
@@ -229,7 +231,10 @@ export function Discovery({
   return (
     <section>
       <TabsRoot value={tab} onValueChange={(value) => setTab(value as 'expressions' | 'users')}>
-        <div className="sticky top-0 z-20 mt-[23px] flex flex-wrap items-center justify-between gap-x-6 gap-y-2 bg-paper pb-1">
+        <div className={compactTop
+          ? 'sticky top-0 z-20 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 bg-paper pt-3 pb-2'
+          : 'sticky top-0 z-20 mt-[23px] flex flex-wrap items-center justify-between gap-x-6 gap-y-2 bg-paper pb-1'}
+        >
           <TabsList showDivider={false} compact>
             <TabsTrigger value="expressions"><span className="inline-flex items-center gap-1.5"><MessageCircle size={16} />表达</span></TabsTrigger>
             <TabsTrigger value="users"><span className="inline-flex items-center gap-1.5"><UsersRound size={16} />用户</span></TabsTrigger>

@@ -11,7 +11,7 @@ import { useGraphContext } from './model/useGraphContext'
 
 type GuestAppProps = { remoteFeed?: boolean }
 
-/** 未登录入口：与登录后两栏对称，左侧固定栏常驻导航、登录引导和站点备案信息。 */
+/** 未登录入口：两栏对称布局，左侧固定栏仅保留公开导航、轻量登录入口和备案信息。 */
 export function GuestApp({ remoteFeed = false }: GuestAppProps) {
   const [route, navigate] = useHashRoute('home', isAppView)
   const query = new URLSearchParams(window.location.hash.split('?')[1])
@@ -33,7 +33,7 @@ export function GuestApp({ remoteFeed = false }: GuestAppProps) {
   return (
     <div className="relative isolate mx-auto grid min-h-screen w-[min(1200px,calc(100%-72px))] grid-cols-[224px_minmax(0,880px)] gap-[62px] max-[1000px]:w-[min(920px,calc(100%-48px))] max-[1000px]:grid-cols-[190px_minmax(0,1fr)] max-[1000px]:gap-[38px]">
       <AppBackdrop />
-      {/* ── 左侧固定栏：品牌、公开导航、登录引导与站点备案 ── */}
+      {/* ── 左侧固定栏：品牌、公开导航、轻量登录入口与站点备案 ── */}
       <aside className="sticky top-0 flex h-screen flex-col py-[30px] pb-6">
         <a className="inline-flex w-max rounded-sm" href="#home" title="引序 公开内容"><Brand /></a>
         <nav className="mt-7 grid gap-1.5">
@@ -45,20 +45,16 @@ export function GuestApp({ remoteFeed = false }: GuestAppProps) {
             发现
           </a>
         </nav>
-        <section className="mt-5 grid gap-3 rounded-lg border border-line bg-surface p-3.5">
-          <p className="text-xs leading-5 text-muted">记录真实行动与公开表达，在引用与回应中推进思考。</p>
-          <div className="grid gap-1.5">
-            <button className="primary-button w-full" type="button" onClick={login} title="登录引序">
-              <LogIn size={15} />
-              登录引序
-            </button>
-            <a className="quiet-button w-full" href="#register">注册账号</a>
-          </div>
-        </section>
-        <SiteFooter className="mt-auto" />
+        <div className="mt-auto grid gap-3">
+          <button className="quiet-button w-full" type="button" onClick={login} title="登录引序">
+            <LogIn size={15} />
+            登录
+          </button>
+          <SiteFooter />
+        </div>
       </aside>
       {/* ── 主内容区 ── */}
-      <main className={'relative min-w-0 pt-[30px] ' + (selectedGraph ? 'pb-0' : 'pb-20')} id="top">
+      <main className={'relative min-w-0 ' + (selectedGraph ? 'pt-[30px] pb-0' : 'pt-[18px] pb-20')} id="top">
         {selectedGraph ? (
           <>
             <div className="absolute -left-[38px] top-[30px] z-10">
@@ -84,23 +80,19 @@ export function GuestApp({ remoteFeed = false }: GuestAppProps) {
             />
           </>
         ) : (
-          <>
-            <header className="flex min-h-[66px] items-center border-b border-line">
-              <h1 className="text-[22px] font-semibold tracking-tight">发现</h1>
-            </header>
-            <Discovery
-              actions={[]}
-              graphs={[]}
-              users={users}
-              active
-              showRecentGraphs={false}
-              remoteFeed={remoteFeed}
-              onOpenNode={openNode}
-              onOpenExpression={(id, nodeUuid) => openNode({ graphUuid: id, uuid: nodeUuid }, 'expression')}
-              onOpenGraph={openGraph}
-              onSearchGraphs={() => undefined}
-            />
-          </>
+          <Discovery
+            actions={[]}
+            graphs={[]}
+            users={users}
+            active
+            showRecentGraphs={false}
+            compactTop
+            remoteFeed={remoteFeed}
+            onOpenNode={openNode}
+            onOpenExpression={(id, nodeUuid) => openNode({ graphUuid: id, uuid: nodeUuid }, 'expression')}
+            onOpenGraph={openGraph}
+            onSearchGraphs={() => undefined}
+          />
         )}
       </main>
     </div>
