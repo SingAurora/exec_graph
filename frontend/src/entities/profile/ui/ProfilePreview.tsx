@@ -106,7 +106,7 @@ export function ProfilePreviewCard({ profile, userUuid, href, stats, onNavigate 
             )}
           </div>
         </a>
-        {stats && <ProfileStatsRow stats={stats} profileHref={profileHref} onNavigate={onNavigate} className="mt-1.5" />}
+        {stats && <ProfileStatsRow stats={stats} className="mt-1.5" />}
         {showBiography && profile && (
           <div className="mt-2.5">
             <ProfileBiography biography={profile.bio} markdown={bioMarkdown} compact />

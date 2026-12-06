@@ -37,8 +37,11 @@ describe('public profile preview', () => {
     expect(html).not.toContain(profile.email)
   })
 
-  test('renders expression, action and citation icon stats below location and before biography when stats are supplied', () => {
+  test('renders static expression, action and citation icon stats below location and before biography when stats are supplied', () => {
     const html = renderCard({ stats: { expressions: 12, actions: 34, citations: 8 } })
+    expect(html.match(/<a /g)).toHaveLength(1)
+    expect(html).not.toContain('&amp;tab=expressions')
+    expect(html).not.toContain('&amp;tab=actions')
     expect(html).toContain('data-tooltip="12 条表达"')
     expect(html).toContain('data-tooltip="34 条行动"')
     expect(html).toContain('data-tooltip="8 次被引用"')

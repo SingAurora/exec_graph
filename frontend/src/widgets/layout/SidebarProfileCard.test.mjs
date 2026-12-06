@@ -24,18 +24,18 @@ const renderCard = (profileOverrides = {}, stats = { expressions: 12, actions: 3
   )
 
 describe('SidebarProfileCard', () => {
-  test('renders profile link and icon stats row below location and before biography', () => {
+  test('renders one profile link and static icon stats row below location and before biography', () => {
     const html = renderCard()
     const profileHref = `#profile?userUuid=${encodeURIComponent(baseProfile.uuid)}`
 
-    expect(html.match(/<a /g)).toHaveLength(3)
+    expect(html.match(/<a /g)).toHaveLength(1)
     expect(html).toContain(`href="${profileHref}"`)
     expect(html).toContain('title="查看乔的主页"')
     expect(html).toContain('>主页<')
     expect(html).toContain('乔')
     expect(html).toContain('福建省')
-    expect(html).toContain(`href="${profileHref}&amp;tab=expressions"`)
-    expect(html).toContain(`href="${profileHref}&amp;tab=actions"`)
+    expect(html).not.toContain('&amp;tab=expressions')
+    expect(html).not.toContain('&amp;tab=actions')
     expect(html).toContain('data-tooltip="12 条表达"')
     expect(html).toContain('data-tooltip="34 条行动"')
     expect(html).toContain('data-tooltip="8 次被引用"')

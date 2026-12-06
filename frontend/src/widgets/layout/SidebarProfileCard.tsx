@@ -74,7 +74,7 @@ export function SidebarProfileCard({ profile, stats }: { profile: UserProfile; s
             )}
           </div>
         </a>
-        <ProfileStatsRow stats={stats} profileHref={profileHref} className="mt-1.5" />
+        <ProfileStatsRow stats={stats} className="mt-1.5" />
         {showBiography && (
           <div
             ref={bioViewportRef}
