@@ -1,6 +1,5 @@
 import { getActionExpression } from './expressions'
-import type { ActionNode, CitationStance } from '../model/types'
-import type { ActionReference } from './references'
+import type { ActionNode } from '../model/types'
 import { getMarkdownSummary } from '../../../shared/lib/markdownSummary'
 import { rankSearchFields } from '../../../shared/lib/search'
 
@@ -37,19 +36,4 @@ export function searchActions(candidates: ActionNode[], query: string): ActionNo
     if (rank !== -1) ranked.push({ node, rank, order })
   }
   return ranked.sort((a, b) => a.rank - b.rank || a.order - b.order).map(({ node }) => node)
-}
-
-/** 按态度与关键词搜索引用（仅搜观点、源表达标题和引用快照，不含双方昵称与目标表达），观点命中优先。 */
-export function searchCitationReferences(references: ActionReference[], query: string, stance?: CitationStance): ActionReference[] {
-  const citations = references.filter((reference) => reference.isCitation && (!stance || reference.stance === stance))
-  if (!query.trim()) return citations
-  const ranked: Array<{ reference: ActionReference; rank: number; order: number }> = []
-  for (const [order, reference] of citations.entries()) {
-    const opinion = reference.opinion ?? ''
-    const sourceTitle = reference.source.expressionTitle ?? ''
-    const snapshot = getMarkdownSummary(reference.snapshot?.trim() ? reference.snapshot : (reference.source.expressionMarkdown ?? ''))
-    const rank = rankSearchFields([opinion], [sourceTitle, snapshot], query)
-    if (rank !== -1) ranked.push({ reference, rank, order })
-  }
-  return ranked.sort((a, b) => a.rank - b.rank || a.order - b.order).map(({ reference }) => reference)
 }

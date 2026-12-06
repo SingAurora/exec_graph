@@ -1,6 +1,6 @@
 import { MessageCircle, UsersRound } from 'lucide-react'
 import { useInfiniteQuery } from '@tanstack/react-query'
-import { useDeferredValue, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { getActionExpression } from '../../../entities/action/lib/expressions'
 import { getPublishedExpressions } from '../../../entities/action/lib/published'
 import type { ActionDocumentMode, ActionNode } from '../../../entities/action/model/types'
@@ -51,16 +51,16 @@ export function Discovery({
 }: Props) {
   const [tab, setTab] = useState<'expressions' | 'users'>('expressions')
   const [query, setQuery] = useState('')
+  const [submittedQuery, setSubmittedQuery] = useState('')
   const [expressionSort, setExpressionSort] = useState<ExpressionSort>('recent')
   const [userQuery, setUserQuery] = useState('')
+  const [submittedUserQuery, setSubmittedUserQuery] = useState('')
   const [userSort, setUserSort] = useState<DiscoveryUserSort>('citations')
-  const deferredQuery = useDeferredValue(query.trim())
-  const deferredUserQuery = useDeferredValue(userQuery.trim())
 
   const { data: feed, isLoading, error, hasNextPage: hasMoreExpressions } = useInfiniteQuery({
-    queryKey: feedKeys.feed('expressions', remoteFeed ? deferredQuery : '', remoteFeed ? expressionSort : 'recent'),
+    queryKey: feedKeys.feed('expressions', remoteFeed ? submittedQuery : '', remoteFeed ? expressionSort : 'recent'),
     queryFn: ({ pageParam, signal }) => readFeed('expressions', pageParam, {
-      keyword: deferredQuery || undefined,
+      keyword: submittedQuery || undefined,
       sort: expressionSort,
       signal,
     }),
@@ -77,9 +77,9 @@ export function Discovery({
     isFetchingNextPage: loadingMoreUsers,
     fetchNextPage: fetchMoreUsers,
   } = useInfiniteQuery({
-    queryKey: discoveryUserKeys.list(remoteFeed ? deferredUserQuery : '', remoteFeed ? userSort : 'citations'),
+    queryKey: discoveryUserKeys.list(remoteFeed ? submittedUserQuery : '', remoteFeed ? userSort : 'citations'),
     queryFn: ({ pageParam, signal }) => readDiscoveryUsers(pageParam, {
-      keyword: deferredUserQuery || undefined,
+      keyword: submittedUserQuery || undefined,
       sort: userSort,
       signal,
     }),
@@ -116,14 +116,14 @@ export function Discovery({
 
   const remoteExpressions = useMemo(() => feedItems.length ? feedItems.filter((node) => graphsById.has(node.graphUuid)) : getPublishedExpressions(publicActions), [feedItems, graphsById, publicActions])
   const localExpressions = useMemo(() => {
-    const filtered = searchDiscoveryExpressions(getPublishedExpressions(publicActions), publicActions, deferredQuery)
+    const filtered = searchDiscoveryExpressions(getPublishedExpressions(publicActions), publicActions, submittedQuery)
     if (expressionSort !== 'citations') return filtered
     return [...filtered].sort((a, b) => {
       const ca = a.citationCount ?? localCitationCounts.get(a.uuid) ?? 0
       const cb = b.citationCount ?? localCitationCounts.get(b.uuid) ?? 0
       return cb - ca || Date.parse(b.createdAt) - Date.parse(a.createdAt)
     })
-  }, [publicActions, deferredQuery, expressionSort, localCitationCounts])
+  }, [publicActions, submittedQuery, expressionSort, localCitationCounts])
   const visibleExpressions = remoteFeed ? remoteExpressions : localExpressions
   const expressionTotal = remoteFeed ? (feed?.pages[0]?.total ?? visibleExpressions.length) : visibleExpressions.length
 
@@ -156,7 +156,7 @@ export function Discovery({
 
     const enriched: Array<{ item: DiscoveryUser; rank: number; recentTs: number }> = []
     for (const user of users) {
-      const rank = rankSearchFields([user.name], [user.bio], deferredUserQuery)
+      const rank = rankSearchFields([user.name], [user.bio], submittedUserQuery)
       if (rank === -1) continue
       const userActions = byAuthor.get(user.uuid) ?? []
       const citationCount = citationTotals.get(user.uuid) ?? 0
@@ -212,7 +212,7 @@ export function Discovery({
       return b.item.citationCount - a.item.citationCount || b.item.expressionCount - a.item.expressionCount || b.item.actionCount - a.item.actionCount || b.recentTs - a.recentTs
     })
     return enriched.map((entry) => entry.item)
-  }, [remoteFeed, users, publicActions, graphsById, deferredUserQuery, userSort])
+  }, [remoteFeed, users, publicActions, graphsById, submittedUserQuery, userSort])
 
   const visibleUsers = remoteFeed ? remoteUsers : localDiscoveryUsers
   const userTotal = remoteFeed ? (userFeed?.pages[0]?.total ?? visibleUsers.length) : visibleUsers.length
@@ -242,18 +242,18 @@ export function Discovery({
           {tab === 'expressions' && (
             <div className="flex flex-wrap items-center gap-2.5">
               <ExpressionSortFilter value={expressionSort} onChange={setExpressionSort} />
-              <DiscoverySearch label="表达" placeholder="搜索表达标题或正文" value={query} onChange={setQuery} />
+              <DiscoverySearch label="表达" placeholder="搜索表达标题或正文" value={query} onChange={setQuery} onSubmit={() => setSubmittedQuery(query.trim())} onClear={() => { setQuery(''); setSubmittedQuery('') }} />
             </div>
           )}
           {tab === 'users' && (
             <div className="flex flex-wrap items-center gap-2.5">
               <UserSortFilter value={userSort} onChange={setUserSort} />
-              <DiscoverySearch label="用户" placeholder="搜索用户昵称或简介" value={userQuery} onChange={setUserQuery} />
+              <DiscoverySearch label="用户" placeholder="搜索用户昵称或简介" value={userQuery} onChange={setUserQuery} onSubmit={() => setSubmittedUserQuery(userQuery.trim())} onClear={() => { setUserQuery(''); setSubmittedUserQuery('') }} />
             </div>
           )}
         </div>
-        {tab === 'expressions' && deferredQuery && !isLoading && <p className="mt-3 px-1 text-xs leading-5 text-muted">找到 {expressionTotal} 条表达</p>}
-        {tab === 'users' && deferredUserQuery && !usersLoading && <p className="mt-3 px-1 text-xs leading-5 text-muted">找到 {userTotal} 位用户</p>}
+        {tab === 'expressions' && submittedQuery && !isLoading && <p className="mt-3 px-1 text-xs leading-5 text-muted">找到 {expressionTotal} 条表达</p>}
+        {tab === 'users' && submittedUserQuery && !usersLoading && <p className="mt-3 px-1 text-xs leading-5 text-muted">找到 {userTotal} 位用户</p>}
         {tab === 'expressions' && remoteFeed && isLoading && <div className="pt-5"><ListSkeleton rows={3} /></div>}
         {tab === 'expressions' && remoteFeed && error && <p className="mt-4 px-1 text-sm text-coral">{error.message}</p>}
         {tab === 'users' && remoteFeed && usersLoading && <div className="pt-5"><ListSkeleton rows={3} /></div>}
@@ -261,8 +261,8 @@ export function Discovery({
         {(!remoteFeed || !(tab === 'expressions' ? isLoading : usersLoading)) && (
           <div className={showRecentGraphs ? "mt-1 grid grid-cols-[minmax(0,1fr)_220px] items-start gap-7 max-[800px]:grid-cols-1" : "mt-1 grid grid-cols-1"}>
             <div className="min-w-0">
-              <TabsContent value="expressions" keepMounted><ActionPostList key={`${deferredQuery}:${expressionSort}`} nodes={visibleExpressions} actions={publicActions} users={sourceUsers} mode="expression" searchQuery={deferredQuery} infinite={!remoteFeed} showEnd={!remoteFeed || !hasMoreExpressions} active={active && tab === 'expressions'} onExplore={onOpenNode} renderContext={context} /></TabsContent>
-              <TabsContent value="users" keepMounted><DiscoveryUserList users={visibleUsers} searchQuery={deferredUserQuery} active={active && tab === 'users'} hasMore={remoteFeed ? Boolean(hasMoreUsers) : false} loadingMore={remoteFeed ? loadingMoreUsers : false} onLoadMore={remoteFeed ? () => { void fetchMoreUsers() } : undefined} onOpenExpression={handleOpenExpression} /></TabsContent>
+              <TabsContent value="expressions" keepMounted><ActionPostList key={`${submittedQuery}:${expressionSort}`} nodes={visibleExpressions} actions={publicActions} users={sourceUsers} mode="expression" searchQuery={submittedQuery} infinite={!remoteFeed} showEnd={!remoteFeed || !hasMoreExpressions} active={active && tab === 'expressions'} onExplore={onOpenNode} renderContext={context} /></TabsContent>
+              <TabsContent value="users" keepMounted><DiscoveryUserList users={visibleUsers} searchQuery={submittedUserQuery} active={active && tab === 'users'} hasMore={remoteFeed ? Boolean(hasMoreUsers) : false} loadingMore={remoteFeed ? loadingMoreUsers : false} onLoadMore={remoteFeed ? () => { void fetchMoreUsers() } : undefined} onOpenExpression={handleOpenExpression} /></TabsContent>
             </div>
             {showRecentGraphs && <RecentGraphsAside items={graphActivities} active={active} remote={remoteFeed} onOpen={onOpenGraph} />}
           </div>

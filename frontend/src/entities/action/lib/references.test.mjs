@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'bun:test'
 import { getActionReferences, getActionSourceCitations } from './references.ts'
-import { searchCitationReferences } from './search.ts'
 
 function node(uuid, extra = {}) {
   return { uuid, graphUuid: 'graph', number: Number(uuid.at(-1)) || 1, authorUuid: 'author-' + uuid, title: uuid, markdown: 'action ' + uuid, objectiveMarkdown: 'action ' + uuid, expressionMarkdown: 'paper ' + uuid, images: [], conversation: [], createdAt: '2026-10-01T12:00:00+08:00', ...extra }
@@ -43,41 +42,5 @@ describe('expression citations', () => {
     const source = node('a1', { graphUuid: 'other' })
     const target = node('a2', { mergedParentUuids: ['a1'] })
     expect(getActionReferences([source, target])).toEqual([])
-  })
-})
-
-describe('citation search', () => {
-  test('searches only citation edges by opinion, source title, snapshot, multi-term AND and stance, excluding user nicknames and target body', () => {
-    const a = node('a1', {
-      authorUuid: 'a',
-      expressionTitle: '先炒出沙',
-      expressionMarkdown: '旧版表达全文',
-    })
-    const b = node('a2', {
-      authorUuid: 'b',
-      expressionTitle: '目标无关标题',
-      expressionMarkdown: '目标无关表达',
-      mergedParentUuids: ['a1'],
-      citations: [{
-        sourceUuid: 'a1',
-        sourceVersion: 1,
-        sourceExpressionVersionUuid: 'e1',
-        stance: 'doubt',
-        opinion: '顺序不是关键，火候更重要',
-        snapshot: '热油煸炒出汁',
-        createdAt: '2026-10-02T12:00:00+08:00',
-      }],
-    })
-    const c = node('a3', { authorUuid: 'a', parentUuid: 'a2' })
-    const refs = getActionReferences([a, b, c])
-
-    expect(searchCitationReferences(refs, '顺序').map((reference) => reference.uuid)).toEqual(['a1:a2'])
-    expect(searchCitationReferences(refs, '出沙 热油').map((reference) => reference.uuid)).toEqual(['a1:a2'])
-    expect(searchCitationReferences(refs, '顺序', 'doubt')).toHaveLength(1)
-    expect(searchCitationReferences(refs, '顺序', 'adopt')).toHaveLength(0)
-    expect(searchCitationReferences(refs, '喵')).toHaveLength(0)
-    expect(searchCitationReferences(refs, '乔')).toHaveLength(0)
-    expect(searchCitationReferences(refs, '目标无关表达')).toHaveLength(0)
-    expect(searchCitationReferences(refs, '接续')).toHaveLength(0)
   })
 })

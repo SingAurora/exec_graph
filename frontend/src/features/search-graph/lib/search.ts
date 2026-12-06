@@ -1,8 +1,7 @@
-import type { ActionDocumentMode, ActionNode, CitationStance } from '../../../entities/action/model/types'
+import type { ActionDocumentMode, ActionNode } from '../../../entities/action/model/types'
 import { sortActionsNewestFirst } from '../../../entities/action/lib/expressions'
 import { getPublishedExpressions } from '../../../entities/action/lib/published'
-import { getActionReferences, type ActionReference } from '../../../entities/action/lib/references'
-import { searchActions, searchCitationReferences, searchExpressions } from '../../../entities/action/lib/search'
+import { searchActions, searchExpressions } from '../../../entities/action/lib/search'
 import type { UserProfile } from '../../../entities/profile/model/types'
 import { rankSearchFields } from '../../../shared/lib/search'
 
@@ -17,17 +16,6 @@ export function searchGraphDocuments(actions: ActionNode[], graphUuid: string, q
   return mode === 'expression'
     ? searchExpressions(scoped, graphActions, keyword)
     : searchActions(scoped, keyword)
-}
-
-/** 仅搜索当前图内的引用关系，支持关键词、引用态度与引用发起者筛选。 */
-export function searchGraphCitations(actions: ActionNode[], graphUuid: string, query: string, stance?: CitationStance, authorUuid?: string): ActionReference[] {
-  const keyword = query.trim()
-  if (!keyword && !stance && !authorUuid) return []
-  const graphActions = actions.filter((node) => node.graphUuid === graphUuid)
-  const scoped = authorUuid
-    ? getActionReferences(graphActions).filter((reference) => reference.target.authorUuid === authorUuid)
-    : getActionReferences(graphActions)
-  return searchCitationReferences(scoped, keyword, stance)
 }
 
 /** Searches participant nicknames, excluding people without an action in the current graph. */

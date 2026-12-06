@@ -85,6 +85,7 @@ describe('AllGraphsPanel', () => {
     expect(html).toContain('全部行动图')
     expect(html).toContain('<input')
     expect(html).toContain('搜索行动图')
+    expect(html).toContain('按回车搜索')
     expect(html).not.toContain('共 5 个')
     for (const index of [1, 2, 3, 4, 5]) {
       expect(html).toContain(`行动图标题 ${index}`)

@@ -1,10 +1,11 @@
-import { ArrowUpDown, Network, Search, UserRound, UsersRound } from 'lucide-react'
-import { useDeferredValue, useEffect, useState } from 'react'
+import { ArrowUpDown, Network, UserRound, UsersRound } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { getGraphActivity } from '../../entities/graph/lib/activity'
 import { graphListKey, readGraphPage, type GraphListParams } from '../../entities/graph/api/graphs'
 import type { CreateGraphInput } from '../../features/graph/model/types'
 import { CreateGraphButton } from '../../features/graph/ui/CreateGraphButton'
+import { SearchInput } from '../../shared/ui/SearchInput'
 import { Select } from '../../shared/ui/select/Select'
 import { TabsRoot, TabsList, TabsTrigger, TabsContent } from '../../shared/ui/tabs/Tabs'
 import { Pagination } from '../../shared/ui/Pagination'
@@ -24,11 +25,11 @@ export function GraphDirectory({ currentUserUuid, onCreateGraph, onOpenGraph, re
 }) {
   const [group, setGroup] = useState<GraphGroup>('all')
   const [keyword, setKeyword] = useState('')
+  const [submittedKeyword, setSubmittedKeyword] = useState('')
   const [sort, setSort] = useState('activity')
   const [page, setPage] = useState(1)
   const visibleGroups = readOnly ? groups.filter(({ id }) => id === 'all') : groups
-  const deferredKeyword = useDeferredValue(keyword)
-  const params: GraphListParams = { page, pageSize: graphPageSize, filter: group, keyword: deferredKeyword.trim(), sort: sort as GraphListParams['sort'] }
+  const params: GraphListParams = { page, pageSize: graphPageSize, filter: group, keyword: submittedKeyword, sort: sort as GraphListParams['sort'] }
   const result = useQuery({ queryKey: graphListKey(currentUserUuid, params), queryFn: ({ signal }) => readGraphPage(params, signal), enabled: active })
   const summaries = (result.data?.items ?? []).map((graph) => getGraphActivity(graph, []))
   const currentPage = result.data?.page ?? page
@@ -40,11 +41,22 @@ export function GraphDirectory({ currentUserUuid, onCreateGraph, onOpenGraph, re
       <TabsRoot value={group} onValueChange={(value) => { setGroup(value as GraphGroup); setPage(1) }}>
         <TabsList showDivider={false}>{visibleGroups.map(({ id, label, icon: Icon }) => <TabsTrigger key={id} value={id}><span className="inline-flex items-center gap-1.5"><Icon size={16} />{label}</span></TabsTrigger>)}</TabsList>
         <div className="my-5 flex items-center gap-3">
-          <label className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-md border border-line bg-surface px-3 text-muted focus-within:border-signal"><Search size={16} /><input className="min-w-0 flex-1 border-0 bg-transparent text-sm text-ink outline-none" type="search" title="搜索行动图" placeholder="搜索图名称或简介" value={keyword} onChange={(event) => { setKeyword(event.target.value); setPage(1) }} /></label>
+          <div className="min-w-0 flex-1">
+            <SearchInput
+              label="行动图"
+              placeholder="搜索图名称或简介"
+              value={keyword}
+              onChange={setKeyword}
+              onSubmit={() => { setSubmittedKeyword(keyword.trim()); setPage(1) }}
+              onClear={() => { setKeyword(''); setSubmittedKeyword(''); setPage(1) }}
+              size="wide"
+              clearLabel="清除行动图搜索"
+            />
+          </div>
           <span className="flex items-center rounded-md border border-line bg-surface pl-3 text-muted"><ArrowUpDown size={15} /><Select label="行动图排序" value={sort} onValueChange={(value) => { setSort(value); setPage(1) }} options={[{ value: 'activity', label: '最近活跃' }, { value: 'created', label: '最近创建' }, { value: 'name', label: '名称排序' }]} /></span>
         </div>
         {visibleGroups.map(({ id }) => <TabsContent key={id} value={id}>
-          {result.isLoading ? <ListSkeleton rows={3} /> : result.error ? <p className="empty-state">{result.error.message}</p> : <GraphList items={summaries} onOpen={onOpenGraph} showEnd={currentPage === pageCount} searchQuery={deferredKeyword.trim()} />}
+          {result.isLoading ? <ListSkeleton rows={3} /> : result.error ? <p className="empty-state">{result.error.message}</p> : <GraphList items={summaries} onOpen={onOpenGraph} showEnd={currentPage === pageCount} searchQuery={submittedKeyword} />}
         </TabsContent>)}
       </TabsRoot>
       {result.data && pageCount > 1 && <Pagination currentPage={currentPage} pageCount={pageCount} onChange={setPage} />}

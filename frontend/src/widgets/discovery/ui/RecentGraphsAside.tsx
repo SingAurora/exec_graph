@@ -1,4 +1,4 @@
-import { useDeferredValue, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { ArrowUpRight, Footprints, Maximize2, MessageCircle, UsersRound, X } from 'lucide-react'
 import { Popover } from 'radix-ui'
@@ -26,10 +26,13 @@ type Props = {
 type PanelProps = {
   items: GraphActivity[]
   keyword: string
+  activeKeyword?: string
   loading: boolean
   hasMore: boolean
   loadingMore: boolean
   onKeywordChange: (value: string) => void
+  onKeywordSubmit?: () => void
+  onKeywordClear?: () => void
   onLoadMore: () => void
   onSelect: (id: string) => void
   onClose: () => void
@@ -42,7 +45,7 @@ const DISCOVERY_GRAPH_PAGE_SIZE = 20
 export function RecentGraphsAside({ items, active = true, remote = false, onOpen }: Props) {
   const [popoverOpen, setPopoverOpen] = useState(false)
   const [popoverKeyword, setPopoverKeyword] = useState('')
-  const deferredPopoverQuery = useDeferredValue(popoverKeyword.trim())
+  const [submittedPopoverQuery, setSubmittedPopoverQuery] = useState('')
 
   const allGraphs = useInfiniteQuery({
     queryKey: ['graphs', 'discovery', 'all'],
@@ -54,11 +57,11 @@ export function RecentGraphsAside({ items, active = true, remote = false, onOpen
   })
 
   const popoverSearch = useInfiniteQuery({
-    queryKey: ['graphs', 'discovery', 'popover-search', deferredPopoverQuery],
-    queryFn: ({ pageParam, signal }) => readGraphPage({ page: pageParam, pageSize: DISCOVERY_GRAPH_PAGE_SIZE, filter: 'all', keyword: deferredPopoverQuery, sort: 'activity' }, signal),
+    queryKey: ['graphs', 'discovery', 'popover-search', submittedPopoverQuery],
+    queryFn: ({ pageParam, signal }) => readGraphPage({ page: pageParam, pageSize: DISCOVERY_GRAPH_PAGE_SIZE, filter: 'all', keyword: submittedPopoverQuery, sort: 'activity' }, signal),
     initialPageParam: 1,
     getNextPageParam: (lastPage, allPages) => lastPage.hasMore ? allPages.length + 1 : undefined,
-    enabled: remote && active && popoverOpen && Boolean(deferredPopoverQuery),
+    enabled: remote && active && popoverOpen && Boolean(submittedPopoverQuery),
   })
 
   const remoteAllItems = useMemo(() => {
@@ -76,21 +79,24 @@ export function RecentGraphsAside({ items, active = true, remote = false, onOpen
   const loadingSidebar = remote && allGraphs.isLoading
 
   const localPopoverFiltered = useMemo(() => {
-    if (!deferredPopoverQuery) return items
-    const lower = deferredPopoverQuery.toLowerCase()
+    if (!submittedPopoverQuery) return items
+    const lower = submittedPopoverQuery.toLowerCase()
     return items.filter(({ graph }) => graph.title.toLowerCase().includes(lower) || (graph.description ?? '').toLowerCase().includes(lower))
-  }, [items, deferredPopoverQuery])
+  }, [items, submittedPopoverQuery])
 
   const panelItems = remote
-    ? (deferredPopoverQuery ? remoteSearchItems : remoteAllItems)
+    ? (submittedPopoverQuery ? remoteSearchItems : remoteAllItems)
     : localPopoverFiltered
-  const panelHasMore = remote && (deferredPopoverQuery ? Boolean(popoverSearch.hasNextPage) : Boolean(allGraphs.hasNextPage))
-  const panelLoadingMore = remote && (deferredPopoverQuery ? popoverSearch.isFetchingNextPage : allGraphs.isFetchingNextPage)
-  const panelLoading = remote && (deferredPopoverQuery ? popoverSearch.isLoading : allGraphs.isLoading)
+  const panelHasMore = remote && (submittedPopoverQuery ? Boolean(popoverSearch.hasNextPage) : Boolean(allGraphs.hasNextPage))
+  const panelLoadingMore = remote && (submittedPopoverQuery ? popoverSearch.isFetchingNextPage : allGraphs.isFetchingNextPage)
+  const panelLoading = remote && (submittedPopoverQuery ? popoverSearch.isLoading : allGraphs.isLoading)
 
   const handlePopoverOpenChange = (next: boolean) => {
     setPopoverOpen(next)
-    if (!next) setPopoverKeyword('')
+    if (!next) {
+      setPopoverKeyword('')
+      setSubmittedPopoverQuery('')
+    }
   }
 
   const handleSelectFromPopover = (graphUuid: string) => {
@@ -99,7 +105,7 @@ export function RecentGraphsAside({ items, active = true, remote = false, onOpen
   }
 
   const handleLoadMore = () => {
-    if (deferredPopoverQuery) {
+    if (submittedPopoverQuery) {
       void popoverSearch.fetchNextPage()
       return
     }
@@ -133,10 +139,13 @@ export function RecentGraphsAside({ items, active = true, remote = false, onOpen
                 <AllGraphsPanel
                   items={panelItems}
                   keyword={popoverKeyword}
+                  activeKeyword={submittedPopoverQuery}
                   loading={panelLoading}
                   hasMore={panelHasMore}
                   loadingMore={panelLoadingMore}
                   onKeywordChange={setPopoverKeyword}
+                  onKeywordSubmit={() => setSubmittedPopoverQuery(popoverKeyword.trim())}
+                  onKeywordClear={() => { setPopoverKeyword(''); setSubmittedPopoverQuery('') }}
                   onLoadMore={handleLoadMore}
                   onSelect={handleSelectFromPopover}
                   onClose={() => handlePopoverOpenChange(false)}
@@ -192,15 +201,18 @@ export function RecentGraphsAside({ items, active = true, remote = false, onOpen
 export function AllGraphsPanel({
   items,
   keyword,
+  activeKeyword,
   loading,
   hasMore,
   loadingMore,
   onKeywordChange,
+  onKeywordSubmit,
+  onKeywordClear,
   onLoadMore,
   onSelect,
   onClose,
 }: PanelProps) {
-  const trimmed = keyword.trim()
+  const trimmed = (activeKeyword ?? keyword).trim()
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line px-4 py-3">
@@ -216,7 +228,15 @@ export function AllGraphsPanel({
       </div>
 
       <div className="shrink-0 border-b border-line/70 px-4 py-2.5">
-        <DiscoverySearch label="行动图" value={keyword} onChange={onKeywordChange} size="sidebar" clearLabel="清除行动图搜索" />
+        <DiscoverySearch
+          label="行动图"
+          value={keyword}
+          onChange={onKeywordChange}
+          onSubmit={onKeywordSubmit ?? (() => undefined)}
+          onClear={onKeywordClear ?? (() => onKeywordChange(''))}
+          size="sidebar"
+          clearLabel="清除行动图搜索"
+        />
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-1">

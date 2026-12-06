@@ -1,4 +1,4 @@
-import { Footprints, Link2, MessageCircle, UsersRound } from 'lucide-react'
+import { Footprints, MessageCircle, UsersRound } from 'lucide-react'
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { ComponentProps } from 'react'
 import type { GraphSearchScope } from '../../../features/search-graph/model/types'
@@ -8,12 +8,11 @@ import { GraphSearchPanel } from './GraphSearchPanel'
 type Props = Omit<ComponentProps<typeof GraphSearchPanel>, 'scope' | 'filterUsers'>
 const scopes = [
   { value: 'expressions', label: '表达', icon: MessageCircle },
-  { value: 'citations', label: '引用', icon: Link2 },
   { value: 'actions', label: '行动', icon: Footprints },
   { value: 'users', label: '用户', icon: UsersRound },
 ] as const
 
-/** Keeps four independent search panels mounted and restores each category's reading position. */
+/** Keeps three independent search panels mounted and restores each category's reading position. */
 export function GraphSearch({ active, ...props }: Props) {
   const [scope, setScope] = useState<GraphSearchScope>('expressions')
   const headerRef = useRef<HTMLDivElement>(null)

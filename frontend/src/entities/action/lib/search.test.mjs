@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { HighlightedText } from '../../../shared/ui/HighlightedText.tsx'
 import { splitSearchTerms } from '../../../shared/lib/search.ts'
 import { searchActions, searchExpressions } from './search.ts'
-import { searchGraphCitations, searchGraphDocuments } from '../../../features/search-graph/lib/search.ts'
+import { searchGraphDocuments } from '../../../features/search-graph/lib/search.ts'
 
 function node(uuid, extra = {}) {
   return {
@@ -88,8 +88,8 @@ describe('canonical action search', () => {
   })
 })
 
-describe('graph scoped document and citation search', () => {
-  test('never treats expressionTitle as action title and filters graph citations by stance and keyword', () => {
+describe('graph scoped document search', () => {
+  test('never treats expressionTitle as action title when searching graph actions', () => {
     const s = node('s1', {
       graphUuid: 'g1',
       number: 1,
@@ -104,21 +104,9 @@ describe('graph scoped document and citation search', () => {
       objectiveMarkdown: '实际尝试冷锅下料',
       expressionTitle: '不可被行动搜到的表达标题',
       expressionMarkdown: '后续新表达',
-      mergedParentUuids: ['s1'],
-      citations: [{
-        sourceUuid: 's1',
-        sourceVersion: 1,
-        sourceExpressionVersionUuid: 'ev1',
-        stance: 'reject',
-        opinion: '冷锅容易粘底',
-        snapshot: '热油煸香',
-        createdAt: '2026-10-02T10:00:00+08:00',
-      }],
     })
 
     expect(searchGraphDocuments([s, t], 'g1', '不可被行动搜到', 'objective')).toEqual([])
     expect(searchGraphDocuments([s, t], 'g1', '冷锅 下料', 'objective').map((item) => item.uuid)).toEqual(['t1'])
-    expect(searchGraphCitations([s, t], 'g1', '冷锅 热油', 'reject').map((ref) => ref.uuid)).toEqual(['s1:t1'])
-    expect(searchGraphCitations([s, t], 'g1', '冷锅', 'adopt')).toEqual([])
   })
 })
