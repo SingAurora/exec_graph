@@ -52,13 +52,13 @@ export function Discovery({
   const [tab, setTab] = useState<'expressions' | 'users'>('expressions')
   const [query, setQuery] = useState('')
   const [submittedQuery, setSubmittedQuery] = useState('')
-  const [expressionSort, setExpressionSort] = useState<ExpressionSort>('recent')
+  const [expressionSort, setExpressionSort] = useState<ExpressionSort>('citations')
   const [userQuery, setUserQuery] = useState('')
   const [submittedUserQuery, setSubmittedUserQuery] = useState('')
   const [userSort, setUserSort] = useState<DiscoveryUserSort>('citations')
 
   const { data: feed, isLoading, error, hasNextPage: hasMoreExpressions } = useInfiniteQuery({
-    queryKey: feedKeys.feed('expressions', remoteFeed ? submittedQuery : '', remoteFeed ? expressionSort : 'recent'),
+    queryKey: feedKeys.feed('expressions', remoteFeed ? submittedQuery : '', remoteFeed ? expressionSort : 'citations'),
     queryFn: ({ pageParam, signal }) => readFeed('expressions', pageParam, {
       keyword: submittedQuery || undefined,
       sort: expressionSort,

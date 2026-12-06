@@ -6,11 +6,11 @@ type Props = {
 }
 
 const options: Array<{ value: ExpressionSort; label: string }> = [
-  { value: 'recent', label: '最新' },
   { value: 'citations', label: '最多引用' },
+  { value: 'recent', label: '近期活跃' },
 ]
 
-/** 表达列表共用的排序切换：区分最新发布与高被引表达。 */
+/** 表达列表共用的排序切换：区分最多引用与近期活跃表达。 */
 export function ExpressionSortFilter({ value, onChange }: Props) {
   return (
     <div className="flex flex-wrap items-center gap-1.5">

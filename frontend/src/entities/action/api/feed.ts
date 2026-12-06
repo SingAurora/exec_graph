@@ -24,7 +24,7 @@ type FeedResponse = {
 
 /** 首页表达流缓存键；按栏目、搜索关键词与表达排序隔离缓存。 */
 export const feedKeys = {
-  feed: (kind: FeedKind, keyword = '', sort: ExpressionSort = 'recent') => ['feed', kind, keyword.trim(), sort] as const,
+  feed: (kind: FeedKind, keyword = '', sort: ExpressionSort = 'citations') => ['feed', kind, keyword.trim(), sort] as const,
 }
 
 /** 读取表达内容流；服务端负责关键词过滤、高被引排序与祖先子图裁剪。 */
