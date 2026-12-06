@@ -56,6 +56,7 @@ function ProfileSlot({ userUuid, followingIds, request, active, cacheFirstLevel,
       graphs={tabGraphs}
       actions={tabActions}
       highlightItems={highlights.data?.items}
+      highlightActions={highlights.data?.actions}
       highlightGraphs={highlights.data?.graphs}
       stats={stats.data}
       active={active}

@@ -149,6 +149,46 @@ describe('PublicProfile', () => {
               code: '000003',
               branchOrder: 1,
             },
+            {
+              uuid: 'node-untitled',
+              graphUuid: 'graph-old',
+              parentUuid: 'node-old',
+              authorUuid: 'user-1',
+              markdown: '后续行动',
+              expressionMarkdown: '无标题时直接展示正文摘录，不伪造节点编号。',
+              images: [],
+              citationCount: 0,
+              createdAt: '2026-01-03T08:00:00Z',
+              number: 4,
+              code: '000004',
+              branchOrder: 1,
+            },
+          ],
+          highlightActions: [
+            {
+              uuid: 'node-old',
+              graphUuid: 'graph-old',
+              parentUuid: null,
+              authorUuid: 'user-1',
+              markdown: '早期行动内容',
+              images: [],
+              createdAt: '2026-01-02T08:00:00Z',
+              number: 3,
+              code: '000003',
+              branchOrder: 1,
+            },
+            {
+              uuid: 'node-untitled',
+              graphUuid: 'graph-old',
+              parentUuid: 'node-old',
+              authorUuid: 'user-1',
+              markdown: '后续行动',
+              images: [],
+              createdAt: '2026-01-03T08:00:00Z',
+              number: 4,
+              code: '000004',
+              branchOrder: 1,
+            },
           ],
           tab: 'home',
           active: true,
@@ -163,12 +203,17 @@ describe('PublicProfile', () => {
     expect(html).toContain('data-highlight-node="node-old"')
     expect(html).toContain('为什么只记录真实推进')
     expect(html).toContain('先行动，再表达：让观点长在具体实践之上。')
+    expect(html).toContain('无标题时直接展示正文摘录，不伪造节点编号。')
     expect(html).toContain('早期长期思考')
-    expect(html).toContain('节点 000003')
-    expect(html).toContain('data-tooltip="被引用 7 次"')
-    expect(html).toContain('>7<')
+    expect(html).toContain('data-tooltip="7 次被引用"')
+    expect(html).toContain('data-tooltip="1 次行动支撑"')
+    expect(html).toContain('data-tooltip="2 次行动支撑"')
     const highlightSection = html.match(/<section class="border-b border-line py-5">[\s\S]*?<\/section>/)?.[0] ?? ''
     expect(highlightSection).not.toContain('bg-avatar-bg')
+    expect(highlightSection).not.toContain('节点 000003')
+    expect(highlightSection).not.toContain('000003')
+    expect(highlightSection).not.toContain('表达 000004')
+    expect(highlightSection).not.toContain('000004')
   })
 
   test('renders detail subtab pills under 内容 when viewing detail tabs and shows compact author chip for visitors', () => {

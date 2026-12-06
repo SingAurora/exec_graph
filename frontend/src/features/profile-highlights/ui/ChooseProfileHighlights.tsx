@@ -7,8 +7,8 @@ import { profileHighlightLimit } from '../../../entities/profile/model/highlight
 import type { ProfileHighlightEntry } from '../../../entities/action/lib/profile-highlights'
 import type { Graph } from '../../../entities/graph/model/types'
 import { Dialog } from '../../../shared/ui/dialog/Dialog'
+import { formatFullPublicationTime, formatPublicationTime } from '../../../shared/lib/date'
 import { getMarkdownSummary } from '../../../shared/lib/markdownSummary'
-import { getNodeCode } from '../../../entities/action/lib/node-code'
 import { getSearchExcerpt } from '../../../shared/lib/search'
 import { HighlightedText } from '../../../shared/ui/HighlightedText'
 import { setProfileHighlights } from '../api/commands'
@@ -65,14 +65,18 @@ export function ChooseProfileHighlights({ userUuid, highlights, initialEntries, 
   })
   const describe = ({ node, markdown }: ProfileHighlightEntry, graph?: Graph, keyword = '') => {
     const resolvedGraph = graph ?? knownGraphs.get(node.graphUuid)
+    const title = node.expressionTitle?.trim()
     return (
       <div className="min-w-0 flex-1">
-        <p className="text-xs text-muted">
-          <HighlightedText text={resolvedGraph?.title ?? node.graphUuid} query={keyword} /> · #{node.number}
-        </p>
-        <p className="mt-1 break-words text-sm font-medium leading-6">
-          <HighlightedText text={node.expressionTitle || `表达 ${getNodeCode(node)}`} query={keyword} />
-        </p>
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-muted">
+          <HighlightedText text={resolvedGraph?.title ?? '行动图'} query={keyword} />
+          <time className="tabular-nums" dateTime={node.createdAt} title={formatFullPublicationTime(node.createdAt)}>{formatPublicationTime(node.createdAt)}</time>
+        </div>
+        {title && (
+          <p className="mt-1 break-words text-sm font-medium leading-6">
+            <HighlightedText text={title} query={keyword} />
+          </p>
+        )}
         <p className="mt-1 line-clamp-2 break-words text-sm leading-6 text-copy">
           <HighlightedText text={getSearchExcerpt(getMarkdownSummary(markdown), keyword)} query={keyword} />
         </p>

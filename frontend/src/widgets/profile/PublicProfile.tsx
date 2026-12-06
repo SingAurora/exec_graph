@@ -20,10 +20,10 @@ import { ProfileHome } from './ProfileHome'
 import { ProfileHighlights } from './ProfileHighlights'
 
 /** 本人与他人共用的公开主页，组织主页展示（精选表达与时间线）以及内容明细栏目。 */
-export function PublicProfile({ profile, currentUserUuid, following, users, graphs, actions, highlightItems, highlightGraphs, active, activityTabRequest, tab, onTabChange, stats, onCreateGraph, onSetUserFollow, onOpenGraph, onOpenNode, onOpenReference }: {
+export function PublicProfile({ profile, currentUserUuid, following, users, graphs, actions, highlightItems, highlightActions, highlightGraphs, active, activityTabRequest, tab, onTabChange, stats, onCreateGraph, onSetUserFollow, onOpenGraph, onOpenNode, onOpenReference }: {
   profile: UserProfile; currentUserUuid: string; following: boolean; users: UserProfile[]
   graphs: Graph[]; actions: ActionNode[]
-  highlightItems?: ActionNode[]; highlightGraphs?: Graph[]
+  highlightItems?: ActionNode[]; highlightActions?: ActionNode[]; highlightGraphs?: Graph[]
   active?: boolean
   activityTabRequest?: ComponentProps<typeof ActivityFeed>['tabRequest']
   tab?: ActivityTab
@@ -82,6 +82,7 @@ export function PublicProfile({ profile, currentUserUuid, following, users, grap
               actions={actions}
               graphs={graphs}
               highlightItems={highlightItems}
+              highlightActions={highlightActions}
               highlightGraphs={highlightGraphs}
               onOpenNode={onOpenNode}
               onOpenGraph={onOpenGraph}

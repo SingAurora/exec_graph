@@ -9,12 +9,13 @@ import { ChooseProfileHighlights } from '../../features/profile-highlights/ui/Ch
 import { ProfileHighlightItem } from './ProfileHighlightItem'
 
 /** 主页最多展示五个自主排序的精选表达；优先使用专门的精选接口结果，不受前 50 条行动截断影响。 */
-export function ProfileHighlights({ profile, self, actions, graphs, highlightItems, highlightGraphs = [], onOpenNode, onOpenGraph }: {
+export function ProfileHighlights({ profile, self, actions, graphs, highlightItems, highlightActions = [], highlightGraphs = [], onOpenNode, onOpenGraph }: {
   profile: UserProfile
   self: boolean
   actions: ActionNode[]
   graphs: Graph[]
   highlightItems?: ActionNode[]
+  highlightActions?: ActionNode[]
   highlightGraphs?: Graph[]
   onOpenNode: (node: ActionNode, mode: ActionDocumentMode) => void
   onOpenGraph?: (id: string) => void
@@ -27,6 +28,12 @@ export function ProfileHighlights({ profile, self, actions, graphs, highlightIte
     for (const graph of graphs) if (!byId.has(graph.uuid)) byId.set(graph.uuid, graph)
     return [...byId.values()]
   }, [highlightGraphs, graphs])
+  const contextActions = useMemo(() => {
+    const byId = new Map<string, ActionNode>()
+    for (const action of highlightActions) byId.set(action.uuid, action)
+    for (const action of actions) if (!byId.has(action.uuid)) byId.set(action.uuid, action)
+    return [...byId.values()]
+  }, [actions, highlightActions])
   const entries = useMemo<ProfileHighlightEntry[]>(() => {
     if (highlightItems !== undefined) {
       return highlightItems
@@ -66,7 +73,7 @@ export function ProfileHighlights({ profile, self, actions, graphs, highlightIte
         <ol className="space-y-3">
           {entries.map((entry) => (
             <li key={entry.node.uuid} className="min-w-0">
-              <ProfileHighlightItem entry={entry} actions={actions} graphs={mergedGraphs} onOpenNode={onOpenNode} onOpenGraph={onOpenGraph} />
+              <ProfileHighlightItem entry={entry} actions={contextActions} graphs={mergedGraphs} onOpenNode={onOpenNode} onOpenGraph={onOpenGraph} />
             </li>
           ))}
         </ol>
