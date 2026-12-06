@@ -46,7 +46,7 @@ export function GuestApp({ remoteFeed = false }: GuestAppProps) {
           </a>
         </nav>
         <div className="mt-auto grid gap-3">
-          <button className="quiet-button w-full" type="button" onClick={login} title="登录引序">
+          <button className="primary-button w-full" type="button" onClick={login} title="登录引序">
             <LogIn size={15} />
             登录
           </button>
