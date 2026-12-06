@@ -50,7 +50,7 @@ function isSearchableTab(tab: ActivityDetailTab): tab is SearchableDetailTab {
 }
 
 /** Retains the public profile's two-level tabs, detail subtabs and reading positions. */
-export function ActivityFeed({ actions, allActions = actions, users, graphs, authorUuids, graphItems, active = true, compactTabs = false, tabRequest, tab: controlledTab, onTabChange, citationsLoading = false, home, contentHeaderTrailing, graphToolbar, onOpenNode, onOpenReference, onOpenGraph }: {
+export function ActivityFeed({ actions, allActions = actions, users, graphs, authorUuids, graphItems, active = true, compactTabs = false, tabRequest, tab: controlledTab, onTabChange, citationsLoading = false, home, contentHeaderTrailing, graphCreateAction, onOpenNode, onOpenReference, onOpenGraph }: {
   actions: ActionNode[]; allActions?: ActionNode[]; users: UserProfile[]; graphs: Graph[]; authorUuids?: string[]
   graphItems?: Graph[]; active?: boolean; compactTabs?: boolean
   tabRequest?: { value: ActivityTab }
@@ -59,7 +59,7 @@ export function ActivityFeed({ actions, allActions = actions, users, graphs, aut
   citationsLoading?: boolean
   home?: (active: boolean) => ReactNode
   contentHeaderTrailing?: ReactNode
-  graphToolbar?: ReactNode
+  graphCreateAction?: ReactNode
   onOpenNode: (node: ActionNode, mode: ActionDocumentMode) => void
   onOpenReference?: (reference: ActionReference) => void
   onOpenGraph: (id: string) => void
@@ -196,6 +196,7 @@ export function ActivityFeed({ actions, allActions = actions, users, graphs, aut
           }}
         />
       )}
+      {detailTab === 'graphs' && graphCreateAction && <div className="shrink-0">{graphCreateAction}</div>}
     </div>
   )
   const detailPanels = (
@@ -216,7 +217,6 @@ export function ActivityFeed({ actions, allActions = actions, users, graphs, aut
       </div>
       {visibleGraphs && (
         <div hidden={detailTab !== 'graphs'}>
-          {graphToolbar}
           {submittedQueries.graphs && <p className="pt-3 text-xs leading-5 text-muted">找到 {visibleGraphs.length} {searchConfigs.graphs.unit}{searchConfigs.graphs.label}</p>}
           <GraphList items={visibleGraphs.map((graph) => getGraphActivity(graph, allActions))} searchQuery={submittedQueries.graphs} onOpen={onOpenGraph} infinite active={active && tab === 'graphs'} />
         </div>
