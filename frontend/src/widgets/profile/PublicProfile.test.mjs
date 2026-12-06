@@ -269,14 +269,11 @@ describe('PublicProfile', () => {
     )
     expect(citationsHtml).toContain('placeholder="搜索引用人或被引用人"')
     expect(citationsHtml).toContain('data-profile-citation-filters="true"')
-    expect(citationsHtml).toContain('data-citation-direction="outgoing"')
-    expect(citationsHtml).toContain('data-citation-direction="incoming"')
-    expect(citationsHtml).toMatch(/data-active="true"[^>]*data-citation-direction="outgoing"|data-citation-direction="outgoing"[^>]*data-active="true"/)
     expect(citationsHtml).toContain('title="引用态度"')
     expect(citationsHtml).toContain('全部态度')
   })
 
-  test('filters profile citations by outgoing and incoming direction', () => {
+  test('renders outgoing and incoming citations together', () => {
     const otherUser = { ...baseProfile, uuid: 'user-2', name: '林' }
     const graph = {
       uuid: 'graph-1',
@@ -287,64 +284,28 @@ describe('PublicProfile', () => {
     }
     const actions = [
       {
-        uuid: 'other-source',
-        graphUuid: 'graph-1',
-        parentUuid: null,
-        authorUuid: 'user-2',
-        markdown: '别人先做的事',
-        expressionTitle: '他人的思路',
-        expressionMarkdown: '他人的表达内容',
-        images: [],
-        createdAt: '2026-12-01T08:00:00Z',
-        number: 1,
-        code: '000001',
-        branchOrder: 1,
+        uuid: 'other-source', graphUuid: 'graph-1', parentUuid: null, authorUuid: 'user-2',
+        markdown: '别人先做的事', expressionTitle: '他人的思路', expressionMarkdown: '他人的表达内容',
+        images: [], createdAt: '2026-12-01T08:00:00Z', number: 1, code: '000001', branchOrder: 1,
       },
       {
-        uuid: 'my-target',
-        graphUuid: 'graph-1',
-        parentUuid: null,
-        mergedParentUuids: ['other-source'],
-        authorUuid: 'user-1',
-        markdown: '我引用了他人',
-        citations: [{ sourceUuid: 'other-source', stance: 'adopt', opinion: '非常认同对方的思路', snapshot: '他人的表达内容' }],
-        images: [],
-        createdAt: '2026-12-02T08:00:00Z',
-        number: 2,
-        code: '000002',
-        branchOrder: 1,
+        uuid: 'my-target', graphUuid: 'graph-1', parentUuid: null, mergedParentUuids: ['other-source'], authorUuid: 'user-1',
+        markdown: '我引用了他人', citations: [{ sourceUuid: 'other-source', stance: 'adopt', opinion: '非常认同对方的思路', snapshot: '他人的表达内容' }],
+        images: [], createdAt: '2026-12-02T08:00:00Z', number: 2, code: '000002', branchOrder: 1,
       },
       {
-        uuid: 'my-source',
-        graphUuid: 'graph-1',
-        parentUuid: null,
-        authorUuid: 'user-1',
-        markdown: '我提出的方法',
-        expressionTitle: '我的原创方法',
-        expressionMarkdown: '我的表达内容',
-        images: [],
-        createdAt: '2026-12-03T08:00:00Z',
-        number: 3,
-        code: '000003',
-        branchOrder: 1,
+        uuid: 'my-source', graphUuid: 'graph-1', parentUuid: null, authorUuid: 'user-1',
+        markdown: '我提出的方法', expressionTitle: '我的原创方法', expressionMarkdown: '我的表达内容',
+        images: [], createdAt: '2026-12-03T08:00:00Z', number: 3, code: '000003', branchOrder: 1,
       },
       {
-        uuid: 'other-target',
-        graphUuid: 'graph-1',
-        parentUuid: null,
-        mergedParentUuids: ['my-source'],
-        authorUuid: 'user-2',
-        markdown: '别人引用了我',
-        citations: [{ sourceUuid: 'my-source', stance: 'doubt', opinion: '这里还有待商榷', snapshot: '我的表达内容' }],
-        images: [],
-        createdAt: '2026-12-04T08:00:00Z',
-        number: 4,
-        code: '000004',
-        branchOrder: 1,
+        uuid: 'other-target', graphUuid: 'graph-1', parentUuid: null, mergedParentUuids: ['my-source'], authorUuid: 'user-2',
+        markdown: '别人引用了我', citations: [{ sourceUuid: 'my-source', stance: 'doubt', opinion: '这里还有待商榷', snapshot: '我的表达内容' }],
+        images: [], createdAt: '2026-12-04T08:00:00Z', number: 4, code: '000004', branchOrder: 1,
       },
     ]
 
-    const outgoingHtml = renderToStaticMarkup(
+    const html = renderToStaticMarkup(
       createElement(
         ToastProvider,
         null,
@@ -356,7 +317,6 @@ describe('PublicProfile', () => {
           graphs: [graph],
           actions,
           tab: 'citations',
-          citationDirection: 'outgoing',
           active: true,
           onSetUserFollow: () => false,
           onOpenGraph() {},
@@ -364,30 +324,8 @@ describe('PublicProfile', () => {
         }),
       ),
     )
-    expect(outgoingHtml).toContain('非常认同对方的思路')
-    expect(outgoingHtml).not.toContain('这里还有待商榷')
-
-    const incomingHtml = renderToStaticMarkup(
-      createElement(
-        ToastProvider,
-        null,
-        createElement(PublicProfile, {
-          profile: baseProfile,
-          currentUserUuid: 'viewer-2',
-          following: false,
-          users: [baseProfile, otherUser],
-          graphs: [graph],
-          actions,
-          tab: 'citations',
-          citationDirection: 'incoming',
-          active: true,
-          onSetUserFollow: () => false,
-          onOpenGraph() {},
-          onOpenNode() {},
-        }),
-      ),
-    )
-    expect(incomingHtml).toContain('这里还有待商榷')
-    expect(incomingHtml).not.toContain('非常认同对方的思路')
+    expect(html).toContain('非常认同对方的思路')
+    expect(html).toContain('这里还有待商榷')
+    expect(html).not.toContain('data-citation-direction=')
   })
 })

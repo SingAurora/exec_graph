@@ -7,8 +7,6 @@ import type { UserProfile } from '../../../entities/profile/model/types'
 import { formatFullPublicationTime, formatPublicationTime } from '../../../shared/lib/date'
 import { getMarkdownSummary } from '../../../shared/lib/markdownSummary'
 import { getNodeCode } from '../../../entities/action/lib/node-code'
-import { findFirstTermMatch, getSearchExcerpt } from '../../../shared/lib/search'
-import { HighlightedText } from '../../../shared/ui/HighlightedText'
 import { Avatar } from '../../../shared/ui/Avatar'
 import { ProfilePreview } from '../../../entities/profile/ui/ProfilePreview'
 import { EmptyState, ListEmptyState } from '../../../shared/ui/empty-state/EmptyState'
@@ -70,16 +68,7 @@ export function CitationList({ references, users, active, infinite = true, searc
             : (reference.source.expressionMarkdown ?? getActionExpression([reference.source], reference.source.uuid).markdown)
           const summary = getMarkdownSummary(rawSnapshot)
           const opinion = reference.opinion?.trim() || ''
-          const trimmedQuery = searchQuery?.trim() || ''
-          const showSnapshotSearchHit = Boolean(
-            sourceTitle
-            && summary
-            && trimmedQuery
-            && findFirstTermMatch(summary, trimmedQuery) !== -1
-            && findFirstTermMatch(opinion, trimmedQuery) === -1
-            && findFirstTermMatch(sourceTitle, trimmedQuery) === -1,
-          )
-          const sourceText = sourceTitle || (trimmedQuery ? getSearchExcerpt(summary, trimmedQuery) : summary)
+          const sourceText = sourceTitle || summary
           return (
             <article className={`group relative isolate min-w-0 ${dividers ? 'py-4' : 'px-1 py-3.5'}`} key={reference.uuid} data-reference-id={reference.uuid}>
               <button
@@ -111,23 +100,18 @@ export function CitationList({ references, users, active, infinite = true, searc
                         title={`查看被引用表达：${sourceTitle || sourceText}`}
                         className={`pointer-events-auto relative z-10 min-w-0 cursor-pointer truncate rounded-sm border-0 bg-transparent p-0 text-left transition-colors hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal ${sourceTitle ? 'font-medium text-ink' : 'text-copy'}`}
                       >
-                        <HighlightedText text={sourceText} query={trimmedQuery} />
+                        {sourceText}
                       </button>
                     ) : (
                       <span className={`min-w-0 truncate transition-colors group-hover:text-signal ${sourceTitle ? 'font-medium text-ink' : 'text-copy'}`}>
-                        <HighlightedText text={sourceText} query={trimmedQuery} />
+                        {sourceText}
                       </span>
                     )}
                   </div>
                 )}
                 {opinion && (
                   <p className={`mt-2 line-clamp-2 whitespace-pre-wrap border-l-2 pl-3 text-sm leading-[1.75] text-copy transition-colors group-hover:text-ink ${reference.stance ? stanceBorderClass[reference.stance] : 'border-signal/40'}`}>
-                    <HighlightedText text={trimmedQuery ? getSearchExcerpt(opinion, trimmedQuery) : opinion} query={trimmedQuery} />
-                  </p>
-                )}
-                {showSnapshotSearchHit && (
-                  <p className="mt-1.5 line-clamp-1 pl-3.5 text-xs leading-5 text-muted">
-                    原文命中：<HighlightedText text={getSearchExcerpt(summary, trimmedQuery)} query={trimmedQuery} />
+                    {opinion}
                   </p>
                 )}
                 <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs leading-5 text-muted">

@@ -333,7 +333,7 @@ describe('MarkReadButton', () => {
     expect(panelPos).toBeGreaterThan(readAllPos)
   })
 
-  test('hides footer metrics in ActionPostList when configured and renders snapshot match line in CitationList', () => {
+  test('hides footer metrics in ActionPostList and leaves citation search text unhighlighted', () => {
     const sourceNode = { ...makeNode('node-source', 1), authorUuid: 'user-1', expressionTitle: '源表达标题', expressionMarkdown: '这里藏着出沙秘诀', citationCount: 4 }
     const targetNode = { ...makeNode('node-target', 2), authorUuid: 'user-2', citationCount: 1 }
     const users = [
@@ -390,8 +390,8 @@ describe('MarkReadButton', () => {
     }))
     expect(citationHtml).toContain('作者乙')
     expect(citationHtml).toContain('源表达标题')
-    expect(citationHtml).toContain('原文命中：')
-    expect(citationHtml).toContain('<mark class="rounded-sm bg-signal-soft text-signal">出沙</mark>')
+    expect(citationHtml).not.toContain('原文命中：')
+    expect(citationHtml).not.toContain('<mark class="rounded-sm bg-signal-soft text-signal">出沙</mark>')
     expect(citationHtml).not.toContain('共被')
   })
 })

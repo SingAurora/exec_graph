@@ -20,7 +20,7 @@ type Repository interface {
 	FollowingResourceNodeIDs(context.Context, string, string, int, int) ([]string, int, error)
 	FollowingCitationTargetIDs(context.Context, string, int, int) ([]string, int, error)
 	FeedUsersPage(context.Context, string, string, int, int) ([]FeedUserView, int, error)
-	ProfileCitationTargetIDs(context.Context, string, string, int, int) ([]string, int, error)
+	ProfileCitationTargetIDs(context.Context, string, int, int) ([]string, int, error)
 }
 
 // Service 是目录读取用例入口。

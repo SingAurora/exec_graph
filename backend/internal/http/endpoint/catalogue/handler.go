@@ -168,7 +168,7 @@ func (h *Handler) FeedUserList(c *gin.Context) {
 	common.Reply(c, out)
 }
 
-// ProfileCitationList 读取用户发起或收到的引用列表。
+// ProfileCitationList 读取用户发起和收到的引用列表。
 func (h *Handler) ProfileCitationList(c *gin.Context) {
 	uuid := c.Query("userUuid")
 	if uuid == "" {
@@ -177,7 +177,7 @@ func (h *Handler) ProfileCitationList(c *gin.Context) {
 	}
 	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
 	size, _ := strconv.Atoi(c.DefaultQuery("pageSize", "20"))
-	out, err := h.service.ProfileCitationPage(c.Request.Context(), uuid, c.Query("direction"), page, size)
+	out, err := h.service.ProfileCitationPage(c.Request.Context(), uuid, page, size)
 	if err != nil {
 		common.Fail(c, err)
 		return
