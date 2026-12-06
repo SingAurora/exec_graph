@@ -150,7 +150,7 @@ export function ActivityFeed({ actions, allActions = actions, users, graphs, aut
     <div ref={contentRef} className="[overflow-anchor:none]">
       <TabsRoot value={primaryTab} onValueChange={switchPrimaryTab} className="flow-root min-h-dvh">
         <div ref={navigationRef} className={`sticky top-0 z-20 bg-paper ${compactTabs ? '' : 'mt-[23px]'}`}>
-          <div className="flex items-center justify-between gap-4 border-b border-line">
+          <div className="flex items-center justify-between gap-4">
             <TabsList showDivider={false} compact>
               <TabsTrigger value="home" compact={compactTabs}><span className="inline-flex items-center gap-1.5"><Home size={16} />主页</span></TabsTrigger>
               <TabsTrigger value="content" compact={compactTabs}><span className="inline-flex items-center gap-1.5"><Layers size={16} />内容</span></TabsTrigger>
