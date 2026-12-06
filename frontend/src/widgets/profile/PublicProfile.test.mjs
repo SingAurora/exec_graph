@@ -56,7 +56,7 @@ describe('PublicProfile', () => {
     expect(bioIndex).toBeGreaterThan(citationIndex)
   })
 
-  test('uses two primary tabs (主页 and 内容), places profile header inside 主页 before highlights and timeline without nested scroll', () => {
+  test('uses two primary tabs (主页 and 内容), places profile header inside 主页 before highlights and boxed timeline', () => {
     const html = renderToStaticMarkup(
       createElement(PublicProfile, {
         profile: baseProfile,
@@ -96,7 +96,7 @@ describe('PublicProfile', () => {
     expect(html).toContain('主页')
     expect(html).toContain('内容')
     expect(html).not.toContain('data-profile-subtabs="content"')
-    expect(html).not.toContain('h-[420px]')
+    expect(html).toContain('max-h-[420px] overflow-y-auto overscroll-contain rounded-lg border border-line')
     expect(html).toContain('完成 5 公里晨跑')
     expect(html).toContain('晨跑计划')
     expect(html).toContain('挑几条最能代表你想法的表达放在这里，最多 5 条')
