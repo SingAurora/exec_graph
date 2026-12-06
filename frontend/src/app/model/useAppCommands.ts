@@ -22,7 +22,7 @@ export function useAppCommands(scope: string) {
     // useRef 跨渲染保留值，修改 .current 不触发重绘；这里保留尚未确认成功的提交身份。
     const graphSubmission = useRef<{ fingerprint: string; key: string }>(undefined)
     const actionSubmission = useRef<{ fingerprint: string; key: string }>(undefined)
-    // 个人主页的图列表同时受“发起”和“参与”影响，任何图或节点写入后都要失效。
+    // 个人主页的图列表仅展示本人创建的图，相关图或节点写入后失效列表。
     const invalidateProfileGraphs = () => {
         void client.invalidateQueries({queryKey: profileTabKeys.graphs(scope)})
     }

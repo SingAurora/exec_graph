@@ -13,7 +13,7 @@ import { CitationList } from '../../citation-list/ui/CitationList'
 import { FollowedDirectory } from './FollowedDirectory'
 import { MarkReadButton } from './MarkReadButton'
 import { ListSkeleton } from '../../../shared/ui/ListSkeleton'
-import { firstLevelPageCache } from '../../../shared/lib/query-cache'
+import { firstLevelPageCache, useRefreshOnActivate } from '../../../shared/lib/query-cache'
 import { followingKeys, followingTabKeys, readFollowing, readFollowingCitations, readFollowingExpressions, readFollowingGraphs, readFollowingUsers } from '../../../entities/following/api/following'
 import { readAllNotifications, readNotifications, setNotificationRead } from '../../../entities/notification/api/notifications'
 import type { FollowedSources } from '../../../entities/following/model/types'
@@ -47,13 +47,18 @@ export function Following({ scope, active, initialTab = 'expressions', sources: 
     citationNodeUuids: Set<string>
   }>(() => ({ scope, tab: initialTab, expressionNodeUuids: new Set(), citationNodeUuids: new Set() }))
 
+  useRefreshOnActivate(active, (client) => {
+    void client.invalidateQueries({ queryKey: ['following'] })
+    void client.invalidateQueries({ queryKey: ['notifications', 'unread'] })
+  })
+
   const sources = useQuery({ queryKey: followingKeys.sources(scope), queryFn: ({ signal }) => readFollowing(signal), enabled: active && !sourcesProp, ...firstLevelPageCache })
   const expressions = useQuery({ queryKey: followingTabKeys.expressions(scope), queryFn: ({ signal }) => readFollowingExpressions(signal), enabled: active && tab === 'expressions', ...firstLevelPageCache })
   const citations = useQuery({ queryKey: followingTabKeys.citations(scope), queryFn: ({ signal }) => readFollowingCitations(signal), enabled: active && tab === 'citations', ...firstLevelPageCache })
   const graphsQuery = useQuery({ queryKey: followingTabKeys.graphs(scope), queryFn: ({ signal }) => readFollowingGraphs(signal), enabled: active && tab === 'graphs', ...firstLevelPageCache })
   const usersQuery = useQuery({ queryKey: followingTabKeys.users(scope), queryFn: ({ signal }) => readFollowingUsers(signal), enabled: active && tab === 'users', ...firstLevelPageCache })
   const notificationKey = ['notifications', 'unread'] as const
-  const notificationQuery = useQuery({ queryKey: notificationKey, queryFn: ({ signal }) => readNotifications('unread', 1, signal), enabled: active })
+  const notificationQuery = useQuery({ queryKey: notificationKey, queryFn: ({ signal }) => readNotifications('unread', 1, signal), enabled: active, ...firstLevelPageCache })
   const notifications = useMemo(() => notificationQuery.data?.items ?? [], [notificationQuery.data?.items])
   const unreadExpression = notificationQuery.data?.unreadExpressionCount ?? 0
   const unreadCitation = notificationQuery.data?.unreadCitationCount ?? 0

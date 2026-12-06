@@ -7,7 +7,7 @@ type Props = {
 }
 
 const options = [
-  { value: 'all', label: '全部态度' },
+  { value: 'all', label: '全部' },
   { value: 'adopt', label: '认可' },
   { value: 'doubt', label: '质疑' },
   { value: 'reject', label: '反对' },

@@ -10,7 +10,7 @@ import { feedKeys, readFeed } from '../../../entities/action/api/feed'
 import { discoveryUserKeys, readDiscoveryUsers, type DiscoveryUser, type DiscoveryUserSort, type DiscoveryUserTopExpression } from '../../../entities/profile/api/profiles'
 import { UserSortFilter } from '../../../entities/profile/ui/UserSortFilter'
 import { ListSkeleton } from '../../../shared/ui/ListSkeleton'
-import { firstLevelPageCache } from '../../../shared/lib/query-cache'
+import { firstLevelPageCache, useRefreshOnActivate } from '../../../shared/lib/query-cache'
 import { rankSearchFields } from '../../../shared/lib/search'
 import { GraphContextLink } from '../../../entities/graph/ui/GraphContextLink'
 import { searchDiscoveryExpressions } from '../../../features/search-discovery/lib/search'
@@ -56,6 +56,11 @@ export function Discovery({
   const [userQuery, setUserQuery] = useState('')
   const [submittedUserQuery, setSubmittedUserQuery] = useState('')
   const [userSort, setUserSort] = useState<DiscoveryUserSort>('citations')
+
+  useRefreshOnActivate(remoteFeed && active, (client) => {
+    void client.invalidateQueries({ queryKey: ['feed'] })
+    void client.invalidateQueries({ queryKey: ['graphs', 'discovery'] })
+  })
 
   const { data: feed, isLoading, error, hasNextPage: hasMoreExpressions } = useInfiniteQuery({
     queryKey: feedKeys.feed('expressions', remoteFeed ? submittedQuery : '', remoteFeed ? expressionSort : 'citations'),

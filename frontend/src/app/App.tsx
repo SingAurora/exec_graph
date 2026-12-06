@@ -311,7 +311,7 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
     >
       <div hidden={!personalAreaActive}>
         <ProfilePage
-          currentUserUuid={profile.uuid} followingIds={followingIds} active={personalAreaActive} cacheFirstLevel={route === 'my'}
+          currentUserUuid={profile.uuid} followingIds={followingIds} active={personalAreaActive}
           onCreateGraph={createGraph} onSetUserFollow={setUserFollow}
           onOpenGraph={openGraph} onOpenNode={openNode} onOpenReference={openReference}
         />

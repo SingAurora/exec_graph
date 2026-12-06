@@ -270,7 +270,7 @@ describe('PublicProfile', () => {
     expect(citationsHtml).toContain('placeholder="搜索引用人或被引用人"')
     expect(citationsHtml).toContain('data-profile-citation-filters="true"')
     expect(citationsHtml).toContain('title="引用态度"')
-    expect(citationsHtml).toContain('全部态度')
+    expect(citationsHtml).toContain('全部')
   })
 
   test('renders outgoing and incoming citations together', () => {
@@ -327,5 +327,84 @@ describe('PublicProfile', () => {
     expect(html).toContain('非常认同对方的思路')
     expect(html).toContain('这里还有待商榷')
     expect(html).not.toContain('data-citation-direction=')
+  })
+
+  test('shows New Graph tool and empty state for owner, hides it for visitors, and shows skeleton while loading', () => {
+    const ownerEmptyHtml = renderToStaticMarkup(
+      createElement(
+        ToastProvider,
+        null,
+        createElement(PublicProfile, {
+          profile: baseProfile,
+          currentUserUuid: 'user-1',
+          following: false,
+          users: [baseProfile],
+          graphs: [],
+          actions: [],
+          tab: 'graphs',
+          graphsLoaded: true,
+          graphsLoading: false,
+          active: true,
+          onCreateGraph() {},
+          onSetUserFollow: () => false,
+          onOpenGraph() {},
+          onOpenNode() {},
+        }),
+      ),
+    )
+    expect(ownerEmptyHtml).toContain('新建图')
+    expect(ownerEmptyHtml).toContain('你还没有创建过行动图')
+    expect(ownerEmptyHtml).not.toContain('管理行动图')
+
+    const ownerLoadingHtml = renderToStaticMarkup(
+      createElement(
+        ToastProvider,
+        null,
+        createElement(PublicProfile, {
+          profile: baseProfile,
+          currentUserUuid: 'user-1',
+          following: false,
+          users: [baseProfile],
+          graphs: [],
+          actions: [],
+          tab: 'graphs',
+          graphsLoaded: false,
+          graphsLoading: true,
+          active: true,
+          onCreateGraph() {},
+          onSetUserFollow: () => false,
+          onOpenGraph() {},
+          onOpenNode() {},
+        }),
+      ),
+    )
+    expect(ownerLoadingHtml).toContain('animate-pulse')
+    expect(ownerLoadingHtml).not.toContain('暂无内容')
+    expect(ownerLoadingHtml).not.toContain('你还没有创建过行动图')
+
+    const visitorHtml = renderToStaticMarkup(
+      createElement(
+        ToastProvider,
+        null,
+        createElement(PublicProfile, {
+          profile: baseProfile,
+          currentUserUuid: 'viewer-2',
+          following: false,
+          users: [baseProfile],
+          graphs: [],
+          actions: [],
+          tab: 'graphs',
+          graphsLoaded: true,
+          graphsLoading: false,
+          active: true,
+          onCreateGraph() {},
+          onSetUserFollow: () => false,
+          onOpenGraph() {},
+          onOpenNode() {},
+        }),
+      ),
+    )
+    expect(visitorHtml).not.toContain('新建图')
+    expect(visitorHtml).not.toContain('你还没有创建过行动图')
   })
 })

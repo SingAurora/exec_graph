@@ -20,7 +20,7 @@ import { ProfileHome } from './ProfileHome'
 import { ProfileHighlights } from './ProfileHighlights'
 
 /** 本人与他人共用的公开主页，组织主页展示（精选表达与时间线）以及内容明细栏目。 */
-export function PublicProfile({ profile, currentUserUuid, following, users, graphs, actions, highlightItems, highlightActions, highlightGraphs, active, activityTabRequest, tab, onTabChange, citationsLoading, stats, onCreateGraph, onSetUserFollow, onOpenGraph, onOpenNode, onOpenReference }: {
+export function PublicProfile({ profile, currentUserUuid, following, users, graphs, actions, highlightItems, highlightActions, highlightGraphs, active, activityTabRequest, tab, onTabChange, citationsLoading, graphsLoading, graphsLoaded, stats, onCreateGraph, onSetUserFollow, onOpenGraph, onOpenNode, onOpenReference }: {
   profile: UserProfile; currentUserUuid: string; following: boolean; users: UserProfile[]
   graphs: Graph[]; actions: ActionNode[]
   highlightItems?: ActionNode[]; highlightActions?: ActionNode[]; highlightGraphs?: Graph[]
@@ -29,6 +29,8 @@ export function PublicProfile({ profile, currentUserUuid, following, users, grap
   tab?: ActivityTab
   onTabChange?: (tab: ActivityTab) => void
   citationsLoading?: boolean
+  graphsLoading?: boolean
+  graphsLoaded?: boolean
   stats?: ProfileStats
   onCreateGraph?: (input: CreateGraphInput) => void
   onSetUserFollow: (id: string, following: boolean) => boolean | Promise<boolean>; onOpenGraph: (id: string) => void
@@ -58,6 +60,7 @@ export function PublicProfile({ profile, currentUserUuid, following, users, grap
         tab={tab}
         onTabChange={onTabChange}
         citationsLoading={citationsLoading}
+        graphsLoading={graphsLoading}
         contentHeaderTrailing={!self ? (
           <span className="inline-flex min-w-0 items-center gap-2 pb-1 text-xs text-muted">
             <Avatar profile={profile} size="tiny" shape="circle" />
@@ -93,6 +96,7 @@ export function PublicProfile({ profile, currentUserUuid, following, users, grap
           </div>
         )}
         graphCreateAction={self && onCreateGraph ? <CreateGraphButton onCreate={onCreateGraph} /> : undefined}
+        graphEmptyTitle={self && graphsLoaded ? '你还没有创建过行动图' : undefined}
         onOpenNode={onOpenNode}
         onOpenReference={onOpenReference}
         onOpenGraph={onOpenGraph}

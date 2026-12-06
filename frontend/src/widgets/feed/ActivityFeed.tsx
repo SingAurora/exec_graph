@@ -12,6 +12,7 @@ import type { ActionDocumentMode, ActionNode, CitationStance } from '../../entit
 import { CitationStanceFilter } from '../../entities/action/ui/CitationStanceFilter'
 import type { Graph } from '../../entities/graph/model/types'
 import type { UserProfile } from '../../entities/profile/model/types'
+import { EmptyState } from '../../shared/ui/empty-state/EmptyState'
 import { ListSkeleton } from '../../shared/ui/ListSkeleton'
 import { SearchInput } from '../../shared/ui/SearchInput'
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from '../../shared/ui/tabs/Tabs'
@@ -50,16 +51,18 @@ function isSearchableTab(tab: ActivityDetailTab): tab is SearchableDetailTab {
 }
 
 /** Retains the public profile's two-level tabs, detail subtabs and reading positions. */
-export function ActivityFeed({ actions, allActions = actions, users, graphs, authorUuids, graphItems, active = true, compactTabs = false, tabRequest, tab: controlledTab, onTabChange, citationsLoading = false, home, contentHeaderTrailing, graphCreateAction, onOpenNode, onOpenReference, onOpenGraph }: {
+export function ActivityFeed({ actions, allActions = actions, users, graphs, authorUuids, graphItems, active = true, compactTabs = false, tabRequest, tab: controlledTab, onTabChange, citationsLoading = false, graphsLoading = false, home, contentHeaderTrailing, graphCreateAction, graphEmptyTitle, onOpenNode, onOpenReference, onOpenGraph }: {
   actions: ActionNode[]; allActions?: ActionNode[]; users: UserProfile[]; graphs: Graph[]; authorUuids?: string[]
   graphItems?: Graph[]; active?: boolean; compactTabs?: boolean
   tabRequest?: { value: ActivityTab }
   tab?: ActivityTab
   onTabChange?: (tab: ActivityTab) => void
   citationsLoading?: boolean
+  graphsLoading?: boolean
   home?: (active: boolean) => ReactNode
   contentHeaderTrailing?: ReactNode
   graphCreateAction?: ReactNode
+  graphEmptyTitle?: string
   onOpenNode: (node: ActionNode, mode: ActionDocumentMode) => void
   onOpenReference?: (reference: ActionReference) => void
   onOpenGraph: (id: string) => void
@@ -148,6 +151,21 @@ export function ActivityFeed({ actions, allActions = actions, users, graphs, aut
   const visibleDetailTabs = detailTabs.filter(({ value }) => value !== 'graphs' || Boolean(graphItems))
   const searchableTab = isSearchableTab(detailTab) ? detailTab : undefined
   const activeSearchConfig = searchableTab ? searchConfigs[searchableTab] : undefined
+  const showGraphTools = detailTab === 'graphs' && Boolean(graphCreateAction)
+  const detailSearch = searchableTab && activeSearchConfig && (
+    <SearchInput
+      label={activeSearchConfig.label}
+      placeholder={activeSearchConfig.placeholder}
+      value={searchDrafts[searchableTab]}
+      size={showGraphTools ? 'toolbar' : 'standard'}
+      onChange={(next) => setSearchDrafts((current) => ({ ...current, [searchableTab]: next }))}
+      onSubmit={() => setSubmittedQueries((current) => ({ ...current, [searchableTab]: searchDrafts[searchableTab].trim() }))}
+      onClear={() => {
+        setSearchDrafts((current) => ({ ...current, [searchableTab]: '' }))
+        setSubmittedQueries((current) => ({ ...current, [searchableTab]: '' }))
+      }}
+    />
+  )
   const detailNav = (
     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-2.5" data-profile-subtabs="content">
       <div className="flex flex-wrap items-center gap-1.5">
@@ -182,20 +200,12 @@ export function ActivityFeed({ actions, allActions = actions, users, graphs, aut
           <CitationStanceFilter value={citationStance} onChange={setCitationStance} />
         </div>
       )}
-      {searchableTab && activeSearchConfig && (
-        <SearchInput
-          label={activeSearchConfig.label}
-          placeholder={activeSearchConfig.placeholder}
-          value={searchDrafts[searchableTab]}
-          size="standard"
-          onChange={(next) => setSearchDrafts((current) => ({ ...current, [searchableTab]: next }))}
-          onSubmit={() => setSubmittedQueries((current) => ({ ...current, [searchableTab]: searchDrafts[searchableTab].trim() }))}
-          onClear={() => {
-            setSearchDrafts((current) => ({ ...current, [searchableTab]: '' }))
-            setSubmittedQueries((current) => ({ ...current, [searchableTab]: '' }))
-          }}
-        />
-      )}
+      {showGraphTools ? (
+        <div className="ml-auto flex min-w-[min(100%,9rem)] max-w-[20rem] flex-1 items-center gap-2">
+          <div className="min-w-0 flex-1">{detailSearch}</div>
+          <div className="flex shrink-0 whitespace-nowrap">{graphCreateAction}</div>
+        </div>
+      ) : detailSearch}
     </div>
   )
   const detailPanels = (
@@ -217,7 +227,13 @@ export function ActivityFeed({ actions, allActions = actions, users, graphs, aut
       {visibleGraphs && (
         <div hidden={detailTab !== 'graphs'}>
           {submittedQueries.graphs && <p className="pt-3 text-xs leading-5 text-muted">找到 {visibleGraphs.length} {searchConfigs.graphs.unit}{searchConfigs.graphs.label}</p>}
-          <GraphList items={visibleGraphs.map((graph) => getGraphActivity(graph, allActions))} searchQuery={submittedQueries.graphs} onOpen={onOpenGraph} infinite active={active && tab === 'graphs'} />
+          {graphsLoading ? (
+            <div className="pt-4"><ListSkeleton rows={3} /></div>
+          ) : graphEmptyTitle && !visibleGraphs.length && !submittedQueries.graphs ? (
+            <EmptyState title={graphEmptyTitle} />
+          ) : (
+            <GraphList items={visibleGraphs.map((graph) => getGraphActivity(graph, allActions))} searchQuery={submittedQueries.graphs} onOpen={onOpenGraph} infinite active={active && tab === 'graphs'} />
+          )}
         </div>
       )}
     </>
@@ -241,7 +257,7 @@ export function ActivityFeed({ actions, allActions = actions, users, graphs, aut
               <TabsTrigger value="home" compact={compactTabs}><span className="inline-flex items-center gap-1.5"><Home size={16} />主页</span></TabsTrigger>
               <TabsTrigger value="content" compact={compactTabs}><span className="inline-flex items-center gap-1.5"><Layers size={16} />内容</span></TabsTrigger>
             </TabsList>
-            {primaryTab === 'content' && (detailTab === 'graphs' && graphCreateAction ? graphCreateAction : contentHeaderTrailing)}
+            {primaryTab === 'content' && contentHeaderTrailing}
           </div>
           {primaryTab === 'content' && detailNav}
         </div>

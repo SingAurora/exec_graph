@@ -1,6 +1,11 @@
 import { Search, X } from 'lucide-react'
 
-const inputSizes = { standard: 'h-9 w-[216px] shrink-0 px-2.5', sidebar: 'h-8 w-full px-2', wide: 'h-10 w-full px-3' } as const
+const inputSizes = {
+  standard: 'h-9 w-[216px] shrink-0 px-2.5',
+  toolbar: 'h-9 w-full px-2.5',
+  sidebar: 'h-8 w-full px-2',
+  wide: 'h-10 w-full px-3',
+} as const
 type Props = {
   label: string
   value: string

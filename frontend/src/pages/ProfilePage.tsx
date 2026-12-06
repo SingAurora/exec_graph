@@ -4,7 +4,7 @@ import { PublicProfile } from '../widgets/profile/PublicProfile'
 import type { ActivityTab } from '../widgets/feed/ActivityFeed'
 import { profileStatsKey, profileTabKeys, readProfileActions, readProfileCitations, readProfileExpressions, readProfileGraphs, readProfileHighlights, readProfileInfo, readProfileStats } from '../entities/profile/api/profiles'
 import { ListSkeleton } from '../shared/ui/ListSkeleton'
-import { firstLevelPageCache } from '../shared/lib/query-cache'
+import { firstLevelPageCache, useRefreshOnActivate } from '../shared/lib/query-cache'
 
 // “我的”和用户主页共用界面；URL 可指定用户及直接打开的栏目。
 function readProfileRoute(currentUserUuid: string) {
@@ -15,26 +15,29 @@ function readProfileRoute(currentUserUuid: string) {
   return { userUuid: view === '#profile' ? query.get('userUuid') ?? '' : currentUserUuid, activityTabRequest }
 }
 
-type ProfilePageProps = Omit<ComponentProps<typeof PublicProfile>, 'profile' | 'following' | 'activityTabRequest' | 'tab' | 'onTabChange' | 'stats' | 'users' | 'graphs' | 'actions'> & { followingIds: string[]; cacheFirstLevel?: boolean }
+type ProfilePageProps = Omit<ComponentProps<typeof PublicProfile>, 'profile' | 'following' | 'activityTabRequest' | 'tab' | 'onTabChange' | 'stats' | 'users' | 'graphs' | 'actions'> & { followingIds: string[] }
 type ProfileSlotProps = ProfilePageProps & {
   userUuid: string
   followingIds: string[]
   request: ComponentProps<typeof PublicProfile>['activityTabRequest']
   active: boolean
-  cacheFirstLevel: boolean
 }
 
-/** 每个已访问主页独立读取资料，并按当前 Tab 懒加载对应资源。 */
-function ProfileSlot({ userUuid, followingIds, request, active, cacheFirstLevel, ...props }: ProfileSlotProps) {
-  const cacheOptions = cacheFirstLevel ? firstLevelPageCache : undefined
+/** 每个已访问主页独立读取资料，首次点进栏目时懒加载；页内切换不重请，切回一级页面时静默刷新当前栏目。 */
+function ProfileSlot({ userUuid, followingIds, request, active, ...props }: ProfileSlotProps) {
   const [tab, setTab] = useState<ActivityTab>(request?.value ?? 'home')
-  const info = useQuery({ queryKey: ['profiles', userUuid, 'info'], queryFn: ({ signal }) => readProfileInfo(userUuid, signal), enabled: active && Boolean(userUuid), ...cacheOptions })
-  const stats = useQuery({ queryKey: profileStatsKey(userUuid), queryFn: ({ signal }) => readProfileStats(userUuid, signal), enabled: active && Boolean(userUuid), ...cacheOptions })
-  const highlights = useQuery({ queryKey: profileTabKeys.highlights(userUuid), queryFn: ({ signal }) => readProfileHighlights(userUuid, signal), enabled: active && Boolean(userUuid) && tab === 'home', ...cacheOptions })
-  const graphList = useQuery({ queryKey: profileTabKeys.graphs(userUuid), queryFn: ({ signal }) => readProfileGraphs(userUuid, 50, signal), enabled: active && Boolean(userUuid) && tab === 'graphs', ...cacheOptions })
-  const expressions = useQuery({ queryKey: profileTabKeys.expressions(userUuid), queryFn: ({ signal }) => readProfileExpressions(userUuid, signal), enabled: active && Boolean(userUuid) && tab === 'expressions', ...cacheOptions })
-  const citations = useQuery({ queryKey: profileTabKeys.citations(userUuid), queryFn: ({ signal }) => readProfileCitations(userUuid, signal), enabled: active && Boolean(userUuid) && tab === 'citations', ...cacheOptions })
-  const actions = useQuery({ queryKey: profileTabKeys.actions(userUuid), queryFn: ({ signal }) => readProfileActions(userUuid, signal), enabled: active && Boolean(userUuid) && (tab === 'home' || tab === 'actions'), ...cacheOptions })
+
+  useRefreshOnActivate(active && Boolean(userUuid), (client) => {
+    void client.invalidateQueries({ queryKey: ['profiles', userUuid] })
+  })
+
+  const info = useQuery({ queryKey: ['profiles', userUuid, 'info'], queryFn: ({ signal }) => readProfileInfo(userUuid, signal), enabled: active && Boolean(userUuid), ...firstLevelPageCache })
+  const stats = useQuery({ queryKey: profileStatsKey(userUuid), queryFn: ({ signal }) => readProfileStats(userUuid, signal), enabled: active && Boolean(userUuid), ...firstLevelPageCache })
+  const highlights = useQuery({ queryKey: profileTabKeys.highlights(userUuid), queryFn: ({ signal }) => readProfileHighlights(userUuid, signal), enabled: active && Boolean(userUuid) && tab === 'home', ...firstLevelPageCache })
+  const graphList = useQuery({ queryKey: profileTabKeys.graphs(userUuid), queryFn: ({ signal }) => readProfileGraphs(userUuid, 50, signal), enabled: active && Boolean(userUuid) && tab === 'graphs', ...firstLevelPageCache })
+  const expressions = useQuery({ queryKey: profileTabKeys.expressions(userUuid), queryFn: ({ signal }) => readProfileExpressions(userUuid, signal), enabled: active && Boolean(userUuid) && tab === 'expressions', ...firstLevelPageCache })
+  const citations = useQuery({ queryKey: profileTabKeys.citations(userUuid), queryFn: ({ signal }) => readProfileCitations(userUuid, signal), enabled: active && Boolean(userUuid) && tab === 'citations', ...firstLevelPageCache })
+  const actions = useQuery({ queryKey: profileTabKeys.actions(userUuid), queryFn: ({ signal }) => readProfileActions(userUuid, signal), enabled: active && Boolean(userUuid) && (tab === 'home' || tab === 'actions'), ...firstLevelPageCache })
 
   const tabData = tab === 'expressions' ? expressions.data : tab === 'citations' ? citations.data : actions.data
   const tabActions = useMemo(() => tab === 'graphs' ? [] : (tabData?.actions ?? []), [tab, tabData])
@@ -59,18 +62,20 @@ function ProfileSlot({ userUuid, followingIds, request, active, cacheFirstLevel,
       highlightActions={highlights.data?.actions}
       highlightGraphs={highlights.data?.graphs}
       stats={stats.data}
+      graphsLoaded={graphList.isSuccess}
       active={active}
       activityTabRequest={request}
       tab={tab}
       onTabChange={setTab}
       citationsLoading={tab === 'citations' && citations.isLoading}
+      graphsLoading={tab === 'graphs' && graphList.isLoading}
       following={followingIds.includes(userUuid)}
     />
   )
 }
 
 /** 本人和公开主页共用页面；已访问用户保持挂载，分别保留栏目、筛选和时间线位置。 */
-export function ProfilePage({ followingIds, cacheFirstLevel = false, ...props }: ProfilePageProps) {
+export function ProfilePage({ followingIds, ...props }: ProfilePageProps) {
   const [profileRoute, setProfileRoute] = useState(() => readProfileRoute(props.currentUserUuid))
   const [visited, setVisited] = useState(() => new Map([[profileRoute.userUuid, profileRoute.activityTabRequest]]))
   const lastProfileHash = useRef(window.location.hash)
@@ -97,7 +102,7 @@ export function ProfilePage({ followingIds, cacheFirstLevel = false, ...props }:
     <>
       {[...visited].map(([userUuid, request]) => (
         <div hidden={userUuid !== profileRoute.userUuid} key={userUuid}>
-          <ProfileSlot {...props} userUuid={userUuid} followingIds={followingIds} request={request} active={Boolean(props.active && userUuid === profileRoute.userUuid)} cacheFirstLevel={cacheFirstLevel} />
+          <ProfileSlot {...props} userUuid={userUuid} followingIds={followingIds} request={request} active={Boolean(props.active && userUuid === profileRoute.userUuid)} />
         </div>
       ))}
     </>
