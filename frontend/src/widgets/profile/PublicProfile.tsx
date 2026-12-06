@@ -19,7 +19,7 @@ import type { CreateGraphInput } from '../../features/graph/model/types'
 import { ProfileHome } from './ProfileHome'
 import { ProfileHighlights } from './ProfileHighlights'
 
-/** 本人与他人共用的公开主页，组织精选、时间线、表达、行动和图等栏目。 */
+/** 本人与他人共用的公开主页，组织主页展示（精选与时间线）以及内容明细栏目。 */
 export function PublicProfile({ profile, currentUserUuid, following, users, graphs, actions, active, activityTabRequest, tab, onTabChange, stats, onCreateGraph, onSetUserFollow, onOpenGraph, onOpenNode, onOpenReference }: {
   profile: UserProfile; currentUserUuid: string; following: boolean; users: UserProfile[]
   graphs: Graph[]; actions: ActionNode[]; active?: boolean
@@ -43,23 +43,46 @@ export function PublicProfile({ profile, currentUserUuid, following, users, grap
   const self = profile.uuid === currentUserUuid
   const avatar = <Avatar profile={profile} size="xlarge" shape="circle" />
   return (
-    <section className="pt-6">
-      <header>
-        <ProfileCover image={profile.backgroundImage} size="header" preview />
-        <div className="relative -mt-12 flex items-end justify-between gap-4 px-5"><span className="inline-flex shrink-0 rounded-full border-4 border-paper bg-paper">{profile.avatar.trim() ? <ImagePreviewTrigger image={{ url: profile.avatar.trim(), alt: profile.name + '的头像' }} className="inline-flex rounded-full">{avatar}</ImagePreviewTrigger> : avatar}</span>
-          {!self && <FollowButton kind="user" name={profile.name} following={following} onChange={(next) => onSetUserFollow(profile.uuid, next)} />}
-        </div>
-        <div className="mt-2 grid min-w-0 gap-0.5 px-6">
-          <h2 className="flex min-w-0 items-center gap-1.5 text-xl font-semibold" title={profile.name}><span className="min-w-0 truncate">{profile.name}</span><span className="shrink-0"><GenderMark gender={profile.gender} /></span></h2>
-          {profile.location && <p className="text-sm text-muted">{formatMainlandLocation(profile.location.code)}</p>}
-          <ProfileStatsRow stats={profileStats} size="regular" className="mt-1.5" />
-        </div>
-        <div className="mt-3 px-5"><ProfileBiography biography={profile.bio} markdown={profile.bioMarkdown ?? false} /></div>
-      </header>
-      <ActivityFeed actions={actions} graphs={graphs} users={users} authorUuids={[profile.uuid]} graphItems={related} active={active} tabRequest={activityTabRequest} tab={tab} onTabChange={onTabChange}
-        home={(homeActive) => <><ProfileHighlights profile={profile} self={self} actions={actions} graphs={graphs} users={users} onOpenNode={onOpenNode} /><ProfileHome userUuid={profile.uuid} actions={actions} active={homeActive} onOpenNode={onOpenNode} /></>}
+    <section>
+      <ActivityFeed
+        actions={actions}
+        graphs={graphs}
+        users={users}
+        authorUuids={[profile.uuid]}
+        graphItems={related}
+        active={active}
+        tabRequest={activityTabRequest}
+        tab={tab}
+        onTabChange={onTabChange}
+        contentHeaderTrailing={!self ? (
+          <span className="inline-flex min-w-0 items-center gap-2 pb-1 text-xs text-muted">
+            <Avatar profile={profile} size="tiny" shape="circle" />
+            <span className="max-w-36 truncate font-medium text-ink">{profile.name}</span>
+          </span>
+        ) : undefined}
+        home={(homeActive) => (
+          <div className="pt-4">
+            <header className="border-b border-line pb-5">
+              <ProfileCover image={profile.backgroundImage} size="header" preview />
+              <div className="relative -mt-12 flex items-end justify-between gap-4 px-5"><span className="inline-flex shrink-0 rounded-full border-4 border-paper bg-paper">{profile.avatar.trim() ? <ImagePreviewTrigger image={{ url: profile.avatar.trim(), alt: profile.name + '的头像' }} className="inline-flex rounded-full">{avatar}</ImagePreviewTrigger> : avatar}</span>
+                {!self && <FollowButton kind="user" name={profile.name} following={following} onChange={(next) => onSetUserFollow(profile.uuid, next)} />}
+              </div>
+              <div className="mt-2 grid min-w-0 gap-0.5 px-6">
+                <h2 className="flex min-w-0 items-center gap-1.5 text-xl font-semibold" title={profile.name}><span className="min-w-0 truncate">{profile.name}</span><span className="shrink-0"><GenderMark gender={profile.gender} /></span></h2>
+                {profile.location && <p className="text-sm text-muted">{formatMainlandLocation(profile.location.code)}</p>}
+                <ProfileStatsRow stats={profileStats} size="regular" className="mt-1.5" />
+              </div>
+              <div className="mt-3 px-5"><ProfileBiography biography={profile.bio} markdown={profile.bioMarkdown ?? false} /></div>
+            </header>
+            <ProfileHighlights profile={profile} self={self} actions={actions} graphs={graphs} users={users} onOpenNode={onOpenNode} />
+            <ProfileHome userUuid={profile.uuid} actions={actions} graphs={graphs} active={homeActive} onOpenNode={onOpenNode} onOpenGraph={onOpenGraph} />
+          </div>
+        )}
         graphToolbar={self && onCreateGraph && <div className="flex items-center justify-between gap-3 pt-4"><a href="#graphs" className="text-button text-xs">管理行动图</a><CreateGraphButton onCreate={onCreateGraph} compact /></div>}
-        onOpenNode={onOpenNode} onOpenReference={onOpenReference} onOpenGraph={onOpenGraph} />
+        onOpenNode={onOpenNode}
+        onOpenReference={onOpenReference}
+        onOpenGraph={onOpenGraph}
+      />
     </section>
   )
 }
