@@ -4,6 +4,7 @@ import type { DiscoveryUser } from '../../../entities/profile/api/profiles'
 import { ProfilePreview } from '../../../entities/profile/ui/ProfilePreview'
 import { formatFullPublicationTime, formatPublicationTime } from '../../../shared/lib/date'
 import { getMarkdownSummary } from '../../../shared/lib/markdownSummary'
+import { getSearchExcerpt } from '../../../shared/lib/search'
 import { observeListEnd } from '../../../shared/lib/useInfiniteList'
 import { Avatar } from '../../../shared/ui/Avatar'
 import { EmptyState, ListEmptyState } from '../../../shared/ui/empty-state/EmptyState'
@@ -50,6 +51,7 @@ export function DiscoveryUserList({
       <ul className="divide-y divide-line/60">
         {users.map((user) => {
           const bioSummary = getMarkdownSummary(user.bio)
+          const bioExcerpt = bioSummary && searchQuery ? getSearchExcerpt(bioSummary, searchQuery) : bioSummary
           const topExpressions = user.topExpressions ?? []
           const previewStats = { expressions: user.expressionCount, actions: user.actionCount, citations: user.citationCount }
           return (
@@ -64,9 +66,9 @@ export function DiscoveryUserList({
                       <strong className="block truncate text-base font-semibold leading-6 transition-colors"><HighlightedText text={user.name} query={searchQuery} /></strong>
                     </ProfilePreview>
                   </div>
-                  {bioSummary && (
+                  {bioExcerpt && (
                     <p className="mt-1 line-clamp-2 text-sm leading-6 text-copy">
-                      <HighlightedText text={bioSummary} query={searchQuery} />
+                      <HighlightedText text={bioExcerpt} query={searchQuery} />
                     </p>
                   )}
                   <div className="mt-1.5 flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs leading-5 text-muted">

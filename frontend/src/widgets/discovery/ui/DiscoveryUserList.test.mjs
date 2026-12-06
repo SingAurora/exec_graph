@@ -135,4 +135,23 @@ describe('DiscoveryUserList', () => {
     expect(emptySearchHtml).toContain('没有找到匹配的用户')
     expect(emptySearchHtml).toContain('换个关键词试试')
   })
+
+  test('windows long biographies around search matches so highlighted keywords stay visible', () => {
+    const longBio = '前文铺垫非常长的一段话用来确保命中关键词落在三十个字符之外的靠后位置，最近在认真练习慢跑和做饭，欢迎交流。'
+    const html = renderToStaticMarkup(
+      createElement(DiscoveryUserList, {
+        users: [makeUser({
+          bio: longBio,
+          topExpressions: [],
+        })],
+        searchQuery: '慢跑',
+        active: true,
+      }),
+    )
+
+    expect(html).toContain('…')
+    expect(html).toContain('<mark')
+    expect(html).toContain('慢跑</mark>')
+    expect(html).not.toContain('前文铺垫')
+  })
 })
