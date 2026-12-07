@@ -6,7 +6,6 @@ import {followingKeys} from '../../entities/following/api/following'
 import {profileTabKeys} from '../../entities/profile/api/profiles'
 import {createGraph, removeGraph, updateGraph} from '../../features/graph/api/commands'
 import {createAction, deleteAction, reviseExpression} from '../../features/action/api/commands'
-import {publishNodeDocument} from '../../features/action-generation/api/generation'
 import {setFollowing} from '../../features/follow/api/commands'
 import {updateProfile} from '../../features/profile/api/commands'
 
@@ -83,13 +82,6 @@ export function useAppCommands(scope: string) {
             invalidateProfileGraphs()
         }
     })
-    const nodeDocumentPublish = useMutation({
-        mutationFn: (input: {
-            nodeUuid: string;
-            expectedVersion: number;
-            kind: 'expression'
-        }) => publishNodeDocument(input.nodeUuid, input.expectedVersion, input.kind), onSuccess: updateNode
-    })
     const followUpdate = useMutation({
         meta: { skipFirstLevelInvalidate: true },
         mutationFn: (input: Parameters<typeof setFollowing>[0]) => setFollowing(input, {}),
@@ -112,7 +104,6 @@ export function useAppCommands(scope: string) {
         actionCreate,
         actionDelete,
         expressionUpdate,
-        nodeDocumentPublish,
         followUpdate,
         profileUpdate
     }

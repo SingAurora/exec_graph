@@ -14,8 +14,8 @@ const (
 
 func citationGraph() Graph {
 	return Graph{ID: "graph", Nodes: []Node{
-		{ID: rootID, AuthorID: aliceID, Version: 2, Level: 1, Objective: "root action", Expression: Document{ID: "root-expression", Markdown: "root paper"}, ExpressionStatus: "published"},
-		{ID: otherID, AuthorID: aliceID, Version: 1, Level: 1, Objective: "other action", Expression: Document{ID: "other-expression", Markdown: "other paper"}, ExpressionStatus: "published"},
+		{ID: rootID, AuthorID: aliceID, Version: 2, Level: 1, Objective: "root action", Expression: Document{ID: "root-expression", Markdown: "root paper"}},
+		{ID: otherID, AuthorID: aliceID, Version: 1, Level: 1, Objective: "other action", Expression: Document{ID: "other-expression", Markdown: "other paper"}},
 	}}
 }
 
@@ -73,17 +73,26 @@ func TestResolveCitationsRejectsOwnAndInvalidCitations(t *testing.T) {
 	}
 }
 
-func TestResolveCitationsRequiresPublishedNonEmptyExpression(t *testing.T) {
+func TestResolveCitationsRequiresNonEmptyExpression(t *testing.T) {
 	opinion := "理由"
 	graph := citationGraph()
-	graph.Nodes[0].ExpressionStatus = "draft"
-	if _, err := ResolveCitations(graph, []CitationStance{{SourceID: rootID, Version: 2, Opinion: &opinion}}, bobID); err == nil || !strings.Contains(err.Error(), "已发布") {
-		t.Fatalf("draft expression should not be citable, got %v", err)
-	}
-	graph = citationGraph()
 	graph.Nodes[0].Expression.Markdown = "  "
-	if _, err := ResolveCitations(graph, []CitationStance{{SourceID: rootID, Version: 2, Opinion: &opinion}}, bobID); err == nil || !strings.Contains(err.Error(), "已发布") {
+	if _, err := ResolveCitations(graph, []CitationStance{{SourceID: rootID, Version: 2, Opinion: &opinion}}, bobID); err == nil || !strings.Contains(err.Error(), "非空") {
 		t.Fatalf("empty expression should not be citable, got %v", err)
+	}
+}
+
+func TestEditableNodeAllowsContinuedNodeWhileDeletableNodeRejectsIt(t *testing.T) {
+	graph := citationGraph()
+	graph.Edges = []Edge{{SourceID: rootID, TargetID: otherID, Kind: "primary"}}
+	if _, err := EditableNode(graph, rootID, 2); err != nil {
+		t.Fatalf("continued node should still allow editing expression: %v", err)
+	}
+	if _, err := DeletableNode(graph, rootID, 2); err == nil {
+		t.Fatal("continued node should not be deletable")
+	}
+	if _, err := DeletableNode(graph, otherID, 1); err != nil {
+		t.Fatalf("terminal node should be deletable: %v", err)
 	}
 }
 

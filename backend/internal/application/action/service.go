@@ -135,6 +135,19 @@ func editable(tx Transaction, uuid string, expected uint32) (Graph, Node, error)
 	return graph, node, err
 }
 
+func deletable(tx Transaction, uuid string, expected uint32) (Graph, Node, error) {
+	graphID, err := tx.NodeGraph(uuid)
+	if err != nil {
+		return Graph{}, Node{}, err
+	}
+	graph, err := tx.Graph(graphID)
+	if err != nil {
+		return Graph{}, Node{}, err
+	}
+	node, err := DeletableNode(graph, uuid, expected)
+	return graph, node, err
+}
+
 // UpdateExpression 只采用本节点连续对话的服务端输出，行动事实和原始对话保持不变。
 func (s *Service) UpdateExpression(ctx context.Context, actor identity.Actor, input UpdateExpressionInput) (catalogue.ActionView, error) {
 	var out catalogue.ActionView
@@ -230,90 +243,13 @@ func revise(tx Transaction, actor identity.Actor, graphID string, node Node, kin
 	return tx.Revise(Revision{NodeID: node.ID, Title: title, GraphID: graphID, Kind: kind, Previous: previous, Document: doc, GenerationID: generationID, ActorID: actor.UserID, ExpectedVersion: node.Version, Number: number, ChangeKind: change})
 }
 
-// PublishNodeDocument 将终端节点的 AI 草案发布为当前版本；被接续后不可再发布。
-func (s *Service) PublishNodeDocument(ctx context.Context, actor identity.Actor, input PublishNodeDocumentInput) (catalogue.ActionView, error) {
-	var out catalogue.ActionView
-	if !id.Valid(input.NodeID) || input.ExpectedVersion == 0 || input.Kind != "expression" {
-		return out, fault.New(fault.Invalid, "节点或文档类型不合法")
-	}
-	err := s.store.Within(ctx, actor, func(tx Transaction) error {
-		graph, node, err := editable(tx, input.NodeID, input.ExpectedVersion)
-		if err != nil {
-			return err
-		}
-		if node.AuthorID != actor.UserID {
-			return fault.New(fault.Forbidden, "只能发布自己的文档")
-		}
-		if input.Kind != "expression" {
-			return fault.New(fault.Invalid, "只支持发布表达文档")
-		}
-		documents, err := tx.NodeDocuments(node.ID)
-		if err != nil {
-			return err
-		}
-		var draft string
-		for _, document := range documents {
-			if document.Kind == input.Kind {
-				if document.Status != "draft" {
-					return fault.New(fault.Conflict, "文档没有待发布的 AI 草案")
-				}
-				draft = strings.TrimSpace(document.DraftMarkdown)
-				break
-			}
-		}
-		if draft == "" {
-			return fault.New(fault.Conflict, "文档草案为空，不能发布")
-		}
-		markdown := draft
-		if err := revise(tx, actor, graph.ID, node, "expression", node.Expression, DocumentUpdate{Mode: "update", Markdown: &markdown}, "", ""); err != nil {
-			return err
-		}
-		if err := tx.NotifyExpressionPublished(node.ID); err != nil {
-			return err
-		}
-		out, err = tx.View(node.ID)
-		return err
-	})
-	return out, err
-}
-
-// NodeDocuments 只向节点作者返回待发布的 AI 草案；公开节点读取不暴露草案。
-func (s *Service) NodeDocuments(ctx context.Context, actor identity.Actor, nodeID string) ([]NodeDocument, error) {
-	if !id.Valid(nodeID) {
-		return nil, fault.New(fault.Invalid, "节点不合法")
-	}
-	var out []NodeDocument
-	err := s.store.Within(ctx, actor, func(tx Transaction) error {
-		graphID, err := tx.NodeGraph(nodeID)
-		if err != nil {
-			return err
-		}
-		graph, err := tx.Graph(graphID)
-		if err != nil {
-			return err
-		}
-		for _, node := range graph.Nodes {
-			if node.ID != nodeID {
-				continue
-			}
-			if node.AuthorID != actor.UserID {
-				return fault.New(fault.Forbidden, "只能查看自己的节点文档")
-			}
-			out, err = tx.NodeDocuments(nodeID)
-			return err
-		}
-		return fault.New(fault.NotFound, "行动不存在")
-	})
-	return out, err
-}
-
 // Delete 只允许作者删除尚未被接续的终端节点。
 func (s *Service) Delete(ctx context.Context, actor identity.Actor, input DeleteNodeInput) error {
 	if !id.Valid(input.NodeID) || input.ExpectedVersion == 0 {
 		return fault.New(fault.Invalid, "节点或版本不合法")
 	}
 	return s.store.Within(ctx, actor, func(tx Transaction) error {
-		graph, node, err := editable(tx, input.NodeID, input.ExpectedVersion)
+		graph, node, err := deletable(tx, input.NodeID, input.ExpectedVersion)
 		if err != nil {
 			return err
 		}

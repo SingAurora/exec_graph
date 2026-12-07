@@ -1,5 +1,5 @@
 import { Check } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState, type SubmitEvent } from 'react'
+import { useMemo, useRef, useState, type SubmitEvent } from 'react'
 import type { ActionExpressionMessage, ActionNode } from '../../entities/action/model/types'
 import type { ChatMessage } from '../../shared/model/content'
 import type { UserProfile } from '../../entities/profile/model/types'
@@ -7,7 +7,6 @@ import { canEditActionExpression, getActionExpression } from '../../entities/act
 import { getActionExpressionContext } from '../../entities/action/lib/expression-context'
 import { getNodeCode } from '../../entities/action/lib/node-code'
 import { useGeneration } from '../../features/action-generation/model/useGeneration'
-import { getNodeDocuments } from '../../features/action-generation/api/generation'
 import type { GenerateInput, GenerationRequest, GenerationView } from '../../features/action-generation/api/generation'
 import { HelpPopover } from '../../shared/ui/help/HelpPopover'
 import { useToast } from '../../shared/ui/toast/useToast'
@@ -19,8 +18,8 @@ import { LocalDraftControls } from '../../shared/ui/LocalDraftControls'
 import { appendWorkspaceError, appendWorkspaceNotice, createWorkspaceView, isExpressionWorkspaceDraft, normalizeGenerationRequest, reconcileWorkspaceDraft, type ExpressionWorkspaceDraft } from './model/workspace-draft'
 import { BusinessRequestError } from '../../shared/api/errors'
 
-/** 使用独立对话修改表达；行动事实在此只读，不创建新行动。 */
-export function ExpressionWorkspace({ node, draftScope, actions, profileName, profileUuid, profile, users = [], onBack, onConfirm, onPublishDraft }: {
+/** 使用独立 AI 对话生成或修改表达；行动事实在此只读，不创建新行动。 */
+export function ExpressionWorkspace({ node, draftScope, actions, profileName, profileUuid, profile, users = [], onBack, onConfirm }: {
   node: ActionNode & { version: number }
   draftScope?: DraftScope
   actions: ActionNode[]
@@ -30,22 +29,10 @@ export function ExpressionWorkspace({ node, draftScope, actions, profileName, pr
   users?: UserProfile[]
   onBack: () => void
   onConfirm: (input: NonNullable<GenerationView['updateExpression']>) => boolean | Promise<boolean>
-  onPublishDraft?: () => Promise<boolean>
 }) {
   const { generate } = useGeneration()
-  const [initialDraft, setInitialDraft] = useState('')
-  useEffect(() => {
-    if (node.authorUuid !== profileUuid) return
-    let active = true
-    void getNodeDocuments(node.uuid).then((documents) => {
-      const document = documents.find((item) => item.kind === 'expression')
-      const draft = document?.status === 'draft' ? document.draftMarkdown?.trim() : undefined
-      if (active && draft) setInitialDraft(draft)
-    }).catch(() => undefined)
-    return () => { active = false }
-  }, [node.uuid, node.authorUuid, profileUuid])
   const effectiveExpression = getActionExpression(actions, node.uuid)
-  const expression = { markdown: initialDraft || node.expressionMarkdown || '' }
+  const expression = { markdown: node.expressionMarkdown || '' }
   const currentTitle = effectiveExpression.sourceNode?.expressionTitle || node.expressionTitle || ''
   const [expressionTitle, setExpressionTitle] = useState(currentTitle)
   const context = useMemo(() => getActionExpressionContext(actions, node.uuid), [actions, node.uuid])
@@ -67,20 +54,17 @@ export function ExpressionWorkspace({ node, draftScope, actions, profileName, pr
   const [sending, setSending] = useState(false)
   const [saving, setSaving] = useState(false)
   const { showToast } = useToast()
-  const canEdit = canEditActionExpression(actions, node.uuid)
-  const canPublishExistingDraft = local.ready && canEdit && Boolean(initialDraft) && Boolean(onPublishDraft) && !sending && !saving && document.trim() === expression.markdown.trim()
+  const canEdit = canEditActionExpression(actions, node.uuid) && node.authorUuid === profileUuid
   const titleChanged = expressionTitle.trim() !== currentTitle.trim()
-  const canSave = canPublishExistingDraft || (local.ready && canEdit && generated && Boolean(generation?.updateExpression) && local.value.contextSignature === contextSignature && !sending && !saving && (document.trim() !== expression.markdown.trim() || titleChanged))
-  const expressionStatus = !document.trim() ? '尚未发布表达' : draftDocument !== undefined ? '本次对话更新' : undefined
+  const canSave = local.ready && canEdit && generated && Boolean(generation?.updateExpression) && local.value.contextSignature === contextSignature && !sending && !saving && (document.trim() !== expression.markdown.trim() || titleChanged)
+  const expressionStatus = !document.trim() ? '暂无表达' : draftDocument !== undefined ? '本次对话更新' : undefined
   const workspaceStatus: { text: string; tone: 'muted' | 'signal' | 'warning' | 'coral' } = !canEdit ? { text: '不可修改', tone: 'coral' }
     : sending ? { text: '正在整理…', tone: 'muted' }
       : saving ? { text: '正在保存…', tone: 'muted' }
         : !document.trim() ? { text: '尚未生成', tone: 'muted' }
-          : canPublishExistingDraft ? { text: '待发布', tone: 'signal' }
-            : generated ? { text: '草稿已生成', tone: 'muted' }
-              : draftDocument !== undefined ? { text: '本轮未完成', tone: 'coral' }
-                : initialDraft ? { text: '待发布', tone: 'signal' }
-                  : { text: '已发布', tone: 'muted' }
+          : generated ? { text: '草稿已生成', tone: 'muted' }
+            : draftDocument !== undefined ? { text: '本轮未完成', tone: 'coral' }
+              : { text: '已发布', tone: 'muted' }
 
   const viewingDocument = local.value.view.tab === 'expression'
   const applyGeneration = (result: GenerationView) => {
@@ -89,8 +73,14 @@ export function ExpressionWorkspace({ node, draftScope, actions, profileName, pr
     const draft = result.draft
     if (draft.expression.mode === 'inherit') throw new Error('表达没有变化，请说明想调整的内容')
     if (draft.expression.mode === 'update' && draft.expression.title?.trim()) setExpressionTitle(draft.expression.title.trim())
-    local.update((current) => ({ ...current, generation: result, draftDocument: draft.expression.mode === 'update' ? draft.expression.markdown : '', generated: true, contextSignature,
-      messages: [...current.messages, { id: 'expression-ai-' + result.generationUuid, speaker: 'ai', body: draft.reply, model: result.model }] }))
+    local.update((current) => ({
+      ...current,
+      generation: result,
+      draftDocument: draft.expression.mode === 'update' ? draft.expression.markdown : '',
+      generated: true,
+      contextSignature,
+      messages: [...current.messages, { id: 'expression-ai-' + result.generationUuid, speaker: 'ai', body: draft.reply, model: result.model }],
+    }))
   }
   const applyGenerationRef = useRef(applyGeneration)
   applyGenerationRef.current = applyGeneration
@@ -136,37 +126,64 @@ export function ExpressionWorkspace({ node, draftScope, actions, profileName, pr
   const conversation: ActionExpressionMessage[] = messages.map((message) => ({ ...message, authorUuid: message.authorUuid ?? profileUuid }))
 
   return (
-    <WorkspaceFrame title="梳理表达"
+    <WorkspaceFrame
+      title="梳理表达"
       tabs={['conversation', 'expression', 'guide']}
-      view={local.value.view} onViewChange={(view) => update({ view })} restoring={!local.ready}
+      view={local.value.view}
+      onViewChange={(view) => update({ view })}
+      restoring={!local.ready}
       draftControls={<LocalDraftControls status={local.status} hasDraft={local.hasDraft} disabled={sending || saving || !local.ready} onDiscard={local.discard} />}
       help={<HelpPopover name="expression-workspace" />}
       context={{ label: `节点 ${getNodeCode(node)}`, facts: context?.facts.filter((fact) => fact.number !== node.number) ?? [] }}
-      starterHint="基于这些行动，你想让别人看到你对什么感兴趣、持什么态度？" messages={conversation.filter((message) => message.id !== 'welcome')} profileName={profileName} profile={profile} users={users} defaultAuthorUuid={profileUuid} status={workspaceStatus}
-      input={input} inputLabel="表达对话内容" placeholder="说说想保留或调整的看法，或“给我一个默认效果的表达”" sending={sending} fallbackAIName={generation?.model} disabled={saving || !local.ready || !canEdit}
-      onInputChange={(input) => update({ input })} onSend={send} onBack={onBack}
+      starterHint="基于这些行动，你想让别人看到你对什么感兴趣、持什么态度？"
+      messages={conversation.filter((message) => message.id !== 'welcome')}
+      profileName={profileName}
+      profile={profile}
+      users={users}
+      defaultAuthorUuid={profileUuid}
+      status={workspaceStatus}
+      input={input}
+      inputLabel="表达对话内容"
+      placeholder="说说想保留或调整的看法，或“给我一个默认效果的表达”"
+      sending={sending}
+      fallbackAIName={generation?.model}
+      disabled={saving || !local.ready || !canEdit}
+      onInputChange={(input) => update({ input })}
+      onSend={send}
+      onBack={onBack}
       action={{ markdown: node.objectiveMarkdown ?? node.markdown, images: node.images, status: '只读', empty: '暂无行动记录' }}
       expression={{ markdown: document, images: [], status: expressionStatus, empty: '暂无表达' }}
       guide={<DefaultEffectGuide workspace="expression" onUse={fillPhrase} />}
-      footer={viewingDocument ? <div className="flex w-full items-center gap-3">
-        <label className="flex min-w-0 flex-1 items-center gap-2 text-xs text-muted">表达标题
-          <input className="min-w-0 flex-1 rounded-md border border-line bg-paper px-2 py-1.5 text-xs text-ink outline-none focus:border-signal" maxLength={32} value={expressionTitle} onChange={(event) => setExpressionTitle(event.target.value)} placeholder="不填则按首行生成" title="表达标题，最多 32 字" />
-        </label>
-        <button className="primary-button" type="button" disabled={!canSave} onClick={async () => {
+      footer={viewingDocument ? (
+        <div className="flex w-full items-center gap-3">
+          <label className="flex min-w-0 flex-1 items-center gap-2 text-xs text-muted">表达标题
+            <input className="min-w-0 flex-1 rounded-md border border-line bg-paper px-2 py-1.5 text-xs text-ink outline-none focus:border-signal" maxLength={32} value={expressionTitle} onChange={(event) => setExpressionTitle(event.target.value)} placeholder="不填则按首行生成" title="表达标题，最多 32 字" />
+          </label>
+          <button
+            className="primary-button"
+            type="button"
+            disabled={!canSave}
+            onClick={async () => {
               if (!canSave) return
               setSaving(true)
               try {
-                if (canPublishExistingDraft) {
-                  if (!onPublishDraft || !await onPublishDraft()) { showToast({ kind: 'error', message: '节点状态已变化，无法发布表达' }); return }
-                  local.remove()
+                if (!generation?.updateExpression || !await onConfirm({ ...generation.updateExpression, expressionTitle: expressionTitle.trim() })) {
+                  showToast({ kind: 'error', message: '节点状态已变化，无法发布表达' })
                   return
                 }
-                if (!generation?.updateExpression || !await onConfirm({ ...generation.updateExpression, expressionTitle: expressionTitle.trim() })) { showToast({ kind: 'error', message: '节点状态已变化，无法发布表达' }); return }
                 local.remove()
-              } catch (error) { showToast({ kind: 'error', message: error instanceof Error ? error.message : '发布失败，请重试' }) }
-              finally { setSaving(false) }
-        }}><Check size={15} />{saving ? '发布中…' : '发布表达'}</button>
-      </div> : undefined} />
+              } catch (error) {
+                showToast({ kind: 'error', message: error instanceof Error ? error.message : '发布失败，请重试' })
+              } finally {
+                setSaving(false)
+              }
+            }}
+          >
+            <Check size={15} />{saving ? '发布中…' : '发布表达'}
+          </button>
+        </div>
+      ) : undefined}
+    />
   )
 }
 

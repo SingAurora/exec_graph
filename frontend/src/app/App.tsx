@@ -17,7 +17,6 @@ import type { CreateActionInput } from '../features/action/api/commands'
 import type { GenerationView } from '../features/action-generation/api/generation'
 import { FollowingPage } from '../pages/FollowingPage'
 import type { ActionDocumentMode, ActionNode } from '../entities/action/model/types'
-import { canEditActionExpression } from '../entities/action/lib/expressions'
 import type { ActionReference } from '../entities/action/lib/references'
 import type { CreateGraphInput } from '../features/graph/model/types'
 import type { Graph } from '../entities/graph/model/types'
@@ -218,7 +217,7 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
     openGraph(graph.uuid)
   }
   const startExpression = (node: ActionNode) => {
-    if (!canEditActionExpression(actions, node.uuid)) {
+    if (!actions.some((item) => item.uuid === node.uuid) || node.authorUuid !== session?.user.uuid) {
       return
     }
     navigate(actionWorkspaceHash({ mode: 'expression', graphUuid: node.graphUuid, nodeUuid: node.uuid }))
@@ -235,13 +234,6 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
     }
     if (input.nodeUuid !== node.uuid) return false
     await commands.expressionUpdate.mutateAsync(input)
-    openGraph(workspaceGraphUuid)
-    return true
-  }
-  // 节点详情里的 AI 草案可以直接发布，不必强迫作者再对话一轮。
-  const publishExpressionDraft = async () => {
-    if (!expressionAction || !workspaceGraphUuid) return false
-    await commands.nodeDocumentPublish.mutateAsync({ nodeUuid: expressionAction.uuid, expectedVersion: expressionAction.version ?? 0, kind: 'expression' })
     openGraph(workspaceGraphUuid)
     return true
   }
@@ -345,7 +337,6 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
             externalFocus={externalFocus} currentUserUuid={profile.uuid} users={users}
             actions={selectedGraphActions}
             onCreateAction={startAction}
-            onPublishNodeDocument={async (nodeUuid, expectedVersion, kind) => { await commands.nodeDocumentPublish.mutateAsync({ nodeUuid, expectedVersion, kind }) }}
             onDeleteNode={async (node) => { await commands.actionDelete.mutateAsync({ nodeUuid: node.uuid, expectedVersion: node.version ?? 0 }) }}
             onContinueAction={(node) => startAction(selectedGraph.uuid, node)}
             onOpenActionArchive={(node) => {
@@ -372,7 +363,6 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
           onBack={openGraph}
           onConfirmAction={confirmAction}
           onConfirmExpression={confirmExpression}
-          onPublishExpressionDraft={publishExpressionDraft}
         />
       )}
       {route === 'action-archive' && (

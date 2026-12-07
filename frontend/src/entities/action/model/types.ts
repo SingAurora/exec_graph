@@ -51,8 +51,6 @@ export type ActionNode = {
   objectiveMarkdown?: string
   expressionMarkdown?: string
   expressionSupplement?: ActionDocumentRevision
-  expressionStatus?: string
-  nodeReady?: boolean
   expressionConversation?: ActionExpressionMessage[]
   contextSnapshot?: { directNodeUuids: string[]; historyNodeCount: number; guide?: string }
   images: PostImage[]

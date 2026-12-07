@@ -33,16 +33,5 @@ func (t *actionTransaction) Revise(r app.Revision) error {
 	if err := t.DB.Model(&model.ActionNode{}).Where("uuid = ?", r.NodeID).Updates(updates).Error; err != nil {
 		return err
 	}
-	// 使用 map 更新，确保 draft_markdown 被真正清空；GORM 的结构体更新会跳过 nil 字段。
-	result := t.DB.Model(&model.NodeDocument{}).Where("node_uuid = ? AND kind = ?", r.NodeID, r.Kind).Updates(map[string]any{
-		"status": "published", "draft_markdown": nil, "published_version_uuid": uuid,
-		"error_code": nil, "error_message": nil, "updated_at": now,
-	})
-	if result.Error != nil {
-		return result.Error
-	}
-	if result.RowsAffected == 0 {
-		return t.DB.Create(&model.NodeDocument{UUID: id.New(), GraphUUID: r.GraphID, NodeUUID: r.NodeID, Kind: r.Kind, Status: "published", PublishedVersion: &uuid, CreatedAt: now, UpdatedAt: now}).Error
-	}
 	return nil
 }

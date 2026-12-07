@@ -10,7 +10,6 @@ import {searchActions, searchExpressions} from '../../../entities/action/lib/sea
 import {CitationStanceFilter} from '../../../entities/action/ui/CitationStanceFilter'
 import {ExpressionSortFilter, type ExpressionSort} from '../../../entities/action/ui/ExpressionSortFilter'
 import {ActionDetail} from '../../action-detail/ui/ActionDetail'
-import {useNodeDocuments} from '../../../features/action-generation/model/useNodeDocuments'
 import {ActionReferenceDetail} from '../../action-reference/ui/ActionReferenceDetail'
 import type {Graph} from '../../../entities/graph/model/types'
 import type {UserProfile} from '../../../entities/profile/model/types'
@@ -47,7 +46,6 @@ export type GraphDetailProps = {
     onOpenActionArchive: (node: ActionNode) => void
     onUpdateGraph: (graphUuid: string, patch: Pick<Graph, 'title' | 'description' | 'descriptionMarkdown' | 'avatar' | 'backgroundImage' | 'expressionPrompt'>) => void | Promise<void>
     onEditExpression: (node: ActionNode) => void
-    onPublishNodeDocument: (nodeUuid: string, expectedVersion: number, kind: 'expression') => Promise<void>
     onDeleteNode: (node: ActionNode) => Promise<void>
     onDeleteGraph: (graphUuid: string, expectedNodeCount: number) => boolean | Promise<boolean>
     following: boolean
@@ -110,7 +108,6 @@ export function GraphDetail({
                                 onOpenActionArchive,
                                 onUpdateGraph,
                                 onEditExpression,
-                                onPublishNodeDocument,
                                 onDeleteNode,
                                 onDeleteGraph,
                                 following,
@@ -180,11 +177,6 @@ export function GraphDetail({
     const [selection, setSelection] = useState<GraphSelection>()
     const selectedReference = selection?.kind === 'reference' ? references.find((reference) => reference.uuid === selection.id) : undefined
     const selected = selectedReference ? undefined : actions.find((node) => selection?.kind === 'node' && node.uuid === selection.id) ?? defaultNode
-    const nodeDocuments = useNodeDocuments({
-        node: selected,
-        enabled: Boolean(selected && selected.authorUuid === currentUserUuid && selected.nodeReady === false),
-        onPublished: onPublishNodeDocument,
-    })
     const selectNode = (id: string) => {
         if (selected?.uuid !== id) setDocumentMode('objective')
         setSelection({kind: 'node', id})
@@ -302,18 +294,10 @@ export function GraphDetail({
                         onContinue={() => continueAction(selected)}
                         onSelect={selectNode}
                         onEditExpression={editExpression}
-                        terminal={!actions.some((node) => getActionParentUuids(node).includes(selected.uuid))}
                         canDelete={selected.authorUuid === currentUserUuid && !actions.some((node) => getActionParentUuids(node).includes(selected.uuid))}
                         onDelete={() => {
                             void onDeleteNode(selected)
                         }}
-                        documents={nodeDocuments.documents}
-                        documentsLoading={nodeDocuments.loading}
-                        documentsError={nodeDocuments.error}
-                        onRegenerateDocuments={() => {
-                            void nodeDocuments.retry()
-                        }}
-                        regenerating={nodeDocuments.working === 'generate'}
                         isAuthor={selected.authorUuid === currentUserUuid}
                     />
                 )

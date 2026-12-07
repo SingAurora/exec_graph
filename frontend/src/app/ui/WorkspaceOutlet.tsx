@@ -22,11 +22,10 @@ type WorkspaceOutletProps = {
   onBack: (graphUuid: string) => void
   onConfirmAction: (input: CreateActionInput) => Promise<boolean>
   onConfirmExpression: (input: NonNullable<GenerationView['updateExpression']>) => Promise<boolean>
-  onPublishExpressionDraft: () => Promise<boolean>
 }
 
 /** 发布页只保留行动和表达两个工作区。 */
-export function WorkspaceOutlet({ mode, graph, parent, parentUuid, node, actions, profile, users, onBack, onConfirmAction, onConfirmExpression, onPublishExpressionDraft }: WorkspaceOutletProps) {
+export function WorkspaceOutlet({ mode, graph, parent, parentUuid, node, actions, profile, users, onBack, onConfirmAction, onConfirmExpression }: WorkspaceOutletProps) {
   const graphActions = graph ? actions.filter((item) => item.graphUuid === graph.uuid) : []
 
   if (mode === 'expression') {
@@ -38,7 +37,7 @@ export function WorkspaceOutlet({ mode, graph, parent, parentUuid, node, actions
         node={node}
         actions={graphActions}
         profileName={profile.name} profileUuid={profile.uuid} profile={profile} users={users}
-        onBack={() => onBack(node.graphUuid)} onConfirm={onConfirmExpression} onPublishDraft={onPublishExpressionDraft}
+        onBack={() => onBack(node.graphUuid)} onConfirm={onConfirmExpression}
       />
     )
   }

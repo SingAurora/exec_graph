@@ -1,5 +1,4 @@
 import { getAPI, postAPI } from '../../../shared/api/client'
-import type { ActionContextNode } from '../../../entities/action/api/context'
 import type { DocumentUpdate } from '../../action/api/commands'
 
 /** 本轮上传的图片及用户备注；备注用于 AI 判断正文位置。 */
@@ -23,24 +22,6 @@ export type GenerationView = {
   generationUuid: string; conversationUuid: string; status: 'pending' | 'succeeded' | 'failed'; model?: string; errorCode?: string
   draft?: { reply: string; expression: DocumentUpdate; invalidImages?: { ref: string; reason: string }[] }
   updateExpression?: { nodeUuid: string; expectedVersion: number; generationUuid: string; expressionTitle?: string }
-}
-
-/** 已发布节点的独立表达草案。 */
-export type NodeDocument = { kind: 'expression'; status: 'pending' | 'generating' | 'draft' | 'published' | 'failed'; draftMarkdown?: string; errorCode?: string; errorMessage?: string }
-
-/** 行动发布后为节点生成表达草案；失败时服务端保留 failed 状态。 */
-export function generateNodeDocuments(nodeUuid: string): Promise<NodeDocument[]> {
-  return postAPI('/api/commands/ai/node-documents', { nodeUuid }, { timeoutMs: 110_000 })
-}
-
-/** 读取作者自己的节点文档草案和状态。 */
-export function getNodeDocuments(nodeUuid: string): Promise<NodeDocument[]> {
-  return getAPI('/api/commands/actions/node-documents', { nodeUuid })
-}
-
-/** 将节点当前草案发布为版本；返回更新后的行动节点。 */
-export function publishNodeDocument(nodeUuid: string, expectedVersion: number, kind: 'expression'): Promise<ActionContextNode> {
-  return postAPI('/api/commands/actions/publish-document', { nodeUuid, expectedVersion, kind })
 }
 
 /** 只对已有行动草稿放置图片；服务端保证正文文字不变。 */

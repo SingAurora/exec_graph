@@ -202,12 +202,23 @@ export function ActionGraph({ actions, highlightedPath, users, selectedId, selec
                 <path d="M-3.5 -3.5 L3.5 3.5 M3.5 -3.5 L-3.5 3.5" fill="none" stroke="var(--coral)" strokeWidth="2" strokeLinecap="round" />
               </g>
             ))}
+            {actions.filter((node) => Boolean(node.expressionMarkdown?.trim())).map((node) => {
+              const position = layout.positions.get(node.uuid)
+              if (!position) return null
+              return (
+                <g key={`expression-${node.uuid}`} transform={`translate(${position.x + 14} ${position.y - 14})`} pointerEvents="none" data-expression-badge={node.uuid}>
+                  <circle r="6" fill="var(--signal)" stroke="var(--surface)" strokeWidth="1.5" />
+                  <path d="M-2.2 -1 H2.2 M-2.2 1.2 H1" fill="none" stroke="var(--surface)" strokeWidth="1.3" strokeLinecap="round" />
+                </g>
+              )
+            })}
           </svg>
           {[...actions].sort((a, b) => b.number - a.number).map((node) => {
             const position = layout.positions.get(node.uuid)!
+            const hasExpression = Boolean(node.expressionMarkdown?.trim())
             return (
               <button key={node.uuid} className="action-graph-node-target" style={{ left: position.x, top: position.y }} type="button"
-                title={`节点 ${node.code || node.number}，深度 ${layout.levels.get(node.uuid)}`}
+                title={`节点 ${node.code || node.number}，深度 ${layout.levels.get(node.uuid)}${hasExpression ? '，含表达' : ''}`}
                 data-action-id={node.uuid}
                 onClick={() => selectNode(node.uuid)} onMouseEnter={(event) => showHover('node', node.uuid, event)} onMouseLeave={() => setHover(null)}
                 onFocus={(event) => showHover('node', node.uuid, event)} onBlur={() => setHover(null)} />

@@ -89,14 +89,8 @@ func New(auth *identity.Handler, read *catalogue.Handler, drafts *draft.Handler,
 	group.POST("/ai/generate", ai.Generate)
 	// 在当前对话中继续生成或修订草稿。
 	group.POST("/ai/chat", ai.Chat)
-	// 为已发布的节点生成独立的表达/约定草案。
-	group.POST("/ai/node-documents", actions.NodeDocuments)
 	// 删除作者尚未被接续的终端节点。
 	group.POST("/actions/delete", actions.Delete)
-	// 读取作者自己的节点表达/约定草案。
-	group.GET("/actions/node-documents", actions.Documents)
-	// 发布节点当前的表达/约定草案。
-	group.POST("/actions/publish-document", actions.PublishDocument)
 	// 只对当前行动草稿放置图片，不改写正文。
 	group.POST("/ai/place-images", ai.PlaceImages)
 	// 读取图设置展示的默认提示词。
@@ -111,7 +105,7 @@ func New(auth *identity.Handler, read *catalogue.Handler, drafts *draft.Handler,
 	group.POST("/graphs/delete", graphs.Delete)
 	// 确认服务端 AI 文稿，原子发布行动、文档、引用和形成过程。
 	group.POST("/actions/create", actions.Create)
-	// 保存未被引用终点的连续 AI 对话表达。
+	// 保存节点通过 AI 对话生成的表达，允许随时补充或修改。
 	group.POST("/expressions/update", actions.Expression)
 	// 修改未被引用终点向后传递的约定。
 	// 保存当前账号公开资料，保持精选不变。

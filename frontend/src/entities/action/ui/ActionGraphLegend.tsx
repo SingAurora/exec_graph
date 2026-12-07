@@ -11,6 +11,13 @@ export function ActionGraphLegend({ compact = false }: { compact?: boolean } = {
       <span className={itemClass}><CitationStanceBadge stance="adopt" compact={compact} />认可</span>
       <span className={itemClass}><CitationStanceBadge stance="doubt" compact={compact} />质疑</span>
       <span className={itemClass}><CitationStanceBadge stance="reject" compact={compact} />反对</span>
+      <span className={itemClass}>
+        <svg className={compact ? 'size-3 shrink-0' : 'size-3.5 shrink-0'} viewBox="-8 -8 16 16">
+          <circle r="6" fill="var(--signal)" stroke="var(--surface)" strokeWidth="1.5" />
+          <path d="M-2.2 -1 H2.2 M-2.2 1.2 H1" fill="none" stroke="var(--surface)" strokeWidth="1.3" strokeLinecap="round" />
+        </svg>
+        含表达
+      </span>
       <span className={itemClass}><GraphLevelBadge level={2} />节点层级</span>
     </div>
   )

@@ -26,7 +26,6 @@ export function NodeComposer({ graphUuid, parent, actions, profile, onBack, onCo
 
   const candidates = actions.filter((node) => node.authorUuid !== profile.uuid
     && Boolean(node.expressionMarkdown?.trim())
-    && node.expressionStatus !== 'draft' && node.expressionStatus !== 'pending'
     && !citations.some((citation) => citation.sourceUuid === node.uuid))
   const count = [...markdown].length
   const valid = markdown.trim().length > 0 && count <= ACTION_CONTENT_LIMIT && citations.every((citation) =>
@@ -69,7 +68,7 @@ export function NodeComposer({ graphUuid, parent, actions, profile, onBack, onCo
       </div>
       <header className="mt-5 border-b border-line pb-5">
         <h1 className="text-xl font-semibold tracking-[-.02em]">创建新节点</h1>
-        <p className="mt-2 text-sm leading-6 text-muted">行动由你直接写，不需要先和 AI 对话。引用可选，表达可以留空；发布后可在节点里用 AI 生成表达。</p>
+        <p className="mt-2 text-sm leading-6 text-muted">行动由你直接写，不需要先和 AI 对话。引用和表达都可选，发布后随时可在节点里用 AI 生成或修改表达。</p>
       </header>
 
       <form className="mt-6 grid gap-7" onSubmit={submit}>
@@ -110,7 +109,7 @@ export function NodeComposer({ graphUuid, parent, actions, profile, onBack, onCo
         </section>
 
         <section className="rounded-lg bg-soft px-4 py-3 text-xs leading-5 text-muted">
-          表达可以留空。发布后打开节点，点击“生成表达”，AI 会基于当前分支你发出的行动和本节点的引用观点来生成。
+          表达可以留空，不影响节点发布和被他人接续。发布后打开节点，可随时通过 AI 基于当前分支行动与引用观点生成或修改表达。
         </section>
 
         {error && <p className="text-sm text-coral">{error}</p>}

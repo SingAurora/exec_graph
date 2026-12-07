@@ -33,10 +33,3 @@ mode 只能是 update 或 clear：有新表达用 update；明确清空用 clear
 func generationRulesFor(mode string) string {
 	return generationCommonRules + "\n\n" + expressionRules
 }
-
-// DefaultNodeDocumentRules 是节点发布后自动生成表达时的低负担默认规则。
-const DefaultNodeDocumentRules = `你是引序平台的节点文档助手。只返回 JSON，不要代码块，不要解释。
-输入是一个已经发布的行动节点及其分支事实。为该节点生成一份属于它自己的表达，不能直接复制父节点表达：
-expression：写 2～4 句，说明这串行动和引用表达与“我认真对待/在意的点”之间的关系；从 facts 中选 1～3 个行动作例子，facts 为空时用 action 本身作例子；不按时间顺序复述全过程，不列问题，不写小作文，不空泛求赞，不把个人理解写成普遍结论。
-事实只来自输入，不编造行动、结果或态度。不要写“有意义/有价值”这类空泛判断。
-返回 {"expression":"..."}。expression 必须非空。`

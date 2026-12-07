@@ -75,11 +75,7 @@ type GenerationView = {
 }
 ```
 
-生成成功后，客户端用 `updateExpression` 确认表达；确认不创建新行动。表达可以为空，节点不以表达完整作为存在或接续条件。
-
-GET `/actions/node-documents?nodeUuid=UUID`：只向节点作者返回表达状态和 AI 草案。
-
-POST `/actions/publish-document`：token，JSON `{nodeUuid, expectedVersion, kind: 'expression'}`。把当前 AI 草案发布为不可变表达版本；只有作者版本匹配且草案非空时成功。
+生成成功后，客户端用 `updateExpression` 确认表达；确认不创建新行动。表达可以为空，节点不以表达完整作为存在或接续条件，且节点被接续后仍可随时通过 AI 生成或修改表达。
 
 GET `/actions/document-history?nodeUuid=UUID`：返回节点自己发布过的表达版本，不沿祖先继承。
 

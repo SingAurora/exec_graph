@@ -117,8 +117,6 @@ type ActionView struct {
 	Markdown               string           `json:"markdown"`
 	ObjectiveMarkdown      string           `json:"objectiveMarkdown"`
 	ExpressionMarkdown     *string          `json:"expressionMarkdown,omitempty"`
-	ExpressionStatus       string           `json:"expressionStatus,omitempty"`
-	NodeReady              bool             `json:"nodeReady"`
 	ExpressionSupplement   *Revision        `json:"expressionSupplement,omitempty"`
 	Citations              []CitationView   `json:"citations"`
 	ContextSnapshot        *ContextSnapshot `json:"contextSnapshot,omitempty"`

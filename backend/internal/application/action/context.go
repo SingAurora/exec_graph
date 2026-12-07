@@ -53,12 +53,25 @@ func terminal(graph Graph, nodeID string) bool {
 	return true
 }
 
-// EditableNode 验证当前节点版本和未被引用状态，供生成与最终确认共用。
+// EditableNode 验证当前节点版本，供表达 AI 对话与最终确认共用；表达允许在节点被接续后继续修改。
 func EditableNode(graph Graph, uuid string, expected uint32) (Node, error) {
 	for _, node := range graph.Nodes {
 		if node.ID == uuid {
+			if node.Version != expected {
+				return Node{}, fault.New(fault.Conflict, "节点已变化，请刷新后查看")
+			}
+			return node, nil
+		}
+	}
+	return Node{}, fault.New(fault.NotFound, "行动不存在")
+}
+
+// DeletableNode 验证当前节点版本与未被接续的终端状态，仅允许删除尚未被接续的节点。
+func DeletableNode(graph Graph, uuid string, expected uint32) (Node, error) {
+	for _, node := range graph.Nodes {
+		if node.ID == uuid {
 			if node.Version != expected || !terminal(graph, uuid) {
-				return Node{}, fault.New(fault.Conflict, "节点已变化或已有后续引用，请刷新后查看")
+				return Node{}, fault.New(fault.Conflict, "节点已变化或已被接续，不能删除")
 			}
 			return node, nil
 		}
@@ -103,8 +116,8 @@ func ResolveCitations(graph Graph, citations []CitationStance, actorID string) (
 		if node.Version != citation.Version {
 			return nil, fault.New(fault.Conflict, "引用表达已变化，请刷新后重试")
 		}
-		if !nodeDocumentsPublished(node) || strings.TrimSpace(node.Expression.Markdown) == "" {
-			return nil, fault.New(fault.Conflict, "只能引用已发布且非空的表达")
+		if strings.TrimSpace(node.Expression.Markdown) == "" {
+			return nil, fault.New(fault.Conflict, "只能引用非空的表达")
 		}
 		stance := citation.Stance
 		if stance == "" {
@@ -126,8 +139,4 @@ func ResolveCitations(graph Graph, citations []CitationStance, actorID string) (
 		sources = append(sources, GenerationSource{GraphID: graph.ID, NodeID: node.ID, Kind: "citation", Version: node.Version, ExpressionID: node.Expression.ID, ExpressionText: node.Expression.Markdown, Stance: stance, Opinion: opinion, Snapshot: node.Expression.Markdown})
 	}
 	return sources, nil
-}
-
-func nodeDocumentsPublished(node Node) bool {
-	return node.ExpressionStatus == "" || node.ExpressionStatus == "published"
 }

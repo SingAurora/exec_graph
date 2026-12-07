@@ -12,6 +12,7 @@ import (
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/model"
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/transaction"
 	"github.com/singaurora/exec-graph/backend/internal/shared/fault"
+	"github.com/singaurora/exec-graph/backend/internal/shared/timezone"
 	"gorm.io/gorm"
 )
 
@@ -49,7 +50,6 @@ func (t *actionTransaction) Graph(uuid string) (app.Graph, error) {
 	var nodes []model.ActionNode
 	var edges []model.ActionReference
 	var states []model.DocumentState
-	var nodeDocuments []model.NodeDocument
 	if err := t.DB.Where("graph_uuid = ?", uuid).Find(&nodes).Error; err != nil {
 		return graph, err
 	}
@@ -57,9 +57,6 @@ func (t *actionTransaction) Graph(uuid string) (app.Graph, error) {
 		return graph, err
 	}
 	if err := t.DB.Where("graph_uuid = ?", uuid).Find(&states).Error; err != nil {
-		return graph, err
-	}
-	if err := t.DB.Where("graph_uuid = ?", uuid).Find(&nodeDocuments).Error; err != nil {
 		return graph, err
 	}
 	docIDs := []string{}
@@ -93,20 +90,8 @@ func (t *actionTransaction) Graph(uuid string) (app.Graph, error) {
 		}
 		byNode[state.NodeUUID][state.Kind] = doc
 	}
-	statuses := map[string]map[string]string{}
-	for _, document := range nodeDocuments {
-		if statuses[document.NodeUUID] == nil {
-			statuses[document.NodeUUID] = map[string]string{}
-		}
-		statuses[document.NodeUUID][document.Kind] = document.Status
-	}
 	for _, node := range nodes {
-		status := statuses[node.UUID]
-		expressionStatus := ""
-		if status != nil {
-			expressionStatus = status["expression"]
-		}
-		graph.Nodes = append(graph.Nodes, app.Node{ID: node.UUID, AuthorID: node.AuthorUUID, Version: node.Version, Number: node.NodeNumber, Level: node.NodeLevel, Title: node.Title, Objective: node.ObjectiveMarkdown, Expression: byNode[node.UUID]["expression"], ExpressionStatus: expressionStatus})
+		graph.Nodes = append(graph.Nodes, app.Node{ID: node.UUID, AuthorID: node.AuthorUUID, Version: node.Version, Number: node.NodeNumber, Level: node.NodeLevel, Title: node.Title, Objective: node.ObjectiveMarkdown, Expression: byNode[node.UUID]["expression"]})
 	}
 	for _, edge := range edges {
 		graph.Edges = append(graph.Edges, app.Edge{SourceID: edge.SourceNodeUUID, TargetID: edge.TargetNodeUUID, Kind: edge.Kind, Stance: edge.Stance, Opinion: opinionValue(edge.Opinion), Snapshot: edge.Snapshot})
@@ -116,6 +101,23 @@ func (t *actionTransaction) Graph(uuid string) (app.Graph, error) {
 
 func (t *actionTransaction) View(uuid string) (catalogue.ActionView, error) {
 	return read.New(t.DB).Action(t.DB.Statement.Context, uuid)
+}
+
+// DocumentHistory 按类型和发布时间返回节点自己的已发布文档版本。
+func (t *actionTransaction) DocumentHistory(nodeID string) ([]app.DocumentVersionView, error) {
+	var rows []model.DocumentVersion
+	if err := t.DB.Where("node_uuid = ?", nodeID).Order("kind, revision_number").Find(&rows).Error; err != nil {
+		return nil, err
+	}
+	versions := make([]app.DocumentVersionView, 0, len(rows))
+	for _, row := range rows {
+		version := app.DocumentVersionView{Kind: row.Kind, Revision: row.RevisionNumber, Mode: row.Mode, Markdown: row.Markdown, ActorID: row.ActorUUID, ChangeKind: row.ChangeKind, CreatedAt: timezone.InChina(row.CreatedAt)}
+		if row.GenerationUUID != nil {
+			version.GenerationID = *row.GenerationUUID
+		}
+		versions = append(versions, version)
+	}
+	return versions, nil
 }
 
 func pointer(value string) *string {

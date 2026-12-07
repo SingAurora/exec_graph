@@ -190,7 +190,7 @@ func prepare(tx Transaction, actor identity.Actor, key string, input GenerateInp
 	}
 	starts := []string{node.ID}
 	batch.InheritedExpressionID = node.Expression.ID
-	batch.Initial = node.ExpressionStatus != "published"
+	batch.Initial = strings.TrimSpace(node.Expression.Markdown) == ""
 	batch.CurrentDocument = strings.TrimSpace(input.CurrentDocument)
 	if batch.CurrentDocument != "" {
 		batch.Initial = false

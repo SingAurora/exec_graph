@@ -1,4 +1,4 @@
-import { ArrowRight, ChevronDown, Ellipsis, LoaderCircle, MessageCircle, Pin, Trash2 } from 'lucide-react'
+import { ArrowRight, ChevronDown, Ellipsis, MessageCircle, Pin, Trash2 } from 'lucide-react'
 import { AlertDialog, DropdownMenu, Popover } from 'radix-ui'
 import { useMemo, useState } from 'react'
 import type { ActionDocumentMode, ActionNode } from '../../../entities/action/model/types'
@@ -13,7 +13,6 @@ import { ProfilePreview } from '../../../entities/profile/ui/ProfilePreview'
 import { MarkdownContent } from '../../../shared/ui/MarkdownContent'
 import { HelpPopover } from '../../../shared/ui/help/HelpPopover'
 import { DetailPanelControls } from '../../../shared/ui/DetailPanelControls'
-import type { NodeDocument } from '../../../features/action-generation/api/generation'
 import { ToggleProfileHighlightButton } from '../../../features/profile-highlights/ui/ToggleProfileHighlightButton'
 
 /** 头部只显示承接和合入的直接来源；完整祖先背景留在形成过程展示。 */
@@ -60,8 +59,8 @@ function ActionSources({ node, actions, users, onSelect }: { node: ActionNode; a
   )
 }
 
-/** 当前节点阅读区：行动与表达两个平行文档 tab；草稿通过 AI 对话编辑。 */
-export function ActionDetail({ node, actions, users, author, isHighlightTip, onHighlight, onHide, onLocate, recordMode, onModeChange, onOpenArchive, onContinue, onSelect, onEditExpression, terminal = false, canDelete = false, onDelete, documents = [], documentsLoading = false, documentsError = '', onRegenerateDocuments, regenerating = false, isAuthor = false }: {
+/** 当前节点阅读区：行动与表达两个平行文档 tab；表达随时可通过 AI 对话生成或修改。 */
+export function ActionDetail({ node, actions, users, author, isHighlightTip, onHighlight, onHide, onLocate, recordMode, onModeChange, onOpenArchive, onContinue, onSelect, onEditExpression, canDelete = false, onDelete, isAuthor = false }: {
   node: ActionNode
   actions: ActionNode[]
   users: UserProfile[]
@@ -76,43 +75,24 @@ export function ActionDetail({ node, actions, users, author, isHighlightTip, onH
   onContinue: () => void
   onSelect: (nodeUuid: string) => void
   onEditExpression: (node: ActionNode) => void
-  terminal?: boolean
   canDelete?: boolean
   onDelete?: () => void
-  documents?: NodeDocument[]
-  documentsLoading?: boolean
-  documentsError?: string
-  onRegenerateDocuments?: () => void
-  regenerating?: boolean
   isAuthor?: boolean
 }) {
   const objectiveMarkdown = node.objectiveMarkdown ?? node.markdown
   const level = useMemo(() => getActionLevels(actions).get(node.uuid), [actions, node.uuid])
   const authorName = author?.name ?? node.authorUuid
   const [deleteOpen, setDeleteOpen] = useState(false)
-  const nodeReady = node.nodeReady !== false
-  const documentFor = (kind: 'expression') => documents.find((document) => document.kind === kind)
-  const statusFor = (kind: 'expression') => documentFor(kind)?.status
-    ?? node.expressionStatus
-    ?? (node.expressionMarkdown?.trim() ? 'published' : 'pending')
-  const tabStatusClass = (status?: string) => status === 'failed' ? 'bg-coral' : status === 'published' || !status ? 'hidden' : status === 'pending' || status === 'generating' ? 'bg-warning animate-pulse' : 'bg-warning'
+  const publishedExpression = node.expressionMarkdown?.trim() ?? ''
+  const hasExpression = Boolean(publishedExpression)
   const tabs: { key: ActionDocumentMode; label: string }[] = [
     { key: 'objective', label: '行动' },
     { key: 'expression', label: '表达' },
   ]
-  const renderDocument = (kind: 'expression') => {
-    const published = node.expressionMarkdown?.trim() ?? ''
-    const document = documentFor(kind)
-    const draft = document?.draftMarkdown?.trim() ?? ''
-    const status = statusFor(kind)
-    if (published) return <MarkdownContent markdown={published} showImageCaptions={false} />
-    if (!isAuthor) return <div className="flex min-h-40 items-center justify-center text-sm text-muted">作者还没有生成表达。</div>
-    if (documentsError) return <p className="py-5 text-sm text-coral">{documentsError}</p>
-    if (documentsLoading && !document) return <div className="flex min-h-40 items-center justify-center gap-2 text-sm text-muted"><LoaderCircle size={16} className="animate-spin" />正在读取表达状态…</div>
-    if (status === 'failed' || document?.status === 'failed') return <div className="min-h-40 py-5"><p className="text-sm font-medium text-coral">AI 生成失败</p><p className="mt-2 text-sm leading-6 text-muted">{document?.errorMessage ?? '请稍后重试生成。'}</p>{isAuthor && onRegenerateDocuments && <button className="quiet-button mt-4" type="button" disabled={regenerating} onClick={onRegenerateDocuments}>{regenerating ? '重新生成中…' : '重新生成表达'}</button>}</div>
-    if (draft) return <div><div className="mb-4 flex flex-wrap items-center gap-2"><span className="inline-flex items-center gap-2 rounded-md bg-signal-soft px-2.5 py-1 text-xs font-medium text-signal">AI 草案 · 尚未发布</span>{isAuthor && onRegenerateDocuments && <button className="text-button text-xs" type="button" disabled={regenerating} onClick={onRegenerateDocuments}>{regenerating ? '重新生成中…' : '重新生成'}</button>}</div><MarkdownContent markdown={draft} showImageCaptions={false} /></div>
-    if (status === 'pending' || status === 'generating') return <div className="flex min-h-40 items-center justify-center gap-2 text-sm text-muted"><LoaderCircle size={16} className="animate-spin" />AI 正在生成表达草稿…</div>
-    return <div className="min-h-40 py-5"><p className="text-sm text-muted">还没有表达。</p><button className="quiet-button mt-4" type="button" onClick={() => onEditExpression(node)}>生成表达</button></div>
+  const renderExpressionBody = () => {
+    if (publishedExpression) return <MarkdownContent markdown={publishedExpression} showImageCaptions={false} />
+    if (!isAuthor) return <div className="flex min-h-40 items-center justify-center text-sm text-muted">暂无表达</div>
+    return <div className="min-h-40 py-5"><p className="text-sm text-muted">还没有表达，可随时通过 AI 整理生成。</p><button className="quiet-button mt-4" type="button" onClick={() => onEditExpression(node)}>生成表达</button></div>
   }
   const menuItemClass = 'flex w-full cursor-default select-none items-center gap-2 rounded px-2.5 py-2 text-left text-sm text-ink outline-none data-[highlighted]:bg-soft data-[highlighted]:text-signal'
   const moreMenu = (showDelete = false) => <DropdownMenu.Root>
@@ -124,32 +104,26 @@ export function ActionDetail({ node, actions, users, author, isHighlightTip, onH
   </DropdownMenu.Root>
   const renderFooter = () => {
     if (recordMode === 'objective') {
-      if (!nodeReady) return <>
-        <span className="text-xs text-muted">{isAuthor ? '表达发布后，节点才能被接续' : '表达尚未发布，节点暂不可接续'}</span>
-        {moreMenu(false)}
-      </>
       return <>
         <button className="primary-button" type="button" onClick={onContinue}><ArrowRight size={16} />接续行动</button>
         {moreMenu(true)}
       </>
     }
-    const kind = recordMode
-    const published = (kind === 'expression' ? node.expressionMarkdown : '')?.trim() ?? ''
-    const document = documentFor(kind)
-    const draft = document?.draftMarkdown?.trim() ?? ''
-    if (published) {
+    if (publishedExpression) {
       const canHighlight = isAuthor && (!node.expressionSupplement || node.expressionSupplement.authorUuid === node.authorUuid)
       return (
         <>
-          {terminal && <button className="quiet-button" type="button" onClick={() => onEditExpression(node)}>编辑表达</button>}
+          {isAuthor && <button className="quiet-button" type="button" onClick={() => onEditExpression(node)}>修改表达</button>}
           {canHighlight && <ToggleProfileHighlightButton nodeUuid={node.uuid} />}
           {moreMenu(false)}
         </>
       )
     }
-    if (!isAuthor) return <span className="text-xs text-muted">作者尚未发布表达</span>
-    if (document?.status === 'failed' || draft) return <button className="primary-button" type="button" onClick={() => onEditExpression(node)}>编辑表达</button>
-    return <button className="primary-button" type="button" onClick={() => onEditExpression(node)}>生成表达</button>
+    if (!isAuthor) return moreMenu(false)
+    return <>
+      <button className="primary-button" type="button" onClick={() => onEditExpression(node)}>生成表达</button>
+      {moreMenu(false)}
+    </>
   }
   const effectiveExpression = getActionExpression(actions, node.uuid)
   const expressionTitle = effectiveExpression.sourceNode?.expressionTitle || node.expressionTitle
@@ -174,15 +148,17 @@ export function ActionDetail({ node, actions, users, author, isHighlightTip, onH
         </div>
       </header>
       <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-line bg-surface/95 px-6 py-2 backdrop-blur-sm">
-        <div className="flex items-center gap-5">{tabs.map((tab) => {
-          const status = tab.key === 'objective' ? 'published' : statusFor(tab.key)
-          return <button key={tab.key} className={`inline-flex min-h-8 items-center gap-1.5 border-0 bg-transparent px-0 py-1 text-sm font-medium transition-colors ${recordMode === tab.key ? 'text-signal' : 'text-muted hover:text-signal'}`} type="button" onClick={() => onModeChange(tab.key)}>{tab.label}<span className={`size-1.5 rounded-full ${tabStatusClass(status)}`} /></button>
-        })}</div>
+        <div className="flex items-center gap-5">{tabs.map((tab) => (
+          <button key={tab.key} className={`inline-flex min-h-8 items-center gap-1.5 border-0 bg-transparent px-0 py-1 text-sm font-medium transition-colors ${recordMode === tab.key ? 'text-signal' : 'text-muted hover:text-signal'}`} type="button" onClick={() => onModeChange(tab.key)}>
+            {tab.label}
+            {tab.key === 'expression' && hasExpression && <span className="size-1.5 rounded-full bg-signal" title="含表达" />}
+          </button>
+        ))}</div>
         <HelpPopover name="node-documents" />
       </div>
       <div className="action-reading-document px-6 py-5">
         {recordMode === 'expression' && expressionTitle && <h2 className="mb-4 break-words text-xl font-semibold leading-[1.5] tracking-[-.02em] text-ink">{expressionTitle}</h2>}
-        {recordMode === 'objective' ? <MarkdownContent markdown={objectiveMarkdown} images={node.images} showImageCaptions={false} /> : renderDocument(recordMode)}
+        {recordMode === 'objective' ? <MarkdownContent markdown={objectiveMarkdown} images={node.images} showImageCaptions={false} /> : renderExpressionBody()}
       </div>
       <footer className="flex flex-wrap items-center gap-x-5 gap-y-3 px-6 pb-6 pt-1">{renderFooter()}</footer>
       <AlertDialog.Root open={deleteOpen} onOpenChange={setDeleteOpen}>

@@ -14,7 +14,6 @@ import (
 	appgraph "github.com/singaurora/exec-graph/backend/internal/application/graph"
 	appidentity "github.com/singaurora/exec-graph/backend/internal/application/identity"
 	appmedia "github.com/singaurora/exec-graph/backend/internal/application/media"
-	nodedoc "github.com/singaurora/exec-graph/backend/internal/application/nodedoc"
 	appnotification "github.com/singaurora/exec-graph/backend/internal/application/notification"
 	appprofile "github.com/singaurora/exec-graph/backend/internal/application/profile"
 	httpaccount "github.com/singaurora/exec-graph/backend/internal/http/endpoint/account"
@@ -98,7 +97,7 @@ func HTTP(deps *Dependencies, logger *slog.Logger) http.Handler {
 		httpcatalogue.New(catalogueService, identityService, ready),
 		httpdraft.New(appdraft.New(draftpersist.New(deps.DB)), identityService),
 		httpgraph.New(appgraph.New(graph.New(deps.DB)), identityService),
-		httpaction.New(appaction.New(actionStore), identityService, nodedoc.New(actionStore, analysisProvider)),
+		httpaction.New(appaction.New(actionStore), identityService),
 		httpprofile.New(appprofile.New(profile.New(deps.DB)), identityService),
 		httpfollowing.New(appfollowing.New(following.New(deps.DB)), identityService),
 		httpmedia.New(appmedia.New(media.New(deps.DB), objects, mediaLimits(deps.Config)), identityService),

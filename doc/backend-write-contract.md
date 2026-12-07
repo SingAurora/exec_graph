@@ -67,14 +67,13 @@ type DocumentUpdate =
 ```
 
 - `update` 正文必须非空，最多 100000 个字符；`inherit`／`clear` 不附带 Markdown。
-- 只允许节点作者修改，且节点不能再有后续引用；版本过期或节点已变化返回 409。
+- 只允许节点作者修改，版本过期或节点已变化返回 409；节点被接续后仍可随时通过 AI 补充或修改表达。
 - 表达修改必须确认本节点连续对话中的服务端生成结果，不新建行动，不覆盖原始事实。
 - 表达修改不重新判定已有引用；引用保存的是引用当时的快照和态度。
 
 | 路径 | 请求 | 成功 data |
 | --- | --- | --- |
 | `/expressions/update` | `nodeUuid`、`expectedVersion`、`generationUuid`、可选 `expressionTitle`（最多 32 字；不传时使用 AI 生成的表达标题） | 更新后的 `ActionView` |
-| `/actions/publish-document` | `nodeUuid`、`expectedVersion`、`kind: 'expression'` | 更新后的 `ActionView` |
 | `/notifications/set` | `notificationUuid`、`read` 布尔值 | 空结果 |
 | `/notifications/read-all` | `type`：`expression_published` 或 `citation_created` | 空结果 |
 

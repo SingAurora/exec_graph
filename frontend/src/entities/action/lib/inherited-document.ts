@@ -1,14 +1,11 @@
 import type { ActionDocumentRevision, ActionNode } from '../model/types'
-import { getActionParentUuids } from './graph'
 
 type InheritedDocumentField = 'expressionMarkdown'
 type InheritedDocument = { markdown: string; sourceNode?: ActionNode }
 
-/** 只有尚未被承接的节点可编辑表达，避免改写后来节点已经引用的内容。 */
+/** 节点发布后随时可通过 AI 补充或修改自己的表达，不受是否被接续限制。 */
 export function canEditActionDocument(nodes: ActionNode[], nodeUuid: string): boolean {
-  const node = nodes.find((item) => item.uuid === nodeUuid)
-  return Boolean(node
-    && !nodes.some((item) => item.graphUuid === node.graphUuid && getActionParentUuids(item).includes(nodeUuid)))
+  return Boolean(nodes.find((item) => item.uuid === nodeUuid))
 }
 
 /** 修改本节点的表达及编辑信息；不继承父节点表达。 */

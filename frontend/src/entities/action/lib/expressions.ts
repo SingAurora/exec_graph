@@ -14,7 +14,7 @@ export function getActionExpressionOrigin(nodes: ActionNode[], nodeUuid: string)
   return undefined
 }
 
-/** 检查节点是否尚未被引用，从而允许补充、修改或清空有效表达。 */
+/** 检查节点是否存在；表达随时可以通过 AI 补充、修改或清空。 */
 export function canEditActionExpression(nodes: ActionNode[], nodeUuid: string): boolean {
   return canEditActionDocument(nodes, nodeUuid)
 }

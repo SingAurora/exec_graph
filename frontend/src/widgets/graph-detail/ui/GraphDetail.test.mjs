@@ -5,6 +5,8 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { ToastProvider } from '../../../shared/ui/toast/Toast.tsx'
 import { TooltipProvider } from '../../../shared/ui/tooltip/Tooltip.tsx'
 import { GraphHeader } from '../../../entities/graph/ui/GraphHeader.tsx'
+import { ActionGraphLegend } from '../../../entities/action/ui/ActionGraphLegend.tsx'
+import { ActionDetail } from '../../action-detail/ui/ActionDetail.tsx'
 import { GraphDetail } from './GraphDetail.tsx'
 import { GraphExploreModal } from './GraphExploreModal.tsx'
 
@@ -42,8 +44,6 @@ const actions = [{
   images: [],
   conversation: [],
   createdAt: '2026-12-01T08:30:00+08:00',
-  expressionStatus: 'published',
-  nodeReady: true,
 }]
 
 describe('GraphDetail natural scroll & floating explore modal', () => {
@@ -70,7 +70,6 @@ describe('GraphDetail natural scroll & floating explore modal', () => {
             onOpenActionArchive() {},
             onUpdateGraph() {},
             onEditExpression() {},
-            onPublishNodeDocument: async () => {},
             onDeleteNode: async () => {},
             onDeleteGraph: async () => true,
             onSetGraphFollow: () => true,
@@ -159,5 +158,67 @@ describe('GraphDetail natural scroll & floating explore modal', () => {
       onSelectReference() {},
     }))
     expect(closedHtml).toBe('')
+  })
+
+  test('ActionDetail allows continuing action without expression and editing expression anytime, while legend marks expressions', () => {
+    const bareNode = {
+      uuid: 'node-bare',
+      graphUuid: 'graph-1',
+      number: 2,
+      authorUuid: 'user-1',
+      title: '直接去煮面',
+      markdown: '直接去煮面。',
+      images: [],
+      conversation: [],
+      createdAt: '2026-12-02T08:30:00+08:00',
+    }
+    const bareObjectiveHtml = renderToStaticMarkup(createElement(
+      TooltipProvider,
+      null,
+      createElement(ActionDetail, {
+        node: bareNode,
+        actions: [bareNode],
+        users,
+        isHighlightTip: false,
+        onHighlight() {},
+        onHide() {},
+        onLocate() {},
+        recordMode: 'objective',
+        onModeChange() {},
+        onOpenArchive() {},
+        onContinue() {},
+        onSelect() {},
+        onEditExpression() {},
+        isAuthor: true,
+      }),
+    ))
+    expect(bareObjectiveHtml).toContain('接续行动')
+    expect(bareObjectiveHtml).not.toContain('表达发布后，节点才能被接续')
+
+    const continuedExpressionHtml = renderToStaticMarkup(createElement(
+      TooltipProvider,
+      null,
+      createElement(ActionDetail, {
+        node: actions[0],
+        actions,
+        users,
+        isHighlightTip: false,
+        onHighlight() {},
+        onHide() {},
+        onLocate() {},
+        recordMode: 'expression',
+        onModeChange() {},
+        onOpenArchive() {},
+        onContinue() {},
+        onSelect() {},
+        onEditExpression() {},
+        isAuthor: true,
+      }),
+    ))
+    expect(continuedExpressionHtml).toContain('修改表达')
+    expect(continuedExpressionHtml).toContain('title="含表达"')
+
+    const legendHtml = renderToStaticMarkup(createElement(ActionGraphLegend))
+    expect(legendHtml).toContain('含表达')
   })
 })
