@@ -6,6 +6,7 @@ import { ToastProvider } from '../../../shared/ui/toast/Toast.tsx'
 import { TooltipProvider } from '../../../shared/ui/tooltip/Tooltip.tsx'
 import { GraphHeader } from '../../../entities/graph/ui/GraphHeader.tsx'
 import { GraphDetail } from './GraphDetail.tsx'
+import { GraphExploreModal } from './GraphExploreModal.tsx'
 
 const graph = {
   uuid: 'graph-1',
@@ -45,8 +46,8 @@ const actions = [{
   nodeReady: true,
 }]
 
-describe('GraphDetail natural scroll & right-aligned explore tab', () => {
-  test('places 探索 on the far right, removes fit/scroll-rail wrappers, keeps two-row search and sticky aside', () => {
+describe('GraphDetail natural scroll & floating explore modal', () => {
+  test('renders 4 document tabs on the left, standalone 探索 button on the right, two-row search, and sticky aside', () => {
     const client = new QueryClient()
     const html = renderToStaticMarkup(createElement(
       QueryClientProvider,
@@ -80,19 +81,21 @@ describe('GraphDetail natural scroll & right-aligned explore tab', () => {
 
     const exprTabPos = html.indexOf('role="tab"')
     const settingsPos = html.indexOf('设置')
-    const explorePos = html.indexOf('探索')
+    const exploreBtnPos = html.indexOf('title="打开悬浮画布探索节点关系"')
     const secondRowPos = html.indexOf('mt-3 grid grid-cols-[minmax(0,1fr)_220px]')
     const searchPos = html.indexOf('placeholder="搜索表达标题或正文"')
     const sortCitationsPos = html.indexOf('最多引用')
 
     expect(exprTabPos).toBeGreaterThan(-1)
     expect(settingsPos).toBeGreaterThan(exprTabPos)
-    expect(explorePos).toBeGreaterThan(settingsPos)
-    expect(secondRowPos).toBeGreaterThan(explorePos)
+    expect(exploreBtnPos).toBeGreaterThan(settingsPos)
+    expect(secondRowPos).toBeGreaterThan(exploreBtnPos)
     expect(searchPos).toBeGreaterThan(secondRowPos)
     expect(sortCitationsPos).toBeGreaterThan(searchPos)
 
-    expect(html).toMatch(/role="tab"[^>]*ml-auto[^>]*>.*?探索/)
+    const tablistHtml = html.match(/<div role="tablist"[\s\S]*?<\/div>/)?.[0] ?? ''
+    expect(tablistHtml).not.toContain('探索')
+    expect(html).not.toContain('-trigger-explore"')
     expect(html).toContain('sticky top-[var(--graph-sticky-top)]')
     expect(html).toContain('h-10 w-full px-3')
     expect(html).not.toContain('重新铺满')
@@ -100,7 +103,7 @@ describe('GraphDetail natural scroll & right-aligned explore tab', () => {
     expect(html).not.toContain('overflow-y-auto overscroll-contain pr-2')
   })
 
-  test('GraphHeader renders full cover by default and compact single-row bar when compact is true', () => {
+  test('GraphHeader renders the full cover header cleanly', () => {
     const fullHtml = renderToStaticMarkup(createElement(GraphHeader, {
       graph,
       participantCount: 3,
@@ -110,19 +113,29 @@ describe('GraphDetail natural scroll & right-aligned explore tab', () => {
     expect(fullHtml).toContain('min-h-[240px]')
     expect(fullHtml).toContain('一锅番茄面的复盘与引用')
     expect(fullHtml).toContain('创建新节点')
+  })
 
-    const compactHtml = renderToStaticMarkup(createElement(GraphHeader, {
+  test('GraphExploreModal stays unmounted when closed', () => {
+    const closedHtml = renderToStaticMarkup(createElement(GraphExploreModal, {
+      open: false,
+      onClose() {},
       graph,
-      participantCount: 3,
-      expressionCount: 5,
-      compact: true,
-      actions: createElement('button', { type: 'button' }, '创建新节点'),
+      actions,
+      users,
+      highlightedPath: [],
+      selectedId: 'node-1',
+      showLegend: true,
+      background: { pattern: 'dots', density: 'subtle' },
+      focusRequest: 0,
+      locateRequest: 0,
+      detailsVisible: true,
+      readingKey: 'node:node-1:objective',
+      readingPane: createElement('div', null, '节点详情'),
+      onCreateAction() {},
+      onClearHighlight() {},
+      onSelectNode() {},
+      onSelectReference() {},
     }))
-    expect(compactHtml).not.toContain('min-h-[240px]')
-    expect(compactHtml).toContain('min-h-[52px]')
-    expect(compactHtml).toContain('一锅番茄面的复盘与引用')
-    expect(compactHtml).toContain('3')
-    expect(compactHtml).toContain('5')
-    expect(compactHtml).toContain('创建新节点')
+    expect(closedHtml).toBe('')
   })
 })
