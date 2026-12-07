@@ -325,7 +325,7 @@ function PromptSettings({ values, onChange, onRestoreDefault, canRestoreDefault 
           value={values.expression}
           onChange={readOnly ? undefined : (value) => onChange({ ...values, expression: value })}
         />
-        <p className="text-[11px] leading-5 text-muted">{readOnly ? '图级提示词当前只读。' : '留空或恢复默认时使用平台默认提示词；保存后立即用于本图后续生成。'}</p>
+        {readOnly && <p className="text-[11px] leading-5 text-muted">图级提示词当前只读。</p>}
       </div>
     </div>
   )
