@@ -1,29 +1,29 @@
 import type { StylesheetJson } from 'cytoscape'
 import type { GraphPalette } from './useGraphPalette'
 
-/** Keeps authorship, citation stance, main route and selection visually independent. */
+/** Keeps authorship, citation stance, pinned chain context and active cursor visually independent. */
 export function createGraphStyles(palette: GraphPalette): StylesheetJson {
   return [
     { selector: 'node', style: { width: 38, height: 38,
       'background-color': palette.surface, 'border-color': palette.blue, 'border-width': 1.5,
       'overlay-opacity': 0 } },
-    { selector: 'node.main', style: { 'background-color': palette.signalSoft, 'border-color': palette.signal } },
-    { selector: 'node.context', style: { 'border-color': palette.blue, 'background-color': palette.soft, 'border-width': 2 } },
+    { selector: 'node.main', style: { 'background-color': palette.soft, 'border-color': palette.blue, 'border-width': 2 } },
+    { selector: 'node.context', style: { 'background-color': palette.surface, 'border-color': palette.blue, 'border-width': 1.75 } },
     { selector: 'edge', style: { width: 1.6, 'line-color': palette.blue, 'target-arrow-color': palette.blue,
       'target-arrow-shape': 'triangle', 'arrow-scale': 0.65, 'curve-style': 'bezier',
       'control-point-step-size': 48, 'overlay-opacity': 0 } },
-    { selector: 'edge.main', style: { width: 2, 'line-color': palette.signal, 'target-arrow-color': palette.signal } },
-    { selector: 'edge.context', style: { width: 2, 'line-color': palette.blue, 'target-arrow-color': palette.blue } },
+    { selector: 'edge.main', style: { width: 2.4, 'line-color': palette.blue, 'target-arrow-color': palette.blue } },
+    { selector: 'edge.context', style: { width: 1.8, 'line-color': palette.blue, 'target-arrow-color': palette.blue } },
     { selector: 'edge.incorporated', style: { 'curve-style': 'unbundled-bezier', 'control-point-distances': [45], 'control-point-weights': [0.5] } },
     { selector: 'edge.same-author', style: { 'line-style': 'solid' } },
     { selector: 'edge.other-author', style: { 'line-style': 'dashed', 'line-dash-pattern': [5, 4] } },
-    { selector: 'node.outside', style: { opacity: 0.85 } },
-    { selector: 'edge.outside', style: { opacity: 0.65 } },
-    { selector: 'node.main.outside, edge.main.outside', style: { opacity: 0.9 } },
+    { selector: 'node.outside', style: { opacity: 0.36 } },
+    { selector: 'edge.outside', style: { opacity: 0.22 } },
+    { selector: 'edge.related', style: { width: 2.6, 'line-color': palette.signal, 'target-arrow-color': palette.signal, opacity: 1 } },
+    { selector: 'node.source', style: { 'border-width': 2.5, 'border-color': palette.blue, opacity: 1 } },
     { selector: 'edge.inspected', style: { width: 3, opacity: 1 } },
-    { selector: 'edge.active', style: { width: 4, opacity: 1, 'arrow-scale': 0.85 } },
-    { selector: 'node.source', style: { 'border-width': 2.5 } },
+    { selector: 'edge.active', style: { width: 4, 'line-color': palette.signal, 'target-arrow-color': palette.signal, opacity: 1, 'arrow-scale': 0.85 } },
     { selector: 'node.active', style: { 'border-width': 3.5, 'border-color': palette.signal,
-      'underlay-color': palette.signal, 'underlay-opacity': 0.22, 'underlay-padding': 7, 'underlay-shape': 'ellipse' } },
+      'underlay-color': palette.signal, 'underlay-opacity': 0.22, 'underlay-padding': 7, 'underlay-shape': 'ellipse', opacity: 1 } },
   ]
 }

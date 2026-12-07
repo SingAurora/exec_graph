@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState, type FocusEvent, type MouseEvent } from 'react'
 import cytoscape, { type Core } from 'cytoscape'
-import { GitBranch, LocateFixed, MessageCircle, Minus, Network, Plus, Scan, X } from 'lucide-react'
+import { GitBranch, LocateFixed, MessageCircle, Minus, Network, Pin, Plus, Scan, X } from 'lucide-react'
 import type { ActionNode } from '../../../entities/action/model/types'
 import { getActionContextIds, getActionParentUuids } from '../../../entities/action/lib/graph'
 import { ActionGraphLegend } from '../../../entities/action/ui/ActionGraphLegend'
@@ -71,6 +71,34 @@ export function ActionGraph({ actions, highlightedPath, users, selectedId, selec
   const palette = useGraphPalette()
   const hoveredNode = hover?.kind === 'node' ? actions.find((node) => node.uuid === hover.id) : undefined
   const hoveredReference = hover?.kind === 'reference' ? referenceById.get(hover.id) : undefined
+  const selectedReference = useMemo(
+    () => (selectedReferenceUuid ? referenceById.get(selectedReferenceUuid) : undefined),
+    [referenceById, selectedReferenceUuid],
+  )
+  const selectedNode = useMemo(
+    () => (!selectedReference && selectedId ? actions.find((node) => node.uuid === selectedId) : undefined),
+    [actions, selectedId, selectedReference],
+  )
+  const directSourceIds = useMemo(
+    () => new Set(selectedReference ? [selectedReference.source.uuid, selectedReference.target.uuid] : selectedNode ? getActionParentUuids(selectedNode) : []),
+    [selectedReference, selectedNode],
+  )
+  const activeNodeIds = useMemo(() => {
+    const ids = new Set(directSourceIds)
+    if (selectedNode) ids.add(selectedNode.uuid)
+    return ids
+  }, [directSourceIds, selectedNode])
+  const outsideEdgeIds = useMemo(() => {
+    const ids = new Set<string>()
+    if (!highlightContext) return ids
+    for (const reference of layout.references) {
+      const inContext = highlightContext.has(reference.source.uuid) && highlightContext.has(reference.target.uuid)
+      const isDirectIncoming = Boolean(selectedNode && reference.target.uuid === selectedNode.uuid)
+      const isSelectedRef = selectedReference?.uuid === reference.uuid
+      if (!inContext && !isDirectIncoming && !isSelectedRef) ids.add(reference.uuid)
+    }
+    return ids
+  }, [highlightContext, layout.references, selectedNode, selectedReference])
 
   useEffect(() => {
     // Cytoscape 直接管理画布 DOM，放入 effect 创建；清理时销毁实例，避免重复监听和资源泄漏。
@@ -104,32 +132,30 @@ export function ActionGraph({ actions, highlightedPath, users, selectedId, selec
   useEffect(() => {
     const graph = graphRef.current
     if (!graph || !active) return
-    const reference = selectedReferenceUuid ? referenceById.get(selectedReferenceUuid) : undefined
     const contextId = highlightTip?.uuid
     const context = highlightContext ?? new Set<string>()
     const pathIds = new Set(highlightedPath.map((node) => node.uuid))
-    const selected = actions.find((node) => node.uuid === selectedId)
-    const sources = new Set(reference ? [reference.source.uuid, reference.target.uuid] : selected ? getActionParentUuids(selected) : [])
-    // 批量更新视觉类；承接主链、合入背景、来源和当前选择各自独立，颜色不表示路线优劣。
+    // 批量更新视觉类；钉住链路用结构色与明暗划定范围，当前焦点及其直接来源独占主色高亮。
     graph.batch(() => {
-      graph.elements().removeClass('active source outside main context')
+      graph.elements().removeClass('active source outside main context related')
       graph.nodes().forEach((node) => {
         if (pathIds.has(node.id())) node.addClass('main')
         else if (context.has(node.id())) node.addClass('context')
-        if (contextId && !context.has(node.id())) node.addClass('outside')
-        if (sources.has(node.id())) node.addClass('source')
+        if (directSourceIds.has(node.id())) node.addClass('source')
+        if (contextId && !context.has(node.id()) && !activeNodeIds.has(node.id())) node.addClass('outside')
       })
       graph.edges().forEach((edge) => {
         const sourceUuid = edge.source().id()
         const targetUuid = edge.target().id()
         if (pathIds.has(sourceUuid) && pathIds.has(targetUuid) && !edge.hasClass('incorporated')) edge.addClass('main')
         else if (context.has(sourceUuid) && context.has(targetUuid)) edge.addClass('context')
-        if (contextId && (!context.has(sourceUuid) || !context.has(targetUuid))) edge.addClass('outside')
+        if (selectedNode && targetUuid === selectedNode.uuid) edge.addClass('related')
+        if (outsideEdgeIds.has(edge.id())) edge.addClass('outside')
       })
-      const activeId = reference?.uuid ?? selectedId
+      const activeId = selectedReference?.uuid ?? selectedId
       if (activeId) graph.getElementById(activeId).addClass('active')
     })
-  }, [selectedId, selectedReferenceUuid, referenceById, actions, layout, palette, active, highlightedPath, highlightTip, highlightContext])
+  }, [selectedId, selectedNode, selectedReference, directSourceIds, activeNodeIds, outsideEdgeIds, layout, palette, active, highlightedPath, highlightTip, highlightContext])
 
   useEffect(() => {
     const graph = graphRef.current
@@ -156,6 +182,10 @@ export function ActionGraph({ actions, highlightedPath, users, selectedId, selec
     if (id) setLocatePulse((prev) => ({ id, seq: (prev?.seq ?? 0) + 1 }))
     setHover(null)
   }
+  function focusHighlightTip(id: string) {
+    onSelect(id)
+    locateNode(id)
+  }
 
   return (
     <aside className={`action-graph-panel ${detailsVisible ? '' : 'border-r-0'}`}>
@@ -163,9 +193,16 @@ export function ActionGraph({ actions, highlightedPath, users, selectedId, selec
       </header>
       <div className="action-graph-toolbar">
       {highlightTip ? <div className="action-graph-highlight">
-        <span className="inline-flex min-w-0 items-center gap-1.5" title={`链路 ${highlightTip.code || highlightTip.number}`}><GitBranch size={14} />链路 {highlightTip.code || highlightTip.number}</span>
+        <button
+          className="inline-flex min-w-0 items-center gap-1.5 border-0 bg-transparent p-0 text-signal hover:underline"
+          type="button"
+          title={`回到并定位链路起点 节点 ${highlightTip.code || highlightTip.number}`}
+          onClick={() => focusHighlightTip(highlightTip.uuid)}
+        >
+          <GitBranch size={14} />链路 {highlightTip.code || highlightTip.number}
+        </button>
         <div className="flex items-center gap-1">
-          <button className="action-graph-icon-button border-0 text-signal" type="button" title="定位链路终点" onClick={() => locateNode(highlightTip.uuid)}><LocateFixed size={15} /></button>
+          <button className="action-graph-icon-button border-0 text-signal" type="button" title="定位链路终点" onClick={() => focusHighlightTip(highlightTip.uuid)}><LocateFixed size={15} /></button>
           <button className="action-graph-icon-button border-0 text-signal" type="button" title="取消链路高亮" onClick={() => { setHover(null); onClearHighlight() }}><X size={15} /></button>
         </div>
       </div> : <span className="text-xs text-muted">{actions.length} 个节点</span>}
@@ -204,19 +241,19 @@ export function ActionGraph({ actions, highlightedPath, users, selectedId, selec
               )
             })}
             {satisfiedMarkers.map(({ id, x, y }) => (
-              <g key={id} transform={`translate(${x} ${y})`} pointerEvents="none">
+              <g key={id} transform={`translate(${x} ${y})`} opacity={outsideEdgeIds.has(id) ? 0.25 : 1} pointerEvents="none">
                 <circle r="8" fill="var(--surface)" stroke="var(--signal)" strokeWidth="1.5" />
                 <path d="M-4 0 L-1 3 L5 -4" fill="none" stroke="var(--signal)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
               </g>
             ))}
             {doubtMarkers.map(({ id, x, y }) => (
-              <g key={`doubt-${id}`} transform={`translate(${x} ${y})`} pointerEvents="none">
+              <g key={`doubt-${id}`} transform={`translate(${x} ${y})`} opacity={outsideEdgeIds.has(id) ? 0.25 : 1} pointerEvents="none">
                 <circle r="8" fill="var(--surface)" stroke="var(--warning)" strokeWidth="1.5" />
                 <path d="M-2 -4 C-2 -7 4 -7 4 -3 C4 -1 1 0 1 2 M1 5 L1 6" fill="none" stroke="var(--warning)" strokeWidth="1.8" strokeLinecap="round" />
               </g>
             ))}
             {exceptionMarkers.map(({ id, x, y }) => (
-              <g key={`exception-${id}`} transform={`translate(${x} ${y})`} pointerEvents="none">
+              <g key={`exception-${id}`} transform={`translate(${x} ${y})`} opacity={outsideEdgeIds.has(id) ? 0.25 : 1} pointerEvents="none">
                 <circle r="8" fill="var(--surface)" stroke="var(--coral)" strokeWidth="1.5" />
                 <path d="M-3.5 -3.5 L3.5 3.5 M3.5 -3.5 L-3.5 3.5" fill="none" stroke="var(--coral)" strokeWidth="2" strokeLinecap="round" />
               </g>
@@ -227,7 +264,7 @@ export function ActionGraph({ actions, highlightedPath, users, selectedId, selec
             const hasExpression = Boolean(node.expressionMarkdown?.trim())
             const author = userById.get(node.authorUuid) ?? node.author
             const authorName = author?.name || node.authorUuid
-            const outside = Boolean(highlightContext && !highlightContext.has(node.uuid))
+            const outside = Boolean(highlightContext && !highlightContext.has(node.uuid) && !activeNodeIds.has(node.uuid))
             return (
               <ActionGraphNodeButton
                 key={node.uuid}
@@ -236,6 +273,7 @@ export function ActionGraph({ actions, highlightedPath, users, selectedId, selec
                 authorName={authorName}
                 level={layout.levels.get(node.uuid)}
                 hasExpression={hasExpression}
+                isHighlightTip={highlightTip?.uuid === node.uuid}
                 selected={node.uuid === selectedId && !selectedReferenceUuid}
                 locatePulseSeq={locatePulse?.id === node.uuid ? locatePulse.seq : 0}
                 outside={outside}
@@ -254,13 +292,14 @@ export function ActionGraph({ actions, highlightedPath, users, selectedId, selec
   )
 }
 
-/** 画布节点交互按钮：居中展示圆形作者头像（无头像时回退昵称首字），右上角按需叠放含表达气泡角标。 */
+/** 画布节点交互按钮：居中展示圆形作者头像（无头像时回退昵称首字），右上角按需叠放含表达气泡角标，右下角标出钉住的链路锚点。 */
 export function ActionGraphNodeButton({
   node,
   author,
   authorName,
   level,
   hasExpression,
+  isHighlightTip,
   selected,
   locatePulseSeq = 0,
   outside,
@@ -275,6 +314,7 @@ export function ActionGraphNodeButton({
   authorName: string
   level?: number
   hasExpression: boolean
+  isHighlightTip?: boolean
   selected?: boolean
   locatePulseSeq?: number
   outside?: boolean
@@ -289,8 +329,9 @@ export function ActionGraphNodeButton({
       className="action-graph-node-target"
       style={{ left, top }}
       type="button"
-      title={`${authorName} · 节点 ${node.code || node.number}，深度 ${level}${hasExpression ? '，含表达' : ''}`}
+      title={`${authorName} · 节点 ${node.code || node.number}，深度 ${level}${hasExpression ? '，含表达' : ''}${isHighlightTip ? '，已钉住链路' : ''}`}
       data-action-id={node.uuid}
+      data-highlight-tip={isHighlightTip ? 'true' : undefined}
       data-selected={selected ? 'true' : undefined}
       data-outside={outside ? 'true' : undefined}
       onClick={() => onSelect(node.uuid)}
@@ -309,6 +350,14 @@ export function ActionGraphNodeButton({
           data-expression-badge={node.uuid}
         >
           <MessageCircle size={14} strokeWidth={2.1} fill="var(--surface)" />
+        </span>
+      )}
+      {isHighlightTip && (
+        <span
+          className="pointer-events-none absolute -bottom-0.5 -right-0.5 inline-flex size-3.5 items-center justify-center rounded-full border border-line bg-surface text-ink shadow-[0_0_0_1px_var(--surface)]"
+          data-highlight-tip-badge={node.uuid}
+        >
+          <Pin size={9} strokeWidth={2.3} />
         </span>
       )}
     </button>

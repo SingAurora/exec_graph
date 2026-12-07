@@ -31,27 +31,40 @@ const baseNode = {
 }
 
 describe('ActionGraph node avatar and styles', () => {
-  test('createGraphStyles omits node code labels and emphasizes active selected node ring', () => {
+  test('createGraphStyles separates pinned chain context (blue + dim outside) from active cursor and related edges (signal)', () => {
     const styles = createGraphStyles(palette)
-    const baseRule = styles.find((rule) => rule.selector === 'node')
-    expect(baseRule?.style).not.toHaveProperty('label')
-    expect(baseRule?.style).toHaveProperty('width', 38)
-    expect(baseRule?.style).toHaveProperty('height', 38)
-    expect(baseRule?.style).toHaveProperty('border-width', 1.5)
+    const bySelector = new Map(styles.map((rule) => [rule.selector, rule.style]))
 
-    const activeRule = styles.find((rule) => rule.selector === 'node.active')
-    expect(activeRule?.style).toHaveProperty('border-width', 3.5)
-    expect(activeRule?.style).toHaveProperty('underlay-opacity', 0.22)
-    expect(activeRule?.style).toHaveProperty('underlay-padding', 7)
+    const baseRule = bySelector.get('node')
+    expect(baseRule).not.toHaveProperty('label')
+    expect(baseRule).toHaveProperty('width', 38)
+    expect(baseRule).toHaveProperty('height', 38)
+    expect(baseRule).toHaveProperty('border-width', 1.5)
+
+    expect(bySelector.get('node.main')).toHaveProperty('border-color', palette.blue)
+    expect(bySelector.get('edge.main')).toHaveProperty('line-color', palette.blue)
+    expect(bySelector.get('node.outside')).toHaveProperty('opacity', 0.36)
+    expect(bySelector.get('edge.outside')).toHaveProperty('opacity', 0.22)
+
+    expect(bySelector.get('edge.related')).toMatchObject({ width: 2.6, 'line-color': palette.signal, opacity: 1 })
+    expect(bySelector.get('edge.active')).toMatchObject({ width: 4, 'line-color': palette.signal, opacity: 1 })
+    expect(bySelector.get('node.active')).toMatchObject({
+      'border-width': 3.5,
+      'border-color': palette.signal,
+      'underlay-opacity': 0.22,
+      'underlay-padding': 7,
+      opacity: 1,
+    })
   })
 
-  test('renders author avatar image, neutral MessageCircle expression badge, and selection/locate states', () => {
+  test('renders author avatar image, expression bubble, pinned chain badge, and selection/locate states', () => {
     const html = renderToStaticMarkup(createElement(ActionGraphNodeButton, {
       node: baseNode,
       author: { uuid: 'user-1', name: '乔', avatar: 'https://example.com/a.png', backgroundImage: '', bio: '', gender: 'unknown' },
       authorName: '乔',
       level: 2,
       hasExpression: true,
+      isHighlightTip: true,
       selected: true,
       locatePulseSeq: 1,
       outside: false,
@@ -66,11 +79,13 @@ describe('ActionGraph node avatar and styles', () => {
     expect(html).toContain('src="https://example.com/a.png"')
     expect(html).toContain('rounded-full')
     expect(html).toContain('data-expression-badge="node-1"')
+    expect(html).toContain('data-highlight-tip="true"')
+    expect(html).toContain('data-highlight-tip-badge="node-1"')
     expect(html).toContain('fill="var(--surface)"')
     expect(html).not.toContain('fill="var(--signal)"')
     expect(html).toContain('data-selected="true"')
     expect(html).toContain('data-locate-pulse="node-1"')
-    expect(html).toContain('title="乔 · 节点 A1B2，深度 2，含表达"')
+    expect(html).toContain('title="乔 · 节点 A1B2，深度 2，含表达，已钉住链路"')
   })
 
   test('falls back to author initial without expression badge and marks outside opacity state', () => {

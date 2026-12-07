@@ -25,7 +25,8 @@
   .action-graph-edge-targets > path:focus, .action-graph-edge-targets > path:focus-visible { outline: none; }
   .action-graph-edge-targets > path:focus-visible { stroke: color-mix(in srgb, var(--signal) 12%, transparent); }
   .action-graph-node-target { position: absolute; z-index: 1; display: grid; width: 40px; height: 40px; place-items: center; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; transform: translate(-50%, -50%); pointer-events: auto; transition: opacity 120ms ease, background-color 120ms ease; }
-  .action-graph-node-target[data-outside='true'] { opacity: 0.72; }
+  .action-graph-node-target[data-outside='true'] { opacity: 0.38; }
+  .action-graph-node-target[data-outside='true']:hover { opacity: 0.85; }
   .action-graph-node-target[data-selected='true'] { z-index: 2; }
   .action-graph-locate-pulse {
     position: absolute;
