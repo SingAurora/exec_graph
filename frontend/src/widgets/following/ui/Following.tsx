@@ -39,7 +39,6 @@ export function Following({ scope, active, initialTab = 'expressions', sources: 
   const client = useQueryClient()
   const scrollPositions = useRef<Partial<Record<FollowingTab, number>>>({})
   const contentRef = useRef<HTMLDivElement>(null)
-  const previousTab = useRef<FollowingTab>(initialTab)
   const [retainedOrder, setRetainedOrder] = useState<{
     scope: string
     tab: FollowingTab
@@ -110,7 +109,6 @@ export function Following({ scope, active, initialTab = 'expressions', sources: 
     if (contentRef.current) scrollPositions.current[tab] = contentRef.current.scrollTop
     setRetainedOrder({ scope, tab: next, expressionNodeUuids: new Set(), citationNodeUuids: new Set() })
     setTab(next)
-    // 列表内容在目标栏目真正激活后刷新；关注操作本身不触发这里。
   }
 
   useEffect(() => {
@@ -118,15 +116,6 @@ export function Following({ scope, active, initialTab = 'expressions', sources: 
     if (retainedOrder.expressionNodeUuids.size === 0 && retainedOrder.citationNodeUuids.size === 0) return
     setRetainedOrder({ scope, tab, expressionNodeUuids: new Set(), citationNodeUuids: new Set() })
   }, [active, retainedOrder.citationNodeUuids.size, retainedOrder.expressionNodeUuids.size, scope, tab])
-
-  useEffect(() => {
-    if (!active || previousTab.current === tab) return
-    previousTab.current = tab
-    const key = tab === 'expressions' ? followingTabKeys.expressions(scope)
-      : tab === 'citations' ? followingTabKeys.citations(scope)
-        : tab === 'graphs' ? followingTabKeys.graphs(scope) : followingTabKeys.users(scope)
-    void client.refetchQueries({ queryKey: key, exact: true })
-  }, [active, client, scope, tab])
 
   const renderExpressionGraph = (node: ActionNode) => {
     const graph = expressionGraphsById.get(node.graphUuid)

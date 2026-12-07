@@ -84,7 +84,7 @@ export function GuestApp({ remoteFeed = false }: GuestAppProps) {
             actions={[]}
             graphs={[]}
             users={users}
-            active
+            active={route !== 'graph'}
             showRecentGraphs={false}
             compactTop
             remoteFeed={remoteFeed}

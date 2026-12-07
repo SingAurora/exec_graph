@@ -83,4 +83,43 @@ describe('application Query cache and retry policy', () => {
       expect(observer.getCurrentResult().data).toEqual(['newly-created-graph'])
     } finally { unsubscribe(); client.clear() }
   })
+
+  test('retains cached query data across brief unmounts while still refetching on remount', async () => {
+    const client = createQueryClient()
+    let reads = 0
+    const queryKey = ['strict-mode-remount']
+    const options = {
+      queryKey,
+      queryFn: async () => `data-${++reads}`,
+    }
+
+    const firstObserver = new QueryObserver(client, options)
+    const unsubFirst = firstObserver.subscribe(() => {})
+    try {
+      await firstObserver.refetch()
+      expect(reads).toBe(1)
+      expect(client.getQueryData(queryKey)).toBe('data-1')
+
+      // 模拟短暂卸载（如严格模式双挂载或切换排序条件）：缓存数据不会在微任务/宏任务后被立刻清除。
+      unsubFirst()
+      await new Promise((resolve) => globalThis.setTimeout(resolve, 0))
+      expect(client.getQueryData(queryKey)).toBe('data-1')
+
+      // 重新挂载观察者时先保有旧数据，同时受 refetchOnMount: 'always' 驱动触发一次最新读取。
+      const secondObserver = new QueryObserver(client, options)
+      let resolveUnsub = () => {}
+      resolveUnsub = secondObserver.subscribe(() => {})
+      try {
+        expect(secondObserver.getCurrentResult().data).toBe('data-1')
+        await new Promise((resolve) => globalThis.setTimeout(resolve, 0))
+        expect(reads).toBe(2)
+        expect(secondObserver.getCurrentResult().data).toBe('data-2')
+      } finally {
+        resolveUnsub()
+      }
+    } finally {
+      unsubFirst()
+      client.clear()
+    }
+  })
 })
