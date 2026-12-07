@@ -1,7 +1,9 @@
+import { MessageCircle, UsersRound } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import type { Graph } from '../model/types'
 import { defaultGraphBackground } from '../lib/appearance'
 import { ImagePreviewTrigger } from '../../../shared/ui/ImagePreviewTrigger'
+import { Tooltip } from '../../../shared/ui/tooltip/Tooltip'
 import { GraphAvatar } from './GraphAvatar'
 
 /** 图文分离式行动图头部：上方干净的 5:1 横幅支持点击预览，下方纯纸色区域展示圆角方形头像、标题、统计与操作按钮。 */
@@ -40,10 +42,20 @@ export function GraphHeader({ graph, participantCount, expressionCount, actions 
         </span>
         <div className="min-w-0 flex-1 pb-0.5 pt-10">
           <h2 className="break-words text-lg font-semibold leading-[1.35] tracking-[-.025em] text-ink">{graph.title}</h2>
-          <dl className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs leading-4 text-muted">
-            <div className="inline-flex items-baseline gap-1"><dd className="font-semibold tabular-nums text-ink">{participantCount}</dd><dt>人参与</dt></div>
-            <div className="inline-flex items-baseline gap-1"><dd className="font-semibold tabular-nums text-ink">{expressionCount}</dd><dt>条表达</dt></div>
-          </dl>
+          <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm leading-5 text-muted">
+            <Tooltip content={`${participantCount} 人参与`}>
+              <span className="inline-flex items-center gap-1 whitespace-nowrap tabular-nums" data-tooltip={`${participantCount} 人参与`}>
+                <UsersRound size={14} strokeWidth={1.8} />
+                {participantCount}
+              </span>
+            </Tooltip>
+            <Tooltip content={`${expressionCount} 条表达`}>
+              <span className="inline-flex items-center gap-1 whitespace-nowrap tabular-nums" data-tooltip={`${expressionCount} 条表达`}>
+                <MessageCircle size={14} strokeWidth={1.8} />
+                {expressionCount}
+              </span>
+            </Tooltip>
+          </div>
         </div>
         {actions && <div className="ml-auto flex shrink-0 items-center pb-0.5">{actions}</div>}
       </div>
