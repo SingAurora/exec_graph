@@ -36,7 +36,7 @@ func (s *Service) List(ctx context.Context, nodeID string) (ListView, error) {
 	return out, err
 }
 
-// Set 为当前登录用户在指定表达下保存认可、质疑或反对态度；认可选填说明，质疑与反对必填。
+// Set 为当前登录用户在指定表达下保存认可、质疑或反对态度及可选说明；不允许对自己的表达表态。
 func (s *Service) Set(ctx context.Context, actor identity.Actor, input SetInput) (ListView, error) {
 	var out ListView
 	if !id.Valid(input.NodeID) {
@@ -46,9 +46,6 @@ func (s *Service) Set(ctx context.Context, actor identity.Actor, input SetInput)
 		return out, fault.New(fault.Invalid, "表态类型只能是 adopt、doubt 或 reject")
 	}
 	opinion := strings.TrimSpace(input.Opinion)
-	if input.Stance != "adopt" && opinion == "" {
-		return out, fault.New(fault.Invalid, "质疑或反对时必须填写说明")
-	}
 	if utf8.RuneCountInString(opinion) > constants.ExpressionStanceOpinionLimit {
 		return out, fault.New(fault.Invalid, fmt.Sprintf("表态说明不能超过 %d 字", constants.ExpressionStanceOpinionLimit))
 	}

@@ -294,6 +294,19 @@ func Migrate(ctx context.Context, db *gorm.DB) error {
 				return fmt.Errorf("记录表达轻表态约束迁移版本: %w", err)
 			}
 		}
+		if applied < 34 {
+			if conn.Migrator().HasConstraint(&model.ExpressionStance{}, "ck_expression_stances") {
+				if err := conn.Migrator().DropConstraint(&model.ExpressionStance{}, "ck_expression_stances"); err != nil {
+					return fmt.Errorf("移除旧表达轻表态约束: %w", err)
+				}
+			}
+			if err := conn.Exec("ALTER TABLE `expression_stances` ADD CONSTRAINT `ck_expression_stances` CHECK (stance IN ('adopt', 'doubt', 'reject'))").Error; err != nil {
+				return fmt.Errorf("放宽表达轻表态约束: %w", err)
+			}
+			if err := conn.Create(&model.SchemaVersion{Version: 34, AppliedAt: time.Now().UTC()}).Error; err != nil {
+				return fmt.Errorf("记录表达轻表态选填迁移版本: %w", err)
+			}
+		}
 		if applied < 30 {
 			if conn.Migrator().HasConstraint(&model.Notification{}, "ck_notifications") {
 				if err := conn.Migrator().DropConstraint(&model.Notification{}, "ck_notifications"); err != nil {

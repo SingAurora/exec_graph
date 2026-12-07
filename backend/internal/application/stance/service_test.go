@@ -102,13 +102,7 @@ func TestStanceLifecycleAndValidation(t *testing.T) {
 	if _, err := svc.Set(ctx, identity.Actor{UserID: aliceID}, SetInput{NodeID: nodeID, Stance: "adopt", Opinion: "自赞"}); err == nil || !strings.Contains(err.Error(), "自己") {
 		t.Fatalf("author should not be allowed to stance own expression, got %v", err)
 	}
-	// 质疑与反对空说明、超 256 字或非法态度拒绝
-	if _, err := svc.Set(ctx, identity.Actor{UserID: bobID}, SetInput{NodeID: nodeID, Stance: "doubt", Opinion: "   "}); err == nil {
-		t.Fatal("doubt with blank opinion should fail")
-	}
-	if _, err := svc.Set(ctx, identity.Actor{UserID: bobID}, SetInput{NodeID: nodeID, Stance: "reject", Opinion: ""}); err == nil {
-		t.Fatal("reject with blank opinion should fail")
-	}
+	// 超 256 字或非法态度拒绝
 	if _, err := svc.Set(ctx, identity.Actor{UserID: bobID}, SetInput{NodeID: nodeID, Stance: "adopt", Opinion: strings.Repeat("好", 257)}); err == nil {
 		t.Fatal("opinion over 256 runes should fail")
 	}
@@ -116,14 +110,16 @@ func TestStanceLifecycleAndValidation(t *testing.T) {
 		t.Fatal("invalid stance should fail")
 	}
 
-	// 认可允许不附带说明直接发表，256 字以内也合法
-	list, err := svc.Set(ctx, identity.Actor{UserID: bobID}, SetInput{NodeID: nodeID, Stance: "adopt", Opinion: "   "})
-	if err != nil || len(list.Items) != 1 || list.Counts.Adopt != 1 || list.Items[0].Opinion != "" {
-		t.Fatalf("adopt without opinion should succeed, got %+v err=%v", list, err)
+	// 认可、质疑与反对均允许不附带说明直接发表，256 字以内也合法
+	for _, stance := range []string{"adopt", "doubt", "reject"} {
+		list, err := svc.Set(ctx, identity.Actor{UserID: bobID}, SetInput{NodeID: nodeID, Stance: stance, Opinion: "   "})
+		if err != nil || len(list.Items) != 1 || list.Items[0].Stance != stance || list.Items[0].Opinion != "" {
+			t.Fatalf("%s without opinion should succeed, got %+v err=%v", stance, list, err)
+		}
 	}
 
 	// 发表与更新表态（每人保留最新一条）
-	list, err = svc.Set(ctx, identity.Actor{UserID: bobID}, SetInput{NodeID: nodeID, Stance: "doubt", Opinion: " 需要更多对照 "})
+	list, err := svc.Set(ctx, identity.Actor{UserID: bobID}, SetInput{NodeID: nodeID, Stance: "doubt", Opinion: " 需要更多对照 "})
 	if err != nil || len(list.Items) != 1 || list.Counts.Doubt != 1 || list.Items[0].Opinion != "需要更多对照" {
 		t.Fatalf("unexpected stance list after create: %+v err=%v", list, err)
 	}

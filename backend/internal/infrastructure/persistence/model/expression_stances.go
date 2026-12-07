@@ -10,7 +10,7 @@ type ExpressionStance struct {
 	GraphUUID string    `gorm:"column:graph_uuid;type:char(36) CHARACTER SET ascii COLLATE ascii_bin;not null;index:ix_expression_stances_graph,priority:1"`
 	NodeUUID  string    `gorm:"column:node_uuid;type:char(36) CHARACTER SET ascii COLLATE ascii_bin;not null;uniqueIndex:uq_expression_stances_node_user,priority:1;index:ix_expression_stances_node_time,priority:1"`
 	UserUUID  string    `gorm:"column:user_uuid;type:char(36) CHARACTER SET ascii COLLATE ascii_bin;not null;uniqueIndex:uq_expression_stances_node_user,priority:2"`
-	Stance    string    `gorm:"column:stance;type:varchar(8) CHARACTER SET ascii COLLATE ascii_bin;not null;check:ck_expression_stances,(stance = 'adopt') OR ((stance IN ('doubt', 'reject')) AND (CHAR_LENGTH(TRIM(opinion)) > 0))"`
+	Stance    string    `gorm:"column:stance;type:varchar(8) CHARACTER SET ascii COLLATE ascii_bin;not null;check:ck_expression_stances,stance IN ('adopt', 'doubt', 'reject')"`
 	Opinion   string    `gorm:"column:opinion;type:text;not null"`
 	CreatedAt time.Time `gorm:"column:created_at;type:datetime(6);not null;default:CURRENT_TIMESTAMP(6);index:ix_expression_stances_node_time,priority:2,sort:desc"`
 	UpdatedAt time.Time `gorm:"column:updated_at;type:datetime(6);not null;default:CURRENT_TIMESTAMP(6)"`

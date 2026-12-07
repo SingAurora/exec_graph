@@ -20,13 +20,13 @@ import {
 
 const MAX_OPINION_HEIGHT_PX = 144
 
-const stanceOptions: { value: CitationStance; label: string; placeholder: string }[] = [
-  { value: 'adopt', label: '认可', placeholder: '写明理由（选填）' },
-  { value: 'doubt', label: '质疑', placeholder: '写明理由（必填）' },
-  { value: 'reject', label: '反对', placeholder: '写明理由（必填）' },
+const stanceOptions: { value: CitationStance; label: string }[] = [
+  { value: 'adopt', label: '认可' },
+  { value: 'doubt', label: '质疑' },
+  { value: 'reject', label: '反对' },
 ]
 
-/** 表达正文下方的任意人轻表态区：认可直接可发、质疑与反对须写明理由，禁止作者对自己的表达表态。 */
+/** 表达正文下方的任意人轻表态区：认可、质疑与反对均支持选填理由，禁止作者对自己的表达表态。 */
 export function ExpressionStanceSection({ nodeUuid, viewer, isAuthor = false }: { nodeUuid: string; viewer?: { uuid: string } | null; isAuthor?: boolean }) {
   const client = useQueryClient()
   const authStatus = useAuthStore((state) => state.status)
@@ -88,7 +88,6 @@ export function ExpressionStanceSection({ nodeUuid, viewer, isAuthor = false }: 
   const submitting = saveMutation.isPending || removeMutation.isPending
   const counts = data?.counts ?? { adopt: 0, doubt: 0, reject: 0 }
   const items = data?.items ?? []
-  const activeOption = stanceOptions.find((option) => option.value === stance) ?? stanceOptions[0]
   const trimmedOpinion = opinion.trim()
   const opinionCount = [...trimmedOpinion].length
   const overLimit = opinionCount > EXPRESSION_STANCE_OPINION_LIMIT
@@ -148,7 +147,7 @@ export function ExpressionStanceSection({ nodeUuid, viewer, isAuthor = false }: 
             maxLength={EXPRESSION_STANCE_OPINION_LIMIT}
             value={opinion}
             disabled={submitting}
-            placeholder={activeOption.placeholder}
+            placeholder="写明理由（选填）"
             onChange={(event) => setOpinion(event.target.value)}
             title="表态说明"
           />

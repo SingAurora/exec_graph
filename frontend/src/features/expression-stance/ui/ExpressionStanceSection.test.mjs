@@ -113,18 +113,18 @@ describe('ExpressionStanceSection', () => {
     expect(html).not.toContain('登录后可对这条表达发表')
   })
 
-  test('canSubmitExpressionStance enforces optional adopt vs required doubt/reject and 256-rune limit', () => {
+  test('canSubmitExpressionStance treats opinion as optional for adopt/doubt/reject and enforces 256-rune limit', () => {
     expect(EXPRESSION_STANCE_OPINION_LIMIT).toBe(256)
     expect(canSubmitExpressionStance({ stance: 'adopt', opinion: '   ' })).toBe(true)
-    expect(canSubmitExpressionStance({ stance: 'doubt', opinion: '   ' })).toBe(false)
-    expect(canSubmitExpressionStance({ stance: 'reject', opinion: '' })).toBe(false)
+    expect(canSubmitExpressionStance({ stance: 'doubt', opinion: '   ' })).toBe(true)
+    expect(canSubmitExpressionStance({ stance: 'reject', opinion: '' })).toBe(true)
     expect(canSubmitExpressionStance({ stance: 'doubt', opinion: '需要补充对照组' })).toBe(true)
     expect(canSubmitExpressionStance({ stance: 'adopt', opinion: '稳'.repeat(256) })).toBe(true)
     expect(canSubmitExpressionStance({ stance: 'adopt', opinion: '稳'.repeat(257) })).toBe(false)
     expect(canSubmitExpressionStance({
-      stance: 'adopt',
+      stance: 'doubt',
       opinion: '',
-      previous: { stance: 'adopt', opinion: '' },
+      previous: { stance: 'doubt', opinion: '' },
     })).toBe(false)
   })
 })
