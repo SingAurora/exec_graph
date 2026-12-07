@@ -14,7 +14,7 @@ import (
 
 // Models 明确列出本版本所有持久化模型，不包含 ORM 关联。
 func Models() []any {
-	return append(initialModels(), &model.MediaRetention{}, &model.NodeDocument{})
+	return append(initialModels(), &model.MediaRetention{}, &model.NodeDocument{}, &model.ExpressionStance{})
 }
 
 func initialModels() []any {
@@ -271,6 +271,14 @@ func Migrate(ctx context.Context, db *gorm.DB) error {
 			}
 			if err := conn.Create(&model.SchemaVersion{Version: 31, AppliedAt: time.Now().UTC()}).Error; err != nil {
 				return fmt.Errorf("记录 Markdown 开关迁移版本: %w", err)
+			}
+		}
+		if applied < 32 {
+			if err := conn.Session(&gorm.Session{NewDB: true}).Set("gorm:table_options", "ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_as_cs").AutoMigrate(&model.ExpressionStance{}); err != nil {
+				return fmt.Errorf("添加表达轻表态表: %w", err)
+			}
+			if err := conn.Create(&model.SchemaVersion{Version: 32, AppliedAt: time.Now().UTC()}).Error; err != nil {
+				return fmt.Errorf("记录表达轻表态迁移版本: %w", err)
 			}
 		}
 		if applied < 30 {

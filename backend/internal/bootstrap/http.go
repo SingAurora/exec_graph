@@ -16,6 +16,7 @@ import (
 	appmedia "github.com/singaurora/exec-graph/backend/internal/application/media"
 	appnotification "github.com/singaurora/exec-graph/backend/internal/application/notification"
 	appprofile "github.com/singaurora/exec-graph/backend/internal/application/profile"
+	appstance "github.com/singaurora/exec-graph/backend/internal/application/stance"
 	httpaccount "github.com/singaurora/exec-graph/backend/internal/http/endpoint/account"
 	httpaction "github.com/singaurora/exec-graph/backend/internal/http/endpoint/action"
 	httpcatalogue "github.com/singaurora/exec-graph/backend/internal/http/endpoint/catalogue"
@@ -27,6 +28,7 @@ import (
 	httpmedia "github.com/singaurora/exec-graph/backend/internal/http/endpoint/media"
 	httpnotification "github.com/singaurora/exec-graph/backend/internal/http/endpoint/notification"
 	httpprofile "github.com/singaurora/exec-graph/backend/internal/http/endpoint/profile"
+	httpstance "github.com/singaurora/exec-graph/backend/internal/http/endpoint/stance"
 	"github.com/singaurora/exec-graph/backend/internal/http/router"
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/ai"
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/mail"
@@ -41,6 +43,7 @@ import (
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/media"
 	notificationpersist "github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/notification"
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/profile"
+	stancepersist "github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/stance"
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/security"
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/storage"
 	"github.com/singaurora/exec-graph/backend/internal/shared/constants"
@@ -98,6 +101,7 @@ func HTTP(deps *Dependencies, logger *slog.Logger) http.Handler {
 		httpdraft.New(appdraft.New(draftpersist.New(deps.DB)), identityService),
 		httpgraph.New(appgraph.New(graph.New(deps.DB)), identityService),
 		httpaction.New(appaction.New(actionStore), identityService),
+		httpstance.New(appstance.New(stancepersist.New(deps.DB)), identityService),
 		httpprofile.New(appprofile.New(profile.New(deps.DB)), identityService),
 		httpfollowing.New(appfollowing.New(following.New(deps.DB)), identityService),
 		httpmedia.New(appmedia.New(media.New(deps.DB), objects, mediaLimits(deps.Config)), identityService),

@@ -35,3 +35,35 @@ func (t *actionTransaction) Revise(r app.Revision) error {
 	}
 	return nil
 }
+
+// ReplaceCitations 替换当前节点表达对他人的正式引用边，保持 primary 行动接续边不变。
+func (t *actionTransaction) ReplaceCitations(graphID, nodeID string, sources []app.GenerationSource) error {
+	if err := t.DB.Where("graph_uuid = ? AND target_node_uuid = ? AND kind = ?", graphID, nodeID, "citation").Delete(&model.ActionReference{}).Error; err != nil {
+		return err
+	}
+	now := time.Now().UTC()
+	for _, source := range sources {
+		var opinion *string
+		if source.Opinion != "" {
+			value := source.Opinion
+			opinion = &value
+		}
+		row := model.ActionReference{
+			UUID:                        id.New(),
+			GraphUUID:                   graphID,
+			SourceNodeUUID:              source.NodeID,
+			TargetNodeUUID:              nodeID,
+			Kind:                        "citation",
+			SourceNodeVersion:           source.Version,
+			SourceExpressionVersionUUID: pointer(source.ExpressionID),
+			Stance:                      source.Stance,
+			Opinion:                     opinion,
+			Snapshot:                    source.Snapshot,
+			CreatedAt:                   now,
+		}
+		if err := t.DB.Create(&row).Error; err != nil {
+			return err
+		}
+	}
+	return nil
+}

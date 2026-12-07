@@ -44,7 +44,7 @@ func (s *Service) Generate(ctx context.Context, actor identity.Actor, key string
 		return out, fault.New(fault.Unavailable, "平台 AI 暂未启用")
 	}
 	if !id.Valid(input.NodeID) || input.ExpectedVersion == 0 || input.ParentID != "" || len(input.MergedParentIDs) != 0 || len(input.SourceVersions) != 0 {
-		return out, fault.New(fault.Invalid, "表达生成需要当前节点与版本，不能改变引用")
+		return out, fault.New(fault.Invalid, "表达生成需要当前节点与版本")
 	}
 	encoded, err := json.Marshal(input)
 	if err != nil {
@@ -188,6 +188,11 @@ func prepare(tx Transaction, actor identity.Actor, key string, input GenerateInp
 	if node.AuthorID != actor.UserID {
 		return batch, nil, fault.New(fault.Forbidden, "只能修改自己的表达")
 	}
+	sources, err := action.ResolveExpressionCitations(graph, node.ID, input.Citations, actor.UserID)
+	if err != nil {
+		return batch, nil, err
+	}
+	batch.Sources = sources
 	starts := []string{node.ID}
 	batch.InheritedExpressionID = node.Expression.ID
 	batch.Initial = strings.TrimSpace(node.Expression.Markdown) == ""

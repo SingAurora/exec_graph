@@ -20,15 +20,12 @@ type Service struct{ store Store }
 // New 注入行动事务仓储。
 func New(store Store) *Service { return &Service{store: store} }
 
-// Create 直接创建节点；行动和引用由用户输入，只有表达生成使用 AI。
+// Create 直接创建行动节点；行动由用户输入，表达和正式引用在发布后通过 AI 生成。
 func (s *Service) Create(ctx context.Context, actor identity.Actor, key string, input CreateActionInput) (catalogue.ActionView, error) {
 	var out catalogue.ActionView
 	action := strings.TrimSpace(input.ActionMarkdown)
 	if !id.Valid(input.GraphID) || (input.ParentID != "" && !id.Valid(input.ParentID)) || action == "" || utf8.RuneCountInString(action) > constants.ActionContentLimit {
 		return out, fault.New(fault.Invalid, "行动正文不能为空且不能超过长度限制")
-	}
-	if len(input.Citations) > constants.DirectSourceLimit {
-		return out, fault.New(fault.Invalid, "引用表达过多")
 	}
 	err := s.store.Within(ctx, actor, func(tx Transaction) error {
 		var err error
@@ -48,24 +45,19 @@ func createNode(tx Transaction, actor identity.Actor, input CreateActionInput) (
 	}
 	action := strings.TrimSpace(input.ActionMarkdown)
 	level, count := uint32(1), uint32(0)
-	parent, hasParent, err := ResolveParent(graph, input.ParentID, input.ParentVersion, input.Citations)
+	parent, hasParent, err := ResolveParent(graph, input.ParentID, input.ParentVersion)
 	if err != nil {
 		return zero, err
 	}
+	var sources []GenerationSource
 	if hasParent {
 		level = parent.Level + 1
 		count = uint32(len(HistoryNodeIDs(graph, []string{parent.ID})))
-	}
-	sources, err := ResolveCitations(graph, input.Citations, actor.UserID)
-	if err != nil {
-		return zero, err
-	}
-	if hasParent {
-		sources = append([]GenerationSource{{
+		sources = []GenerationSource{{
 			GraphID: graph.ID, NodeID: parent.ID, Kind: "primary", Version: parent.Version,
 			ExpressionID: parent.Expression.ID, ExpressionText: parent.Expression.Markdown,
 			Stance: "adopt", Snapshot: parent.Expression.Markdown,
-		}}, sources...)
+		}}
 	}
 	node := Publication{
 		ID: id.New(), ActorID: actor.UserID, GraphID: graph.ID,
@@ -74,9 +66,6 @@ func createNode(tx Transaction, actor identity.Actor, input CreateActionInput) (
 		Sources:    sources, CreatedAt: time.Now().UTC(),
 	}
 	if err := tx.Publish(node); err != nil {
-		return zero, err
-	}
-	if err := tx.NotifyCitationsPublished(node.ID); err != nil {
 		return zero, err
 	}
 	return tx.View(node.ID)
@@ -171,15 +160,43 @@ func (s *Service) UpdateExpression(ctx context.Context, actor identity.Actor, in
 		if err := ValidateDocument(generation.Expression, false); err != nil {
 			return err
 		}
+		var nextCitations []GenerationSource
+		if generation.Expression.Mode != "clear" {
+			var citationInputs []CitationStance
+			for _, src := range generation.Sources {
+				if src.Kind != "citation" {
+					continue
+				}
+				opinion := src.Opinion
+				citationInputs = append(citationInputs, CitationStance{
+					SourceID: src.NodeID,
+					Version:  src.Version,
+					Stance:   src.Stance,
+					Opinion:  &opinion,
+				})
+			}
+			nextCitations, err = ResolveExpressionCitations(graph, node.ID, citationInputs, actor.UserID)
+			if err != nil {
+				return err
+			}
+		}
 		titleOverride := input.ExpressionTitle
 		if titleOverride == "" {
 			titleOverride = generation.Expression.Title
 		}
-		if err := revise(tx, actor, graph.ID, node, "expression", node.Expression, generation.Expression, generation.ID, titleOverride); err != nil {
+		if err := revise(tx, actor, graph.ID, node, "expression", node.Expression, generation.Expression, generation.ID, titleOverride, len(nextCitations) > 0 || hasCitations(graph, node.ID)); err != nil {
+			return err
+		}
+		if err := tx.ReplaceCitations(graph.ID, node.ID, nextCitations); err != nil {
 			return err
 		}
 		if err := tx.NotifyExpressionPublished(node.ID); err != nil {
 			return err
+		}
+		if len(nextCitations) > 0 {
+			if err := tx.NotifyCitationsPublished(node.ID); err != nil {
+				return err
+			}
 		}
 		if err := tx.Confirm(generation.ID, node.ID, false); err != nil {
 			return err
@@ -206,12 +223,21 @@ func expressionTitle(markdown string) string {
 	return string(runes)
 }
 
-func revise(tx Transaction, actor identity.Actor, graphID string, node Node, kind string, previous Document, doc DocumentUpdate, generationID, titleOverride string) error {
+func hasCitations(graph Graph, nodeID string) bool {
+	for _, edge := range graph.Edges {
+		if edge.Kind == "citation" && edge.TargetID == nodeID {
+			return true
+		}
+	}
+	return false
+}
+
+func revise(tx Transaction, actor identity.Actor, graphID string, node Node, kind string, previous Document, doc DocumentUpdate, generationID, titleOverride string, allowSameMarkdown bool) error {
 	text := ""
 	if doc.Markdown != nil {
 		text = *doc.Markdown
 	}
-	if strings.TrimSpace(text) == strings.TrimSpace(previous.Markdown) {
+	if !allowSameMarkdown && strings.TrimSpace(text) == strings.TrimSpace(previous.Markdown) {
 		return fault.New(fault.Conflict, "内容未变化，无需保存")
 	}
 	change, number := "supplement", uint32(1)

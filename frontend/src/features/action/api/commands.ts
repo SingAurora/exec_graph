@@ -7,13 +7,12 @@ export type DocumentUpdate = { mode: 'inherit' } | { mode: 'clear' } | { mode: '
 /** 引用另一个人的表达；版本用于检测来源变化，每条引用都必须填写观点。 */
 export type CitationInput = { sourceUuid: string; version: number; stance?: 'adopt' | 'doubt' | 'reject'; opinion: string }
 
-/** 直接创建节点：行动和引用由用户填写，表达随后单独生成。 */
+/** 直接创建节点：行动由用户填写，表达及正式引用随后在节点通过 AI 生成。 */
 export type CreateActionInput = {
   graphUuid: string
   parentUuid?: string
   parentVersion?: number
   actionMarkdown: string
-  citations: CitationInput[]
 }
 
 /** 直接创建节点，不经过 AI。 */

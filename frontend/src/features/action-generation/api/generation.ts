@@ -1,10 +1,10 @@
 import { getAPI, postAPI } from '../../../shared/api/client'
-import type { DocumentUpdate } from '../../action/api/commands'
+import type { CitationInput, DocumentUpdate } from '../../action/api/commands'
 
 /** 本轮上传的图片及用户备注；备注用于 AI 判断正文位置。 */
 export type GeneratedImage = { assetUuid: string; alt: string }
 
-/** 表达生成只提交当前节点、版本和表达对话。 */
+/** 表达生成提交当前节点、版本、表达对话及本节点引用他人表达列表。 */
 export type GenerateInput = {
   mode: 'expression'
   graphUuid: string
@@ -12,6 +12,7 @@ export type GenerateInput = {
   nodeUuid: string
   expectedVersion: number
   messages: string[]
+  citations?: CitationInput[]
   /** 作者正在调整的私有表达草案。 */
   currentDocument?: string
 }

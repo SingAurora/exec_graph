@@ -195,28 +195,34 @@ describe('GraphDetail natural scroll & floating explore modal', () => {
     expect(bareObjectiveHtml).toContain('接续行动')
     expect(bareObjectiveHtml).not.toContain('表达发布后，节点才能被接续')
 
+    const stanceClient = new QueryClient()
     const continuedExpressionHtml = renderToStaticMarkup(createElement(
-      TooltipProvider,
-      null,
-      createElement(ActionDetail, {
-        node: actions[0],
-        actions,
-        users,
-        isHighlightTip: false,
-        onHighlight() {},
-        onHide() {},
-        onLocate() {},
-        recordMode: 'expression',
-        onModeChange() {},
-        onOpenArchive() {},
-        onContinue() {},
-        onSelect() {},
-        onEditExpression() {},
-        isAuthor: true,
-      }),
+      QueryClientProvider,
+      { client: stanceClient },
+      createElement(
+        TooltipProvider,
+        null,
+        createElement(ActionDetail, {
+          node: actions[0],
+          actions,
+          users,
+          isHighlightTip: false,
+          onHighlight() {},
+          onHide() {},
+          onLocate() {},
+          recordMode: 'expression',
+          onModeChange() {},
+          onOpenArchive() {},
+          onContinue() {},
+          onSelect() {},
+          onEditExpression() {},
+          isAuthor: true,
+        }),
+      ),
     ))
     expect(continuedExpressionHtml).toContain('修改表达')
     expect(continuedExpressionHtml).toContain('title="含表达"')
+    expect(continuedExpressionHtml).toContain('表态与说明')
 
     const legendHtml = renderToStaticMarkup(createElement(ActionGraphLegend))
     expect(legendHtml).toContain('含表达')

@@ -1,15 +1,18 @@
-import { Check } from 'lucide-react'
-import { useMemo, useRef, useState, type SubmitEvent } from 'react'
+import { Check, Link2, Plus, Trash2 } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState, type SubmitEvent } from 'react'
 import type { ActionExpressionMessage, ActionNode } from '../../entities/action/model/types'
 import type { ChatMessage } from '../../shared/model/content'
 import type { UserProfile } from '../../entities/profile/model/types'
 import { canEditActionExpression, getActionExpression } from '../../entities/action/lib/expressions'
 import { getActionExpressionContext } from '../../entities/action/lib/expression-context'
+import { getActionParentUuids } from '../../entities/action/lib/graph'
 import { getNodeCode } from '../../entities/action/lib/node-code'
+import type { CitationInput } from '../../features/action/api/commands'
 import { useGeneration } from '../../features/action-generation/model/useGeneration'
 import type { GenerateInput, GenerationRequest, GenerationView } from '../../features/action-generation/api/generation'
 import { HelpPopover } from '../../shared/ui/help/HelpPopover'
 import { useToast } from '../../shared/ui/toast/useToast'
+import { getMarkdownSummary } from '../../shared/lib/markdownSummary'
 import { WorkspaceFrame } from './WorkspaceFrame'
 import { DefaultEffectGuide } from './DefaultEffectGuide'
 import { useCloudDraft } from '../../features/draft/model/useCloudDraft'
@@ -18,7 +21,24 @@ import { LocalDraftControls } from '../../shared/ui/LocalDraftControls'
 import { appendWorkspaceError, appendWorkspaceNotice, createWorkspaceView, isExpressionWorkspaceDraft, normalizeGenerationRequest, reconcileWorkspaceDraft, type ExpressionWorkspaceDraft } from './model/workspace-draft'
 import { BusinessRequestError } from '../../shared/api/errors'
 
-/** 使用独立 AI 对话生成或修改表达；行动事实在此只读，不创建新行动。 */
+type DraftCitation = CitationInput & { source: ActionNode }
+
+function buildInitialCitations(node: ActionNode, actions: ActionNode[]): DraftCitation[] {
+  const byId = new Map(actions.map((item) => [item.uuid, item]))
+  return (node.citations ?? []).flatMap((citation) => {
+    const source = byId.get(citation.sourceUuid)
+    if (!source) return []
+    return [{
+      sourceUuid: source.uuid,
+      version: source.version ?? citation.sourceVersion,
+      source,
+      stance: citation.stance,
+      opinion: citation.opinion ?? '',
+    }]
+  })
+}
+
+/** 使用独立 AI 对话生成或修改表达，并选择本条表达引用的其他表达；行动事实在此只读。 */
 export function ExpressionWorkspace({ node, draftScope, actions, profileName, profileUuid, profile, users = [], onBack, onConfirm }: {
   node: ActionNode & { version: number }
   draftScope?: DraftScope
@@ -35,9 +55,53 @@ export function ExpressionWorkspace({ node, draftScope, actions, profileName, pr
   const expression = { markdown: node.expressionMarkdown || '' }
   const currentTitle = effectiveExpression.sourceNode?.expressionTitle || node.expressionTitle || ''
   const [expressionTitle, setExpressionTitle] = useState(currentTitle)
+  const [citations, setCitations] = useState<DraftCitation[]>(() => buildInitialCitations(node, actions))
+  const [selectedSource, setSelectedSource] = useState('')
+
+  const descendants = useMemo(() => {
+    const outgoing = new Map<string, string[]>()
+    for (const item of actions) {
+      for (const parentUuid of getActionParentUuids(item)) {
+        outgoing.set(parentUuid, [...(outgoing.get(parentUuid) ?? []), item.uuid])
+      }
+    }
+    const seen = new Set<string>()
+    const queue = [node.uuid]
+    while (queue.length) {
+      const cur = queue.shift()!
+      if (seen.has(cur)) continue
+      seen.add(cur)
+      queue.push(...(outgoing.get(cur) ?? []))
+    }
+    return seen
+  }, [actions, node.uuid])
+
+  const candidates = actions.filter((item) => item.authorUuid !== profileUuid
+    && item.uuid !== node.uuid
+    && item.uuid !== node.parentUuid
+    && !descendants.has(item.uuid)
+    && Boolean(item.expressionMarkdown?.trim())
+    && !citations.some((citation) => citation.sourceUuid === item.uuid))
+
+  const citationInputs = useMemo<CitationInput[]>(() => citations.map(({ sourceUuid, version, stance, opinion }) => ({
+    sourceUuid,
+    version,
+    stance: stance ?? 'adopt',
+    opinion: opinion.trim(),
+  })), [citations])
+  const initialCitationsSnapshot = useMemo(() => JSON.stringify(buildInitialCitations(node, actions).map(({ sourceUuid, version, stance, opinion }) => ({
+    sourceUuid,
+    version,
+    stance: stance ?? 'adopt',
+    opinion: opinion.trim(),
+  }))), [node, actions])
+  const citationsSnapshot = JSON.stringify(citationInputs)
+  const citationsValid = citations.every((citation) => Boolean(citation.opinion.trim()))
+  const citationsChanged = citationsSnapshot !== initialCitationsSnapshot
+
   const context = useMemo(() => getActionExpressionContext(actions, node.uuid), [actions, node.uuid])
-  // 当前事实、文档或对话变化都会让旧生成结果失效；草稿保留，但需再对话才能保存。
-  const contextSignature = JSON.stringify({ context, version: node.version, expression: node.expressionMarkdown ?? '' })
+  // 当前事实、文档、引用或对话变化都会让旧生成结果失效；草稿保留，但需再对话才能保存。
+  const contextSignature = JSON.stringify({ context, version: node.version, expression: node.expressionMarkdown ?? '', citations: citationInputs })
   const initialMessages: ActionExpressionMessage[] = node.expressionConversation ?? []
   const local = useCloudDraft<ExpressionWorkspaceDraft>({
     scope: draftScope,
@@ -56,7 +120,7 @@ export function ExpressionWorkspace({ node, draftScope, actions, profileName, pr
   const { showToast } = useToast()
   const canEdit = canEditActionExpression(actions, node.uuid) && node.authorUuid === profileUuid
   const titleChanged = expressionTitle.trim() !== currentTitle.trim()
-  const canSave = local.ready && canEdit && generated && Boolean(generation?.updateExpression) && local.value.contextSignature === contextSignature && !sending && !saving && (document.trim() !== expression.markdown.trim() || titleChanged)
+  const canSave = local.ready && canEdit && generated && Boolean(generation?.updateExpression) && local.value.contextSignature === contextSignature && !sending && !saving && (document.trim() !== expression.markdown.trim() || titleChanged || citationsChanged)
   const expressionStatus = !document.trim() ? '暂无表达' : draftDocument !== undefined ? '本次对话更新' : undefined
   const workspaceStatus: { text: string; tone: 'muted' | 'signal' | 'warning' | 'coral' } = !canEdit ? { text: '不可修改', tone: 'coral' }
     : sending ? { text: '正在整理…', tone: 'muted' }
@@ -65,6 +129,17 @@ export function ExpressionWorkspace({ node, draftScope, actions, profileName, pr
           : generated ? { text: '草稿已生成', tone: 'muted' }
             : draftDocument !== undefined ? { text: '本轮未完成', tone: 'coral' }
               : { text: '已发布', tone: 'muted' }
+
+  const addCitation = (sourceUuid: string) => {
+    const target = actions.find((item) => item.uuid === sourceUuid)
+    if (!target || !target.version) return
+    setCitations((current) => [...current, { sourceUuid: target.uuid, version: target.version!, source: target, stance: 'adopt', opinion: '' }])
+    setSelectedSource('')
+  }
+  const changeCitation = (sourceUuid: string, patch: Partial<CitationInput>) => {
+    setCitations((current) => current.map((citation) => citation.sourceUuid === sourceUuid ? { ...citation, ...patch } : citation))
+  }
+  const removeCitation = (sourceUuid: string) => setCitations((current) => current.filter((citation) => citation.sourceUuid !== sourceUuid))
 
   const viewingDocument = local.value.view.tab === 'expression'
   const applyGeneration = (result: GenerationView) => {
@@ -101,13 +176,27 @@ export function ExpressionWorkspace({ node, draftScope, actions, profileName, pr
       updateRef.current((current) => ({ ...current, generationRequest: business ? undefined : current.generationRequest, messages: append(current.messages, '暂时无法更新表达：' + (error instanceof Error ? error.message : '请求失败，请稍后重试。')) }))
     }).finally(() => { setSending(false) })
   }, [canEdit, generated, generation?.status, generationRequest, local.ready, saving, sending])
+
   const send = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault()
     const clean = input.trim()
     if (!local.ready || !clean || sending || saving || !canEdit || !context) return
+    if (!citationsValid) {
+      showToast({ kind: 'warning', message: '请先在「引用表达」中为每条引用填写观点' })
+      return
+    }
     const savedMessages = messages.filter(isConversationMessage)
     const next = [...savedMessages, { id: `expression-user-${Date.now()}`, speaker: 'user' as const, body: clean, authorUuid: profileUuid }]
-    const requestInput: GenerateInput = { mode: 'expression', graphUuid: node.graphUuid, nodeUuid: node.uuid, expectedVersion: node.version, messages: [clean], conversationUuid: generation?.conversationUuid, currentDocument: document }
+    const requestInput: GenerateInput = {
+      mode: 'expression',
+      graphUuid: node.graphUuid,
+      nodeUuid: node.uuid,
+      expectedVersion: node.version,
+      messages: [clean],
+      citations: citationInputs,
+      conversationUuid: generation?.conversationUuid,
+      currentDocument: document,
+    }
     const request: GenerationRequest = !generated && generationRequest && generation?.status !== 'failed' && JSON.stringify(generationRequest.input) === JSON.stringify(requestInput)
       ? generationRequest : { key: crypto.randomUUID(), input: requestInput }
     update({ messages: next, input: '', generated: false, generationRequest: request })
@@ -124,11 +213,45 @@ export function ExpressionWorkspace({ node, draftScope, actions, profileName, pr
   }
 
   const conversation: ActionExpressionMessage[] = messages.map((message) => ({ ...message, authorUuid: message.authorUuid ?? profileUuid }))
+  const citationsPanel = (
+    <div className="grid gap-4">
+      <div className="flex items-baseline justify-between gap-3">
+        <h3 className="flex items-center gap-2 text-sm font-semibold text-ink"><Link2 size={15} />引用其他人的表达 <span className="text-xs font-normal text-muted">可选</span></h3>
+        <span className="text-xs text-muted">{citations.length} 条</span>
+      </div>
+      <p className="text-xs leading-5 text-muted">表达可以引用图内其他作者的已有表达，AI 会对照这些观点推理你的表达；修改引用后请再让 AI 整理一轮再发布。</p>
+      {!citationsValid && <p className="text-xs text-coral">每条已选引用都必须填写观点。</p>}
+      {citations.map((citation) => (
+        <div className="grid gap-2 rounded-lg border border-line bg-surface p-3" key={citation.sourceUuid}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs text-muted">{getNodeCode(citation.source)} · {citation.source.expressionTitle || getMarkdownSummary(citation.source.expressionMarkdown ?? '') || '表达'}</span>
+            <div className="flex items-center gap-2">
+              <select className="rounded border border-line bg-paper px-2 py-1 text-xs" value={citation.stance ?? 'adopt'} onChange={(event) => changeCitation(citation.sourceUuid, { stance: event.target.value as CitationInput['stance'] })} title="引用态度" disabled={!canEdit || sending || saving}>
+                <option value="adopt">认可</option><option value="doubt">质疑</option><option value="reject">反对</option>
+              </select>
+              <button className="icon-button" type="button" onClick={() => removeCitation(citation.sourceUuid)} title="移除引用" disabled={!canEdit || sending || saving}><Trash2 size={15} /></button>
+            </div>
+          </div>
+          <textarea className="min-h-16 rounded border border-line bg-paper px-2 py-1.5 text-xs leading-5" maxLength={500} value={citation.opinion} disabled={!canEdit || sending || saving} placeholder={citation.stance === 'reject' ? '说明反对这条表达的观点（必填）' : citation.stance === 'doubt' ? '说明质疑这条表达的观点（必填）' : '说明认可这条表达的观点（必填）'} onChange={(event) => changeCitation(citation.sourceUuid, { opinion: event.target.value })} title="引用观点" />
+        </div>
+      ))}
+      {candidates.length > 0 && canEdit && (
+        <div className="flex flex-wrap items-center gap-2">
+          <select className="min-w-0 flex-1 rounded border border-line bg-surface px-2 py-2 text-xs" value={selectedSource} onChange={(event) => addCitation(event.target.value)} title="添加引用" disabled={sending || saving}>
+            <option value="">选择其他人的表达</option>
+            {candidates.map((item) => <option key={item.uuid} value={item.uuid}>{getNodeCode(item)} · {item.expressionTitle || getMarkdownSummary(item.expressionMarkdown ?? '')}</option>)}
+          </select>
+          <span className="inline-flex items-center gap-1 text-xs text-muted"><Plus size={14} />添加</span>
+        </div>
+      )}
+      {candidates.length === 0 && citations.length === 0 && <p className="text-xs text-muted">当前没有可引用的其他人的表达。</p>}
+    </div>
+  )
 
   return (
     <WorkspaceFrame
       title="梳理表达"
-      tabs={['conversation', 'expression', 'guide']}
+      tabs={['conversation', 'citations', 'expression', 'guide']}
       view={local.value.view}
       onViewChange={(view) => update({ view })}
       restoring={!local.ready}
@@ -152,6 +275,8 @@ export function ExpressionWorkspace({ node, draftScope, actions, profileName, pr
       onSend={send}
       onBack={onBack}
       action={{ markdown: node.objectiveMarkdown ?? node.markdown, images: node.images, status: '只读', empty: '暂无行动记录' }}
+      citationsPanel={citationsPanel}
+      citationsBadge={citations.length}
       expression={{ markdown: document, images: [], status: expressionStatus, empty: '暂无表达' }}
       guide={<DefaultEffectGuide workspace="expression" onUse={fillPhrase} />}
       footer={viewingDocument ? (

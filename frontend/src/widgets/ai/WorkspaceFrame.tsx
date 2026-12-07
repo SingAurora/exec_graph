@@ -1,4 +1,4 @@
-import { ArrowLeft, BookOpen, ChevronDown, Footprints, LoaderCircle, MessageCircle, SendHorizontal, Sparkles } from 'lucide-react'
+import { ArrowLeft, BookOpen, ChevronDown, Footprints, Link2, LoaderCircle, MessageCircle, SendHorizontal, Sparkles } from 'lucide-react'
 import { useLayoutEffect, useRef, useState, type ReactNode, type SubmitEvent, type UIEvent } from 'react'
 import type { ActionExpressionContext, ActionExpressionMessage } from '../../entities/action/model/types'
 import { ACTION_CONTENT_LIMIT } from '../../entities/action/model/limits'
@@ -13,7 +13,7 @@ import { formatConversationForCopy } from '../../shared/lib/format-conversation'
 import type { WorkspaceView } from './model/workspace-draft'
 import { CHAT_INPUT_LIMIT, resizeChatInput, shouldSendChatOnEnter } from './model/chat-input'
 
-type WorkspaceTab = 'conversation' | 'objective' | 'expression' | 'guide'
+type WorkspaceTab = 'conversation' | 'objective' | 'citations' | 'expression' | 'guide'
 type DocumentPreview = { title?: string; markdown: string; images?: PostImage[]; status?: string; empty: string }
 
 /** 按 Unicode 码点计数，与服务端 utf8.RuneCountInString 的口径一致。 */
@@ -55,13 +55,15 @@ type WorkspaceFrameProps = {
   onBack: () => void
   action: DocumentPreview
   actionControls?: ReactNode
+  citationsPanel?: ReactNode
+  citationsBadge?: number
   expression: DocumentPreview
   guide?: ReactNode
   footer?: ReactNode
 }
 
 /** 三类工作区共用界面框架；各工作区只显示当前业务需要的文档栏目。 */
-export function WorkspaceFrame({ title, tabs = ['conversation', 'objective', 'expression'], help, draftControls, view, onViewChange, restoring = false, context, tabActions, composerMode = 'conversation', onComposerModeChange, imageComposer, imageModeBadge, status, messages, starterHint, profileName, profile, users = [], defaultAuthorUuid, input, inputLabel = '对话内容', placeholder, sending, sendingLabel = '正在整理', fallbackAIName, disabled = false, onInputChange, onSend, onBack, action, actionControls, expression, guide, footer }: WorkspaceFrameProps) {
+export function WorkspaceFrame({ title, tabs = ['conversation', 'objective', 'expression'], help, draftControls, view, onViewChange, restoring = false, context, tabActions, composerMode = 'conversation', onComposerModeChange, imageComposer, imageModeBadge, status, messages, starterHint, profileName, profile, users = [], defaultAuthorUuid, input, inputLabel = '对话内容', placeholder, sending, sendingLabel = '正在整理', fallbackAIName, disabled = false, onInputChange, onSend, onBack, action, actionControls, citationsPanel, citationsBadge, expression, guide, footer }: WorkspaceFrameProps) {
   const [localTab, setTab] = useState<WorkspaceTab>('conversation')
   const [nodeInfoOpen, setNodeInfoOpen] = useState(false)
   const requestedTab = view?.tab ?? localTab
@@ -135,7 +137,8 @@ export function WorkspaceFrame({ title, tabs = ['conversation', 'objective', 'ex
               {tabs.map((value) => <TabsTrigger key={value} value={value}><span className="inline-flex items-center gap-1.5">
                 {value === 'conversation' ? <><Sparkles size={16} />AI 对话</>
                   : value === 'objective' ? <><Footprints size={16} />行动</>
-                    : value === 'expression' ? <><MessageCircle size={16} />表达</>
+                    : value === 'citations' ? <><Link2 size={16} />引用表达{citationsBadge ? ` · ${citationsBadge}` : ''}</>
+                      : value === 'expression' ? <><MessageCircle size={16} />表达</>
                         : <><BookOpen size={16} />默认效果</>}
               </span></TabsTrigger>)}
             </TabsList>
@@ -202,6 +205,9 @@ export function WorkspaceFrame({ title, tabs = ['conversation', 'objective', 'ex
               </TabsContent>
             )
           })}
+          {tabs.includes('citations') && <TabsContent value="citations" keepMounted className="min-h-0 flex-1">
+            <div ref={(element) => { panels.current.citations = element }} onScroll={(event) => rememberScroll('citations', event)} className="h-full overflow-y-auto overscroll-contain bg-paper px-6 py-6">{citationsPanel}</div>
+          </TabsContent>}
           {tabs.includes('guide') && <TabsContent value="guide" keepMounted className="min-h-0 flex-1">
             <div ref={(element) => { panels.current.guide = element }} onScroll={(event) => rememberScroll('guide', event)} className="h-full overflow-y-auto overscroll-contain bg-paper px-6 py-6">{guide}</div>
           </TabsContent>}

@@ -123,6 +123,26 @@ func (r *Repository) profiles(ctx context.Context, users []model.User) ([]app.Pr
 	return views, nil
 }
 
+// ProfilesByID 批量读取公开资料并按 user_uuid 映射，供其他读仓储复用。
+func (r *Repository) ProfilesByID(ctx context.Context, userIDs []string) (map[string]app.ProfileView, error) {
+	out := make(map[string]app.ProfileView, len(userIDs))
+	if len(userIDs) == 0 {
+		return out, nil
+	}
+	var users []model.User
+	if err := r.db.WithContext(ctx).Where("uuid IN ?", userIDs).Find(&users).Error; err != nil {
+		return nil, err
+	}
+	views, err := r.profiles(ctx, users)
+	if err != nil {
+		return nil, err
+	}
+	for _, view := range views {
+		out[view.ID] = view
+	}
+	return out, nil
+}
+
 // Graphs 从实际行动作者推导参与人，过滤已删除图。
 // GraphsPage 在数据库层筛选、排序和分页图目录。
 func (r *Repository) GraphsPage(ctx context.Context, filter, keyword, order, userUUID string, offset, limit int) ([]app.GraphView, int, error) {

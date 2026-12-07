@@ -14,6 +14,7 @@ import { MarkdownContent } from '../../../shared/ui/MarkdownContent'
 import { HelpPopover } from '../../../shared/ui/help/HelpPopover'
 import { DetailPanelControls } from '../../../shared/ui/DetailPanelControls'
 import { ToggleProfileHighlightButton } from '../../../features/profile-highlights/ui/ToggleProfileHighlightButton'
+import { ExpressionStanceSection } from '../../../features/expression-stance/ui/ExpressionStanceSection'
 
 /** 头部只显示承接和合入的直接来源；完整祖先背景留在形成过程展示。 */
 function ActionSources({ node, actions, users, onSelect }: { node: ActionNode; actions: ActionNode[]; users: UserProfile[]; onSelect: (id: string) => void }) {
@@ -90,7 +91,14 @@ export function ActionDetail({ node, actions, users, author, isHighlightTip, onH
     { key: 'expression', label: '表达' },
   ]
   const renderExpressionBody = () => {
-    if (publishedExpression) return <MarkdownContent markdown={publishedExpression} showImageCaptions={false} />
+    if (publishedExpression) {
+      return (
+        <>
+          <MarkdownContent markdown={publishedExpression} showImageCaptions={false} />
+          <ExpressionStanceSection nodeUuid={node.uuid} />
+        </>
+      )
+    }
     if (!isAuthor) return <div className="flex min-h-40 items-center justify-center text-sm text-muted">暂无表达</div>
     return <div className="min-h-40 py-5"><p className="text-sm text-muted">还没有表达，可随时通过 AI 整理生成。</p><button className="quiet-button mt-4" type="button" onClick={() => onEditExpression(node)}>生成表达</button></div>
   }

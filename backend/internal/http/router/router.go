@@ -14,13 +14,14 @@ import (
 	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/media"
 	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/notification"
 	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/profile"
+	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/stance"
 	"github.com/singaurora/exec-graph/backend/internal/http/middleware"
 	"io/fs"
 	"log/slog"
 )
 
 // New 注册当前阶段已实现的接口，不为未实现业务返回伪成功。
-func New(auth *identity.Handler, read *catalogue.Handler, drafts *draft.Handler, graphs *graph.Handler, actions *action.Handler, profiles *profile.Handler, follows *following.Handler, images *media.Handler, ai *generation.Handler, accounts *account.Handler, notifications *notification.Handler, origins []string, logger *slog.Logger, frontend fs.FS) *gin.Engine {
+func New(auth *identity.Handler, read *catalogue.Handler, drafts *draft.Handler, graphs *graph.Handler, actions *action.Handler, stances *stance.Handler, profiles *profile.Handler, follows *following.Handler, images *media.Handler, ai *generation.Handler, accounts *account.Handler, notifications *notification.Handler, origins []string, logger *slog.Logger, frontend fs.FS) *gin.Engine {
 	gin.SetMode(gin.ReleaseMode)
 	engine := gin.New()
 	_ = engine.SetTrustedProxies(nil)
@@ -107,6 +108,12 @@ func New(auth *identity.Handler, read *catalogue.Handler, drafts *draft.Handler,
 	group.POST("/actions/create", actions.Create)
 	// 保存节点通过 AI 对话生成的表达，允许随时补充或修改。
 	group.POST("/expressions/update", actions.Expression)
+	// 读取指定表达下方任意人的轻表态列表及分态计数。
+	group.GET("/expressions/stance/getList", stances.List)
+	// 发表或修改当前登录用户对指定表达的认可、质疑或反对表态及说明。
+	group.POST("/expressions/stance/set", stances.Set)
+	// 撤回当前登录用户对指定表达的表态。
+	group.POST("/expressions/stance/delete", stances.Delete)
 	// 修改未被引用终点向后传递的约定。
 	// 保存当前账号公开资料，保持精选不变。
 	group.POST("/profiles/update", profiles.Update)

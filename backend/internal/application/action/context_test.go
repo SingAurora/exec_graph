@@ -74,25 +74,46 @@ func TestResolveCitationsRejectsOwnAndInvalidCitations(t *testing.T) {
 }
 
 func TestResolveParentRules(t *testing.T) {
-	if _, hasParent, err := ResolveParent(Graph{ID: "empty"}, "", 0, nil); err != nil || hasParent {
+	if _, hasParent, err := ResolveParent(Graph{ID: "empty"}, "", 0); err != nil || hasParent {
 		t.Fatalf("empty graph root create should succeed, hasParent=%v err=%v", hasParent, err)
 	}
 	graph := citationGraph()
-	if _, _, err := ResolveParent(graph, "", 0, nil); err == nil {
+	if _, _, err := ResolveParent(graph, "", 0); err == nil {
 		t.Fatal("non-empty graph without parent should fail")
 	}
 	// 非终端节点也允许分叉接续。
 	graph.Edges = []Edge{{SourceID: rootID, TargetID: otherID, Kind: "primary"}}
-	parent, hasParent, err := ResolveParent(graph, rootID, 2, nil)
+	parent, hasParent, err := ResolveParent(graph, rootID, 2)
 	if err != nil || !hasParent || parent.ID != rootID {
 		t.Fatalf("continued node should allow branching continuation, got parent=%+v hasParent=%v err=%v", parent, hasParent, err)
 	}
-	if _, _, err := ResolveParent(graph, rootID, 1, nil); err == nil {
+	if _, _, err := ResolveParent(graph, rootID, 1); err == nil {
 		t.Fatal("stale parent version should fail")
 	}
-	opinion := "重复引用"
-	if _, _, err := ResolveParent(graph, rootID, 2, []CitationStance{{SourceID: rootID, Version: 2, Opinion: &opinion}}); err == nil {
-		t.Fatal("parent also cited as citation source should fail")
+}
+
+func TestResolveExpressionCitations(t *testing.T) {
+	opinion := "对比不同做法"
+	thirdID := "00000000-0000-4000-8000-000000000003"
+	graph := citationGraph()
+	graph.Nodes = append(graph.Nodes, Node{
+		ID: thirdID, AuthorID: bobID, Version: 1, Level: 2, Objective: "third action",
+		Expression: Document{ID: "third-expression", Markdown: "third paper"},
+	})
+	graph.Edges = []Edge{{SourceID: rootID, TargetID: thirdID, Kind: "primary"}}
+
+	// 跨分支可引用
+	sources, err := ResolveExpressionCitations(graph, thirdID, []CitationStance{{SourceID: otherID, Version: 1, Stance: "doubt", Opinion: &opinion}}, bobID)
+	if err != nil || len(sources) != 1 || sources[0].NodeID != otherID {
+		t.Fatalf("cross-branch citation should succeed, sources=%+v err=%v", sources, err)
+	}
+	// 拒绝引用自身接续父节点
+	if _, err := ResolveExpressionCitations(graph, thirdID, []CitationStance{{SourceID: rootID, Version: 2, Opinion: &opinion}}, bobID); err == nil {
+		t.Fatal("primary parent must not be citable")
+	}
+	// 拒绝引用自身后代导致环路
+	if _, err := ResolveExpressionCitations(graph, rootID, []CitationStance{{SourceID: thirdID, Version: 1, Opinion: &opinion}}, aliceID); err == nil {
+		t.Fatal("descendant must not be citable to prevent cycles")
 	}
 }
 

@@ -43,21 +43,16 @@ type CreateActionInput = {
   parentUuid?: string
   parentVersion?: number
   actionMarkdown: string
-  citations: CitationInput[]
 }
 ```
 
 - 行动正文必须非空，最多 100000 字符；节点编号在图锁内分配。
 - 每个节点由服务端生成唯一的 6 位展示标识 `code`（同时包含大写、小写和数字），客户端不能指定；冲突时重新生成。
-- 空图时创建唯一开始节点（不传 `parentUuid`）；已有节点时必须提供 `parentUuid` 和 `parentVersion`，可接续同图任意已有节点（允许从历史节点分叉，不限于终点），且接续节点不能同时作为引用来源。
-- 表达不在创建请求中提交，节点创建时表达为空；之后由作者用 AI 生成或修改。
-- 引用可以没有；最多 50 条。一般情况下不会引用他人，引用用于带着自己的行动与他人建立联结。每条引用必须指向同图其他人的已发布、非空表达，并携带当前版本。
-- 引用态度对应人与人之间的联结：`adopt`（认可，默认）、`doubt`（质疑）、`reject`（反对）；无论何种态度，每条引用都必须填写非空 `opinion`。
-- 引用快照由服务端从被引用表达的当前已发布版本生成；客户端不能提交或改写快照。
-- 一个行动节点就是一个 Action，同时承载一份表达；节点编号、层级、父引用、引用快照和幂等回执在同一事务提交。
+- 空图时创建唯一开始节点（不传 `parentUuid`）；已有节点时必须提供 `parentUuid` 和 `parentVersion`，可接续同图任意已有节点（允许从历史节点分叉，不限于终点）。
+- 创建行动只记录行动事实（实验数据），不再在创建节点时提交引用或表达；正式引用在表达 AI 生成与确认发布流程中建立。
 - 行动非空即可发布；表达为空不阻塞节点接续。
 
-## 表达修改
+## 表达修改、正式引用与表达轻表态
 
 ```ts
 type DocumentUpdate =
@@ -68,12 +63,15 @@ type DocumentUpdate =
 
 - `update` 正文必须非空，最多 100000 个字符；`inherit`／`clear` 不附带 Markdown。
 - 只允许节点作者修改，版本过期或节点已变化返回 409；节点被接续后仍可随时通过 AI 补充或修改表达。
-- 表达修改必须确认本节点连续对话中的服务端生成结果，不新建行动，不覆盖原始事实。
-- 表达修改不重新判定已有引用；引用保存的是引用当时的快照和态度。
+- 正式引用（`CitationInput`）发生在**表达 → 表达**之间，最多 50 条：随表达生成请求提交并由 AI 对话推理使用，确认 `/expressions/update` 时同步替换本节点发出的正式引用关系；不允许引用节点自身、接续父节点或后代节点（防循环），每条引用必须指向同图其他人的非空表达并填写非空 `opinion`（`adopt` / `doubt` / `reject`）。
+- 表达修改不重新判定已有他人对本节点的引用；他人引用保存的是引用当时的快照和态度。
+- 任意登录用户均可通过 `/expressions/stance/set` 在已有非空表达下方发表一条轻表态（`adopt` / `doubt` / `reject` + 非空说明，每人每条表达保留最新一条，可更新或撤回），不要求先创建行动节点。
 
 | 路径 | 请求 | 成功 data |
 | --- | --- | --- |
 | `/expressions/update` | `nodeUuid`、`expectedVersion`、`generationUuid`、可选 `expressionTitle`（最多 32 字；不传时使用 AI 生成的表达标题） | 更新后的 `ActionView` |
+| `/expressions/stance/set` | `nodeUuid`、`stance`（`adopt`/`doubt`/`reject`）、`opinion`（必填，最多 500 字） | `ExpressionStanceList` |
+| `/expressions/stance/delete` | `nodeUuid` | `ExpressionStanceList` |
 | `/notifications/set` | `notificationUuid`、`read` 布尔值 | 空结果 |
 | `/notifications/read-all` | `type`：`expression_published` 或 `citation_created` | 空结果 |
 

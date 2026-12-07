@@ -37,13 +37,12 @@ type ImageInput struct {
 	Alt     string `json:"alt"`
 }
 
-// CreateActionInput 直接创建节点；行动和引用由用户输入，不经过 AI 生成。
+// CreateActionInput 直接创建节点；行动由用户输入，表达与正式引用在发布后通过 AI 生成。
 type CreateActionInput struct {
-	GraphID        string           `json:"graphUuid"`
-	ParentID       string           `json:"parentUuid,omitempty"`
-	ParentVersion  uint32           `json:"parentVersion,omitempty"`
-	ActionMarkdown string           `json:"actionMarkdown"`
-	Citations      []CitationStance `json:"citations"`
+	GraphID        string `json:"graphUuid"`
+	ParentID       string `json:"parentUuid,omitempty"`
+	ParentVersion  uint32 `json:"parentVersion,omitempty"`
+	ActionMarkdown string `json:"actionMarkdown"`
 }
 
 // UpdateExpressionInput 确认当前节点连续对话中形成的新表达。
@@ -212,6 +211,7 @@ type Transaction interface {
 	DocumentHistory(nodeID string) ([]DocumentVersionView, error)
 	DeleteNode(graphID, nodeID string) error
 	Revise(Revision) error
+	ReplaceCitations(graphID, nodeID string, sources []GenerationSource) error
 	NotifyExpressionPublished(nodeID string) error
 	NotifyCitationsPublished(nodeID string) error
 	Confirm(generationID, nodeID string, initial bool) error

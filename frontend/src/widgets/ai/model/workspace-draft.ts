@@ -7,7 +7,7 @@ export type AIDocumentDetails = { title: string; description: string; points: st
 
 /** 编辑器阅读状态：当前预览栏目，以及每个面板独立的滚动位置。 */
 export type WorkspaceView = {
-  tab: 'conversation' | 'objective' | 'expression' | 'guide'
+  tab: 'conversation' | 'objective' | 'citations' | 'expression' | 'guide'
   positions: Partial<Record<WorkspaceView['tab'], number>>
 }
 
@@ -106,7 +106,7 @@ function isGenerationState(value: Record<string, unknown>): boolean {
   return true
 }
 function isView(value: unknown): boolean {
-  const tabs = ['conversation', 'objective', 'expression']
+  const tabs = ['conversation', 'objective', 'citations', 'expression', 'guide']
   return isRecord(value) && tabs.includes(String(value.tab)) && isRecord(value.positions)
     && Object.entries(value.positions).every(([key, top]) => tabs.includes(key) && typeof top === 'number' && Number.isFinite(top) && top >= 0)
 }

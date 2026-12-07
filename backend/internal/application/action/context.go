@@ -53,18 +53,13 @@ func terminal(graph Graph, nodeID string) bool {
 	return true
 }
 
-// ResolveParent 校验建点时的接续规则：空图创建唯一开始节点，非空图必须接续任意已有节点，且接续节点不能重复作为引用来源。
-func ResolveParent(graph Graph, parentID string, parentVersion uint32, citations []CitationStance) (Node, bool, error) {
+// ResolveParent 校验建点时的接续规则：空图创建唯一开始节点，非空图必须接续任意已有节点。
+func ResolveParent(graph Graph, parentID string, parentVersion uint32) (Node, bool, error) {
 	if parentID == "" {
 		if len(graph.Nodes) > 0 {
 			return Node{}, false, fault.New(fault.Invalid, "已有节点的图必须选择一个接续节点")
 		}
 		return Node{}, false, nil
-	}
-	for _, citation := range citations {
-		if citation.SourceID == parentID {
-			return Node{}, false, fault.New(fault.Invalid, "接续节点不能同时作为引用来源")
-		}
 	}
 	for _, node := range graph.Nodes {
 		if node.ID == parentID {
@@ -75,6 +70,48 @@ func ResolveParent(graph Graph, parentID string, parentVersion uint32, citations
 		}
 	}
 	return Node{}, false, fault.New(fault.Conflict, "承接节点不属于当前图")
+}
+
+// ResolveExpressionCitations 校验表达对其他节点表达的正式引用：不允许引用自身、接续父节点或后代节点（防止成环）。
+func ResolveExpressionCitations(graph Graph, nodeID string, citations []CitationStance, actorID string) ([]GenerationSource, error) {
+	if len(citations) == 0 {
+		return nil, nil
+	}
+	sources, err := ResolveCitations(graph, citations, actorID)
+	if err != nil {
+		return nil, err
+	}
+	primaryParent := ""
+	outgoing := map[string][]string{}
+	for _, edge := range graph.Edges {
+		outgoing[edge.SourceID] = append(outgoing[edge.SourceID], edge.TargetID)
+		if edge.Kind == "primary" && edge.TargetID == nodeID {
+			primaryParent = edge.SourceID
+		}
+	}
+	descendants := map[string]bool{}
+	queue := []string{nodeID}
+	for len(queue) > 0 {
+		cur := queue[0]
+		queue = queue[1:]
+		if descendants[cur] {
+			continue
+		}
+		descendants[cur] = true
+		queue = append(queue, outgoing[cur]...)
+	}
+	for _, source := range sources {
+		if source.NodeID == nodeID {
+			return nil, fault.New(fault.Invalid, "不能引用节点自己的表达")
+		}
+		if primaryParent != "" && source.NodeID == primaryParent {
+			return nil, fault.New(fault.Invalid, "接续节点不能同时作为引用来源")
+		}
+		if descendants[source.NodeID] {
+			return nil, fault.New(fault.Invalid, "不能引用当前节点的后续节点，避免形成循环")
+		}
+	}
+	return sources, nil
 }
 
 // EditableNode 验证当前节点版本，供表达 AI 对话与最终确认共用；表达允许在节点被接续后继续修改。

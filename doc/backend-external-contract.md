@@ -37,7 +37,7 @@ API 启动时以及每小时扫描最多一百个过期候选，管理命令 `go
 
 ## 平台 AI 生成
 
-行动和引用由 `POST /actions/create` 直接写入，不经过 AI。只有表达使用平台 AI。
+行动由 `POST /actions/create` 直接写入，不经过 AI。只有表达（以及表达之间的正式引用关系）在生成和发布流程中处理。
 
 POST `/ai/generate`：Bearer token 和 UUID 格式的 `Idempotency-Key`。浏览器离开或断开只会中止等待，已受理的生成在服务端继续完成并落库；重新进入工作区时用同一幂等键恢复读取或轮询。当前不是持久任务队列，服务进程重启仍会丢失正在处理的 pending 任务，需要重新发起。
 
@@ -51,11 +51,12 @@ type GenerateInput = {
   nodeUuid: string
   expectedVersion: number
   messages: string[]
+  citations?: CitationInput[]
   currentDocument?: string
 }
 ```
 
-表达生成读取当前节点、当前分支中本人已发布的行动、当前节点引用其他人的表达及观点、引用态度和图级表达提示词。引用只作关系背景，不会继承被引用表达；表达不会从父节点继承。每条用户消息最多 1000 字符，每轮合计最多一万字符、最多 50 条。浏览器不能提供 system prompt、平台 key 或上游地址。
+表达生成读取当前节点、当前分支中本人已发布的行动、本轮提交的引用表达及观点/态度，以及图级表达提示词。引用只作关系背景，不会继承被引用表达；表达不会从父节点继承。每条用户消息最多 1000 字符，每轮合计最多一万字符、最多 50 条。浏览器不能提供 system prompt、平台 key 或上游地址。
 
 首次请求短事务登记 pending，事务外调用平台模型，再短事务保存输出；重复键同输入只读取原任务，同键不同输入返回 409。返回：
 
@@ -78,6 +79,8 @@ type GenerationView = {
 生成成功后，客户端用 `updateExpression` 确认表达；确认不创建新行动。表达可以为空，节点不以表达完整作为存在或接续条件，且节点被接续后仍可随时通过 AI 生成或修改表达。
 
 GET `/actions/document-history?nodeUuid=UUID`：返回节点自己发布过的表达版本，不沿祖先继承。
+
+GET `/expressions/stance/getList?nodeUuid=UUID`：读取指定表达下方任意人发表的轻表态列表与分态计数；POST `/expressions/stance/set` 与 `/expressions/stance/delete` 分别用于发表/修改和撤回表态。
 
 POST `/actions/delete`：token，JSON `{nodeUuid, expectedVersion}`。只允许作者删除尚未被接续的终端节点；删除节点文档、引用和图片关系。
 
