@@ -1,18 +1,47 @@
-import { MessageCircle, UsersRound } from 'lucide-react'
+import { Clock, Footprints, Link2, MessageCircle, UsersRound } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import type { Graph } from '../model/types'
 import { defaultGraphBackground } from '../lib/appearance'
+import { formatFullPublicationTime, formatPublicationTime } from '../../../shared/lib/date'
 import { ImagePreviewTrigger } from '../../../shared/ui/ImagePreviewTrigger'
 import { Tooltip } from '../../../shared/ui/tooltip/Tooltip'
 import { GraphAvatar } from './GraphAvatar'
 
-/** 图文分离式行动图头部：上方干净的 5:1 横幅支持点击预览，下方纯纸色区域展示圆角方形头像、标题、统计与操作按钮。 */
-export function GraphHeader({ graph, participantCount, expressionCount, actions }: { graph: Graph; participantCount: number; expressionCount: number; actions?: ReactNode }) {
+type GraphHeaderProps = {
+  graph: Graph
+  participantCount: number
+  expressionCount: number
+  citationCount: number
+  actionCount: number
+  lastActionAt?: string
+  owner?: ReactNode
+  actions?: ReactNode
+}
+
+/** 图文分离式行动图头部：上方干净的 5:1 横幅支持点击预览，下方纯纸色区域展示圆角方形头像、标题、4 项统计、轻量元信息与操作按钮。 */
+export function GraphHeader({
+  graph,
+  participantCount,
+  expressionCount,
+  citationCount,
+  actionCount,
+  lastActionAt,
+  owner,
+  actions,
+}: GraphHeaderProps) {
   const [failedCover, setFailedCover] = useState<string>()
   const coverUrl = graph.backgroundImage?.trim()
   const coverSource = coverUrl && coverUrl !== failedCover ? coverUrl : defaultGraphBackground
   const avatarUrl = graph.avatar?.trim()
   const avatarNode = <GraphAvatar graph={graph} size="header" />
+
+  const hasMeta = Boolean(owner || lastActionAt)
+  const statItems = [
+    { icon: UsersRound, count: participantCount, label: `${participantCount} 人参与` },
+    { icon: MessageCircle, count: expressionCount, label: `${expressionCount} 条表达` },
+    { icon: Link2, count: citationCount, label: `${citationCount} 条引用` },
+    { icon: Footprints, count: actionCount, label: `${actionCount} 条行动` },
+  ]
 
   return (
     <header className="border-b border-line pb-4">
@@ -43,18 +72,32 @@ export function GraphHeader({ graph, participantCount, expressionCount, actions 
         <div className="min-w-0 flex-1 pb-0.5 pt-10">
           <h2 className="break-words text-lg font-semibold leading-[1.35] tracking-[-.025em] text-ink">{graph.title}</h2>
           <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm leading-5 text-muted">
-            <Tooltip content={`${participantCount} 人参与`}>
-              <span className="inline-flex items-center gap-1 whitespace-nowrap tabular-nums" data-tooltip={`${participantCount} 人参与`}>
-                <UsersRound size={14} strokeWidth={1.8} />
-                {participantCount}
-              </span>
-            </Tooltip>
-            <Tooltip content={`${expressionCount} 条表达`}>
-              <span className="inline-flex items-center gap-1 whitespace-nowrap tabular-nums" data-tooltip={`${expressionCount} 条表达`}>
-                <MessageCircle size={14} strokeWidth={1.8} />
-                {expressionCount}
-              </span>
-            </Tooltip>
+            {statItems.map(({ icon: Icon, count, label }) => (
+              <Tooltip key={label} content={label}>
+                <span className="inline-flex items-center gap-1 whitespace-nowrap tabular-nums" data-tooltip={label}>
+                  <Icon size={14} strokeWidth={1.8} />
+                  {count}
+                </span>
+              </Tooltip>
+            ))}
+            {hasMeta && (
+              <>
+                <span className="h-3 w-px bg-line" />
+                {owner && (
+                  <span className="inline-flex items-center gap-1 whitespace-nowrap text-xs text-muted">
+                    图主 {owner}
+                  </span>
+                )}
+                {lastActionAt && (
+                  <span className="inline-flex items-center gap-1 whitespace-nowrap text-xs text-muted">
+                    <Clock size={12} strokeWidth={1.8} />
+                    <time dateTime={lastActionAt} title={`最近活跃：${formatFullPublicationTime(lastActionAt)}`}>
+                      最近活跃 {formatPublicationTime(lastActionAt)}
+                    </time>
+                  </span>
+                )}
+              </>
+            )}
           </div>
         </div>
         {actions && <div className="ml-auto flex shrink-0 items-center pb-0.5">{actions}</div>}

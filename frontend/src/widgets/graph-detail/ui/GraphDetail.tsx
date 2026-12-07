@@ -22,6 +22,7 @@ import {ActionPostList} from '../../action-posts/ui/ActionPostList'
 import {CitationList} from '../../citation-list/ui/CitationList'
 import {GraphHeader} from '../../../entities/graph/ui/GraphHeader'
 import {GraphDetailsAside} from '../../graph-details/ui/GraphDetailsAside'
+import {ProfilePreview} from '../../../entities/profile/ui/ProfilePreview'
 import {FollowButton} from '../../../features/follow/ui/FollowButton'
 import {SearchInput} from '../../../shared/ui/SearchInput'
 import {GraphExploreModal} from './GraphExploreModal'
@@ -149,6 +150,8 @@ export function GraphDetail({
     const defaultNode = endpoints[0] ?? facts[0]
     const highlightedPath = useMemo(() => highlightTipId ? getAncestors(actions, highlightTipId) : [], [actions, highlightTipId])
     const references = useMemo(() => getActionReferences(actions), [actions])
+    const citationCount = useMemo(() => references.filter((reference) => reference.isCitation).length, [references])
+    const ownerProfile = useMemo(() => users.find((user) => user.uuid === graph.ownerUuid), [users, graph.ownerUuid])
     const citationCountsByNode = useMemo(() => {
         const counts = new Map<string, number>()
         for (const reference of references) {
@@ -349,6 +352,18 @@ export function GraphDetail({
             }}
         >
             <GraphHeader graph={graph} participantCount={participantUuids.length} expressionCount={expressionNodes.length}
+                         citationCount={citationCount}
+                         actionCount={actions.length}
+                         lastActionAt={facts[0]?.createdAt ?? graph.lastActionAt}
+                         owner={ownerProfile?.name ? (
+                             <ProfilePreview
+                                 profile={ownerProfile}
+                                 userUuid={graph.ownerUuid}
+                                 className="font-medium text-copy transition hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+                             >
+                                 {ownerProfile.name}
+                             </ProfilePreview>
+                         ) : undefined}
                          actions={<div className="flex items-center gap-2">
                              <FollowButton kind="graph" name={graph.title} following={following}
                                            onChange={(next) => onSetGraphFollow(graph.uuid, next)}/>

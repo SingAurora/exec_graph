@@ -97,6 +97,13 @@ describe('GraphDetail natural scroll & floating explore modal', () => {
     expect(tablistHtml).not.toContain('探索')
     expect(html).not.toContain('-trigger-explore"')
     expect(html).toContain('sticky top-[var(--graph-sticky-top)]')
+    expect(html).toContain('data-tooltip="1 人参与"')
+    expect(html).toContain('data-tooltip="1 条表达"')
+    expect(html).toContain('data-tooltip="0 条引用"')
+    expect(html).toContain('data-tooltip="1 条行动"')
+    expect(html).toContain('图主')
+    expect(html).toContain('乔')
+    expect(html).toContain('最近活跃')
     expect(html).toContain('h-10 w-full px-3')
     expect(html).not.toContain('重新铺满')
     expect(html).not.toContain('在此滚动页面')
@@ -108,6 +115,10 @@ describe('GraphDetail natural scroll & floating explore modal', () => {
       graph,
       participantCount: 3,
       expressionCount: 5,
+      citationCount: 2,
+      actionCount: 8,
+      lastActionAt: '2026-12-01T08:30:00+08:00',
+      owner: createElement('a', { href: '#profile?user=user-1' }, '乔'),
       actions: createElement('button', { type: 'button' }, '创建新节点'),
     }))
     expect(fullHtml).toContain('aspect-[5/1]')
@@ -116,6 +127,12 @@ describe('GraphDetail natural scroll & floating explore modal', () => {
     expect(fullHtml).toContain('一锅番茄面的复盘与引用')
     expect(fullHtml).toContain('data-tooltip="3 人参与"')
     expect(fullHtml).toContain('data-tooltip="5 条表达"')
+    expect(fullHtml).toContain('data-tooltip="2 条引用"')
+    expect(fullHtml).toContain('data-tooltip="8 条行动"')
+    expect(fullHtml).toContain('图主')
+    expect(fullHtml).toContain('乔')
+    expect(fullHtml).toContain('最近活跃')
+    expect(fullHtml).toContain('<time')
     expect(fullHtml).not.toContain('<dl')
     expect(fullHtml).toContain('创建新节点')
     expect(fullHtml).not.toContain('min-h-[240px]')
