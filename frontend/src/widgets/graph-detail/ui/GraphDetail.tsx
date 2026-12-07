@@ -1,5 +1,5 @@
-import {ArrowUpDown, Footprints, Link2, Maximize2, MessageCircle, Plus, Settings2, Sparkles} from 'lucide-react'
-import {type CSSProperties, type ReactNode, type RefObject, useCallback, useLayoutEffect, useMemo, useRef, useState} from 'react'
+import {Footprints, Link2, MessageCircle, Plus, Settings2, Sparkles} from 'lucide-react'
+import {type CSSProperties, type ReactNode, useCallback, useLayoutEffect, useMemo, useRef, useState} from 'react'
 import type {ActionDocumentMode, ActionNode, BranchMode, CitationStance} from '../../../entities/action/model/types'
 import {getActionParentUuids, getAncestors} from '../../../entities/action/lib/graph'
 import {getActionExpressionNodes, sortActionsNewestFirst} from '../../../entities/action/lib/expressions'
@@ -27,6 +27,7 @@ import {GraphDetailsAside} from '../../graph-details/ui/GraphDetailsAside'
 import {FollowButton} from '../../../features/follow/ui/FollowButton'
 import {ListEmptyState} from '../../../shared/ui/empty-state/EmptyState'
 import {SearchInput} from '../../../shared/ui/SearchInput'
+import {getRetainedTabScrollTop} from '../../../shared/lib/tab-scroll'
 import {useAppearanceStore} from '../../../features/appearance/model/appearance-store'
 import {
     clearGraphTabSearch,
@@ -58,8 +59,8 @@ export type GraphDetailProps = {
 type GraphSelection = { kind: 'node' | 'reference'; id: string }
 type GraphTab = 'expressions' | 'citations' | 'facts' | 'explore' | 'settings'
 
-/** 图详情各列表 Tab 共用的两栏布局：左侧内容，右侧图信息。 */
-const listLayoutClass = 'grid h-[var(--graph-panel-height)] min-h-0 grid-cols-[minmax(0,1fr)_220px] items-start gap-7 max-[800px]:h-auto max-[800px]:grid-cols-1'
+/** 图详情各列表 Tab 共用的两栏布局：左侧内容随页面自然滚动，右侧图信息随视口吸顶。 */
+const listLayoutClass = 'grid grid-cols-[minmax(0,1fr)_220px] items-start gap-7 max-[800px]:grid-cols-1'
 
 type GraphSidebarProps = {
     graph: Graph
@@ -84,43 +85,20 @@ function GraphSidebar({graph, actionCount, lastActionAt, participantUuids, users
     )
 }
 
-/** 固定高度面板右侧的滚动提示，只说明页面仍可上下滚动。 */
-function ScrollHintRail() {
-    return (
-        <aside className="pointer-events-none absolute inset-y-0 -right-7 z-10 w-6">
-            <p className="sticky top-[calc(50dvh-64px)] flex w-6 flex-col items-center gap-2 rounded-full bg-soft px-1 py-3 text-xs leading-4 text-muted">
-                <ArrowUpDown size={14} className="shrink-0"/>
-                <span className="[writing-mode:vertical-rl]">在此滚动页面</span>
-            </p>
-        </aside>
-    )
-}
+type GraphListPanelProps = GraphSidebarProps & { children: ReactNode }
 
-type GraphListPanelProps = GraphSidebarProps & { children: ReactNode; contentRef?: RefObject<HTMLDivElement | null> }
-
-/** 列表 Tab 的统一容器；左侧内容独立滚动，右侧图信息保持固定。 */
-function GraphListPanel({children, contentRef, ...sidebar}: GraphListPanelProps) {
+/** 列表 Tab 的统一容器；左侧内容全页自然滚动，右侧图信息保持吸顶。 */
+function GraphListPanel({children, ...sidebar}: GraphListPanelProps) {
     return (
-        <div className="relative mt-5">
+        <div className="mt-2">
             <div className={listLayoutClass}>
-                <div ref={contentRef} className="h-full min-h-0 overflow-y-auto overscroll-contain pr-2 max-[800px]:h-auto max-[800px]:overflow-visible">
+                <div className="min-w-0">
                     {children}
                 </div>
-                <GraphSidebar {...sidebar} />
+                <div className="sticky top-[var(--graph-sticky-top)] max-[800px]:static">
+                    <GraphSidebar {...sidebar} />
+                </div>
             </div>
-            <ScrollHintRail />
-        </div>
-    )
-}
-
-/** 没有右侧图信息的固定高度面板，例如图设置。 */
-function FixedContentPanel({children, contentRef}: {children: ReactNode; contentRef: RefObject<HTMLDivElement | null>}) {
-    return (
-        <div className="relative mt-5">
-            <div ref={contentRef} className="h-[var(--graph-panel-height)] min-h-0 overflow-y-auto overscroll-contain pr-2 max-[800px]:h-auto max-[800px]:overflow-visible">
-                {children}
-            </div>
-            <ScrollHintRail />
         </div>
     )
 }
@@ -148,13 +126,11 @@ export function GraphDetail({
     const graphBackground = useAppearanceStore((state) => state.graphBackground)
     const handledExternalFocus = useRef<string | undefined>(undefined)
     const workspaceRef = useRef<HTMLDivElement>(null)
+    const navAnchorRef = useRef<HTMLDivElement>(null)
     const headerRef = useRef<HTMLDivElement>(null)
     const [headerHeight, setHeaderHeight] = useState(44)
-    const expressionsScroll = useRef<HTMLDivElement>(null)
-    const citationsScroll = useRef<HTMLDivElement>(null)
-    const factsScroll = useRef<HTMLDivElement>(null)
-    const settingsScroll = useRef<HTMLDivElement>(null)
     const tabScroll = useRef<Partial<Record<GraphTab, number>>>({})
+    const pendingScroll = useRef<number | undefined>(undefined)
     const pendingLocate = useRef(false)
     const lastTab = useRef<GraphTab>('expressions')
     const wasActive = useRef(active)
@@ -226,22 +202,24 @@ export function GraphDetail({
         setDetailsVisible(false)
     }
 
-    // ── Tab 与阅读位置：列表在固定面板内滚动，只记录各自内容区的 scrollTop ──
-    const listScroll = useCallback((tab: GraphTab) => {
-        if (tab === 'expressions') return expressionsScroll.current
-        if (tab === 'citations') return citationsScroll.current
-        if (tab === 'facts') return factsScroll.current
-        if (tab === 'settings') return settingsScroll.current
-        return null
-    }, [])
+    // ── Tab 与阅读位置：普通列表和设置随窗口自然滚动，进入探索自动回顶并铺满视口 ──
     const rememberTabScroll = useCallback((tab: GraphTab = activeTab) => {
-        const container = listScroll(tab)
-        if (container) tabScroll.current[tab] = container.scrollTop
-    }, [activeTab, listScroll])
+        if (tab !== 'explore') tabScroll.current[tab] = window.scrollY
+    }, [activeTab])
     const switchTab = (tab: GraphTab) => {
         if (tab === activeTab) return
-        rememberTabScroll()
-        if (tab === 'explore') setVisitedExplore(true)
+        const currentTop = window.scrollY
+        if (activeTab !== 'explore') tabScroll.current[activeTab] = currentTop
+        if (tab === 'explore') {
+            setVisitedExplore(true)
+            pendingScroll.current = 0
+            pendingLocate.current = true
+        } else if (activeTab === 'explore') {
+            pendingScroll.current = tabScroll.current[tab] ?? 0
+        } else {
+            const navTop = navAnchorRef.current ? navAnchorRef.current.getBoundingClientRect().top + currentTop : currentTop
+            pendingScroll.current = getRetainedTabScrollTop(tabScroll.current[tab], currentTop, navTop)
+        }
         setActiveTab(tab)
     }
     useLayoutEffect(() => {
@@ -257,18 +235,15 @@ export function GraphDetail({
         lastTab.current = activeTab
         const locate = pendingLocate.current && activeTab === 'explore'
         pendingLocate.current = false
-        // 等 Tab 面板完成显隐后再定位；离开时取消动画帧，避免隐藏页面的回调抢走滚动位置。
+        const targetTop = activeTab === 'explore' ? 0 : (pendingScroll.current ?? (returning ? tabScroll.current[activeTab] : undefined))
+        pendingScroll.current = undefined
+        // 等新面板完成布局后再恢复阅读位置；离开时取消动画帧，避免隐藏页面的回调抢走滚动位置。
         const frame = window.requestAnimationFrame(() => {
-            if (locate) {
-                workspaceRef.current?.focus({preventScroll: true})
-                workspaceRef.current?.scrollIntoView({block: 'start', behavior: 'instant'})
-                return
-            }
-            const container = listScroll(activeTab)
-            if (container) container.scrollTop = tabScroll.current[activeTab] ?? 0
+            if (targetTop !== undefined) window.scrollTo({top: targetTop, behavior: 'instant'})
+            if (locate) workspaceRef.current?.focus({preventScroll: true})
         })
         return () => window.cancelAnimationFrame(frame)
-    }, [activeTab, active, listScroll, rememberTabScroll])
+    }, [activeTab, active, rememberTabScroll])
 
     // ── 事件处理：从列表进入探索、创建、编辑、归档都先记住当前阅读位置 ──
     const openInExplore = (node: ActionNode, mode: ActionDocumentMode) => {
@@ -308,8 +283,12 @@ export function GraphDetail({
         setVisitedExplore(true)
         setFocusRequest((value) => value + 1)
         pendingLocate.current = true
+        pendingScroll.current = 0
         setActiveTab('explore')
-        const frame = window.requestAnimationFrame(() => workspaceRef.current?.scrollIntoView({block: 'start', behavior: 'instant'}))
+        const frame = window.requestAnimationFrame(() => {
+            window.scrollTo({top: 0, behavior: 'instant'})
+            workspaceRef.current?.focus({preventScroll: true})
+        })
         return () => window.cancelAnimationFrame(frame)
     }, [active, externalFocus, actions, references])
     const createAction = () => {
@@ -371,7 +350,7 @@ export function GraphDetail({
     )
 
 
-    // 头部高度包含搜索栏；面板高度由实际高度计算，避免依赖固定 dvh 偏移。
+    // 头部高度包含搜索栏；右侧图信息吸顶偏移由实际高度决定。
     useLayoutEffect(() => {
         const element = headerRef.current
         if (!element) return
@@ -383,52 +362,44 @@ export function GraphDetail({
         return () => { observer.disconnect(); window.removeEventListener('resize', update) }
     }, [activeTab])
 
-    // 顶部“重新铺满”只把当前头部对齐到视口；面板高度已按头部计算。
-    const fitActivePanel = () => {
-        const top = headerRef.current?.getBoundingClientRect().top ?? 0
-        window.scrollBy({top, behavior: 'instant'})
-    }
+    const isExplore = activeTab === 'explore'
 
     // ── 渲染：顶部图信息、Tab 列表和各 Tab 内容 ──
     return (
-        <section className="max-w-[1000px] pt-0 max-[700px]:pt-7" style={{'--graph-panel-height': `calc(100dvh - ${headerHeight + 20}px)`} as CSSProperties} onClickCapture={(event) => {
-            const link = event.target instanceof Element ? event.target.closest('a') : null
-            if (link?.getAttribute('href')?.startsWith('#profile?')) {
-                rememberPagePosition()
-            }
-        }}>
-            <GraphHeader graph={graph} participantCount={participantUuids.length} expressionCount={expressionNodes.length}
+        <section
+            className={isExplore
+                ? 'flex h-[calc(100dvh-30px)] min-h-[460px] max-w-[1000px] flex-col pb-4 max-[700px]:h-auto max-[700px]:min-h-0 max-[700px]:pt-7'
+                : 'max-w-[1000px] pt-0 pb-20 max-[700px]:pt-7'}
+            style={{'--graph-sticky-top': `${headerHeight + 4}px`} as CSSProperties}
+            onClickCapture={(event) => {
+                const link = event.target instanceof Element ? event.target.closest('a') : null
+                if (link?.getAttribute('href')?.startsWith('#profile?')) {
+                    rememberPagePosition()
+                }
+            }}
+        >
+            <GraphHeader graph={graph} compact={isExplore} participantCount={participantUuids.length} expressionCount={expressionNodes.length}
                          actions={<div className="flex items-center gap-2">
                              <FollowButton kind="graph" name={graph.title} following={following}
                                            onChange={(next) => onSetGraphFollow(graph.uuid, next)}/>
                              <button className="header-action font-semibold" type="button" onClick={createAction}><Plus size={16}/>创建新节点
                              </button>
                          </div>}/>
-            <TabsRoot value={activeTab} onValueChange={(value) => switchTab(value as GraphTab)}>
-                <div ref={headerRef} className="sticky top-0 z-20 mt-[23px] bg-paper">
-                    <div className="flex items-center gap-3">
-                        <div className="min-w-0 flex-1">
-                            <TabsList flush showDivider={false}>
-                                <TabsTrigger value="expressions"><span className="inline-flex items-center gap-1.5"><MessageCircle
-                                    size={16}/>表达</span></TabsTrigger>
-                                <TabsTrigger value="citations"><span className="inline-flex items-center gap-1.5"><Link2
-                                    size={16}/>引用</span></TabsTrigger>
-                                <TabsTrigger value="facts"><span className="inline-flex items-center gap-1.5"><Footprints
-                                    size={16}/>行动</span></TabsTrigger>
-                                <TabsTrigger value="explore"><span className="inline-flex items-center gap-1.5"><Sparkles
-                                    size={16}/>探索</span></TabsTrigger>
-                                {canAccessSettings && <TabsTrigger value="settings"><span className="inline-flex items-center gap-1.5"><Settings2
-                                    size={16}/>设置</span></TabsTrigger>}
-                            </TabsList>
-                        </div>
-                        <button
-                            className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-line bg-surface px-2.5 py-1.5 text-xs font-medium text-muted transition hover:border-signal hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
-                            type="button"
-                            title="重新铺满：将当前面板对齐当前窗口"
-                            onClick={fitActivePanel}>
-                            <Maximize2 size={14}/>重新铺满
-                        </button>
-                    </div>
+            <TabsRoot value={activeTab} onValueChange={(value) => switchTab(value as GraphTab)} className={isExplore ? 'flex min-h-0 flex-1 flex-col' : undefined}>
+                {!isExplore && <div ref={navAnchorRef} className="mt-[23px]" />}
+                <div ref={headerRef} className={isExplore ? 'sticky top-0 z-20 shrink-0 bg-paper pt-2' : 'sticky top-0 z-20 bg-paper pb-3'}>
+                    <TabsList flush showDivider={false}>
+                        <TabsTrigger value="expressions"><span className="inline-flex items-center gap-1.5"><MessageCircle
+                            size={16}/>表达</span></TabsTrigger>
+                        <TabsTrigger value="citations"><span className="inline-flex items-center gap-1.5"><Link2
+                            size={16}/>引用</span></TabsTrigger>
+                        <TabsTrigger value="facts"><span className="inline-flex items-center gap-1.5"><Footprints
+                            size={16}/>行动</span></TabsTrigger>
+                        {canAccessSettings && <TabsTrigger value="settings"><span className="inline-flex items-center gap-1.5"><Settings2
+                            size={16}/>设置</span></TabsTrigger>}
+                        <TabsTrigger value="explore" className="ml-auto"><span className="inline-flex items-center gap-1.5"><Sparkles
+                            size={16}/>探索</span></TabsTrigger>
+                    </TabsList>
                     {(activeTab === 'expressions' || activeTab === 'citations' || activeTab === 'facts') && (
                         <div className="mt-3 grid grid-cols-[minmax(0,1fr)_220px] gap-7 max-[800px]:grid-cols-1">
                             <div className="flex flex-wrap items-center gap-2.5">
@@ -483,7 +454,7 @@ export function GraphDetail({
                 </div>
                 <TabsContent value="expressions" keepMounted>
                     <GraphListPanel graph={graph} actionCount={actions.length} lastActionAt={facts[0]?.createdAt}
-                                    participantUuids={participantUuids} users={users} contentRef={expressionsScroll}>
+                                    participantUuids={participantUuids} users={users}>
                         {tabSearch.submitted.expressions && <p className="pb-2 text-xs leading-5 text-muted">找到 {visibleExpressions.length} 条表达</p>}
                         <ActionPostList nodes={visibleExpressions} actions={actions} users={users} mode="expression" infinite searchQuery={tabSearch.submitted.expressions}
                                         active={active && activeTab === 'expressions'} onExplore={openInExplore}/>
@@ -491,7 +462,7 @@ export function GraphDetail({
                 </TabsContent>
                 <TabsContent value="citations" keepMounted>
                     <GraphListPanel graph={graph} actionCount={actions.length} lastActionAt={facts[0]?.createdAt}
-                                    participantUuids={participantUuids} users={users} contentRef={citationsScroll}>
+                                    participantUuids={participantUuids} users={users}>
                         {tabSearch.submitted.citations && <p className="pb-2 text-xs leading-5 text-muted">找到 {visibleCitations.length} 条引用</p>}
                         <CitationList references={visibleCitations} users={users} active={active && activeTab === 'citations'}
                                       infinite searchQuery={tabSearch.submitted.citations} filtered={Boolean(tabSearch.submitted.citations || citationStance)} onExplore={openCitationInExplore}
@@ -500,16 +471,16 @@ export function GraphDetail({
                 </TabsContent>
                 <TabsContent value="facts" keepMounted>
                     <GraphListPanel graph={graph} actionCount={actions.length} lastActionAt={facts[0]?.createdAt}
-                                    participantUuids={participantUuids} users={users} contentRef={factsScroll}>
+                                    participantUuids={participantUuids} users={users}>
                         {tabSearch.submitted.facts && <p className="pb-2 text-xs leading-5 text-muted">找到 {visibleFacts.length} 条行动</p>}
                         <ActionPostList nodes={visibleFacts} actions={actions} users={users} mode="objective" infinite searchQuery={tabSearch.submitted.facts}
                                         active={active && activeTab === 'facts'} onExplore={openInExplore}/>
                     </GraphListPanel>
                 </TabsContent>
-                <TabsContent value="explore" keepMounted={visitedExplore}>
-                    {!actions.length ? <ListEmptyState/> : <div className="relative mt-5">
+                <TabsContent value="explore" keepMounted={visitedExplore} className="mt-3 flex min-h-0 flex-1 flex-col">
+                    {!actions.length ? <ListEmptyState/> : (
                         <div ref={workspaceRef}
-                             className={`grid h-[var(--graph-panel-height)] overflow-hidden rounded-lg border border-line bg-surface outline-none ${detailsVisible ? 'grid-cols-[342px_minmax(0,1fr)]' : 'grid-cols-1'}`}
+                             className={`grid min-h-0 flex-1 overflow-hidden rounded-lg border border-line bg-surface outline-none max-[700px]:h-[72dvh] max-[700px]:flex-none ${detailsVisible ? 'grid-cols-[342px_minmax(0,1fr)]' : 'grid-cols-1'}`}
                              tabIndex={-1}>
                             <ActionGraph actions={actions} highlightedPath={highlightedPath} users={users} selectedId={selected?.uuid}
                                          selectedReferenceUuid={selectedReference?.uuid} showLegend={showActionGraphLegend}
@@ -528,19 +499,16 @@ export function GraphDetail({
                                 {readingPane}
                             </ActionReadingPane>
                         </div>
-                        <ScrollHintRail />
-                    </div>}
+                    )}
                 </TabsContent>
                 {canAccessSettings &&
                     <TabsContent value="settings" keepMounted>
-                        <FixedContentPanel contentRef={settingsScroll}>
-                            <GraphSettingsPanel id="graph-settings" graph={graph} canEdit={canEditGraph}
-                                                onSave={(patch) => onUpdateGraph(graph.uuid, patch)}
-                                                deletionAction={isParticipant &&
-                                                    <DeleteGraph title={graph.title} nodeCount={actions.length}
-                                                                 disabledReason={deletionDisabledReason}
-                                                                 onDelete={(count) => onDeleteGraph(graph.uuid, count)} />} />
-                        </FixedContentPanel>
+                        <GraphSettingsPanel id="graph-settings" graph={graph} canEdit={canEditGraph}
+                                            onSave={(patch) => onUpdateGraph(graph.uuid, patch)}
+                                            deletionAction={isParticipant &&
+                                                <DeleteGraph title={graph.title} nodeCount={actions.length}
+                                                             disabledReason={deletionDisabledReason}
+                                                             onDelete={(count) => onDeleteGraph(graph.uuid, count)} />} />
                     </TabsContent>}
             </TabsRoot>
         </section>

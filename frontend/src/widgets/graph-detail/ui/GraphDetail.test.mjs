@@ -4,6 +4,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { ToastProvider } from '../../../shared/ui/toast/Toast.tsx'
 import { TooltipProvider } from '../../../shared/ui/tooltip/Tooltip.tsx'
+import { GraphHeader } from '../../../entities/graph/ui/GraphHeader.tsx'
 import { GraphDetail } from './GraphDetail.tsx'
 
 const graph = {
@@ -44,8 +45,8 @@ const actions = [{
   nodeReady: true,
 }]
 
-describe('GraphDetail two-row filter header', () => {
-  test('renders tabs and fit button on the first row and wide search with sort pills on the second row', () => {
+describe('GraphDetail natural scroll & right-aligned explore tab', () => {
+  test('places 探索 on the far right, removes fit/scroll-rail wrappers, keeps two-row search and sticky aside', () => {
     const client = new QueryClient()
     const html = renderToStaticMarkup(createElement(
       QueryClientProvider,
@@ -77,19 +78,51 @@ describe('GraphDetail two-row filter header', () => {
       ),
     ))
 
-    const tabPos = html.indexOf('表达')
-    const fitButtonPos = html.indexOf('重新铺满')
+    const exprTabPos = html.indexOf('role="tab"')
+    const settingsPos = html.indexOf('设置')
+    const explorePos = html.indexOf('探索')
     const secondRowPos = html.indexOf('mt-3 grid grid-cols-[minmax(0,1fr)_220px]')
     const searchPos = html.indexOf('placeholder="搜索表达标题或正文"')
     const sortCitationsPos = html.indexOf('最多引用')
-    const sortRecentPos = html.indexOf('近期活跃')
 
-    expect(tabPos).toBeGreaterThan(-1)
-    expect(fitButtonPos).toBeGreaterThan(tabPos)
-    expect(secondRowPos).toBeGreaterThan(fitButtonPos)
+    expect(exprTabPos).toBeGreaterThan(-1)
+    expect(settingsPos).toBeGreaterThan(exprTabPos)
+    expect(explorePos).toBeGreaterThan(settingsPos)
+    expect(secondRowPos).toBeGreaterThan(explorePos)
     expect(searchPos).toBeGreaterThan(secondRowPos)
     expect(sortCitationsPos).toBeGreaterThan(searchPos)
-    expect(sortRecentPos).toBeGreaterThan(sortCitationsPos)
+
+    expect(html).toMatch(/role="tab"[^>]*ml-auto[^>]*>.*?探索/)
+    expect(html).toContain('sticky top-[var(--graph-sticky-top)]')
     expect(html).toContain('h-10 w-full px-3')
+    expect(html).not.toContain('重新铺满')
+    expect(html).not.toContain('在此滚动页面')
+    expect(html).not.toContain('overflow-y-auto overscroll-contain pr-2')
+  })
+
+  test('GraphHeader renders full cover by default and compact single-row bar when compact is true', () => {
+    const fullHtml = renderToStaticMarkup(createElement(GraphHeader, {
+      graph,
+      participantCount: 3,
+      expressionCount: 5,
+      actions: createElement('button', { type: 'button' }, '创建新节点'),
+    }))
+    expect(fullHtml).toContain('min-h-[240px]')
+    expect(fullHtml).toContain('一锅番茄面的复盘与引用')
+    expect(fullHtml).toContain('创建新节点')
+
+    const compactHtml = renderToStaticMarkup(createElement(GraphHeader, {
+      graph,
+      participantCount: 3,
+      expressionCount: 5,
+      compact: true,
+      actions: createElement('button', { type: 'button' }, '创建新节点'),
+    }))
+    expect(compactHtml).not.toContain('min-h-[240px]')
+    expect(compactHtml).toContain('min-h-[52px]')
+    expect(compactHtml).toContain('一锅番茄面的复盘与引用')
+    expect(compactHtml).toContain('3')
+    expect(compactHtml).toContain('5')
+    expect(compactHtml).toContain('创建新节点')
   })
 })
