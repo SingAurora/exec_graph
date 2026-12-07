@@ -18,6 +18,7 @@ type Props = {
   active: boolean
   infinite?: boolean
   searchQuery?: string
+  filtered?: boolean
   showEnd?: boolean
   showNodeCodes?: boolean
   showTypeBadge?: boolean
@@ -42,15 +43,16 @@ const stanceBorderClass = {
 } as const
 
 /** 引用栏目展示行为记录：首行突出“谁以何态度引用了谁”，第二行独立展示源表达标题，下方展示观点。 */
-export function CitationList({ references, users, active, infinite = true, searchQuery, showEnd, showNodeCodes = false, showTypeBadge = false, dividers = true, unreadTargetUuids, onExplore, onOpenSource, renderContext, renderTrailing }: Props) {
+export function CitationList({ references, users, active, infinite = true, searchQuery, filtered = false, showEnd, showNodeCodes = false, showTypeBadge = false, dividers = true, unreadTargetUuids, onExplore, onOpenSource, renderContext, renderTrailing }: Props) {
   const citations = useMemo(() => references.filter((reference) => reference.isCitation), [references])
   const usersById = useMemo(() => new Map(users.map((user) => [user.uuid, user])), [users])
   const { visibleCount, endRef, hasMore } = useInfiniteList({ itemCount: citations.length, infinite, active })
 
   if (!citations.length) {
+    const hasQuery = Boolean(searchQuery?.trim())
     return (
-      searchQuery?.trim()
-        ? <EmptyState compact title="没有找到匹配的引用" description="换个关键词试试" />
+      hasQuery || filtered
+        ? <EmptyState compact title="没有找到匹配的引用" description={hasQuery ? '换个关键词试试' : '试试切换其他筛选条件'} />
         : <ListEmptyState />
     )
   }

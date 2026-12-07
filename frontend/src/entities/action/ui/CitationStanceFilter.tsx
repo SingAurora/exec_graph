@@ -1,9 +1,15 @@
 import type { CitationStance } from '../model/types'
 import { Select } from '../../../shared/ui/select/Select'
 
+const selectHeights = {
+  standard: '!h-9',
+  wide: '!h-10',
+} as const
+
 type Props = {
   value: CitationStance | ''
   onChange: (next: CitationStance | '') => void
+  size?: keyof typeof selectHeights
 }
 
 const options = [
@@ -14,7 +20,7 @@ const options = [
 ]
 
 /** 引用列表共用的态度下拉筛选。 */
-export function CitationStanceFilter({ value, onChange }: Props) {
+export function CitationStanceFilter({ value, onChange, size = 'standard' }: Props) {
   return (
     <span className="inline-flex items-center gap-1.5 text-xs text-muted">
       态度
@@ -23,7 +29,7 @@ export function CitationStanceFilter({ value, onChange }: Props) {
         value={value || 'all'}
         options={options}
         onValueChange={(next) => onChange(next === 'all' ? '' : next as CitationStance)}
-        className="!h-9 !min-w-[80px] !rounded-md !border !border-line !bg-surface !px-2.5"
+        className={`${selectHeights[size]} !min-w-[80px] !rounded-md !border !border-line !bg-surface !px-2.5`}
       />
     </span>
   )

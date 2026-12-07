@@ -394,4 +394,38 @@ describe('MarkReadButton', () => {
     expect(citationHtml).not.toContain('<mark class="rounded-sm bg-signal-soft text-signal">出沙</mark>')
     expect(citationHtml).not.toContain('共被')
   })
+
+  test('distinguishes unfiltered empty list, stance-filtered empty result, and keyword-search empty result in CitationList', () => {
+    const unfilteredHtml = renderToStaticMarkup(createElement(CitationList, {
+      references: [],
+      users: [],
+      active: true,
+      infinite: false,
+      onExplore() {},
+    }))
+    expect(unfilteredHtml).toContain('暂无数据')
+
+    const stanceEmptyHtml = renderToStaticMarkup(createElement(CitationList, {
+      references: [],
+      users: [],
+      active: true,
+      infinite: false,
+      filtered: true,
+      onExplore() {},
+    }))
+    expect(stanceEmptyHtml).toContain('没有找到匹配的引用')
+    expect(stanceEmptyHtml).toContain('试试切换其他筛选条件')
+
+    const keywordEmptyHtml = renderToStaticMarkup(createElement(CitationList, {
+      references: [],
+      users: [],
+      active: true,
+      infinite: false,
+      searchQuery: '不存在的昵称',
+      filtered: true,
+      onExplore() {},
+    }))
+    expect(keywordEmptyHtml).toContain('没有找到匹配的引用')
+    expect(keywordEmptyHtml).toContain('换个关键词试试')
+  })
 })

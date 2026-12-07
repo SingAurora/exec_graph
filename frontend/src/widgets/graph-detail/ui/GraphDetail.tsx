@@ -5,7 +5,7 @@ import {getActionParentUuids, getAncestors} from '../../../entities/action/lib/g
 import {getActionExpressionNodes, sortActionsNewestFirst} from '../../../entities/action/lib/expressions'
 import {getPublishedExpressions} from '../../../entities/action/lib/published'
 import {getActionReferences, type ActionReference} from '../../../entities/action/lib/references'
-import {matchesCitationPeople} from '../../../entities/action/lib/citation-filter'
+import {filterCitations} from '../../../entities/action/lib/citation-filter'
 import {searchActions, searchExpressions} from '../../../entities/action/lib/search'
 import {CitationStanceFilter} from '../../../entities/action/ui/CitationStanceFilter'
 import {ExpressionSortFilter, type ExpressionSort} from '../../../entities/action/ui/ExpressionSortFilter'
@@ -190,7 +190,7 @@ export function GraphDetail({
             return cb - ca || Date.parse(b.createdAt) - Date.parse(a.createdAt)
         })
     }, [expressionNodes, actions, submittedListQuery, expressionSort, citationCountsByNode])
-    const visibleCitations = useMemo(() => references.filter((reference) => reference.isCitation && (!citationStance || reference.stance === citationStance) && matchesCitationPeople(reference, users, submittedCitationQuery)), [references, citationStance, users, submittedCitationQuery])
+    const visibleCitations = useMemo(() => filterCitations(references, users, { stance: citationStance, query: submittedCitationQuery }), [references, citationStance, users, submittedCitationQuery])
     const visibleFacts = useMemo(() => searchActions(facts, submittedListQuery), [facts, submittedListQuery])
     const participantUuids = [...new Set(actions.map((action) => action.authorUuid))]
     const contributorIds = useMemo(() => {
@@ -458,7 +458,7 @@ export function GraphDetail({
                                         />
                                     </div>
                                 )}
-                                {activeTab === 'citations' && <CitationStanceFilter value={citationStance} onChange={setCitationStance} />}
+                                {activeTab === 'citations' && <CitationStanceFilter value={citationStance} onChange={setCitationStance} size="wide" />}
                             </div>
                         </div>}
                 </div>
@@ -473,7 +473,7 @@ export function GraphDetail({
                     <GraphListPanel graph={graph} actionCount={actions.length} lastActionAt={facts[0]?.createdAt}
                                     participantUuids={participantUuids} users={users} contentRef={citationsScroll}>
                         <CitationList references={visibleCitations} users={users} active={active && activeTab === 'citations'}
-                                      infinite searchQuery={submittedCitationQuery} onExplore={openCitationInExplore}
+                                      infinite searchQuery={submittedCitationQuery} filtered={Boolean(submittedCitationQuery || citationStance)} onExplore={openCitationInExplore}
                                       onOpenSource={(reference) => openInExplore(reference.source, 'expression')}/>
                     </GraphListPanel>
                 </TabsContent>

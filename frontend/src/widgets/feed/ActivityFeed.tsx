@@ -5,7 +5,7 @@ import { searchGraphs } from '../../entities/graph/lib/search'
 import { GraphContextLink } from '../../entities/graph/ui/GraphContextLink'
 import { getPublishedExpressions } from '../../entities/action/lib/published'
 import { getActionReferences, type ActionReference } from '../../entities/action/lib/references'
-import { matchesCitationPeople } from '../../entities/action/lib/citation-filter'
+import { filterCitations } from '../../entities/action/lib/citation-filter'
 import { sortActionsNewestFirst } from '../../entities/action/lib/expressions'
 import { searchActions, searchExpressions } from '../../entities/action/lib/search'
 import type { ActionDocumentMode, ActionNode, CitationStance } from '../../entities/action/model/types'
@@ -139,12 +139,8 @@ export function ActivityFeed({ actions, allActions = actions, users, graphs, aut
   )
   const context = (node: ActionNode) => <GraphContextLink id={node.graphUuid} title={graphs.find((graph) => graph.uuid === node.graphUuid)?.title} onOpen={onOpenGraph} />
   const citationReferences = useMemo(() => (
-    getActionReferences(allActions)
-      .filter((reference) => {
-        if (!reference.isCitation) return false
-        if (authorUuids && !authorUuids.includes(reference.source.authorUuid) && !authorUuids.includes(reference.target.authorUuid)) return false
-        return (!citationStance || reference.stance === citationStance) && matchesCitationPeople(reference, users, submittedCitationQuery)
-      })
+    filterCitations(getActionReferences(allActions), users, { stance: citationStance, query: submittedCitationQuery })
+      .filter((reference) => !authorUuids || authorUuids.includes(reference.source.authorUuid) || authorUuids.includes(reference.target.authorUuid))
       .sort((a, b) => (Date.parse(b.target.createdAt) || 0) - (Date.parse(a.target.createdAt) || 0) || b.target.number - a.target.number)
   ), [allActions, authorUuids, citationStance, users, submittedCitationQuery])
   const citationContext = (reference: ReturnType<typeof getActionReferences>[number]) => <GraphContextLink id={reference.target.graphUuid} title={graphs.find((graph) => graph.uuid === reference.target.graphUuid)?.title} onOpen={onOpenGraph} />
@@ -218,7 +214,7 @@ export function ActivityFeed({ actions, allActions = actions, users, graphs, aut
         {submittedCitationQuery && <p className="pt-2 text-xs leading-5 text-muted">找到 {citationReferences.length} 条引用</p>}
         {citationsLoading
           ? <div className="pt-4"><ListSkeleton rows={3} /></div>
-          : <CitationList references={citationReferences} users={users} active={active && tab === 'citations'} infinite={false} showEnd searchQuery={submittedCitationQuery} onExplore={(reference) => onOpenReference ? onOpenReference(reference) : onOpenNode(reference.target, 'expression')} onOpenSource={(reference) => onOpenNode(reference.source, 'expression')} renderContext={citationContext} />}
+          : <CitationList references={citationReferences} users={users} active={active && tab === 'citations'} infinite={false} showEnd searchQuery={submittedCitationQuery} filtered={Boolean(submittedCitationQuery || citationStance)} onExplore={(reference) => onOpenReference ? onOpenReference(reference) : onOpenNode(reference.target, 'expression')} onOpenSource={(reference) => onOpenNode(reference.source, 'expression')} renderContext={citationContext} />}
       </div>
       <div hidden={detailTab !== 'actions'}>
         {submittedQueries.actions && <p className="pt-2 text-xs leading-5 text-muted">找到 {visibleFacts.length} {searchConfigs.actions.unit}{searchConfigs.actions.label}</p>}
