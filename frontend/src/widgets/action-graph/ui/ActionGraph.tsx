@@ -6,6 +6,7 @@ import { getActionContextIds, getActionParentUuids } from '../../../entities/act
 import { ActionGraphLegend } from '../../../entities/action/ui/ActionGraphLegend'
 import type { UserProfile } from '../../../entities/profile/model/types'
 import { HelpPopover } from '../../../shared/ui/help/HelpPopover'
+import { Avatar } from '../../../shared/ui/Avatar'
 import { GraphBackground } from '../../../shared/ui/graph-background/GraphBackground'
 import type { GraphBackgroundPreferences } from '../../../shared/ui/graph-background/model'
 import { createActionLayout, GRAPH_WIDTH } from '../lib/layout'
@@ -48,6 +49,10 @@ export function ActionGraph({ actions, highlightedPath, users, selectedId, selec
   // 高亮和选择只改样式；布局仅随行动数据变化，避免点击节点时整个图重新排列。
   const layout = useMemo(() => createActionLayout(actions, []), [actions])
   const highlightTip = highlightedPath.at(-1)
+  const highlightContext = useMemo(
+    () => (highlightTip ? getActionContextIds(actions, highlightTip.uuid) : undefined),
+    [actions, highlightTip],
+  )
   const userById = useMemo(() => new Map(users.map((user) => [user.uuid, user])), [users])
   const referenceById = useMemo(() => new Map(layout.references.map((reference) => [reference.uuid, reference])), [layout])
   const palette = useGraphPalette()
@@ -87,8 +92,8 @@ export function ActionGraph({ actions, highlightedPath, users, selectedId, selec
     const graph = graphRef.current
     if (!graph || !active) return
     const reference = selectedReferenceUuid ? referenceById.get(selectedReferenceUuid) : undefined
-    const contextId = highlightedPath.at(-1)?.uuid
-    const context = contextId ? getActionContextIds(actions, contextId) : new Set<string>()
+    const contextId = highlightTip?.uuid
+    const context = highlightContext ?? new Set<string>()
     const pathIds = new Set(highlightedPath.map((node) => node.uuid))
     const selected = actions.find((node) => node.uuid === selectedId)
     const sources = new Set(reference ? [reference.source.uuid, reference.target.uuid] : selected ? getActionParentUuids(selected) : [])
@@ -111,7 +116,7 @@ export function ActionGraph({ actions, highlightedPath, users, selectedId, selec
       const activeId = reference?.uuid ?? selectedId
       if (activeId) graph.getElementById(activeId).addClass('active')
     })
-  }, [selectedId, selectedReferenceUuid, referenceById, actions, layout, palette, active, highlightedPath])
+  }, [selectedId, selectedReferenceUuid, referenceById, actions, layout, palette, active, highlightedPath, highlightTip, highlightContext])
 
   useEffect(() => {
     const graph = graphRef.current
@@ -202,31 +207,86 @@ export function ActionGraph({ actions, highlightedPath, users, selectedId, selec
                 <path d="M-3.5 -3.5 L3.5 3.5 M3.5 -3.5 L-3.5 3.5" fill="none" stroke="var(--coral)" strokeWidth="2" strokeLinecap="round" />
               </g>
             ))}
-            {actions.filter((node) => Boolean(node.expressionMarkdown?.trim())).map((node) => {
-              const position = layout.positions.get(node.uuid)
-              if (!position) return null
-              return (
-                <g key={`expression-${node.uuid}`} transform={`translate(${position.x + 14} ${position.y - 14})`} pointerEvents="none" data-expression-badge={node.uuid}>
-                  <circle r="6" fill="var(--signal)" stroke="var(--surface)" strokeWidth="1.5" />
-                  <path d="M-2.2 -1 H2.2 M-2.2 1.2 H1" fill="none" stroke="var(--surface)" strokeWidth="1.3" strokeLinecap="round" />
-                </g>
-              )
-            })}
           </svg>
           {[...actions].sort((a, b) => b.number - a.number).map((node) => {
             const position = layout.positions.get(node.uuid)!
             const hasExpression = Boolean(node.expressionMarkdown?.trim())
+            const author = userById.get(node.authorUuid) ?? node.author
+            const authorName = author?.name || node.authorUuid
+            const outside = Boolean(highlightContext && !highlightContext.has(node.uuid))
             return (
-              <button key={node.uuid} className="action-graph-node-target" style={{ left: position.x, top: position.y }} type="button"
-                title={`节点 ${node.code || node.number}，深度 ${layout.levels.get(node.uuid)}${hasExpression ? '，含表达' : ''}`}
-                data-action-id={node.uuid}
-                onClick={() => selectNode(node.uuid)} onMouseEnter={(event) => showHover('node', node.uuid, event)} onMouseLeave={() => setHover(null)}
-                onFocus={(event) => showHover('node', node.uuid, event)} onBlur={() => setHover(null)} />
+              <ActionGraphNodeButton
+                key={node.uuid}
+                node={node}
+                author={author}
+                authorName={authorName}
+                level={layout.levels.get(node.uuid)}
+                hasExpression={hasExpression}
+                outside={outside}
+                left={position.x}
+                top={position.y}
+                onSelect={selectNode}
+                onShowHover={showHover}
+                onHideHover={() => setHover(null)}
+              />
             )
           })}
         </div>
       </div>
       {hover && <GraphTooltip id={tooltipId} hover={hover} node={hoveredNode} reference={hoveredReference} users={userById} levels={layout.levels} />}
     </aside>
+  )
+}
+
+/** 画布节点交互按钮：居中展示圆形作者头像（无头像时回退昵称首字），右上角按需叠放含表达角标。 */
+export function ActionGraphNodeButton({
+  node,
+  author,
+  authorName,
+  level,
+  hasExpression,
+  outside,
+  left,
+  top,
+  onSelect,
+  onShowHover,
+  onHideHover,
+}: {
+  node: ActionNode
+  author?: UserProfile
+  authorName: string
+  level?: number
+  hasExpression: boolean
+  outside?: boolean
+  left: number
+  top: number
+  onSelect: (id: string) => void
+  onShowHover: (kind: GraphHover['kind'], id: string, event: MouseEvent<Element> | FocusEvent<Element>) => void
+  onHideHover: () => void
+}) {
+  return (
+    <button
+      className="action-graph-node-target"
+      style={{ left, top }}
+      type="button"
+      title={`${authorName} · 节点 ${node.code || node.number}，深度 ${level}${hasExpression ? '，含表达' : ''}`}
+      data-action-id={node.uuid}
+      data-outside={outside ? 'true' : undefined}
+      onClick={() => onSelect(node.uuid)}
+      onMouseEnter={(event) => onShowHover('node', node.uuid, event)}
+      onMouseLeave={onHideHover}
+      onFocus={(event) => onShowHover('node', node.uuid, event)}
+      onBlur={onHideHover}
+    >
+      <Avatar profile={author} label={authorName} size="small" shape="circle" />
+      {hasExpression && (
+        <span className="pointer-events-none absolute right-0 top-0 inline-flex" data-expression-badge={node.uuid}>
+          <svg className="size-3.5" viewBox="-8 -8 16 16">
+            <circle r="6" fill="var(--signal)" stroke="var(--surface)" strokeWidth="1.5" />
+            <path d="M-2.2 -1 H2.2 M-2.2 1.2 H1" fill="none" stroke="var(--surface)" strokeWidth="1.3" strokeLinecap="round" />
+          </svg>
+        </span>
+      )}
+    </button>
   )
 }

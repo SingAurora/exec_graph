@@ -1,0 +1,86 @@
+import { describe, expect, test } from 'bun:test'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { createGraphStyles } from './graphStyles.ts'
+import { ActionGraphNodeButton } from './ActionGraph.tsx'
+
+const palette = {
+  surface: '#ffffff',
+  soft: '#f5f4f0',
+  line: '#e4e2dc',
+  ink: '#1a1a18',
+  muted: '#6e6d68',
+  signal: '#236b59',
+  signalSoft: '#eaf2ef',
+  blue: '#4d7894',
+  purple: '#7c5fa8',
+  coral: '#c25747',
+}
+
+const baseNode = {
+  uuid: 'node-1',
+  graphUuid: 'graph-1',
+  number: 1,
+  code: 'A1B2',
+  authorUuid: 'user-1',
+  title: '煮一锅番茄面',
+  markdown: '煮一锅番茄面。',
+  images: [],
+  conversation: [],
+  createdAt: '2026-12-07T12:00:00+08:00',
+}
+
+describe('ActionGraph node avatar and styles', () => {
+  test('createGraphStyles omits node code labels while keeping ring border styles', () => {
+    const styles = createGraphStyles(palette)
+    const baseRule = styles.find((rule) => rule.selector === 'node')
+    expect(baseRule?.style).not.toHaveProperty('label')
+    expect(baseRule?.style).toHaveProperty('width', 38)
+    expect(baseRule?.style).toHaveProperty('height', 38)
+    expect(baseRule?.style).toHaveProperty('border-width', 1.5)
+  })
+
+  test('renders author avatar image and expression badge when node has avatar and expression', () => {
+    const html = renderToStaticMarkup(createElement(ActionGraphNodeButton, {
+      node: baseNode,
+      author: { uuid: 'user-1', name: '乔', avatar: 'https://example.com/a.png', backgroundImage: '', bio: '', gender: 'unknown' },
+      authorName: '乔',
+      level: 2,
+      hasExpression: true,
+      outside: false,
+      left: 100,
+      top: 120,
+      onSelect() {},
+      onShowHover() {},
+      onHideHover() {},
+    }))
+
+    expect(html).toContain('<img ')
+    expect(html).toContain('src="https://example.com/a.png"')
+    expect(html).toContain('rounded-full')
+    expect(html).toContain('data-expression-badge="node-1"')
+    expect(html).toContain('title="乔 · 节点 A1B2，深度 2，含表达"')
+  })
+
+  test('falls back to author initial without expression badge and marks outside opacity state', () => {
+    const html = renderToStaticMarkup(createElement(ActionGraphNodeButton, {
+      node: baseNode,
+      author: { uuid: 'user-1', name: '林深', avatar: '', backgroundImage: '', bio: '', gender: 'unknown' },
+      authorName: '林深',
+      level: 1,
+      hasExpression: false,
+      outside: true,
+      left: 80,
+      top: 90,
+      onSelect() {},
+      onShowHover() {},
+      onHideHover() {},
+    }))
+
+    expect(html).not.toContain('<img ')
+    expect(html).toContain('>林<')
+    expect(html).not.toContain('data-expression-badge=')
+    expect(html).toContain('data-outside="true"')
+    expect(html).toContain('title="林深 · 节点 A1B2，深度 1"')
+  })
+})
