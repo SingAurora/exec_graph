@@ -98,20 +98,32 @@ func TestStanceLifecycleAndValidation(t *testing.T) {
 	if _, err := svc.Set(ctx, identity.Actor{UserID: bobID}, SetInput{NodeID: bareID, Stance: "adopt", Opinion: "赞同"}); err == nil {
 		t.Fatal("node without expression should reject stance")
 	}
-	// 空说明或非法态度拒绝
-	if _, err := svc.Set(ctx, identity.Actor{UserID: bobID}, SetInput{NodeID: nodeID, Stance: "adopt", Opinion: "   "}); err == nil {
-		t.Fatal("blank opinion should fail")
+	// 质疑与反对空说明、超 200 字或非法态度拒绝
+	if _, err := svc.Set(ctx, identity.Actor{UserID: bobID}, SetInput{NodeID: nodeID, Stance: "doubt", Opinion: "   "}); err == nil {
+		t.Fatal("doubt with blank opinion should fail")
+	}
+	if _, err := svc.Set(ctx, identity.Actor{UserID: bobID}, SetInput{NodeID: nodeID, Stance: "reject", Opinion: ""}); err == nil {
+		t.Fatal("reject with blank opinion should fail")
+	}
+	if _, err := svc.Set(ctx, identity.Actor{UserID: bobID}, SetInput{NodeID: nodeID, Stance: "adopt", Opinion: strings.Repeat("好", 201)}); err == nil {
+		t.Fatal("opinion over 200 runes should fail")
 	}
 	if _, err := svc.Set(ctx, identity.Actor{UserID: bobID}, SetInput{NodeID: nodeID, Stance: "like", Opinion: "赞同"}); err == nil {
 		t.Fatal("invalid stance should fail")
 	}
 
+	// 认可允许不附带说明直接发表，200 字以内也合法
+	list, err := svc.Set(ctx, identity.Actor{UserID: bobID}, SetInput{NodeID: nodeID, Stance: "adopt", Opinion: "   "})
+	if err != nil || len(list.Items) != 1 || list.Counts.Adopt != 1 || list.Items[0].Opinion != "" {
+		t.Fatalf("adopt without opinion should succeed, got %+v err=%v", list, err)
+	}
+
 	// 发表与更新表态（每人保留最新一条）
-	list, err := svc.Set(ctx, identity.Actor{UserID: bobID}, SetInput{NodeID: nodeID, Stance: "doubt", Opinion: " 需要更多对照 "})
+	list, err = svc.Set(ctx, identity.Actor{UserID: bobID}, SetInput{NodeID: nodeID, Stance: "doubt", Opinion: " 需要更多对照 "})
 	if err != nil || len(list.Items) != 1 || list.Counts.Doubt != 1 || list.Items[0].Opinion != "需要更多对照" {
 		t.Fatalf("unexpected stance list after create: %+v err=%v", list, err)
 	}
-	list, err = svc.Set(ctx, identity.Actor{UserID: bobID}, SetInput{NodeID: nodeID, Stance: "adopt", Opinion: "复测后认可"})
+	list, err = svc.Set(ctx, identity.Actor{UserID: bobID}, SetInput{NodeID: nodeID, Stance: "adopt", Opinion: strings.Repeat("稳", 200)})
 	if err != nil || len(list.Items) != 1 || list.Counts.Adopt != 1 || list.Counts.Doubt != 0 {
 		t.Fatalf("unexpected stance list after update: %+v err=%v", list, err)
 	}

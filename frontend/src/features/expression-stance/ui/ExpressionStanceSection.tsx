@@ -1,11 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useState, type SubmitEvent } from 'react'
+import { useEffect, useRef, useState, type SubmitEvent } from 'react'
 import type { CitationStance } from '../../../entities/action/model/types'
 import { CitationStanceBadge } from '../../../entities/action/ui/CitationStanceBadge'
 import { ProfilePreview } from '../../../entities/profile/ui/ProfilePreview'
 import { formatFullPublicationTime, formatPublicationTime } from '../../../shared/lib/date'
 import { Avatar } from '../../../shared/ui/Avatar'
 import { useAuthStore } from '../../auth/model/auth-store'
+import {
+  canSubmitExpressionStance,
+  EXPRESSION_STANCE_OPINION_LIMIT,
+} from '../model/rules'
 import {
   deleteExpressionStance,
   expressionStanceKeys,
@@ -14,18 +18,21 @@ import {
   type ExpressionStanceList,
 } from '../api/stances'
 
-const stanceOptions: { value: CitationStance; label: string; placeholder: string }[] = [
-  { value: 'adopt', label: '认可', placeholder: '写明认可这条表达的原因（必填）' },
-  { value: 'doubt', label: '质疑', placeholder: '写明质疑这条表达的疑问点（必填）' },
-  { value: 'reject', label: '反对', placeholder: '写明反对这条表达的理由（必填）' },
+const MAX_OPINION_HEIGHT_PX = 144
+
+const stanceOptions: { value: CitationStance; label: string; required: boolean; placeholder: string }[] = [
+  { value: 'adopt', label: '认可', required: false, placeholder: `补充认可原因（选填，最多 ${EXPRESSION_STANCE_OPINION_LIMIT} 字）` },
+  { value: 'doubt', label: '质疑', required: true, placeholder: `写明质疑这条表达的疑问点（必填，最多 ${EXPRESSION_STANCE_OPINION_LIMIT} 字）` },
+  { value: 'reject', label: '反对', required: true, placeholder: `写明反对这条表达的理由（必填，最多 ${EXPRESSION_STANCE_OPINION_LIMIT} 字）` },
 ]
 
-/** 表达正文下方的任意人轻表态区：支持认可 / 质疑 / 反对 + 必填说明，与正式跨表达引用分层展示。 */
-export function ExpressionStanceSection({ nodeUuid }: { nodeUuid: string }) {
+/** 表达正文下方的任意人轻表态区：认可直接可发、质疑与反对须写明理由，与正式跨表达引用分层展示。 */
+export function ExpressionStanceSection({ nodeUuid, viewer }: { nodeUuid: string; viewer?: { uuid: string } | null }) {
   const client = useQueryClient()
   const authStatus = useAuthStore((state) => state.status)
-  const currentUser = useAuthStore((state) => state.user)
-  const isSignedIn = authStatus === 'signed-in' && Boolean(currentUser)
+  const storeUser = useAuthStore((state) => state.user)
+  const currentUser = viewer !== undefined ? viewer : (authStatus === 'signed-in' ? storeUser : null)
+  const isSignedIn = Boolean(currentUser)
 
   const { data, isLoading, isError } = useQuery({
     queryKey: expressionStanceKeys.list(nodeUuid),
@@ -39,12 +46,20 @@ export function ExpressionStanceSection({ nodeUuid }: { nodeUuid: string }) {
   const [stance, setStance] = useState<CitationStance>(mine?.stance ?? 'adopt')
   const [opinion, setOpinion] = useState(mine?.opinion ?? '')
   const [formError, setFormError] = useState('')
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
 
   useEffect(() => {
     setStance(mine?.stance ?? 'adopt')
     setOpinion(mine?.opinion ?? '')
     setFormError('')
   }, [mine?.stance, mine?.opinion, nodeUuid])
+
+  useEffect(() => {
+    const element = textareaRef.current
+    if (!element) return
+    element.style.height = 'auto'
+    element.style.height = `${Math.min(element.scrollHeight, MAX_OPINION_HEIGHT_PX)}px`
+  }, [opinion, isSignedIn])
 
   const saveMutation = useMutation({
     mutationFn: (input: { nodeUuid: string; stance: CitationStance; opinion: string }) => setExpressionStance(input),
@@ -75,8 +90,10 @@ export function ExpressionStanceSection({ nodeUuid }: { nodeUuid: string }) {
   const items = data?.items ?? []
   const activeOption = stanceOptions.find((option) => option.value === stance) ?? stanceOptions[0]
   const trimmedOpinion = opinion.trim()
-  const unchanged = Boolean(mine && mine.stance === stance && mine.opinion.trim() === trimmedOpinion)
-  const canSubmit = isSignedIn && Boolean(trimmedOpinion) && !unchanged && !submitting
+  const opinionCount = [...trimmedOpinion].length
+  const overLimit = opinionCount > EXPRESSION_STANCE_OPINION_LIMIT
+  const requiresOpinion = activeOption.required
+  const canSubmit = isSignedIn && !submitting && canSubmitExpressionStance({ stance, opinion, previous: mine })
 
   const submit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -126,8 +143,10 @@ export function ExpressionStanceSection({ nodeUuid }: { nodeUuid: string }) {
             )}
           </div>
           <textarea
-            className="min-h-16 w-full resize-y rounded-md border border-line bg-surface px-2.5 py-2 text-xs leading-5 text-ink outline-none focus:border-signal"
-            maxLength={500}
+            ref={textareaRef}
+            rows={2}
+            className="min-h-16 max-h-36 w-full resize-none overflow-y-auto rounded-md border border-line bg-surface px-2.5 py-2 text-xs leading-5 text-ink outline-none focus:border-signal"
+            maxLength={EXPRESSION_STANCE_OPINION_LIMIT}
             value={opinion}
             disabled={submitting}
             placeholder={activeOption.placeholder}
@@ -135,11 +154,18 @@ export function ExpressionStanceSection({ nodeUuid }: { nodeUuid: string }) {
             title="表态说明"
           />
           {formError && <p className="text-xs text-coral">{formError}</p>}
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] text-muted">轻表态直接挂在表达下方，不要求先创建行动节点。</span>
-            <button className="primary-button" type="submit" disabled={!canSubmit}>
-              {saveMutation.isPending ? '提交中…' : mine ? '更新表态' : '发表表态'}
-            </button>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-[11px] text-muted">
+              {requiresOpinion ? '质疑和反对需写明理由' : '认可可直接发表，也可补充说明'}
+            </span>
+            <div className="flex items-center gap-2.5">
+              <span className={`text-[11px] tabular-nums ${overLimit ? 'text-coral' : 'text-muted'}`}>
+                {opinionCount}/{EXPRESSION_STANCE_OPINION_LIMIT}
+              </span>
+              <button className="primary-button" type="submit" disabled={!canSubmit}>
+                {saveMutation.isPending ? '提交中…' : mine ? '更新表态' : '发表表态'}
+              </button>
+            </div>
           </div>
         </form>
       ) : (
@@ -156,6 +182,7 @@ export function ExpressionStanceSection({ nodeUuid }: { nodeUuid: string }) {
         )}
         {items.map((item) => {
           const authorName = item.author?.name ?? item.userUuid
+          const opinionText = item.opinion.trim()
           return (
             <div key={item.uuid} className="rounded-lg border border-line bg-paper/70 px-3 py-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -174,7 +201,9 @@ export function ExpressionStanceSection({ nodeUuid }: { nodeUuid: string }) {
                   {formatPublicationTime(item.updatedAt)}
                 </time>
               </div>
-              <p className="mt-1.5 whitespace-pre-wrap break-words text-xs leading-5 text-copy">{item.opinion}</p>
+              {opinionText && (
+                <p className="mt-1.5 whitespace-pre-wrap break-words text-xs leading-5 text-copy">{opinionText}</p>
+              )}
             </div>
           )
         })}

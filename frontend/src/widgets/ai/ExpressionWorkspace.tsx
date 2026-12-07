@@ -232,7 +232,7 @@ export function ExpressionWorkspace({ node, draftScope, actions, profileName, pr
               <button className="icon-button" type="button" onClick={() => removeCitation(citation.sourceUuid)} title="移除引用" disabled={!canEdit || sending || saving}><Trash2 size={15} /></button>
             </div>
           </div>
-          <textarea className="min-h-16 rounded border border-line bg-paper px-2 py-1.5 text-xs leading-5" maxLength={500} value={citation.opinion} disabled={!canEdit || sending || saving} placeholder={citation.stance === 'reject' ? '说明反对这条表达的观点（必填）' : citation.stance === 'doubt' ? '说明质疑这条表达的观点（必填）' : '说明认可这条表达的观点（必填）'} onChange={(event) => changeCitation(citation.sourceUuid, { opinion: event.target.value })} title="引用观点" />
+          <textarea className="min-h-16 max-h-36 overflow-y-auto rounded border border-line bg-paper px-2 py-1.5 text-xs leading-5" maxLength={500} value={citation.opinion} disabled={!canEdit || sending || saving} placeholder={citation.stance === 'reject' ? '说明反对这条表达的观点（必填）' : citation.stance === 'doubt' ? '说明质疑这条表达的观点（必填）' : '说明认可这条表达的观点（必填）'} onChange={(event) => changeCitation(citation.sourceUuid, { opinion: event.target.value })} title="引用观点" />
         </div>
       ))}
       {candidates.length > 0 && canEdit && (
