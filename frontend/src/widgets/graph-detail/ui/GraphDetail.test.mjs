@@ -106,6 +106,40 @@ describe('GraphDetail natural scroll & floating explore modal', () => {
     expect(html).not.toContain('重新铺满')
     expect(html).not.toContain('在此滚动页面')
     expect(html).not.toContain('overflow-y-auto overscroll-contain pr-2')
+    expect(html).not.toContain('创建新节点')
+  })
+
+  test('renders 创建新节点 in GraphHeader only when the graph has no nodes', () => {
+    const client = new QueryClient()
+    const html = renderToStaticMarkup(createElement(
+      QueryClientProvider,
+      { client },
+      createElement(
+        ToastProvider,
+        null,
+        createElement(
+          TooltipProvider,
+          null,
+          createElement(GraphDetail, {
+            graph,
+            active: true,
+            currentUserUuid: 'user-1',
+            users,
+            actions: [],
+            following: false,
+            onCreateAction() {},
+            onContinueAction() {},
+            onOpenActionArchive() {},
+            onUpdateGraph() {},
+            onEditExpression() {},
+            onDeleteNode: async () => {},
+            onDeleteGraph: async () => true,
+            onSetGraphFollow: () => true,
+          }),
+        ),
+      ),
+    ))
+    expect(html).toContain('创建新节点')
   })
 
   test('GraphHeader renders separated 5:1 banner and paper footer with rounded-square graph avatar', () => {

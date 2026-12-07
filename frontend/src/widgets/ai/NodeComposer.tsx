@@ -8,30 +8,36 @@ import type { CreateActionInput } from '../../features/action/api/commands'
 import { getNodeCode } from '../../entities/action/lib/node-code'
 import { getMarkdownSummary } from '../../shared/lib/markdownSummary'
 
-/** 直接创建行动节点：空图创建唯一开始节点，非空图必选任意已有节点接续；表达和引用在发布后生成。 */
-export function NodeComposer({ graphUuid, parent, actions, users = [], profile, onBack, onConfirm }: {
+/** 直接创建行动节点：空图创建唯一开始节点，非空图经由节点详情页的接续入口传入父节点；表达和引用在发布后生成。 */
+export function NodeComposer({ graphUuid, parent, users = [], profile, onBack, onConfirm }: {
   graphUuid: string
   parent?: ActionNode
-  actions: ActionNode[]
   users?: UserProfile[]
   profile: AccountProfile
   onBack: () => void
   onConfirm: (input: CreateActionInput) => Promise<boolean>
 }) {
   void profile
-  const requiresParent = actions.length > 0
-  const [selectedParentUuid, setSelectedParentUuid] = useState(parent?.uuid ?? '')
   const [markdown, setMarkdown] = useState('')
   const [publishing, setPublishing] = useState(false)
   const [error, setError] = useState('')
 
   const usersById = new Map(users.map((user) => [user.uuid, user]))
-  const parentOptions = [...actions].sort((a, b) => b.number - a.number)
-  const selectedParent = actions.find((item) => item.uuid === selectedParentUuid)
+  const parentAuthorName = parent
+    ? (usersById.get(parent.authorUuid)?.name ?? parent.author?.name ?? parent.authorUuid)
+    : ''
+  const parentSummaryRaw = parent
+    ? (getMarkdownSummary(parent.objectiveMarkdown ?? parent.markdown) || parent.title || '行动')
+    : ''
+  const parentSummaryChars = [...parentSummaryRaw]
+  const parentSummary = parentSummaryChars.length > 80
+    ? `${parentSummaryChars.slice(0, 80).join('')}…`
+    : parentSummaryRaw
+
   const count = [...markdown].length
   const valid = markdown.trim().length > 0
     && count <= ACTION_CONTENT_LIMIT
-    && (!requiresParent || Boolean(selectedParent && selectedParent.version))
+    && (!parent || Boolean(parent.version))
 
   const submit = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -40,8 +46,8 @@ export function NodeComposer({ graphUuid, parent, actions, users = [], profile, 
     try {
       const ok = await onConfirm({
         graphUuid,
-        parentUuid: selectedParent?.uuid,
-        parentVersion: selectedParent?.version,
+        parentUuid: parent?.uuid,
+        parentVersion: parent?.version,
         actionMarkdown: markdown.trim(),
       })
       if (!ok) setError('节点状态已变化，请刷新后重试')
@@ -55,7 +61,7 @@ export function NodeComposer({ graphUuid, parent, actions, users = [], profile, 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <button className="quiet-button" type="button" onClick={onBack}><ArrowLeft size={15} />返回</button>
         <span className="text-xs text-muted">
-          {!requiresParent ? '创建开始节点' : selectedParent ? `接续节点 ${getNodeCode(selectedParent)}` : '请选择接续节点'}
+          {parent ? `接续节点 ${getNodeCode(parent)}` : '创建开始节点'}
         </span>
       </div>
       <header className="mt-5 border-b border-line pb-5">
@@ -64,29 +70,16 @@ export function NodeComposer({ graphUuid, parent, actions, users = [], profile, 
       </header>
 
       <form className="mt-6 grid gap-7" onSubmit={submit}>
-        {requiresParent && (
-          <section className="grid gap-2">
-            <label className="text-sm font-medium text-ink" htmlFor="node-parent">接续节点</label>
-            <select
-              id="node-parent"
-              className="w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-sm text-ink outline-none focus:border-signal"
-              value={selectedParentUuid}
-              onChange={(event) => setSelectedParentUuid(event.target.value)}
-            >
-              <option value="">请选择接续在哪个已有节点后面</option>
-              {parentOptions.map((item) => {
-                const authorName = usersById.get(item.authorUuid)?.name ?? item.author?.name ?? item.authorUuid
-                const summaryRaw = getMarkdownSummary(item.objectiveMarkdown ?? item.markdown) || item.title || '行动'
-                const summaryChars = [...summaryRaw]
-                const summary = summaryChars.length > 36 ? `${summaryChars.slice(0, 36).join('')}…` : summaryRaw
-                return (
-                  <option key={item.uuid} value={item.uuid}>
-                    节点 {getNodeCode(item)} · {authorName} · {summary}
-                  </option>
-                )
-              })}
-            </select>
-            <p className="text-xs leading-5 text-muted">可以从任意已有节点后继续接力或分叉推进。</p>
+        {parent && (
+          <section className="grid gap-1.5 rounded-lg border border-line bg-soft/60 px-4 py-3">
+            <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
+              <span className="font-medium text-ink">接续自</span>
+              <span>·</span>
+              <span>节点 {getNodeCode(parent)}</span>
+              <span>·</span>
+              <span>{parentAuthorName}</span>
+            </div>
+            <p className="text-sm leading-6 text-ink/90">{parentSummary}</p>
           </section>
         )}
 

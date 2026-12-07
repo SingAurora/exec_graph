@@ -42,13 +42,16 @@ export function WorkspaceOutlet({ mode, graph, parent, parentUuid, node, actions
     )
   }
 
-  if (!graph || (parentUuid && !parent)) return <WorkspaceFallback />
+  if (!graph || (parentUuid && !parent) || (graphActions.length > 0 && !parent)) {
+    return (
+      <WorkspaceFallback onBack={graph ? () => onBack(graph.uuid) : undefined} />
+    )
+  }
 
   return (
     <NodeComposer
       graphUuid={graph.uuid}
       parent={parent}
-      actions={graphActions}
       users={users}
       profile={profile}
       onBack={() => onBack(graph.uuid)}
@@ -57,11 +60,15 @@ export function WorkspaceOutlet({ mode, graph, parent, parentUuid, node, actions
   )
 }
 
-function WorkspaceFallback() {
+function WorkspaceFallback({ onBack }: { onBack?: () => void }) {
   return (
     <div className="empty-state">
       <p>请先选择行动图和接续节点</p>
-      <a className="quiet-button" href="#home">浏览发现</a>
+      {onBack ? (
+        <button className="quiet-button" type="button" onClick={onBack}>返回行动图</button>
+      ) : (
+        <a className="quiet-button" href="#home">浏览发现</a>
+      )}
     </div>
   )
 }

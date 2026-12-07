@@ -10,33 +10,29 @@ const users = [
 ]
 
 describe('direct node composer', () => {
-  test('requires selecting a parent node in non-empty graphs without citation controls', () => {
+  test('renders root creation hint without parent selector when no parent is passed', () => {
     const html = renderToStaticMarkup(createElement(NodeComposer, {
-      graphUuid: 'graph', actions: [other], users, profile, onBack() {}, onConfirm: async () => true,
+      graphUuid: 'graph', users, profile, onBack() {}, onConfirm: async () => true,
     }))
+    expect(html).toContain('创建开始节点')
     expect(html).toContain('创建新节点')
-    expect(html).toContain('请选择接续节点')
-    expect(html).toContain('id="node-parent"')
-    expect(html).toContain('林深')
     expect(html).toContain('行动')
+    expect(html).not.toContain('id="node-parent"')
+    expect(html).not.toContain('<select')
     expect(html).not.toContain('title="添加引用"')
     expect(html).toMatch(/<button[^>]*disabled=""[^>]*>.*?发布节点<\/button>/)
   })
 
-  test('renders root creation hint without parent selector when graph is empty', () => {
+  test('renders read-only parent card without dropdown selector when continuing a node', () => {
     const html = renderToStaticMarkup(createElement(NodeComposer, {
-      graphUuid: 'graph', actions: [], users, profile, onBack() {}, onConfirm: async () => true,
-    }))
-    expect(html).toContain('创建开始节点')
-    expect(html).not.toContain('id="node-parent"')
-  })
-
-  test('preselects passed parent node', () => {
-    const html = renderToStaticMarkup(createElement(NodeComposer, {
-      graphUuid: 'graph', parent: other, actions: [other], users, profile, onBack() {}, onConfirm: async () => true,
+      graphUuid: 'graph', parent: other, users, profile, onBack() {}, onConfirm: async () => true,
     }))
     expect(html).toContain('接续节点 2')
-    const parentSelectHtml = html.match(/id="node-parent"[\s\S]*?<\/select>/)?.[0] ?? ''
-    expect(parentSelectHtml).toContain('value="other" selected=""')
+    expect(html).toContain('接续自')
+    expect(html).toContain('节点 2')
+    expect(html).toContain('林深')
+    expect(html).toContain('action')
+    expect(html).not.toContain('id="node-parent"')
+    expect(html).not.toContain('<select')
   })
 })

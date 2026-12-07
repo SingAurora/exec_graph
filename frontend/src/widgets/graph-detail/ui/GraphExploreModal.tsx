@@ -69,10 +69,12 @@ export function GraphExploreModal({
               <Dialog.Description className="sr-only">探索行动图的节点关系与详情</Dialog.Description>
             </div>
             <div className="flex shrink-0 items-center gap-2">
-              <button className="header-action font-semibold" type="button" onClick={onCreateAction}>
-                <Plus size={16} />
-                创建新节点
-              </button>
+              {actions.length === 0 && (
+                <button className="header-action font-semibold" type="button" onClick={onCreateAction}>
+                  <Plus size={16} />
+                  创建新节点
+                </button>
+              )}
               <Dialog.Close asChild>
                 <button type="button" className="icon-button" title="关闭探索（Esc）">
                   <X size={18} />

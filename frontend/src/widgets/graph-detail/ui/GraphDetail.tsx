@@ -336,8 +336,10 @@ export function GraphDetail({
                          actions={<div className="flex items-center gap-2">
                              <FollowButton kind="graph" name={graph.title} following={following}
                                            onChange={(next) => onSetGraphFollow(graph.uuid, next)}/>
-                             <button className="header-action font-semibold" type="button" onClick={createAction}><Plus size={16}/>创建新节点
-                             </button>
+                             {actions.length === 0 && (
+                                 <button className="header-action font-semibold" type="button" onClick={createAction}><Plus size={16}/>创建新节点
+                                 </button>
+                             )}
                          </div>}/>
             <TabsRoot value={activeTab} onValueChange={(value) => switchTab(value as GraphTab)}>
                 <div ref={navAnchorRef} className="mt-[23px]" />
