@@ -62,21 +62,17 @@ const listLayoutClass = 'grid grid-cols-[minmax(0,1fr)_220px] items-start gap-7 
 
 type GraphSidebarProps = {
     graph: Graph
-    actionCount: number
-    lastActionAt?: string
     participantUuids: string[]
     users: UserProfile[]
 }
 
 /** 列表和搜索页共用的图信息栏，避免三处重复传同一组 props。 */
-function GraphSidebar({graph, actionCount, lastActionAt, participantUuids, users}: GraphSidebarProps) {
+function GraphSidebar({graph, participantUuids, users}: GraphSidebarProps) {
     return (
         <GraphDetailsAside
             description={graph.description}
             descriptionMarkdown={graph.descriptionMarkdown ?? false}
             createdAt={graph.createdAt}
-            actionCount={actionCount}
-            lastActionAt={lastActionAt}
             participantUuids={participantUuids}
             users={users}
         />
@@ -437,16 +433,14 @@ export function GraphDetail({
                     )}
                 </div>
                 <TabsContent value="expressions" keepMounted>
-                    <GraphListPanel graph={graph} actionCount={actions.length} lastActionAt={facts[0]?.createdAt}
-                                    participantUuids={participantUuids} users={users}>
+                    <GraphListPanel graph={graph} participantUuids={participantUuids} users={users}>
                         {tabSearch.submitted.expressions && <p className="pb-2 text-xs leading-5 text-muted">找到 {visibleExpressions.length} 条表达</p>}
                         <ActionPostList nodes={visibleExpressions} actions={actions} users={users} mode="expression" infinite searchQuery={tabSearch.submitted.expressions}
                                         active={active && activeTab === 'expressions'} onExplore={openInExplore}/>
                     </GraphListPanel>
                 </TabsContent>
                 <TabsContent value="citations" keepMounted>
-                    <GraphListPanel graph={graph} actionCount={actions.length} lastActionAt={facts[0]?.createdAt}
-                                    participantUuids={participantUuids} users={users}>
+                    <GraphListPanel graph={graph} participantUuids={participantUuids} users={users}>
                         {tabSearch.submitted.citations && <p className="pb-2 text-xs leading-5 text-muted">找到 {visibleCitations.length} 条引用</p>}
                         <CitationList references={visibleCitations} users={users} active={active && activeTab === 'citations'}
                                       infinite searchQuery={tabSearch.submitted.citations} filtered={Boolean(tabSearch.submitted.citations || citationStance)} onExplore={openCitationInExplore}
@@ -454,8 +448,7 @@ export function GraphDetail({
                     </GraphListPanel>
                 </TabsContent>
                 <TabsContent value="facts" keepMounted>
-                    <GraphListPanel graph={graph} actionCount={actions.length} lastActionAt={facts[0]?.createdAt}
-                                    participantUuids={participantUuids} users={users}>
+                    <GraphListPanel graph={graph} participantUuids={participantUuids} users={users}>
                         {tabSearch.submitted.facts && <p className="pb-2 text-xs leading-5 text-muted">找到 {visibleFacts.length} 条行动</p>}
                         <ActionPostList nodes={visibleFacts} actions={actions} users={users} mode="objective" infinite searchQuery={tabSearch.submitted.facts}
                                         active={active && activeTab === 'facts'} onExplore={openInExplore}/>
