@@ -153,7 +153,7 @@ export function ActivityFeed({ actions, allActions = actions, users, graphs, aut
       label={activeSearchConfig.label}
       placeholder={activeSearchConfig.placeholder}
       value={searchDrafts[searchableTab]}
-      size={showGraphTools ? 'toolbar' : 'standard'}
+      size="wide"
       onChange={(next) => setSearchDrafts((current) => ({ ...current, [searchableTab]: next }))}
       onSubmit={() => setSubmittedQueries((current) => ({ ...current, [searchableTab]: searchDrafts[searchableTab].trim() }))}
       onClear={() => {
@@ -163,45 +163,49 @@ export function ActivityFeed({ actions, allActions = actions, users, graphs, aut
     />
   )
   const detailNav = (
-    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-2.5" data-profile-subtabs="content">
-      <div className="flex flex-wrap items-center gap-1.5">
-        {visibleDetailTabs.map(({ value, label, icon: Icon }) => {
-          const isActive = detailTab === value
-          return (
-            <button
-              key={value}
-              type="button"
-              data-active={isActive}
-              data-profile-subtab={value}
-              onClick={() => switchTab(value)}
-              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium leading-4 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal ${isActive ? 'border-signal/35 bg-signal-soft text-signal' : 'border-line bg-surface text-muted hover:text-ink'}`}
-            >
-              <Icon size={13} />
-              <span>{label}</span>
-            </button>
-          )
-        })}
+    <div className="py-2.5" data-profile-subtabs="content">
+      <div className="flex min-h-9 flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {visibleDetailTabs.map(({ value, label, icon: Icon }) => {
+            const isActive = detailTab === value
+            return (
+              <button
+                key={value}
+                type="button"
+                data-active={isActive}
+                data-profile-subtab={value}
+                onClick={() => switchTab(value)}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium leading-4 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal ${isActive ? 'border-signal/35 bg-signal-soft text-signal' : 'border-line bg-surface text-muted hover:text-ink'}`}
+              >
+                <Icon size={13} />
+                <span>{label}</span>
+              </button>
+            )
+          })}
+        </div>
+        {showGraphTools && (
+          <div className="ml-auto flex shrink-0 whitespace-nowrap">{graphCreateAction}</div>
+        )}
       </div>
-      {detailTab === 'citations' && (
-        <div className="flex flex-wrap items-center gap-2" data-profile-citation-filters="true">
-          <SearchInput
-            label="引用"
-            placeholder="搜索引用人或被引用人"
-            value={citationQuery}
-            size="standard"
-            onChange={setCitationQuery}
-            onSubmit={() => setSubmittedCitationQuery(citationQuery.trim())}
-            onClear={() => { setCitationQuery(''); setSubmittedCitationQuery('') }}
-          />
-          <CitationStanceFilter value={citationStance} onChange={setCitationStance} />
-        </div>
-      )}
-      {showGraphTools ? (
-        <div className="ml-auto flex min-w-[min(100%,9rem)] max-w-[20rem] flex-1 items-center gap-2">
-          <div className="min-w-0 flex-1">{detailSearch}</div>
-          <div className="flex shrink-0 whitespace-nowrap">{graphCreateAction}</div>
-        </div>
-      ) : detailSearch}
+      <div className="mt-2.5 flex flex-wrap items-center gap-2.5">
+        {detailTab === 'citations' && (
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2.5" data-profile-citation-filters="true">
+            <div className="min-w-0 flex-1">
+              <SearchInput
+                label="引用"
+                placeholder="搜索引用人或被引用人"
+                value={citationQuery}
+                size="wide"
+                onChange={setCitationQuery}
+                onSubmit={() => setSubmittedCitationQuery(citationQuery.trim())}
+                onClear={() => { setCitationQuery(''); setSubmittedCitationQuery('') }}
+              />
+            </div>
+            <CitationStanceFilter value={citationStance} onChange={setCitationStance} size="wide" />
+          </div>
+        )}
+        {detailSearch && <div className="min-w-0 flex-1">{detailSearch}</div>}
+      </div>
     </div>
   )
   const detailPanels = (

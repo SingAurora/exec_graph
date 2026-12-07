@@ -245,6 +245,8 @@ describe('PublicProfile', () => {
     expect(actionsHtml).toContain('data-profile-subtab="graphs"')
     expect(actionsHtml).not.toContain('data-profile-subtab="search"')
     expect(actionsHtml).toContain('placeholder="搜索行动正文或节点编号"')
+    expect(actionsHtml).toContain('h-10 w-full px-3')
+    expect(actionsHtml.indexOf('mt-2.5 flex flex-wrap items-center gap-2.5')).toBeGreaterThan(actionsHtml.indexOf('data-profile-subtab="graphs"'))
     expect(actionsHtml).toMatch(/data-state="inactive"[^>]*><div class="pt-4"><header/)
     expect(actionsHtml).toMatch(/<span class="max-w-36 truncate font-medium text-ink">乔<\/span>/)
 
@@ -269,6 +271,8 @@ describe('PublicProfile', () => {
     )
     expect(citationsHtml).toContain('placeholder="搜索引用人或被引用人"')
     expect(citationsHtml).toContain('data-profile-citation-filters="true"')
+    expect(citationsHtml).toContain('h-10 w-full px-3')
+    expect(citationsHtml).toContain('!h-10')
     expect(citationsHtml).toContain('title="引用态度"')
     expect(citationsHtml).toContain('全部')
   })
@@ -355,6 +359,12 @@ describe('PublicProfile', () => {
     expect(ownerEmptyHtml).toContain('新建图')
     expect(ownerEmptyHtml).toContain('你还没有创建过行动图')
     expect(ownerEmptyHtml).not.toContain('管理行动图')
+    const graphsTabPos = ownerEmptyHtml.indexOf('data-profile-subtab="graphs"')
+    const createGraphPos = ownerEmptyHtml.indexOf('新建图')
+    const graphSearchPos = ownerEmptyHtml.indexOf('placeholder="搜索图名称或简介"')
+    expect(createGraphPos).toBeGreaterThan(graphsTabPos)
+    expect(graphSearchPos).toBeGreaterThan(createGraphPos)
+    expect(ownerEmptyHtml).toContain('h-10 w-full px-3')
 
     const ownerLoadingHtml = renderToStaticMarkup(
       createElement(
