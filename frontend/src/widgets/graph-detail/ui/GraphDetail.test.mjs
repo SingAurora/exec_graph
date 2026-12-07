@@ -103,16 +103,20 @@ describe('GraphDetail natural scroll & floating explore modal', () => {
     expect(html).not.toContain('overflow-y-auto overscroll-contain pr-2')
   })
 
-  test('GraphHeader renders the full cover header cleanly', () => {
+  test('GraphHeader renders separated 5:1 banner and paper footer with rounded-square graph avatar', () => {
     const fullHtml = renderToStaticMarkup(createElement(GraphHeader, {
       graph,
       participantCount: 3,
       expressionCount: 5,
       actions: createElement('button', { type: 'button' }, '创建新节点'),
     }))
-    expect(fullHtml).toContain('min-h-[240px]')
+    expect(fullHtml).toContain('aspect-[5/1]')
+    expect(fullHtml).toContain('<img ')
+    expect(fullHtml).toContain('size-[72px] rounded-[16px]')
     expect(fullHtml).toContain('一锅番茄面的复盘与引用')
     expect(fullHtml).toContain('创建新节点')
+    expect(fullHtml).not.toContain('min-h-[240px]')
+    expect(fullHtml).not.toContain('bg-white/30')
   })
 
   test('GraphExploreModal stays unmounted when closed', () => {

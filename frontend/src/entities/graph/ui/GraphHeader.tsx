@@ -1,23 +1,51 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import type { Graph } from '../model/types'
 import { defaultGraphBackground } from '../lib/appearance'
+import { ImagePreviewTrigger } from '../../../shared/ui/ImagePreviewTrigger'
 import { GraphAvatar } from './GraphAvatar'
 
-/** Graph identity on an acrylic footer over a full-card cover. */
+/** 图文分离式行动图头部：上方干净的 5:1 横幅支持点击预览，下方纯纸色区域展示圆角方形头像、标题、统计与操作按钮。 */
 export function GraphHeader({ graph, participantCount, expressionCount, actions }: { graph: Graph; participantCount: number; expressionCount: number; actions?: ReactNode }) {
+  const [failedCover, setFailedCover] = useState<string>()
+  const coverUrl = graph.backgroundImage?.trim()
+  const coverSource = coverUrl && coverUrl !== failedCover ? coverUrl : defaultGraphBackground
+  const avatarUrl = graph.avatar?.trim()
+  const avatarNode = <GraphAvatar graph={graph} size="header" />
+
   return (
-    <header className="relative isolate flex min-h-[240px] items-end overflow-hidden rounded-lg border border-line bg-soft">
-      <div className="absolute inset-0 bg-cover bg-center dark:brightness-90" style={{ backgroundImage: `url("${graph.backgroundImage?.trim() || defaultGraphBackground}")` }} />
-      <div className="relative flex w-full min-w-0 items-center gap-2.5 border-t border-none bg-white/30 px-6 py-4 backdrop-blur-sm backdrop-saturate-150 dark:border-none dark:bg-black/30">
-        <span className="inline-flex flex-none rounded-xl ring-1 ring-white/60 dark:ring-white/20"><GraphAvatar graph={graph} size="card" /></span>
-        <div className="min-w-0 flex-1">
+    <header className="border-b border-line pb-4">
+      <div className="relative aspect-[5/1] overflow-hidden rounded-lg bg-soft">
+        {coverSource !== failedCover && (
+          <img
+            className="absolute inset-0 size-full object-cover dark:brightness-90"
+            src={coverSource}
+            alt=""
+            onError={() => setFailedCover(coverSource)}
+          />
+        )}
+        {coverSource !== failedCover && (
+          <ImagePreviewTrigger
+            image={{ url: coverSource, alt: `${graph.title}的背景图` }}
+            className="absolute inset-0 size-full rounded-lg"
+          />
+        )}
+      </div>
+      <div className="relative -mt-9 flex flex-wrap items-end justify-between gap-x-4 gap-y-3 px-5">
+        <span className="inline-flex shrink-0 rounded-[20px] border-4 border-paper bg-paper">
+          {avatarUrl ? (
+            <ImagePreviewTrigger image={{ url: avatarUrl, alt: `${graph.title}的头像` }} className="inline-flex rounded-[16px]">
+              {avatarNode}
+            </ImagePreviewTrigger>
+          ) : avatarNode}
+        </span>
+        <div className="min-w-0 flex-1 pb-0.5 pt-10">
           <h2 className="break-words text-lg font-semibold leading-[1.35] tracking-[-.025em] text-ink">{graph.title}</h2>
-          <dl className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs leading-4 text-copy">
+          <dl className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs leading-4 text-muted">
             <div className="inline-flex items-baseline gap-1"><dd className="font-semibold tabular-nums text-ink">{participantCount}</dd><dt>人参与</dt></div>
             <div className="inline-flex items-baseline gap-1"><dd className="font-semibold tabular-nums text-ink">{expressionCount}</dd><dt>条表达</dt></div>
           </dl>
         </div>
-        {actions && <div className="ml-auto flex-none pl-4">{actions}</div>}
+        {actions && <div className="ml-auto flex shrink-0 items-center pb-0.5">{actions}</div>}
       </div>
     </header>
   )
