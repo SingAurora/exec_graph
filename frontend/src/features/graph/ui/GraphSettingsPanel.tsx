@@ -1,5 +1,5 @@
-import { ImagePlus, Trash2 } from 'lucide-react'
-import { useEffect, useId, useState, type ChangeEvent, type ReactNode } from 'react'
+import { ImagePlus, RotateCcw, Trash2 } from 'lucide-react'
+import { useEffect, useId, useRef, useState, type ChangeEvent, type ReactNode } from 'react'
 import type { Graph } from '../../../entities/graph/model/types'
 import { formatMegabytes, imageUploadAccept, imageUploadLimits, readImageFile } from '../../../shared/lib/image'
 import { getPromptDefaults, type PromptDefaults } from '../api/commands'
@@ -11,6 +11,11 @@ import { HelpPopover } from '../../../shared/ui/help/HelpPopover'
 import { Switch } from '../../../shared/ui/switch/Switch'
 import { validateGraphDescription, validateGraphTitle } from '../../../entities/graph/lib/validation'
 import { GRAPH_DESCRIPTION_LIMIT, GRAPH_DIRECTION_LIMIT } from '../../../entities/graph/model/limits'
+import {
+  canRestoreDefaultGraphPrompt,
+  isGraphSettingsDirty,
+  normalizeGraphPrompt,
+} from '../lib/settings-form'
 
 type GraphSettingsPanelProps = {
   id?: string
@@ -20,7 +25,7 @@ type GraphSettingsPanelProps = {
   onSave: (patch: Pick<Graph, 'title' | 'description' | 'descriptionMarkdown' | 'avatar' | 'backgroundImage' | 'expressionPrompt'>) => void | Promise<void>
 }
 
-/** Edits the identity of an action graph in the page flow. */
+/** 图设置工作区：编辑基本信息、表达提示词及管理行动图删除状态。 */
 export function GraphSettingsPanel({ id, graph, onSave, canEdit = true, deletionAction }: GraphSettingsPanelProps) {
   const { showToast } = useToast()
   const [title, setTitle] = useState(graph.title)
@@ -28,28 +33,57 @@ export function GraphSettingsPanel({ id, graph, onSave, canEdit = true, deletion
   const [descriptionMarkdown, setDescriptionMarkdown] = useState(graph.descriptionMarkdown ?? false)
   const [avatar, setAvatar] = useState(graph.avatar ?? '')
   const [backgroundImage, setBackgroundImage] = useState(graph.backgroundImage ?? '')
+  const [promptDraft, setPromptDraft] = useState<string | undefined>(undefined)
   const [imageLoading, setImageLoading] = useState(false)
   const [saving, setSaving] = useState(false)
-  const [promptValues, setPromptValues] = useState<PromptDefaults>({ expression: graph.expressionPrompt ?? '' })
   const [promptDefaults, setPromptDefaults] = useState<PromptDefaults>()
   const [promptError, setPromptError] = useState('')
+
+  const expressionPrompt = promptDraft ?? (graph.expressionPrompt || promptDefaults?.expression || '')
   const titleError = validateGraphTitle(title)
   const descriptionError = validateGraphDescription(description)
   const descriptionLength = [...description.trim()].length
+  const promptOverLimit = [...expressionPrompt].length > GRAPH_DIRECTION_LIMIT
+  const isDirty = isGraphSettingsDirty(graph, {
+    title,
+    description,
+    descriptionMarkdown,
+    avatar,
+    backgroundImage,
+    expressionPrompt,
+  }, promptDefaults?.expression)
+  const canRestoreDefault = canRestoreDefaultGraphPrompt(expressionPrompt, promptDefaults?.expression)
+
+  const isDirtyRef = useRef(isDirty)
+  const syncedGraphUuidRef = useRef(graph.uuid)
+  useEffect(() => {
+    isDirtyRef.current = isDirty
+  }, [isDirty])
 
   useEffect(() => {
+    const graphChanged = syncedGraphUuidRef.current !== graph.uuid
+    if (!graphChanged && isDirtyRef.current) return
+    syncedGraphUuidRef.current = graph.uuid
     setTitle(graph.title)
     setDescription(graph.description)
     setDescriptionMarkdown(graph.descriptionMarkdown ?? false)
     setAvatar(graph.avatar ?? '')
     setBackgroundImage(graph.backgroundImage ?? '')
-    setPromptValues({ expression: graph.expressionPrompt || promptDefaults?.expression || '' })
-  }, [graph, promptDefaults])
+    setPromptDraft(undefined)
+  }, [graph])
 
   useEffect(() => {
     let cancelled = false
-    getPromptDefaults().then((next) => { if (!cancelled) { setPromptDefaults(next); setPromptValues((current) => ({ expression: current.expression || next.expression })) } }).catch(() => { if (!cancelled) setPromptError('暂时无法读取默认提示词') })
-    return () => { cancelled = true }
+    getPromptDefaults()
+      .then((next) => {
+        if (!cancelled) setPromptDefaults(next)
+      })
+      .catch(() => {
+        if (!cancelled) setPromptError('暂时无法读取默认提示词')
+      })
+    return () => {
+      cancelled = true
+    }
   }, [])
 
   const reset = () => {
@@ -58,54 +92,144 @@ export function GraphSettingsPanel({ id, graph, onSave, canEdit = true, deletion
     setDescriptionMarkdown(graph.descriptionMarkdown ?? false)
     setAvatar(graph.avatar ?? '')
     setBackgroundImage(graph.backgroundImage ?? '')
-    setPromptValues({ expression: graph.expressionPrompt || promptDefaults?.expression || '' })
+    setPromptDraft(undefined)
+  }
+
+  const restoreDefaultPrompt = () => {
+    if (!promptDefaults) return
+    setPromptDraft(promptDefaults.expression)
   }
 
   const submit = async () => {
-    if (!title.trim() || titleError || descriptionError || saving || imageLoading) return
+    if (!isDirty || !title.trim() || titleError || descriptionError || promptOverLimit || saving || imageLoading) return
+    const nextTitle = title.trim()
+    const nextDescription = description.trim()
+    const nextAvatar = avatar.trim()
+    const nextBackground = backgroundImage.trim()
+    const nextPrompt = normalizeGraphPrompt(expressionPrompt, promptDefaults?.expression)
     setSaving(true)
     try {
-      const custom = (value: string, fallback?: string) => fallback !== undefined && value.trim() === fallback.trim() ? '' : value.trim()
-      await onSave({ title: title.trim(), description: description.trim(), descriptionMarkdown, avatar: avatar.trim() || undefined, backgroundImage: backgroundImage.trim() || undefined, expressionPrompt: custom(promptValues.expression, promptDefaults?.expression) })
-    } catch (error) { showToast({ kind: 'error', message: error instanceof Error ? error.message : '保存失败，请重试' }) }
-    finally { setSaving(false) }
+      await onSave({
+        title: nextTitle,
+        description: nextDescription,
+        descriptionMarkdown,
+        avatar: nextAvatar || undefined,
+        backgroundImage: nextBackground || undefined,
+        expressionPrompt: nextPrompt,
+      })
+      setTitle(nextTitle)
+      setDescription(nextDescription)
+      setAvatar(nextAvatar)
+      setBackgroundImage(nextBackground)
+      setPromptDraft(undefined)
+      showToast({ kind: 'info', message: '图设置已保存' })
+    } catch (error) {
+      showToast({ kind: 'error', message: error instanceof Error ? error.message : '保存失败，请重试' })
+    } finally {
+      setSaving(false)
+    }
   }
 
   return (
     <section id={id} className="mt-5 rounded-lg border border-line bg-surface px-6 py-5 max-[700px]:px-4">
-      <div className="pb-4"><h3 className="text-[16px] font-semibold">图设置</h3></div>
-      {canEdit && <form className="mt-5 grid gap-3" onSubmit={(event) => { event.preventDefault(); submit() }}>
-        <fieldset className="contents" disabled={saving || imageLoading}>
-        <GraphImageField label="图头像" value={avatar} fallback={title} kind="avatar" onChange={setAvatar} onLoadingChange={setImageLoading} />
-        <GraphImageField label="背景图" value={backgroundImage} kind="background" onChange={setBackgroundImage} onLoadingChange={setImageLoading} />
-        <div className="grid gap-1.5">
-          <label className="text-xs font-semibold text-ink" htmlFor="graph-title">图标题</label>
-          <input id="graph-title" className="h-10 rounded-md border border-line bg-paper px-3 text-[13px] font-normal outline-none focus:border-signal focus:shadow-[0_0_0_3px_rgb(35_107_89_/_0.1)]" value={title} onChange={(event) => setTitle(event.target.value)} />
-          {titleError && <span className="text-xs text-coral">{titleError}</span>}
+      {canEdit ? (
+        <form className="grid gap-4" onSubmit={(event) => { event.preventDefault(); void submit() }}>
+          <h3 className="text-sm font-semibold text-ink">基本信息</h3>
+          <fieldset className="contents" disabled={saving || imageLoading}>
+            <div className="flex flex-wrap items-start gap-x-6 gap-y-4">
+              <GraphImageField
+                className="shrink-0"
+                label="图头像"
+                value={avatar}
+                fallback={title}
+                kind="avatar"
+                onChange={setAvatar}
+                onLoadingChange={setImageLoading}
+              />
+              <GraphImageField
+                className="min-w-[220px] flex-1"
+                label="背景图"
+                value={backgroundImage}
+                kind="background"
+                onChange={setBackgroundImage}
+                onLoadingChange={setImageLoading}
+              />
+            </div>
+            <div className="grid gap-1.5">
+              <label className="text-xs font-semibold text-ink" htmlFor="graph-title">图标题</label>
+              <input
+                id="graph-title"
+                className="h-10 rounded-md border border-line bg-paper px-3 text-[13px] font-normal outline-none focus:border-signal focus:shadow-[0_0_0_3px_rgb(35_107_89_/_0.1)]"
+                value={title}
+                onChange={(event) => setTitle(event.target.value)}
+              />
+              {titleError && <span className="text-xs text-coral">{titleError}</span>}
+            </div>
+            <div className="grid gap-1.5">
+              <div className="flex items-center gap-1">
+                <label className="text-xs font-semibold text-ink" htmlFor="graph-description">图简介</label>
+                <HelpPopover name="graph-description" />
+              </div>
+              <textarea
+                id="graph-description"
+                className="min-h-24 max-h-72 resize-y overflow-y-auto rounded-md border border-line bg-paper px-3 py-2.5 text-[13px] font-normal leading-[1.6] outline-none focus:border-signal focus:shadow-[0_0_0_3px_rgb(35_107_89_/_0.1)]"
+                value={description}
+                onChange={(event) => setDescription(event.target.value)}
+              />
+              <div className="flex items-center justify-between gap-3 text-xs leading-5">
+                <span className="text-coral">{descriptionError}</span>
+                <span className={`shrink-0 tabular-nums ${descriptionError ? 'text-coral' : 'text-muted'}`}>{descriptionLength}/{GRAPH_DESCRIPTION_LIMIT}</span>
+              </div>
+              <div className="flex items-center gap-2 text-xs leading-5 text-muted">
+                <Switch id="graph-description-markdown" checked={descriptionMarkdown} onCheckedChange={setDescriptionMarkdown} />
+                <label htmlFor="graph-description-markdown">Markdown格式</label>
+              </div>
+            </div>
+            <PromptSettings
+              values={{ expression: expressionPrompt }}
+              onChange={(next) => setPromptDraft(next.expression)}
+              onRestoreDefault={restoreDefaultPrompt}
+              canRestoreDefault={canRestoreDefault}
+              error={promptError}
+            />
+            <div className="mt-2 flex justify-end gap-2">
+              <button className="quiet-button" type="button" disabled={!isDirty || saving || imageLoading} onClick={reset}>重置</button>
+              <button
+                className="primary-button"
+                type="submit"
+                disabled={!isDirty || !title.trim() || Boolean(titleError || descriptionError || promptOverLimit) || saving || imageLoading}
+              >
+                {saving ? '保存中…' : '保存'}
+              </button>
+            </div>
+          </fieldset>
+        </form>
+      ) : (
+        <div className="grid gap-4">
+          <p className="text-xs leading-5 text-muted">仅图主和主要贡献者可修改图基本信息与提示词。</p>
+          <PromptSettings
+            values={{ expression: expressionPrompt }}
+            onChange={() => {}}
+            error={promptError}
+            readOnly
+            className="border-t border-line pt-4"
+          />
         </div>
-        <div className="grid gap-1.5">
-          <div className="flex items-center gap-1">
-            <label className="text-xs font-semibold text-ink" htmlFor="graph-description">图简介</label>
-            <HelpPopover name="graph-description" />
-          </div>
-          <textarea id="graph-description" className="min-h-24 max-h-72 resize-y overflow-y-auto rounded-md border border-line bg-paper px-3 py-2.5 text-[13px] font-normal leading-[1.6] outline-none focus:border-signal focus:shadow-[0_0_0_3px_rgb(35_107_89_/_0.1)]" value={description} onChange={(event) => setDescription(event.target.value)} />
-          <div className="flex items-center justify-between gap-3 text-xs leading-5">
-            <span className="text-coral">{descriptionError}</span>
-            <span className={`shrink-0 tabular-nums ${descriptionError ? 'text-coral' : 'text-muted'}`}>{descriptionLength}/{GRAPH_DESCRIPTION_LIMIT}</span>
-          </div>
-          <div className="flex items-center gap-2 text-xs leading-5 text-muted"><Switch id="graph-description-markdown" checked={descriptionMarkdown} onCheckedChange={setDescriptionMarkdown} /><label htmlFor="graph-description-markdown">Markdown格式</label></div>
-        </div>
-        <PromptSettings values={promptValues} onChange={setPromptValues} error={promptError} />
-        <div className="mt-3 flex justify-end gap-2"><button className="quiet-button" type="button" disabled={saving || imageLoading} onClick={reset}>重置</button><button className="primary-button" type="submit" disabled={!title.trim() || Boolean(titleError || descriptionError)}>保存</button></div>
-        </fieldset>
-      </form>}
-      {!canEdit && <PromptSettings values={promptValues} onChange={setPromptValues} error={promptError} readOnly />}
+      )}
       {deletionAction}
     </section>
   )
 }
 
-function GraphImageField({ label, value, fallback, kind, onChange, onLoadingChange }: { label: string; value: string; fallback?: string; kind: 'avatar' | 'background'; onChange: (value: string) => void; onLoadingChange: (loading: boolean) => void }) {
+function GraphImageField({ className, label, value, fallback, kind, onChange, onLoadingChange }: {
+  className?: string
+  label: string
+  value: string
+  fallback?: string
+  kind: 'avatar' | 'background'
+  onChange: (value: string) => void
+  onLoadingChange: (loading: boolean) => void
+}) {
   const inputId = useId()
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
@@ -122,7 +246,10 @@ function GraphImageField({ label, value, fallback, kind, onChange, onLoadingChan
       return
     }
     const limit = kind === 'avatar' ? imageUploadLimits.avatar : imageUploadLimits.graphCover
-    if (file.size > limit) { setError(`${kind === 'avatar' ? '图头像' : '背景图'}不能超过 ${formatMegabytes(limit)}`); return }
+    if (file.size > limit) {
+      setError(`${kind === 'avatar' ? '图头像' : '背景图'}不能超过 ${formatMegabytes(limit)}`)
+      return
+    }
     setLoading(true)
     onLoadingChange(true)
     try {
@@ -139,15 +266,28 @@ function GraphImageField({ label, value, fallback, kind, onChange, onLoadingChan
 
   return (
     <>
-      <div className="grid gap-2">
+      <div className={`grid gap-2${className ? ` ${className}` : ''}`}>
         <span className="text-xs font-semibold text-ink">{label}</span>
         <div className="flex items-center gap-3">
-          <label className={`group relative grid cursor-pointer place-items-center overflow-hidden border border-dashed border-line bg-paper transition hover:border-signal ${kind === 'avatar' ? 'size-16 rounded-[14px]' : 'aspect-[5/1] min-w-0 flex-1 max-w-[320px] rounded-md'}`} htmlFor={inputId} title={loading ? '正在读取图片' : `编辑${label}`}>
-            {kind === 'avatar' ? <GraphAvatar graph={{ title: fallback ?? '', avatar: value }} size="settings" /> : <span className="absolute inset-0 bg-cover bg-center bg-no-repeat" style={{ backgroundImage: `url("${previewImage}")` }} />}
-            <span className="absolute inset-0 grid place-items-center bg-black/45 text-[11px] font-semibold text-white opacity-0 transition group-hover:opacity-100 group-focus-within:opacity-100"><ImagePlus size={18} /><span className="sr-only">{value ? '更换图片' : '上传图片'}</span></span>
+          <label
+            className={`group relative grid cursor-pointer place-items-center overflow-hidden border border-dashed border-line bg-paper transition hover:border-signal ${kind === 'avatar' ? 'size-16 rounded-[14px]' : 'aspect-[5/1] min-w-0 flex-1 max-w-[320px] rounded-md'}`}
+            htmlFor={inputId}
+            title={loading ? '正在读取图片' : `编辑${label}`}
+          >
+            {kind === 'avatar'
+              ? <GraphAvatar graph={{ title: fallback ?? '', avatar: value }} size="settings" />
+              : <span className="absolute inset-0 bg-cover bg-center bg-no-repeat" style={{ backgroundImage: `url("${previewImage}")` }} />}
+            <span className="absolute inset-0 grid place-items-center bg-black/45 text-[11px] font-semibold text-white opacity-0 transition group-hover:opacity-100 group-focus-within:opacity-100">
+              <ImagePlus size={18} />
+              <span className="sr-only">{value ? '更换图片' : '上传图片'}</span>
+            </span>
           </label>
           <input id={inputId} className="sr-only" type="file" accept={imageUploadAccept} title={`上传${label}`} disabled={loading} onChange={selectImage} />
-          {value && <button className="text-button shrink-0" type="button" onClick={() => { setError(''); onChange('') }}><Trash2 size={14} />{kind === 'avatar' ? '使用文字头像' : '恢复默认'}</button>}
+          {value && (
+            <button className="text-button shrink-0" type="button" onClick={() => { setError(''); onChange('') }}>
+              <Trash2 size={14} />{kind === 'avatar' ? '使用文字头像' : '恢复默认'}
+            </button>
+          )}
         </div>
         {error && <span className="text-[11px] text-coral">{error}</span>}
       </div>
@@ -156,16 +296,36 @@ function GraphImageField({ label, value, fallback, kind, onChange, onLoadingChan
   )
 }
 
-function PromptSettings({ values, onChange, error, readOnly = false }: { values: PromptDefaults; onChange: (values: PromptDefaults) => void; error: string; readOnly?: boolean }) {
+function PromptSettings({ values, onChange, onRestoreDefault, canRestoreDefault = false, error, readOnly = false, className = 'mt-2 border-t border-line pt-5' }: {
+  values: PromptDefaults
+  onChange: (values: PromptDefaults) => void
+  onRestoreDefault?: () => void
+  canRestoreDefault?: boolean
+  error: string
+  readOnly?: boolean
+  className?: string
+}) {
   return (
-    <div className="mt-5 border-t border-line pt-4">
-      <div className="flex items-center gap-1 pb-4"><h3 className="text-[16px] font-semibold">图提示词</h3><HelpPopover name="graph-directions" /></div>
-      <div className="mt-4 grid gap-4">
+    <div className={className}>
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-1">
+          <h3 className="text-sm font-semibold text-ink">表达提示词</h3>
+          <HelpPopover name="graph-directions" />
+        </div>
+        {!readOnly && canRestoreDefault && onRestoreDefault && (
+          <button className="text-button" type="button" onClick={onRestoreDefault}>
+            <RotateCcw size={13} />恢复默认
+          </button>
+        )}
+      </div>
+      <div className="mt-3 grid gap-3">
         {error && <p className="rounded-md border border-line bg-paper px-3 py-2 text-[11px] leading-5 text-coral">{error}</p>}
-        <section className="grid gap-3">
-          <DefaultPromptField label="表达提示词" value={values.expression} onChange={readOnly ? undefined : (value) => onChange({ ...values, expression: value })} />
-        </section>
-        <p className="text-[11px] leading-5 text-muted">{readOnly ? '图级提示词当前只读。' : '留空时使用平台默认提示词；保存后立即用于本图后续生成。'}</p>
+        <DefaultPromptField
+          label="提示词内容"
+          value={values.expression}
+          onChange={readOnly ? undefined : (value) => onChange({ ...values, expression: value })}
+        />
+        <p className="text-[11px] leading-5 text-muted">{readOnly ? '图级提示词当前只读。' : '留空或恢复默认时使用平台默认提示词；保存后立即用于本图后续生成。'}</p>
       </div>
     </div>
   )

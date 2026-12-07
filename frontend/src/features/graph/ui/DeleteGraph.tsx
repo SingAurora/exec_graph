@@ -33,7 +33,10 @@ export function DeleteGraph({ title, nodeCount, onDelete, disabledReason }: Dele
 
   return (
     <section className="mt-6 flex items-center justify-between gap-4 border-t border-line pt-5">
-      <h3 className="text-sm font-medium">删除行动图</h3>
+      <div className="min-w-0">
+        <h3 className="text-sm font-medium">删除行动图</h3>
+        {disabledReason && <p className="mt-1 text-xs leading-5 text-muted">{disabledReason}</p>}
+      </div>
       <AlertDialog.Root open={confirmationCount !== undefined && !disabledReason} onOpenChange={(open) => { if (!open && !saving) setConfirmationCount(undefined) }}>
         {disabledReason ? <Tooltip content={disabledReason}>
           <span className="inline-flex cursor-not-allowed rounded-md" tabIndex={0} title={`删除图：${disabledReason}`}>
