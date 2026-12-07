@@ -14,11 +14,10 @@ type GraphHeaderProps = {
   citationCount: number
   actionCount: number
   lastActionAt?: string
-  owner?: ReactNode
   actions?: ReactNode
 }
 
-/** 图文分离式行动图头部：上方干净的 5:1 横幅支持点击预览，下方纯纸色区域展示圆角方形头像、标题、4 项统计、轻量元信息与操作按钮。 */
+/** 图文分离式行动图头部：上方干净的 5:1 横幅支持点击预览，下方纯纸色区域展示圆角方形头像、标题、4 项统计、最近活跃与操作按钮。 */
 export function GraphHeader({
   graph,
   participantCount,
@@ -26,7 +25,6 @@ export function GraphHeader({
   citationCount,
   actionCount,
   lastActionAt,
-  owner,
   actions,
 }: GraphHeaderProps) {
   const [failedCover, setFailedCover] = useState<string>()
@@ -35,7 +33,6 @@ export function GraphHeader({
   const avatarUrl = graph.avatar?.trim()
   const avatarNode = <GraphAvatar graph={graph} size="header" />
 
-  const hasMeta = Boolean(owner || lastActionAt)
   const statItems = [
     { icon: UsersRound, count: participantCount, label: `${participantCount} 人参与` },
     { icon: MessageCircle, count: expressionCount, label: `${expressionCount} 条表达` },
@@ -44,7 +41,7 @@ export function GraphHeader({
   ]
 
   return (
-    <header className="border-b border-line pb-4">
+    <header className="pb-2">
       <div className="relative aspect-[5/1] overflow-hidden rounded-lg bg-soft">
         {coverSource !== failedCover && (
           <img
@@ -80,22 +77,15 @@ export function GraphHeader({
                 </span>
               </Tooltip>
             ))}
-            {hasMeta && (
+            {lastActionAt && (
               <>
                 <span className="h-3 w-px bg-line" />
-                {owner && (
-                  <span className="inline-flex items-center gap-1 whitespace-nowrap text-xs text-muted">
-                    图主 {owner}
-                  </span>
-                )}
-                {lastActionAt && (
-                  <span className="inline-flex items-center gap-1 whitespace-nowrap text-xs text-muted">
-                    <Clock size={12} strokeWidth={1.8} />
-                    <time dateTime={lastActionAt} title={`最近活跃：${formatFullPublicationTime(lastActionAt)}`}>
-                      最近活跃 {formatPublicationTime(lastActionAt)}
-                    </time>
-                  </span>
-                )}
+                <span className="inline-flex items-center gap-1 whitespace-nowrap text-xs text-muted">
+                  <Clock size={12} strokeWidth={1.8} />
+                  <time dateTime={lastActionAt} title={`最近活跃：${formatFullPublicationTime(lastActionAt)}`}>
+                    最近活跃 {formatPublicationTime(lastActionAt)}
+                  </time>
+                </span>
               </>
             )}
           </div>
