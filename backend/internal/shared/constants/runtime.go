@@ -35,7 +35,7 @@ const (
 	// ActionTitleLimit 限制内部行动标题的存储字符数；行动标题不对外展示。
 	ActionTitleLimit = 200
 	// ExpressionStanceOpinionLimit 限制表达下方轻表态说明的 Unicode 码点数。
-	ExpressionStanceOpinionLimit = 200
+	ExpressionStanceOpinionLimit = 256
 	// ExpressionTitleLimit 限制表达标题的 Unicode 码点数。
 	ExpressionTitleLimit = 32
 	// ActionContentLimit 是行动正文的长文本上限，与普通文档输入保持一致。

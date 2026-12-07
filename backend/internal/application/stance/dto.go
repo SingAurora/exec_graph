@@ -46,10 +46,11 @@ type ListView struct {
 	Counts Counts `json:"counts"`
 }
 
-// Target 描述被表态节点的归属图与是否已有非空表达。
+// Target 描述被表态节点的归属图、作者与是否已有非空表达。
 type Target struct {
 	NodeID        string
 	GraphID       string
+	AuthorID      string
 	HasExpression bool
 }
 

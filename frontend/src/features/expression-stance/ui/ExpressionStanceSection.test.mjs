@@ -27,7 +27,7 @@ describe('ExpressionStanceSection', () => {
     expect(html).toContain('登录后可对这条表达发表认可、质疑或反对表态')
   })
 
-  test('renders 200-char capped textarea, allows opinion-free adopt submission, and collapses empty opinion paragraphs', () => {
+  test('renders 256-char capped textarea, unified placeholder without bottom duplicate hint, and collapses empty opinion paragraphs', () => {
     const client = new QueryClient()
     client.setQueryData(expressionStanceKeys.list('node-1'), {
       counts: { adopt: 1, doubt: 1, reject: 0 },
@@ -65,25 +65,62 @@ describe('ExpressionStanceSection', () => {
       ),
     ))
 
-    expect(html).toContain('maxLength="200"')
+    expect(html).toContain('maxLength="256"')
     expect(html).toContain('max-h-36')
     expect(html).toContain('resize-none')
-    expect(html).toContain('0/200')
-    expect(html).toContain('认可可直接发表，也可补充说明')
+    expect(html).toContain('0/256')
+    expect(html).toContain('placeholder="写明理由（选填）"')
+    expect(html).not.toContain('认可可直接发表')
     expect(html).toMatch(/<button class="primary-button" type="submit">发表表态<\/button>/)
     expect(html).toContain('乔')
     expect(html).toContain('需要补做一组冷水下锅对照')
     expect(html.match(/mt-1\.5 whitespace-pre-wrap/g)?.length).toBe(1)
   })
 
-  test('canSubmitExpressionStance enforces optional adopt vs required doubt/reject and 200-rune limit', () => {
-    expect(EXPRESSION_STANCE_OPINION_LIMIT).toBe(200)
+  test('hides stance form for expression author while keeping summary and reader stances', () => {
+    const client = new QueryClient()
+    client.setQueryData(expressionStanceKeys.list('node-1'), {
+      counts: { adopt: 1, doubt: 0, reject: 0 },
+      items: [
+        {
+          uuid: 'stance-1',
+          nodeUuid: 'node-1',
+          userUuid: 'user-a',
+          author: { uuid: 'user-a', name: '乔', avatar: '', backgroundImage: '', bio: '', gender: 'unknown' },
+          stance: 'adopt',
+          opinion: '结论扎实',
+          createdAt: '2026-12-08T07:00:00+08:00',
+          updatedAt: '2026-12-08T07:00:00+08:00',
+        },
+      ],
+    })
+
+    const html = renderToStaticMarkup(createElement(
+      QueryClientProvider,
+      { client },
+      createElement(
+        TooltipProvider,
+        null,
+        createElement(ExpressionStanceSection, { nodeUuid: 'node-1', viewer: { uuid: 'me' }, isAuthor: true }),
+      ),
+    ))
+
+    expect(html).toContain('表态与说明')
+    expect(html).toContain('认可 1')
+    expect(html).toContain('结论扎实')
+    expect(html).not.toContain('<form')
+    expect(html).not.toContain('<textarea')
+    expect(html).not.toContain('登录后可对这条表达发表')
+  })
+
+  test('canSubmitExpressionStance enforces optional adopt vs required doubt/reject and 256-rune limit', () => {
+    expect(EXPRESSION_STANCE_OPINION_LIMIT).toBe(256)
     expect(canSubmitExpressionStance({ stance: 'adopt', opinion: '   ' })).toBe(true)
     expect(canSubmitExpressionStance({ stance: 'doubt', opinion: '   ' })).toBe(false)
     expect(canSubmitExpressionStance({ stance: 'reject', opinion: '' })).toBe(false)
     expect(canSubmitExpressionStance({ stance: 'doubt', opinion: '需要补充对照组' })).toBe(true)
-    expect(canSubmitExpressionStance({ stance: 'adopt', opinion: '稳'.repeat(200) })).toBe(true)
-    expect(canSubmitExpressionStance({ stance: 'adopt', opinion: '稳'.repeat(201) })).toBe(false)
+    expect(canSubmitExpressionStance({ stance: 'adopt', opinion: '稳'.repeat(256) })).toBe(true)
+    expect(canSubmitExpressionStance({ stance: 'adopt', opinion: '稳'.repeat(257) })).toBe(false)
     expect(canSubmitExpressionStance({
       stance: 'adopt',
       opinion: '',

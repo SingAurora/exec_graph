@@ -78,41 +78,45 @@ func (t *memoryTx) Remove(nodeID, userID string) error {
 
 func TestStanceLifecycleAndValidation(t *testing.T) {
 	const (
-		graphID = "00000000-0000-4000-8000-000000000010"
-		nodeID  = "00000000-0000-4000-8000-000000000011"
-		bareID  = "00000000-0000-4000-8000-000000000012"
-		aliceID = "00000000-0000-4000-8000-0000000000a1"
-		bobID   = "00000000-0000-4000-8000-0000000000b1"
+		graphID   = "00000000-0000-4000-8000-000000000010"
+		nodeID    = "00000000-0000-4000-8000-000000000011"
+		bareID    = "00000000-0000-4000-8000-000000000012"
+		aliceID   = "00000000-0000-4000-8000-0000000000a1"
+		bobID     = "00000000-0000-4000-8000-0000000000b1"
+		charlieID = "00000000-0000-4000-8000-0000000000c1"
 	)
 	store := &memoryStore{
 		targets: map[string]Target{
-			nodeID: {NodeID: nodeID, GraphID: graphID, HasExpression: true},
-			bareID: {NodeID: bareID, GraphID: graphID, HasExpression: false},
+			nodeID: {NodeID: nodeID, GraphID: graphID, AuthorID: aliceID, HasExpression: true},
+			bareID: {NodeID: bareID, GraphID: graphID, AuthorID: aliceID, HasExpression: false},
 		},
 		rows: map[string]View{},
 	}
 	svc := New(store)
 	ctx := context.Background()
 
-	// 无表达节点不允许表态
+	// 无表达节点不允许表态；作者本人不能对自己的表达表态
 	if _, err := svc.Set(ctx, identity.Actor{UserID: bobID}, SetInput{NodeID: bareID, Stance: "adopt", Opinion: "赞同"}); err == nil {
 		t.Fatal("node without expression should reject stance")
 	}
-	// 质疑与反对空说明、超 200 字或非法态度拒绝
+	if _, err := svc.Set(ctx, identity.Actor{UserID: aliceID}, SetInput{NodeID: nodeID, Stance: "adopt", Opinion: "自赞"}); err == nil || !strings.Contains(err.Error(), "自己") {
+		t.Fatalf("author should not be allowed to stance own expression, got %v", err)
+	}
+	// 质疑与反对空说明、超 256 字或非法态度拒绝
 	if _, err := svc.Set(ctx, identity.Actor{UserID: bobID}, SetInput{NodeID: nodeID, Stance: "doubt", Opinion: "   "}); err == nil {
 		t.Fatal("doubt with blank opinion should fail")
 	}
 	if _, err := svc.Set(ctx, identity.Actor{UserID: bobID}, SetInput{NodeID: nodeID, Stance: "reject", Opinion: ""}); err == nil {
 		t.Fatal("reject with blank opinion should fail")
 	}
-	if _, err := svc.Set(ctx, identity.Actor{UserID: bobID}, SetInput{NodeID: nodeID, Stance: "adopt", Opinion: strings.Repeat("好", 201)}); err == nil {
-		t.Fatal("opinion over 200 runes should fail")
+	if _, err := svc.Set(ctx, identity.Actor{UserID: bobID}, SetInput{NodeID: nodeID, Stance: "adopt", Opinion: strings.Repeat("好", 257)}); err == nil {
+		t.Fatal("opinion over 256 runes should fail")
 	}
 	if _, err := svc.Set(ctx, identity.Actor{UserID: bobID}, SetInput{NodeID: nodeID, Stance: "like", Opinion: "赞同"}); err == nil {
 		t.Fatal("invalid stance should fail")
 	}
 
-	// 认可允许不附带说明直接发表，200 字以内也合法
+	// 认可允许不附带说明直接发表，256 字以内也合法
 	list, err := svc.Set(ctx, identity.Actor{UserID: bobID}, SetInput{NodeID: nodeID, Stance: "adopt", Opinion: "   "})
 	if err != nil || len(list.Items) != 1 || list.Counts.Adopt != 1 || list.Items[0].Opinion != "" {
 		t.Fatalf("adopt without opinion should succeed, got %+v err=%v", list, err)
@@ -123,12 +127,12 @@ func TestStanceLifecycleAndValidation(t *testing.T) {
 	if err != nil || len(list.Items) != 1 || list.Counts.Doubt != 1 || list.Items[0].Opinion != "需要更多对照" {
 		t.Fatalf("unexpected stance list after create: %+v err=%v", list, err)
 	}
-	list, err = svc.Set(ctx, identity.Actor{UserID: bobID}, SetInput{NodeID: nodeID, Stance: "adopt", Opinion: strings.Repeat("稳", 200)})
+	list, err = svc.Set(ctx, identity.Actor{UserID: bobID}, SetInput{NodeID: nodeID, Stance: "adopt", Opinion: strings.Repeat("稳", 256)})
 	if err != nil || len(list.Items) != 1 || list.Counts.Adopt != 1 || list.Counts.Doubt != 0 {
 		t.Fatalf("unexpected stance list after update: %+v err=%v", list, err)
 	}
-	if _, err := svc.Set(ctx, identity.Actor{UserID: aliceID}, SetInput{NodeID: nodeID, Stance: "reject", Opinion: "结论过早"}); err != nil {
-		t.Fatalf("second user set failed: %v", err)
+	if _, err := svc.Set(ctx, identity.Actor{UserID: charlieID}, SetInput{NodeID: nodeID, Stance: "reject", Opinion: "结论过早"}); err != nil {
+		t.Fatalf("third-party user set failed: %v", err)
 	}
 
 	// 撤回本人表态

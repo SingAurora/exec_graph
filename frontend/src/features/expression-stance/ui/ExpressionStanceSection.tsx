@@ -20,14 +20,14 @@ import {
 
 const MAX_OPINION_HEIGHT_PX = 144
 
-const stanceOptions: { value: CitationStance; label: string; required: boolean; placeholder: string }[] = [
-  { value: 'adopt', label: '认可', required: false, placeholder: `补充认可原因（选填，最多 ${EXPRESSION_STANCE_OPINION_LIMIT} 字）` },
-  { value: 'doubt', label: '质疑', required: true, placeholder: `写明质疑这条表达的疑问点（必填，最多 ${EXPRESSION_STANCE_OPINION_LIMIT} 字）` },
-  { value: 'reject', label: '反对', required: true, placeholder: `写明反对这条表达的理由（必填，最多 ${EXPRESSION_STANCE_OPINION_LIMIT} 字）` },
+const stanceOptions: { value: CitationStance; label: string; placeholder: string }[] = [
+  { value: 'adopt', label: '认可', placeholder: '写明理由（选填）' },
+  { value: 'doubt', label: '质疑', placeholder: '写明理由（必填）' },
+  { value: 'reject', label: '反对', placeholder: '写明理由（必填）' },
 ]
 
-/** 表达正文下方的任意人轻表态区：认可直接可发、质疑与反对须写明理由，与正式跨表达引用分层展示。 */
-export function ExpressionStanceSection({ nodeUuid, viewer }: { nodeUuid: string; viewer?: { uuid: string } | null }) {
+/** 表达正文下方的任意人轻表态区：认可直接可发、质疑与反对须写明理由，禁止作者对自己的表达表态。 */
+export function ExpressionStanceSection({ nodeUuid, viewer, isAuthor = false }: { nodeUuid: string; viewer?: { uuid: string } | null; isAuthor?: boolean }) {
   const client = useQueryClient()
   const authStatus = useAuthStore((state) => state.status)
   const storeUser = useAuthStore((state) => state.user)
@@ -59,7 +59,7 @@ export function ExpressionStanceSection({ nodeUuid, viewer }: { nodeUuid: string
     if (!element) return
     element.style.height = 'auto'
     element.style.height = `${Math.min(element.scrollHeight, MAX_OPINION_HEIGHT_PX)}px`
-  }, [opinion, isSignedIn])
+  }, [opinion, isSignedIn, isAuthor])
 
   const saveMutation = useMutation({
     mutationFn: (input: { nodeUuid: string; stance: CitationStance; opinion: string }) => setExpressionStance(input),
@@ -92,8 +92,7 @@ export function ExpressionStanceSection({ nodeUuid, viewer }: { nodeUuid: string
   const trimmedOpinion = opinion.trim()
   const opinionCount = [...trimmedOpinion].length
   const overLimit = opinionCount > EXPRESSION_STANCE_OPINION_LIMIT
-  const requiresOpinion = activeOption.required
-  const canSubmit = isSignedIn && !submitting && canSubmitExpressionStance({ stance, opinion, previous: mine })
+  const canSubmit = isSignedIn && !isAuthor && !submitting && canSubmitExpressionStance({ stance, opinion, previous: mine })
 
   const submit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -113,7 +112,7 @@ export function ExpressionStanceSection({ nodeUuid, viewer }: { nodeUuid: string
         </div>
       </div>
 
-      {isSignedIn ? (
+      {isSignedIn ? !isAuthor && (
         <form className="mt-3 grid gap-2.5 rounded-lg border border-line bg-paper p-3" onSubmit={submit}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1.5">
@@ -154,18 +153,13 @@ export function ExpressionStanceSection({ nodeUuid, viewer }: { nodeUuid: string
             title="表态说明"
           />
           {formError && <p className="text-xs text-coral">{formError}</p>}
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-[11px] text-muted">
-              {requiresOpinion ? '质疑和反对需写明理由' : '认可可直接发表，也可补充说明'}
+          <div className="flex items-center justify-end gap-2.5">
+            <span className={`text-[11px] tabular-nums ${overLimit ? 'text-coral' : 'text-muted'}`}>
+              {opinionCount}/{EXPRESSION_STANCE_OPINION_LIMIT}
             </span>
-            <div className="flex items-center gap-2.5">
-              <span className={`text-[11px] tabular-nums ${overLimit ? 'text-coral' : 'text-muted'}`}>
-                {opinionCount}/{EXPRESSION_STANCE_OPINION_LIMIT}
-              </span>
-              <button className="primary-button" type="submit" disabled={!canSubmit}>
-                {saveMutation.isPending ? '提交中…' : mine ? '更新表态' : '发表表态'}
-              </button>
-            </div>
+            <button className="primary-button" type="submit" disabled={!canSubmit}>
+              {saveMutation.isPending ? '提交中…' : mine ? '更新表态' : '发表表态'}
+            </button>
           </div>
         </form>
       ) : (

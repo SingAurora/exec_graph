@@ -61,7 +61,7 @@ func (t *stanceTx) Target(nodeID string) (app.Target, error) {
 	var state model.DocumentState
 	err := t.db.Where("node_uuid = ? AND kind = ?", nodeID, "expression").Take(&state).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) || state.EffectiveVersionUUID == nil {
-		return app.Target{NodeID: node.UUID, GraphID: node.GraphUUID, HasExpression: false}, nil
+		return app.Target{NodeID: node.UUID, GraphID: node.GraphUUID, AuthorID: node.AuthorUUID, HasExpression: false}, nil
 	}
 	if err != nil {
 		return app.Target{}, err
@@ -69,13 +69,14 @@ func (t *stanceTx) Target(nodeID string) (app.Target, error) {
 	var version model.DocumentVersion
 	if err := t.db.Where("uuid = ?", *state.EffectiveVersionUUID).Take(&version).Error; err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return app.Target{NodeID: node.UUID, GraphID: node.GraphUUID, HasExpression: false}, nil
+			return app.Target{NodeID: node.UUID, GraphID: node.GraphUUID, AuthorID: node.AuthorUUID, HasExpression: false}, nil
 		}
 		return app.Target{}, err
 	}
 	return app.Target{
 		NodeID:        node.UUID,
 		GraphID:       node.GraphUUID,
+		AuthorID:      node.AuthorUUID,
 		HasExpression: strings.TrimSpace(version.Markdown) != "",
 	}, nil
 }
