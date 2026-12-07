@@ -28,6 +28,12 @@ import {FollowButton} from '../../../features/follow/ui/FollowButton'
 import {ListEmptyState} from '../../../shared/ui/empty-state/EmptyState'
 import {SearchInput} from '../../../shared/ui/SearchInput'
 import {useAppearanceStore} from '../../../features/appearance/model/appearance-store'
+import {
+    clearGraphTabSearch,
+    createGraphTabSearchState,
+    submitGraphTabSearch,
+    updateGraphTabDraft,
+} from '../lib/tab-search'
 
 /** 图详情接收业务数据及应用层回调；界面不直接发请求或导入演示数据。 */
 export type GraphDetailProps = {
@@ -159,12 +165,9 @@ export function GraphDetail({
     const [nodeLocateRequest, setNodeLocateRequest] = useState(0)
     const [detailsVisible, setDetailsVisible] = useState(true)
     const [documentMode, setDocumentMode] = useState<ActionDocumentMode>('objective')
-    const [listQuery, setListQuery] = useState('')
-    const [submittedListQuery, setSubmittedListQuery] = useState('')
+    const [tabSearch, setTabSearch] = useState(createGraphTabSearchState)
     const [expressionSort, setExpressionSort] = useState<ExpressionSort>('recent')
     const [citationStance, setCitationStance] = useState<CitationStance | ''>('')
-    const [citationQuery, setCitationQuery] = useState('')
-    const [submittedCitationQuery, setSubmittedCitationQuery] = useState('')
     // ── 页面数据：三类列表语义不同，不能互相合并 ──
     // 表达展示所有节点的有效看法，行动展示全部记录，引用箭头展示态度和快照。
     const endpoints = useMemo(() => getActionExpressionNodes(actions), [actions])
@@ -182,16 +185,16 @@ export function GraphDetail({
         return counts
     }, [references])
     const visibleExpressions = useMemo(() => {
-        const filtered = searchExpressions(expressionNodes, actions, submittedListQuery)
+        const filtered = searchExpressions(expressionNodes, actions, tabSearch.submitted.expressions)
         if (expressionSort !== 'citations') return filtered
         return [...filtered].sort((a, b) => {
             const ca = a.citationCount ?? citationCountsByNode.get(a.uuid) ?? 0
             const cb = b.citationCount ?? citationCountsByNode.get(b.uuid) ?? 0
             return cb - ca || Date.parse(b.createdAt) - Date.parse(a.createdAt)
         })
-    }, [expressionNodes, actions, submittedListQuery, expressionSort, citationCountsByNode])
-    const visibleCitations = useMemo(() => filterCitations(references, users, { stance: citationStance, query: submittedCitationQuery }), [references, citationStance, users, submittedCitationQuery])
-    const visibleFacts = useMemo(() => searchActions(facts, submittedListQuery), [facts, submittedListQuery])
+    }, [expressionNodes, actions, tabSearch.submitted.expressions, expressionSort, citationCountsByNode])
+    const visibleCitations = useMemo(() => filterCitations(references, users, { stance: citationStance, query: tabSearch.submitted.citations }), [references, citationStance, users, tabSearch.submitted.citations])
+    const visibleFacts = useMemo(() => searchActions(facts, tabSearch.submitted.facts), [facts, tabSearch.submitted.facts])
     const participantUuids = [...new Set(actions.map((action) => action.authorUuid))]
     const contributorIds = useMemo(() => {
         const counts = new Map<string, number>()
@@ -235,11 +238,9 @@ export function GraphDetail({
         const container = listScroll(tab)
         if (container) tabScroll.current[tab] = container.scrollTop
     }, [activeTab, listScroll])
-    const switchTab = (tab: GraphTab, query = '') => {
+    const switchTab = (tab: GraphTab) => {
         if (tab === activeTab) return
         rememberTabScroll()
-        setListQuery(query)
-        setCitationStance('')
         if (tab === 'explore') setVisitedExplore(true)
         setActiveTab(tab)
     }
@@ -406,81 +407,102 @@ export function GraphDetail({
             <TabsRoot value={activeTab} onValueChange={(value) => switchTab(value as GraphTab)}>
                 <div ref={headerRef} className="sticky top-0 z-20 mt-[23px] bg-paper">
                     <div className="flex items-center gap-3">
-                    <div className="min-w-0 flex-1">
-                        <TabsList flush showDivider={false}>
-                            <TabsTrigger value="expressions"><span className="inline-flex items-center gap-1.5"><MessageCircle
-                                size={16}/>表达</span></TabsTrigger>
-                            <TabsTrigger value="citations"><span className="inline-flex items-center gap-1.5"><Link2
-                                size={16}/>引用</span></TabsTrigger>
-                            <TabsTrigger value="facts"><span className="inline-flex items-center gap-1.5"><Footprints
-                                size={16}/>行动</span></TabsTrigger>
-                            <TabsTrigger value="explore"><span className="inline-flex items-center gap-1.5"><Sparkles
-                                size={16}/>探索</span></TabsTrigger>
-                            {canAccessSettings && <TabsTrigger value="settings"><span className="inline-flex items-center gap-1.5"><Settings2
-                                size={16}/>设置</span></TabsTrigger>}
-                        </TabsList>
+                        <div className="min-w-0 flex-1">
+                            <TabsList flush showDivider={false}>
+                                <TabsTrigger value="expressions"><span className="inline-flex items-center gap-1.5"><MessageCircle
+                                    size={16}/>表达</span></TabsTrigger>
+                                <TabsTrigger value="citations"><span className="inline-flex items-center gap-1.5"><Link2
+                                    size={16}/>引用</span></TabsTrigger>
+                                <TabsTrigger value="facts"><span className="inline-flex items-center gap-1.5"><Footprints
+                                    size={16}/>行动</span></TabsTrigger>
+                                <TabsTrigger value="explore"><span className="inline-flex items-center gap-1.5"><Sparkles
+                                    size={16}/>探索</span></TabsTrigger>
+                                {canAccessSettings && <TabsTrigger value="settings"><span className="inline-flex items-center gap-1.5"><Settings2
+                                    size={16}/>设置</span></TabsTrigger>}
+                            </TabsList>
+                        </div>
+                        <button
+                            className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-line bg-surface px-2.5 py-1.5 text-xs font-medium text-muted transition hover:border-signal hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+                            type="button"
+                            title="重新铺满：将当前面板对齐当前窗口"
+                            onClick={fitActivePanel}>
+                            <Maximize2 size={14}/>重新铺满
+                        </button>
                     </div>
-                    <button
-                        className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-line bg-surface px-2.5 py-1.5 text-xs font-medium text-muted transition hover:border-signal hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
-                        type="button"
-                        title="重新铺满：将当前面板对齐当前窗口"
-                        onClick={fitActivePanel}>
-                        <Maximize2 size={14}/>重新铺满
-                    </button>
-                    </div>
-                    {(activeTab === 'expressions' || activeTab === 'citations' || activeTab === 'facts') &&
+                    {(activeTab === 'expressions' || activeTab === 'citations' || activeTab === 'facts') && (
                         <div className="mt-3 grid grid-cols-[minmax(0,1fr)_220px] gap-7 max-[800px]:grid-cols-1">
                             <div className="flex flex-wrap items-center gap-2.5">
-                                {(activeTab === 'expressions' || activeTab === 'facts') && (
-                                    <div className="min-w-0 flex-1">
-                                        <SearchInput
-                                            label={activeTab === 'facts' ? '行动' : '表达'}
-                                            placeholder={activeTab === 'facts' ? '搜索行动正文或节点编号' : '搜索表达标题或正文'}
-                                            value={listQuery}
-                                            onChange={setListQuery}
-                                            onSubmit={() => setSubmittedListQuery(listQuery.trim())}
-                                            onClear={() => { setListQuery(''); setSubmittedListQuery('') }}
-                                            size="wide"
-                                        />
-                                    </div>
+                                {activeTab === 'expressions' && (
+                                    <>
+                                        <div className="min-w-0 flex-1">
+                                            <SearchInput
+                                                label="表达"
+                                                placeholder="搜索表达标题或正文"
+                                                value={tabSearch.drafts.expressions}
+                                                onChange={(value) => setTabSearch((current) => updateGraphTabDraft(current, 'expressions', value))}
+                                                onSubmit={() => setTabSearch((current) => submitGraphTabSearch(current, 'expressions'))}
+                                                onClear={() => setTabSearch((current) => clearGraphTabSearch(current, 'expressions'))}
+                                                size="wide"
+                                            />
+                                        </div>
+                                        <ExpressionSortFilter value={expressionSort} onChange={setExpressionSort} />
+                                    </>
                                 )}
-                                {activeTab === 'expressions' && <ExpressionSortFilter value={expressionSort} onChange={setExpressionSort} />}
                                 {activeTab === 'citations' && (
+                                    <>
+                                        <div className="min-w-0 flex-1">
+                                            <SearchInput
+                                                label="引用"
+                                                placeholder="搜索引用人或被引用人"
+                                                value={tabSearch.drafts.citations}
+                                                onChange={(value) => setTabSearch((current) => updateGraphTabDraft(current, 'citations', value))}
+                                                onSubmit={() => setTabSearch((current) => submitGraphTabSearch(current, 'citations'))}
+                                                onClear={() => setTabSearch((current) => clearGraphTabSearch(current, 'citations'))}
+                                                size="wide"
+                                            />
+                                        </div>
+                                        <CitationStanceFilter value={citationStance} onChange={setCitationStance} size="wide" />
+                                    </>
+                                )}
+                                {activeTab === 'facts' && (
                                     <div className="min-w-0 flex-1">
                                         <SearchInput
-                                            label="引用"
-                                            placeholder="搜索引用人或被引用人"
-                                            value={citationQuery}
-                                            onChange={setCitationQuery}
-                                            onSubmit={() => setSubmittedCitationQuery(citationQuery.trim())}
-                                            onClear={() => { setCitationQuery(''); setSubmittedCitationQuery('') }}
+                                            label="行动"
+                                            placeholder="搜索行动正文或节点编号"
+                                            value={tabSearch.drafts.facts}
+                                            onChange={(value) => setTabSearch((current) => updateGraphTabDraft(current, 'facts', value))}
+                                            onSubmit={() => setTabSearch((current) => submitGraphTabSearch(current, 'facts'))}
+                                            onClear={() => setTabSearch((current) => clearGraphTabSearch(current, 'facts'))}
                                             size="wide"
                                         />
                                     </div>
                                 )}
-                                {activeTab === 'citations' && <CitationStanceFilter value={citationStance} onChange={setCitationStance} size="wide" />}
                             </div>
-                        </div>}
+                        </div>
+                    )}
                 </div>
                 <TabsContent value="expressions" keepMounted>
                     <GraphListPanel graph={graph} actionCount={actions.length} lastActionAt={facts[0]?.createdAt}
                                     participantUuids={participantUuids} users={users} contentRef={expressionsScroll}>
-                        <ActionPostList nodes={visibleExpressions} actions={actions} users={users} mode="expression" infinite searchQuery={submittedListQuery}
+                        {tabSearch.submitted.expressions && <p className="pb-2 text-xs leading-5 text-muted">找到 {visibleExpressions.length} 条表达</p>}
+                        <ActionPostList nodes={visibleExpressions} actions={actions} users={users} mode="expression" infinite searchQuery={tabSearch.submitted.expressions}
                                         active={active && activeTab === 'expressions'} onExplore={openInExplore}/>
                     </GraphListPanel>
                 </TabsContent>
                 <TabsContent value="citations" keepMounted>
                     <GraphListPanel graph={graph} actionCount={actions.length} lastActionAt={facts[0]?.createdAt}
                                     participantUuids={participantUuids} users={users} contentRef={citationsScroll}>
+                        {tabSearch.submitted.citations && <p className="pb-2 text-xs leading-5 text-muted">找到 {visibleCitations.length} 条引用</p>}
                         <CitationList references={visibleCitations} users={users} active={active && activeTab === 'citations'}
-                                      infinite searchQuery={submittedCitationQuery} filtered={Boolean(submittedCitationQuery || citationStance)} onExplore={openCitationInExplore}
+                                      infinite searchQuery={tabSearch.submitted.citations} filtered={Boolean(tabSearch.submitted.citations || citationStance)} onExplore={openCitationInExplore}
                                       onOpenSource={(reference) => openInExplore(reference.source, 'expression')}/>
                     </GraphListPanel>
                 </TabsContent>
                 <TabsContent value="facts" keepMounted>
                     <GraphListPanel graph={graph} actionCount={actions.length} lastActionAt={facts[0]?.createdAt}
                                     participantUuids={participantUuids} users={users} contentRef={factsScroll}>
-                        <ActionPostList nodes={visibleFacts} actions={actions} users={users} mode="objective" infinite searchQuery={submittedListQuery}
+                        {tabSearch.submitted.facts && <p className="pb-2 text-xs leading-5 text-muted">找到 {visibleFacts.length} 条行动</p>}
+                        <ActionPostList nodes={visibleFacts} actions={actions} users={users} mode="objective" infinite searchQuery={tabSearch.submitted.facts}
                                         active={active && activeTab === 'facts'} onExplore={openInExplore}/>
                     </GraphListPanel>
                 </TabsContent>
