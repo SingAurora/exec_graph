@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState, type FocusEvent, type MouseEvent } from 'react'
 import cytoscape, { type Core } from 'cytoscape'
-import { GitBranch, LocateFixed, Minus, Network, Plus, Scan, X } from 'lucide-react'
+import { GitBranch, LocateFixed, MessageCircle, Minus, Network, Plus, Scan, X } from 'lucide-react'
 import type { ActionNode } from '../../../entities/action/model/types'
 import { getActionContextIds, getActionParentUuids } from '../../../entities/action/lib/graph'
 import { ActionGraphLegend } from '../../../entities/action/ui/ActionGraphLegend'
@@ -46,6 +46,19 @@ export function ActionGraph({ actions, highlightedPath, users, selectedId, selec
   const [satisfiedMarkers, setSatisfiedMarkers] = useState<EdgeMarker[]>([])
   const [exceptionMarkers, setExceptionMarkers] = useState<EdgeMarker[]>([])
   const [doubtMarkers, setDoubtMarkers] = useState<EdgeMarker[]>([])
+  const locateTrigger = `${focusRequest}:${locateRequest}`
+  const [locatePulse, setLocatePulse] = useState<{ id: string; seq: number } | null>(() => (
+    focusRequest + locateRequest > 0 && selectedId && !selectedReferenceUuid
+      ? { id: selectedId, seq: 1 }
+      : null
+  ))
+  const [lastLocateTrigger, setLastLocateTrigger] = useState(locateTrigger)
+  if (locateTrigger !== lastLocateTrigger) {
+    setLastLocateTrigger(locateTrigger)
+    if (selectedId && !selectedReferenceUuid) {
+      setLocatePulse((prev) => ({ id: selectedId, seq: (prev?.seq ?? 0) + 1 }))
+    }
+  }
   // 高亮和选择只改样式；布局仅随行动数据变化，避免点击节点时整个图重新排列。
   const layout = useMemo(() => createActionLayout(actions, []), [actions])
   const highlightTip = highlightedPath.at(-1)
@@ -136,10 +149,11 @@ export function ActionGraph({ actions, highlightedPath, users, selectedId, selec
       top: 'clientY' in event ? event.clientY : rect.top + rect.height / 2 })
   }
 
-  function selectNode(id: string) { setHover(null); onSelect(id) }
+  function selectNode(id: string) { setHover(null); setLocatePulse(null); onSelect(id) }
   function selectReference(id: string) { setHover(null); onSelectReference(id) }
   function locateNode(id?: string) {
     locate(id)
+    if (id) setLocatePulse((prev) => ({ id, seq: (prev?.seq ?? 0) + 1 }))
     setHover(null)
   }
 
@@ -222,6 +236,8 @@ export function ActionGraph({ actions, highlightedPath, users, selectedId, selec
                 authorName={authorName}
                 level={layout.levels.get(node.uuid)}
                 hasExpression={hasExpression}
+                selected={node.uuid === selectedId && !selectedReferenceUuid}
+                locatePulseSeq={locatePulse?.id === node.uuid ? locatePulse.seq : 0}
                 outside={outside}
                 left={position.x}
                 top={position.y}
@@ -238,13 +254,15 @@ export function ActionGraph({ actions, highlightedPath, users, selectedId, selec
   )
 }
 
-/** 画布节点交互按钮：居中展示圆形作者头像（无头像时回退昵称首字），右上角按需叠放含表达角标。 */
+/** 画布节点交互按钮：居中展示圆形作者头像（无头像时回退昵称首字），右上角按需叠放含表达气泡角标。 */
 export function ActionGraphNodeButton({
   node,
   author,
   authorName,
   level,
   hasExpression,
+  selected,
+  locatePulseSeq = 0,
   outside,
   left,
   top,
@@ -257,6 +275,8 @@ export function ActionGraphNodeButton({
   authorName: string
   level?: number
   hasExpression: boolean
+  selected?: boolean
+  locatePulseSeq?: number
   outside?: boolean
   left: number
   top: number
@@ -271,6 +291,7 @@ export function ActionGraphNodeButton({
       type="button"
       title={`${authorName} · 节点 ${node.code || node.number}，深度 ${level}${hasExpression ? '，含表达' : ''}`}
       data-action-id={node.uuid}
+      data-selected={selected ? 'true' : undefined}
       data-outside={outside ? 'true' : undefined}
       onClick={() => onSelect(node.uuid)}
       onMouseEnter={(event) => onShowHover('node', node.uuid, event)}
@@ -278,13 +299,16 @@ export function ActionGraphNodeButton({
       onFocus={(event) => onShowHover('node', node.uuid, event)}
       onBlur={onHideHover}
     >
+      {locatePulseSeq > 0 && (
+        <span key={locatePulseSeq} className="action-graph-locate-pulse" data-locate-pulse={node.uuid} />
+      )}
       <Avatar profile={author} label={authorName} size="small" shape="circle" />
       {hasExpression && (
-        <span className="pointer-events-none absolute right-0 top-0 inline-flex" data-expression-badge={node.uuid}>
-          <svg className="size-3.5" viewBox="-8 -8 16 16">
-            <circle r="6" fill="var(--signal)" stroke="var(--surface)" strokeWidth="1.5" />
-            <path d="M-2.2 -1 H2.2 M-2.2 1.2 H1" fill="none" stroke="var(--surface)" strokeWidth="1.3" strokeLinecap="round" />
-          </svg>
+        <span
+          className="pointer-events-none absolute -right-0.5 -top-0.5 inline-flex text-copy [filter:drop-shadow(0_0_1.5px_var(--surface))]"
+          data-expression-badge={node.uuid}
+        >
+          <MessageCircle size={14} strokeWidth={2.1} fill="var(--surface)" />
         </span>
       )}
     </button>

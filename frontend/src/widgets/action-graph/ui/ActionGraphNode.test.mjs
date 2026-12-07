@@ -31,22 +31,29 @@ const baseNode = {
 }
 
 describe('ActionGraph node avatar and styles', () => {
-  test('createGraphStyles omits node code labels while keeping ring border styles', () => {
+  test('createGraphStyles omits node code labels and emphasizes active selected node ring', () => {
     const styles = createGraphStyles(palette)
     const baseRule = styles.find((rule) => rule.selector === 'node')
     expect(baseRule?.style).not.toHaveProperty('label')
     expect(baseRule?.style).toHaveProperty('width', 38)
     expect(baseRule?.style).toHaveProperty('height', 38)
     expect(baseRule?.style).toHaveProperty('border-width', 1.5)
+
+    const activeRule = styles.find((rule) => rule.selector === 'node.active')
+    expect(activeRule?.style).toHaveProperty('border-width', 3.5)
+    expect(activeRule?.style).toHaveProperty('underlay-opacity', 0.22)
+    expect(activeRule?.style).toHaveProperty('underlay-padding', 7)
   })
 
-  test('renders author avatar image and expression badge when node has avatar and expression', () => {
+  test('renders author avatar image, neutral MessageCircle expression badge, and selection/locate states', () => {
     const html = renderToStaticMarkup(createElement(ActionGraphNodeButton, {
       node: baseNode,
       author: { uuid: 'user-1', name: '乔', avatar: 'https://example.com/a.png', backgroundImage: '', bio: '', gender: 'unknown' },
       authorName: '乔',
       level: 2,
       hasExpression: true,
+      selected: true,
+      locatePulseSeq: 1,
       outside: false,
       left: 100,
       top: 120,
@@ -59,6 +66,10 @@ describe('ActionGraph node avatar and styles', () => {
     expect(html).toContain('src="https://example.com/a.png"')
     expect(html).toContain('rounded-full')
     expect(html).toContain('data-expression-badge="node-1"')
+    expect(html).toContain('fill="var(--surface)"')
+    expect(html).not.toContain('fill="var(--signal)"')
+    expect(html).toContain('data-selected="true"')
+    expect(html).toContain('data-locate-pulse="node-1"')
     expect(html).toContain('title="乔 · 节点 A1B2，深度 2，含表达"')
   })
 

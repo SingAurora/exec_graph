@@ -23,7 +23,7 @@ export function createGraphStyles(palette: GraphPalette): StylesheetJson {
     { selector: 'edge.inspected', style: { width: 3, opacity: 1 } },
     { selector: 'edge.active', style: { width: 4, opacity: 1, 'arrow-scale': 0.85 } },
     { selector: 'node.source', style: { 'border-width': 2.5 } },
-    { selector: 'node.active', style: { 'border-width': 3, 'border-color': palette.signal,
-      'underlay-color': palette.signal, 'underlay-opacity': 0.12, 'underlay-padding': 6, 'underlay-shape': 'ellipse' } },
+    { selector: 'node.active', style: { 'border-width': 3.5, 'border-color': palette.signal,
+      'underlay-color': palette.signal, 'underlay-opacity': 0.22, 'underlay-padding': 7, 'underlay-shape': 'ellipse' } },
   ]
 }

@@ -260,5 +260,7 @@ describe('GraphDetail natural scroll & floating explore modal', () => {
 
     const legendHtml = renderToStaticMarkup(createElement(ActionGraphLegend))
     expect(legendHtml).toContain('含表达')
+    expect(legendHtml).toContain('fill="var(--surface)"')
+    expect(legendHtml).not.toContain('fill="var(--signal)"')
   })
 })

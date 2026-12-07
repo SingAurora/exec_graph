@@ -1,3 +1,4 @@
+import { MessageCircle } from 'lucide-react'
 import { CitationStanceBadge, GraphLevelBadge } from './CitationStanceBadge'
 
 /** Shared authorship, citation stance and depth legend for canvases and appearance previews. */
@@ -12,10 +13,7 @@ export function ActionGraphLegend({ compact = false }: { compact?: boolean } = {
       <span className={itemClass}><CitationStanceBadge stance="doubt" compact={compact} />质疑</span>
       <span className={itemClass}><CitationStanceBadge stance="reject" compact={compact} />反对</span>
       <span className={itemClass}>
-        <svg className={compact ? 'size-3 shrink-0' : 'size-3.5 shrink-0'} viewBox="-8 -8 16 16">
-          <circle r="6" fill="var(--signal)" stroke="var(--surface)" strokeWidth="1.5" />
-          <path d="M-2.2 -1 H2.2 M-2.2 1.2 H1" fill="none" stroke="var(--surface)" strokeWidth="1.3" strokeLinecap="round" />
-        </svg>
+        <MessageCircle size={compact ? 12 : 14} strokeWidth={2} fill="var(--surface)" className="shrink-0 text-copy" />
         含表达
       </span>
       <span className={itemClass}><GraphLevelBadge level={2} />节点层级</span>
