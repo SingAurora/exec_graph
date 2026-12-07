@@ -73,6 +73,29 @@ func TestResolveCitationsRejectsOwnAndInvalidCitations(t *testing.T) {
 	}
 }
 
+func TestResolveParentRules(t *testing.T) {
+	if _, hasParent, err := ResolveParent(Graph{ID: "empty"}, "", 0, nil); err != nil || hasParent {
+		t.Fatalf("empty graph root create should succeed, hasParent=%v err=%v", hasParent, err)
+	}
+	graph := citationGraph()
+	if _, _, err := ResolveParent(graph, "", 0, nil); err == nil {
+		t.Fatal("non-empty graph without parent should fail")
+	}
+	// 非终端节点也允许分叉接续。
+	graph.Edges = []Edge{{SourceID: rootID, TargetID: otherID, Kind: "primary"}}
+	parent, hasParent, err := ResolveParent(graph, rootID, 2, nil)
+	if err != nil || !hasParent || parent.ID != rootID {
+		t.Fatalf("continued node should allow branching continuation, got parent=%+v hasParent=%v err=%v", parent, hasParent, err)
+	}
+	if _, _, err := ResolveParent(graph, rootID, 1, nil); err == nil {
+		t.Fatal("stale parent version should fail")
+	}
+	opinion := "重复引用"
+	if _, _, err := ResolveParent(graph, rootID, 2, []CitationStance{{SourceID: rootID, Version: 2, Opinion: &opinion}}); err == nil {
+		t.Fatal("parent also cited as citation source should fail")
+	}
+}
+
 func TestResolveCitationsRequiresNonEmptyExpression(t *testing.T) {
 	opinion := "理由"
 	graph := citationGraph()

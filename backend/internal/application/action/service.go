@@ -48,17 +48,11 @@ func createNode(tx Transaction, actor identity.Actor, input CreateActionInput) (
 	}
 	action := strings.TrimSpace(input.ActionMarkdown)
 	level, count := uint32(1), uint32(0)
-	if input.ParentID != "" {
-		parent, ok := nodeByID(graph, input.ParentID)
-		if !ok {
-			return zero, fault.New(fault.Conflict, "承接节点不属于当前图")
-		}
-		if input.ParentVersion == 0 || parent.Version != input.ParentVersion {
-			return zero, fault.New(fault.Conflict, "承接节点已变化，请刷新后重试")
-		}
-		if !terminal(graph, parent.ID) {
-			return zero, fault.New(fault.Conflict, "只能接续当前终点")
-		}
+	parent, hasParent, err := ResolveParent(graph, input.ParentID, input.ParentVersion, input.Citations)
+	if err != nil {
+		return zero, err
+	}
+	if hasParent {
 		level = parent.Level + 1
 		count = uint32(len(HistoryNodeIDs(graph, []string{parent.ID})))
 	}
@@ -66,8 +60,7 @@ func createNode(tx Transaction, actor identity.Actor, input CreateActionInput) (
 	if err != nil {
 		return zero, err
 	}
-	if input.ParentID != "" {
-		parent, _ := nodeByID(graph, input.ParentID)
+	if hasParent {
 		sources = append([]GenerationSource{{
 			GraphID: graph.ID, NodeID: parent.ID, Kind: "primary", Version: parent.Version,
 			ExpressionID: parent.Expression.ID, ExpressionText: parent.Expression.Markdown,

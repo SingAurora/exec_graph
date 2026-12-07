@@ -49,6 +49,7 @@ export function WorkspaceOutlet({ mode, graph, parent, parentUuid, node, actions
       graphUuid={graph.uuid}
       parent={parent}
       actions={graphActions}
+      users={users}
       profile={profile}
       onBack={() => onBack(graph.uuid)}
       onConfirm={onConfirmAction}

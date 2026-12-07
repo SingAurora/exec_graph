@@ -53,6 +53,30 @@ func terminal(graph Graph, nodeID string) bool {
 	return true
 }
 
+// ResolveParent 校验建点时的接续规则：空图创建唯一开始节点，非空图必须接续任意已有节点，且接续节点不能重复作为引用来源。
+func ResolveParent(graph Graph, parentID string, parentVersion uint32, citations []CitationStance) (Node, bool, error) {
+	if parentID == "" {
+		if len(graph.Nodes) > 0 {
+			return Node{}, false, fault.New(fault.Invalid, "已有节点的图必须选择一个接续节点")
+		}
+		return Node{}, false, nil
+	}
+	for _, citation := range citations {
+		if citation.SourceID == parentID {
+			return Node{}, false, fault.New(fault.Invalid, "接续节点不能同时作为引用来源")
+		}
+	}
+	for _, node := range graph.Nodes {
+		if node.ID == parentID {
+			if parentVersion == 0 || node.Version != parentVersion {
+				return Node{}, false, fault.New(fault.Conflict, "承接节点已变化，请刷新后重试")
+			}
+			return node, true, nil
+		}
+	}
+	return Node{}, false, fault.New(fault.Conflict, "承接节点不属于当前图")
+}
+
 // EditableNode 验证当前节点版本，供表达 AI 对话与最终确认共用；表达允许在节点被接续后继续修改。
 func EditableNode(graph Graph, uuid string, expected uint32) (Node, error) {
 	for _, node := range graph.Nodes {
