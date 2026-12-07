@@ -59,7 +59,7 @@ export function GraphExploreModal({
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-30 bg-black/35 backdrop-blur-[2px]" />
         <Dialog.Content
-          className="fixed inset-4 z-40 flex flex-col overflow-hidden rounded-xl border border-line bg-surface text-ink shadow-app outline-none max-[700px]:inset-0 max-[700px]:rounded-none max-[700px]:border-0"
+          className="fixed inset-0 z-40 m-auto flex h-[min(780px,calc(100dvh-88px))] w-[min(1080px,calc(100vw-96px))] flex-col overflow-hidden rounded-xl border border-line bg-surface text-ink shadow-app outline-none max-[700px]:h-dvh max-[700px]:w-screen max-[700px]:rounded-none max-[700px]:border-0"
           onCloseAutoFocus={(event) => event.preventDefault()}
         >
           <header className="flex shrink-0 items-center justify-between gap-3 border-b border-line bg-paper/95 px-4 py-2.5">
@@ -87,7 +87,7 @@ export function GraphExploreModal({
               </div>
             ) : (
               <div
-                className={`grid h-full min-h-0 outline-none ${detailsVisible ? 'grid-cols-[minmax(360px,44%)_minmax(0,1fr)] max-[900px]:grid-cols-1 max-[900px]:grid-rows-[42%_58%]' : 'grid-cols-1'}`}
+                className={`grid h-full min-h-0 outline-none ${detailsVisible ? 'grid-cols-[minmax(340px,42%)_minmax(0,1fr)] max-[900px]:grid-cols-1 max-[900px]:grid-rows-[42%_58%]' : 'grid-cols-1'}`}
                 tabIndex={-1}
               >
                 <ActionGraph
