@@ -223,7 +223,7 @@ type Transaction interface {
 	Publish(Publication) error
 	DocumentHistory(nodeID string) ([]DocumentVersionView, error)
 	DeleteNode(graphID, nodeID string) error
-	UpdateObjective(graphID, nodeID, title, markdown string, expectedVersion uint32, now time.Time) error
+	UpdateObjective(graphID, nodeID, title, markdown string, images []ImageInput, expectedVersion uint32, now time.Time) error
 	Revise(Revision) error
 	ReplaceCitations(graphID, nodeID string, sources []GenerationSource) error
 	ClearExpressionExtras(graphID, nodeID string) error

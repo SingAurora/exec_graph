@@ -27,21 +27,30 @@ func (s *Service) Create(ctx context.Context, actor identity.Actor, key string, 
 	if !id.Valid(input.GraphID) || (input.ParentID != "" && !id.Valid(input.ParentID)) || action == "" || utf8.RuneCountInString(action) > constants.ActionContentLimit {
 		return out, fault.New(fault.Invalid, "行动正文不能为空且不能超过长度限制")
 	}
-	err := s.store.Within(ctx, actor, func(tx Transaction) error {
+	images, err := extractActionImages(action)
+	if err != nil {
+		return out, err
+	}
+	err = s.store.Within(ctx, actor, func(tx Transaction) error {
 		var err error
 		out, err = submission.Run(tx, "actions/create", key, input, func() (catalogue.ActionView, error) {
-			return createNode(tx, actor, input)
+			return createNode(tx, actor, input, images)
 		})
 		return err
 	})
 	return out, err
 }
 
-func createNode(tx Transaction, actor identity.Actor, input CreateActionInput) (catalogue.ActionView, error) {
+func createNode(tx Transaction, actor identity.Actor, input CreateActionInput, images []ImageInput) (catalogue.ActionView, error) {
 	var zero catalogue.ActionView
 	graph, err := tx.Graph(input.GraphID)
 	if err != nil {
 		return zero, err
+	}
+	if len(images) > 0 {
+		if err := tx.CheckAssets(imageAssetPointers(images)...); err != nil {
+			return zero, err
+		}
 	}
 	action := strings.TrimSpace(input.ActionMarkdown)
 	level, count := uint32(1), uint32(0)
@@ -63,7 +72,7 @@ func createNode(tx Transaction, actor identity.Actor, input CreateActionInput) (
 		ID: id.New(), ActorID: actor.UserID, GraphID: graph.ID,
 		Number: publicationNumber(graph, nil), Level: level, HistoryCount: count,
 		Generation: Generation{Title: actionTitle(action), Objective: action},
-		Sources:    sources, CreatedAt: time.Now().UTC(),
+		Sources:    sources, Images: images, CreatedAt: time.Now().UTC(),
 	}
 	if err := tx.Publish(node); err != nil {
 		return zero, err
@@ -137,7 +146,11 @@ func (s *Service) Update(ctx context.Context, actor identity.Actor, input Update
 	if !id.Valid(input.NodeID) || input.ExpectedVersion == 0 || markdown == "" || utf8.RuneCountInString(markdown) > constants.ActionContentLimit {
 		return out, fault.New(fault.Invalid, "行动修改参数或正文不合法")
 	}
-	err := s.store.Within(ctx, actor, func(tx Transaction) error {
+	images, err := extractActionImages(markdown)
+	if err != nil {
+		return out, err
+	}
+	err = s.store.Within(ctx, actor, func(tx Transaction) error {
 		graph, node, err := editable(tx, input.NodeID, input.ExpectedVersion)
 		if err != nil {
 			return err
@@ -148,7 +161,12 @@ func (s *Service) Update(ctx context.Context, actor identity.Actor, input Update
 		if strings.TrimSpace(node.Objective) == markdown {
 			return fault.New(fault.Invalid, "行动内容没有变化")
 		}
-		if err := tx.UpdateObjective(graph.ID, node.ID, actionTitle(markdown), markdown, node.Version, time.Now().UTC()); err != nil {
+		if len(images) > 0 {
+			if err := tx.CheckAssets(imageAssetPointers(images)...); err != nil {
+				return err
+			}
+		}
+		if err := tx.UpdateObjective(graph.ID, node.ID, actionTitle(markdown), markdown, images, node.Version, time.Now().UTC()); err != nil {
 			return err
 		}
 		out, err = tx.View(node.ID)

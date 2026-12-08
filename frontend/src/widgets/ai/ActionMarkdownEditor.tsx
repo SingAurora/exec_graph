@@ -6,6 +6,7 @@ import {
   Columns2,
   Eye,
   Heading2,
+  ImagePlus,
   Italic,
   Link2,
   List,
@@ -18,16 +19,23 @@ import {
   Strikethrough,
   Table,
 } from 'lucide-react'
-import { Fragment, useRef, useState, type ClipboardEvent, type KeyboardEvent, type ReactNode, type SubmitEvent } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent, type ReactNode, type SubmitEvent } from 'react'
+import { ACTION_CONTENT_LIMIT, ACTION_IMAGE_LIMIT } from '../../entities/action/model/limits'
 import type { DraftScope } from '../../entities/draft/api/drafts'
-import { ACTION_CONTENT_LIMIT } from '../../entities/action/model/limits'
 import { useCloudDraft } from '../../features/draft/model/useCloudDraft'
+import { retainImages, uploadImage } from '../../features/media-upload/api/media'
+import { compressImageFile, formatMegabytes, imageCompressionThreshold, imageUploadAccept, imageUploadLimits } from '../../shared/lib/image'
+import type { PostImage } from '../../shared/model/content'
 import { LocalDraftControls } from '../../shared/ui/LocalDraftControls'
 import { MarkdownContent } from '../../shared/ui/MarkdownContent'
 import {
   applyMarkdownFormat,
   applyMarkdownUrlPaste,
+  defaultActionImageAlt,
+  extractReferencedAssetUuids,
+  insertMarkdownImages,
   isActionComposerDraft,
+  resolveActionPreviewImages,
   type ActionComposerDraft,
   type ActionEditorView,
   type MarkdownFormatAction,
@@ -40,7 +48,7 @@ type FormatActionItem = {
   icon: typeof Heading2
 }
 
-const formatActionGroups: FormatActionItem[][] = [
+const formatActionBeforeImageGroups: FormatActionItem[][] = [
   [
     { action: 'heading', label: '二级标题', icon: Heading2 },
     { action: 'bold', label: '加粗 (Ctrl/⌘+B)', icon: Bold },
@@ -53,13 +61,17 @@ const formatActionGroups: FormatActionItem[][] = [
     { action: 'task-list', label: '任务列表', icon: ListTodo },
     { action: 'quote', label: '引用', icon: Quote },
   ],
-  [
-    { action: 'inline-code', label: '行内代码 (Ctrl/⌘+E)', icon: Code },
-    { action: 'code-block', label: '代码块', icon: SquareCode },
-    { action: 'link', label: '链接 (Ctrl/⌘+K)', icon: Link2 },
-    { action: 'table', label: '表格', icon: Table },
-    { action: 'divider', label: '分割线', icon: Minus },
-  ],
+]
+
+const codeActionGroup: FormatActionItem[] = [
+  { action: 'inline-code', label: '行内代码 (Ctrl/⌘+E)', icon: Code },
+  { action: 'code-block', label: '代码块', icon: SquareCode },
+  { action: 'link', label: '链接 (Ctrl/⌘+K)', icon: Link2 },
+]
+
+const structureTailGroup: FormatActionItem[] = [
+  { action: 'table', label: '表格', icon: Table },
+  { action: 'divider', label: '分割线', icon: Minus },
 ]
 
 const shortcutActionMap: Record<string, MarkdownFormatAction> = {
@@ -75,11 +87,32 @@ const viewOptions: { value: ActionEditorView; label: string; icon: typeof Pencil
   { value: 'preview', label: '预览', icon: Eye },
 ]
 
+function collectClipboardImages(dataTransfer: DataTransfer | null): File[] {
+  if (!dataTransfer) return []
+  const direct = Array.from(dataTransfer.files ?? []).filter((file) => file.type.startsWith('image/'))
+  if (direct.length > 0) return direct
+  const fromItems: File[] = []
+  for (const item of Array.from(dataTransfer.items ?? [])) {
+    if (item.kind !== 'file' || !item.type.startsWith('image/')) continue
+    const file = item.getAsFile()
+    if (file) fromItems.push(file)
+  }
+  return fromItems
+}
+
+function retainUsedDraftImages(markdown: string, draftImages: PostImage[]): PostImage[] | undefined {
+  if (draftImages.length === 0) return undefined
+  const referenced = new Set(extractReferencedAssetUuids(markdown))
+  const kept = draftImages.filter((image) => image.assetUuid && referenced.has(image.assetUuid.toLowerCase()))
+  return kept.length > 0 ? kept : undefined
+}
+
 export type ActionMarkdownEditorProps = {
   title: string
   badge?: string
   contextBar?: ReactNode
   initialMarkdown?: string
+  initialImages?: PostImage[]
   draftScope?: DraftScope
   defaultView?: ActionEditorView
   placeholder: string
@@ -90,12 +123,15 @@ export type ActionMarkdownEditorProps = {
   onSubmit: (markdown: string) => Promise<boolean>
 }
 
-/** 行动节点的通用 Markdown 写作台：支持编辑/分栏/预览、标准工具栏、直接粘贴优化与云端草稿保护，供创建和修改行动复用。 */
+const emptyImages: PostImage[] = []
+
+/** 行动节点的通用 Markdown 写作台：支持编辑/分栏/预览、标准工具栏、图片上传（选图/粘贴/拖拽）与云端草稿保护，供创建和修改行动复用。 */
 export function ActionMarkdownEditor({
   title,
   badge,
   contextBar,
   initialMarkdown = '',
+  initialImages = emptyImages,
   draftScope,
   defaultView = 'edit',
   placeholder,
@@ -107,29 +143,74 @@ export function ActionMarkdownEditor({
 }: ActionMarkdownEditorProps) {
   const [view, setView] = useState<ActionEditorView>(defaultView)
   const [publishing, setPublishing] = useState(false)
+  const [uploading, setUploading] = useState(false)
+  const [dragging, setDragging] = useState(false)
+  const [imageError, setImageError] = useState('')
   const [error, setError] = useState('')
   const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const imageInputRef = useRef<HTMLInputElement>(null)
 
   const draft = useCloudDraft<ActionComposerDraft>({
     scope: draftScope,
     initialValue: { markdown: initialMarkdown },
     validate: isActionComposerDraft,
-    hasContent: (value) => value.markdown.trim() !== initialMarkdown.trim(),
+    hasContent: (value) => value.markdown.trim() !== initialMarkdown.trim() || Boolean(value.images?.length),
   })
 
+  const latestDraftRef = useRef(draft.value)
+  useEffect(() => {
+    latestDraftRef.current = draft.value
+  }, [draft.value])
+
   const markdown = draft.value.markdown
+  const draftImages = draft.value.images ?? emptyImages
+  const referencedAssetUuids = useMemo(() => extractReferencedAssetUuids(markdown), [markdown])
+  const previewImages = useMemo(
+    () => resolveActionPreviewImages(markdown, initialImages, draftImages),
+    [markdown, initialImages, draftImages],
+  )
   const trimmed = markdown.trim()
   const count = [...trimmed].length
   const overLimit = count > ACTION_CONTENT_LIMIT
+  const imageOverLimit = referencedAssetUuids.length > ACTION_IMAGE_LIMIT
   const changed = trimmed !== initialMarkdown.trim()
-  const valid = draft.ready && trimmed.length > 0 && !overLimit && (!requireChange || changed)
+  const valid = draft.ready && trimmed.length > 0 && !overLimit && !imageOverLimit && !uploading && (!requireChange || changed)
 
-  const setMarkdown = (next: string) => {
-    draft.update({ markdown: next })
+  const draftImageSignature = draftImages
+    .map((image) => image.assetUuid ?? '')
+    .filter(Boolean)
+    .join(',')
+
+  useEffect(() => {
+    if (!draft.ready || !draftImageSignature) return
+    let active = true
+    const renew = () => {
+      void retainImages(draftImageSignature.split(',')).catch((cause: unknown) => {
+        if (active) setImageError(cause instanceof Error ? cause.message : '草稿图片续期失败，请重试')
+      })
+    }
+    renew()
+    const timer = window.setInterval(renew, 12 * 60 * 60 * 1000)
+    return () => {
+      active = false
+      window.clearInterval(timer)
+    }
+  }, [draftImageSignature, draft.ready])
+
+  const commitDraft = (nextMarkdown: string, candidateDraftImages: PostImage[] = latestDraftRef.current.images ?? emptyImages) => {
+    const keptImages = retainUsedDraftImages(nextMarkdown, candidateDraftImages)
+    const nextDraft: ActionComposerDraft = keptImages ? { markdown: nextMarkdown, images: keptImages } : { markdown: nextMarkdown }
+    latestDraftRef.current = nextDraft
+    draft.update(nextDraft)
   }
 
-  const applyEditResult = (element: HTMLTextAreaElement, result: MarkdownFormatResult) => {
-    setMarkdown(result.nextValue)
+  const applyEditResult = (
+    element: HTMLTextAreaElement | null,
+    result: MarkdownFormatResult,
+    candidateDraftImages?: PostImage[],
+  ) => {
+    commitDraft(result.nextValue, candidateDraftImages)
+    if (!element) return
     requestAnimationFrame(() => {
       element.focus()
       element.setSelectionRange(result.selectionStart, result.selectionEnd)
@@ -143,6 +224,64 @@ export function ActionMarkdownEditor({
     applyEditResult(element, result)
   }
 
+  const uploadImageFiles = async (files: File[]) => {
+    if (!draft.ready || publishing || uploading || files.length === 0) return
+    setImageError('')
+    const imageFiles = files.filter((file) => file.type.startsWith('image/'))
+    if (imageFiles.length === 0) {
+      setImageError('仅支持图片文件')
+      return
+    }
+    const currentReferenced = extractReferencedAssetUuids(latestDraftRef.current.markdown)
+    const remainingSlots = ACTION_IMAGE_LIMIT - currentReferenced.length
+    if (remainingSlots <= 0) {
+      setImageError(`行动配图最多支持 ${ACTION_IMAGE_LIMIT} 张`)
+      return
+    }
+    const queue = imageFiles.slice(0, remainingSlots)
+    const truncatedByLimit = imageFiles.length > remainingSlots
+    const element = textareaRef.current
+    let selectionStart = element?.selectionStart ?? latestDraftRef.current.markdown.length
+    let selectionEnd = element?.selectionEnd ?? selectionStart
+
+    setUploading(true)
+    const errors: string[] = []
+    try {
+      for (const file of queue) {
+        if (file.size > imageUploadLimits.actionImage) {
+          errors.push(`「${file.name || '图片'}」超过 ${formatMegabytes(imageUploadLimits.actionImage)} 上限`)
+          continue
+        }
+        try {
+          const blob = await compressImageFile(file, {
+            maxWidth: 1600,
+            maxHeight: 1600,
+            quality: file.size > imageCompressionThreshold ? 0.78 : 0.88,
+          })
+          const asset = await uploadImage(new File([blob], 'action-image.jpg', { type: 'image/jpeg' }))
+          await retainImages([asset.assetUuid])
+          const alt = defaultActionImageAlt(file.name)
+          const current = latestDraftRef.current
+          const result = insertMarkdownImages(current.markdown, selectionStart, selectionEnd, [{ alt, assetUuid: asset.assetUuid }])
+          selectionStart = result.selectionStart
+          selectionEnd = result.selectionEnd
+          const nextImages = [...(current.images ?? []), { assetUuid: asset.assetUuid, url: asset.url, alt }]
+          applyEditResult(element, result, nextImages)
+        } catch (cause) {
+          errors.push(cause instanceof Error ? cause.message : `「${file.name || '图片'}」上传失败`)
+        }
+      }
+      if (truncatedByLimit) {
+        errors.push(`已达 ${ACTION_IMAGE_LIMIT} 张配图上限，超出部分未上传`)
+      }
+      if (errors.length > 0) {
+        setImageError(errors.join('；'))
+      }
+    } finally {
+      setUploading(false)
+    }
+  }
+
   const handleTextareaKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (!(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey) return
     const action = shortcutActionMap[event.key.toLowerCase()]
@@ -154,12 +293,40 @@ export function ActionMarkdownEditor({
   const handleTextareaPaste = (event: ClipboardEvent<HTMLTextAreaElement>) => {
     const element = textareaRef.current
     if (!element || !draft.ready || publishing) return
+    const pastedImages = collectClipboardImages(event.clipboardData)
+    if (pastedImages.length > 0) {
+      event.preventDefault()
+      void uploadImageFiles(pastedImages)
+      return
+    }
     const pasted = event.clipboardData?.getData('text/plain')
     if (!pasted) return
     const result = applyMarkdownUrlPaste(markdown, element.selectionStart ?? 0, element.selectionEnd ?? 0, pasted)
     if (!result) return
     event.preventDefault()
     applyEditResult(element, result)
+  }
+
+  const handleDragOver = (event: DragEvent<HTMLDivElement>) => {
+    if (view === 'preview' || !draft.ready || publishing || uploading) return
+    if (!Array.from(event.dataTransfer?.types ?? []).includes('Files')) return
+    event.preventDefault()
+    setDragging(true)
+  }
+
+  const handleDragLeave = (event: DragEvent<HTMLDivElement>) => {
+    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+      setDragging(false)
+    }
+  }
+
+  const handleDrop = (event: DragEvent<HTMLDivElement>) => {
+    setDragging(false)
+    if (view === 'preview' || !draft.ready || publishing || uploading) return
+    const dropped = Array.from(event.dataTransfer?.files ?? [])
+    if (dropped.length === 0) return
+    event.preventDefault()
+    void uploadImageFiles(dropped)
   }
 
   const submit = async (event: SubmitEvent<HTMLFormElement>) => {
@@ -181,6 +348,23 @@ export function ActionMarkdownEditor({
     }
   }
 
+  const renderFormatGroup = (group: FormatActionItem[]) => (
+    <>
+      {group.map(({ action, label, icon: Icon }) => (
+        <button
+          key={action}
+          type="button"
+          title={label}
+          disabled={view === 'preview' || !draft.ready || publishing}
+          onClick={() => insertFormat(action)}
+          className="inline-grid size-7 place-items-center rounded border-0 bg-transparent text-muted transition hover:bg-soft hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          <Icon size={15} />
+        </button>
+      ))}
+    </>
+  )
+
   return (
     <section className={`mx-auto w-full px-4 pb-12 pt-6 max-[700px]:px-3 ${view === 'split' ? 'max-w-[1080px]' : 'max-w-[860px]'}`}>
       <form className="grid gap-4" onSubmit={submit}>
@@ -198,38 +382,59 @@ export function ActionMarkdownEditor({
               <LocalDraftControls
                 status={draft.status}
                 hasDraft={draft.hasDraft}
-                disabled={publishing || !draft.ready}
+                disabled={publishing || uploading || !draft.ready}
                 onDiscard={draft.discard}
               />
             )}
             <button className="primary-button" type="submit" disabled={!valid || publishing}>
-              {publishing ? submittingLabel : <><Check size={15} />{submitLabel}</>}
+              {publishing ? submittingLabel : uploading ? '上传图片中…' : <><Check size={15} />{submitLabel}</>}
             </button>
           </div>
         </header>
 
         {contextBar}
 
-        <div className="overflow-hidden rounded-xl border border-line bg-surface">
+        <div
+          data-dragging={dragging ? 'true' : undefined}
+          onDragOver={handleDragOver}
+          onDragLeave={handleDragLeave}
+          onDrop={handleDrop}
+          className="overflow-hidden rounded-xl border border-line bg-surface transition-colors data-[dragging=true]:border-dashed data-[dragging=true]:border-signal"
+        >
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-paper/80 px-3 py-2">
             <div className="flex flex-wrap items-center gap-0.5">
-              {formatActionGroups.map((group, groupIndex) => (
+              {formatActionBeforeImageGroups.map((group, groupIndex) => (
                 <Fragment key={group[0].action}>
                   {groupIndex > 0 && <span className="mx-1 h-4 w-px bg-line" />}
-                  {group.map(({ action, label, icon: Icon }) => (
-                    <button
-                      key={action}
-                      type="button"
-                      title={label}
-                      disabled={view === 'preview' || !draft.ready || publishing}
-                      onClick={() => insertFormat(action)}
-                      className="inline-grid size-7 place-items-center rounded border-0 bg-transparent text-muted transition hover:bg-soft hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
-                    >
-                      <Icon size={15} />
-                    </button>
-                  ))}
+                  {renderFormatGroup(group)}
                 </Fragment>
               ))}
+              <span className="mx-1 h-4 w-px bg-line" />
+              {renderFormatGroup(codeActionGroup)}
+              <button
+                type="button"
+                title={`上传图片（支持粘贴截图或拖拽，最多 ${ACTION_IMAGE_LIMIT} 张）`}
+                disabled={view === 'preview' || !draft.ready || publishing || uploading || referencedAssetUuids.length >= ACTION_IMAGE_LIMIT}
+                onClick={() => imageInputRef.current?.click()}
+                className="inline-grid size-7 place-items-center rounded border-0 bg-transparent text-muted transition hover:bg-soft hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <ImagePlus size={15} />
+              </button>
+              {renderFormatGroup(structureTailGroup)}
+              <input
+                ref={imageInputRef}
+                className="sr-only"
+                type="file"
+                accept={imageUploadAccept}
+                multiple
+                title="上传行动图片"
+                disabled={!draft.ready || publishing || uploading}
+                onChange={(event) => {
+                  const files = Array.from(event.target.files ?? [])
+                  event.target.value = ''
+                  if (files.length > 0) void uploadImageFiles(files)
+                }}
+              />
             </div>
             <div className="flex items-center gap-3">
               <div className="inline-flex items-center rounded-md border border-line bg-surface p-0.5">
@@ -246,6 +451,11 @@ export function ActionMarkdownEditor({
                   </button>
                 ))}
               </div>
+              {(referencedAssetUuids.length > 0 || uploading) && (
+                <span className={`text-[11px] tabular-nums ${imageOverLimit ? 'font-medium text-coral' : 'text-muted'}`}>
+                  {uploading ? '图片上传中…' : `图 ${referencedAssetUuids.length}/${ACTION_IMAGE_LIMIT}`}
+                </span>
+              )}
               <span className={`text-[11px] tabular-nums ${overLimit ? 'font-medium text-coral' : 'text-muted'}`}>
                 {count}/{ACTION_CONTENT_LIMIT}
               </span>
@@ -262,7 +472,7 @@ export function ActionMarkdownEditor({
                   className="block h-[56dvh] min-h-[420px] max-h-[680px] w-full resize-none overflow-y-auto border-0 bg-transparent px-4 py-3.5 text-sm leading-7 text-ink outline-none"
                   value={markdown}
                   disabled={!draft.ready || publishing}
-                  onChange={(event) => setMarkdown(event.target.value)}
+                  onChange={(event) => commitDraft(event.target.value)}
                   onKeyDown={handleTextareaKeyDown}
                   onPaste={handleTextareaPaste}
                   placeholder={placeholder}
@@ -272,12 +482,15 @@ export function ActionMarkdownEditor({
             {view !== 'edit' && (
               <div className={`h-[56dvh] min-h-[420px] max-h-[680px] overflow-y-auto overscroll-contain bg-paper/60 px-5 py-4 ${view === 'split' ? 'max-[860px]:hidden' : ''}`}>
                 {markdown.trim() ? (
-                  <MarkdownContent markdown={markdown} />
+                  <MarkdownContent markdown={markdown} images={previewImages} />
                 ) : (
                   <p className="py-4 text-sm leading-7 text-muted">暂无正文，切换到编辑或分栏开始写作。</p>
                 )}
               </div>
             )}
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line bg-paper/60 px-4 py-2 text-[11px] text-muted">
+            <span>{dragging ? '松开鼠标即可上传图片并插入正文' : `支持直接粘贴长文与截图、拖拽图片或点击工具栏图片按钮上传（最多 ${ACTION_IMAGE_LIMIT} 张）`}</span>
           </div>
         </div>
 
@@ -286,6 +499,12 @@ export function ActionMarkdownEditor({
             已超出 {ACTION_CONTENT_LIMIT} 字上限（超出 {count - ACTION_CONTENT_LIMIT} 字），请精简后再提交
           </p>
         )}
+        {imageOverLimit && (
+          <p className="text-xs text-coral">
+            行动配图最多支持 {ACTION_IMAGE_LIMIT} 张（当前引用 {referencedAssetUuids.length} 张），请移除多余图片后再提交
+          </p>
+        )}
+        {imageError && <p className="text-xs text-coral">{imageError}</p>}
         {error && <p className="text-sm text-coral">{error}</p>}
       </form>
     </section>

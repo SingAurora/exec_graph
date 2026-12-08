@@ -4,13 +4,14 @@ import (
 	"time"
 
 	app "github.com/singaurora/exec-graph/backend/internal/application/action"
+	"github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/media"
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/model"
 	"github.com/singaurora/exec-graph/backend/internal/shared/fault"
 	"github.com/singaurora/exec-graph/backend/internal/shared/id"
 )
 
-// UpdateObjective 更新当前节点的行动事实正文并递增版本；不改动已发布的表达或引用关系。
-func (t *actionTransaction) UpdateObjective(graphID, nodeID, title, markdown string, expectedVersion uint32, now time.Time) error {
+// UpdateObjective 更新当前节点的行动事实正文与配图关联并递增版本；不改动已发布的表达或引用关系。
+func (t *actionTransaction) UpdateObjective(graphID, nodeID, title, markdown string, images []app.ImageInput, expectedVersion uint32, now time.Time) error {
 	result := t.DB.Model(&model.ActionNode{}).
 		Where("uuid = ? AND graph_uuid = ? AND version = ?", nodeID, graphID, expectedVersion).
 		Updates(map[string]any{
@@ -24,6 +25,42 @@ func (t *actionTransaction) UpdateObjective(graphID, nodeID, title, markdown str
 	}
 	if result.RowsAffected == 0 {
 		return fault.New(fault.Conflict, "节点状态已变化，请刷新后重试")
+	}
+	var oldImages []model.ActionImage
+	if err := t.DB.Where("node_uuid = ?", nodeID).Find(&oldImages).Error; err != nil {
+		return err
+	}
+	if err := t.DB.Where("node_uuid = ?", nodeID).Delete(&model.ActionImage{}).Error; err != nil {
+		return err
+	}
+	newAssetIDs := make([]string, 0, len(images))
+	kept := make(map[string]bool, len(images))
+	for i, image := range images {
+		assetID := image.AssetID
+		if err := t.DB.Create(&model.ActionImage{
+			NodeUUID:  nodeID,
+			AssetUUID: &assetID,
+			Position:  uint16(i + 1),
+			AltText:   image.Alt,
+		}).Error; err != nil {
+			return err
+		}
+		newAssetIDs = append(newAssetIDs, assetID)
+		kept[assetID] = true
+	}
+	if len(newAssetIDs) > 0 {
+		if err := media.BindAssets(t.DB, t.Actor.UserID, "action", nodeID, newAssetIDs); err != nil {
+			return err
+		}
+	}
+	var removedAssetIDs []string
+	for _, old := range oldImages {
+		if old.AssetUUID != nil && !kept[*old.AssetUUID] {
+			removedAssetIDs = append(removedAssetIDs, *old.AssetUUID)
+		}
+	}
+	if len(removedAssetIDs) > 0 {
+		return media.MarkAssetsDeleted(t.DB, t.Actor.UserID, removedAssetIDs)
 	}
 	return nil
 }

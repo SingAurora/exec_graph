@@ -1,3 +1,6 @@
+import { ACTION_IMAGE_NOTE_LIMIT } from '../../../entities/action/model/limits'
+import type { PostImage } from '../../../shared/model/content'
+
 /** 行动 Markdown 编辑器视图模式。 */
 export type ActionEditorView = 'edit' | 'split' | 'preview'
 
@@ -17,14 +20,30 @@ export type MarkdownFormatAction =
   | 'table'
   | 'divider'
 
-/** 行动创建与修改共用的云端草稿数据结构。 */
+/** 行动创建与修改共用的云端草稿数据结构（images 仅保存本次新上传的草稿图片）。 */
 export type ActionComposerDraft = {
   markdown: string
+  images?: PostImage[]
+}
+
+function isPostImageItem(value: unknown): value is PostImage {
+  if (!value || typeof value !== 'object') return false
+  const candidate = value as PostImage
+  return (
+    typeof candidate.assetUuid === 'string' &&
+    candidate.assetUuid.length > 0 &&
+    typeof candidate.url === 'string' &&
+    typeof candidate.alt === 'string'
+  )
 }
 
 /** 校验恢复的行动草稿结构。 */
 export function isActionComposerDraft(value: unknown): value is ActionComposerDraft {
-  return Boolean(value && typeof value === 'object' && typeof (value as ActionComposerDraft).markdown === 'string')
+  if (!value || typeof value !== 'object') return false
+  const candidate = value as ActionComposerDraft
+  if (typeof candidate.markdown !== 'string') return false
+  if (candidate.images === undefined) return true
+  return Array.isArray(candidate.images) && candidate.images.every(isPostImageItem)
 }
 
 export type MarkdownFormatResult = {
@@ -32,6 +51,9 @@ export type MarkdownFormatResult = {
   selectionStart: number
   selectionEnd: number
 }
+
+const markdownAssetImagePattern = /!\[[^[\]\r\n]*\]\(asset:([0-9a-fA-F-]{36})\)/g
+const genericImageNames = new Set(['image', 'img', 'photo', 'picture', 'screenshot', 'paste', 'pasted', 'action-image'])
 
 function isHttpUrl(value: string): boolean {
   return /^https?:\/\/\S+$/i.test(value)
@@ -244,4 +266,71 @@ export function applyMarkdownUrlPaste(
     selectionStart: start + inserted.length,
     selectionEnd: start + inserted.length,
   }
+}
+
+/** 提取正文中按出现顺序排列且去重的站内图片 UUID（小写）。 */
+export function extractReferencedAssetUuids(markdown: string): string[] {
+  const result: string[] = []
+  const seen = new Set<string>()
+  for (const match of markdown.matchAll(markdownAssetImagePattern)) {
+    const assetUuid = match[1].toLowerCase()
+    if (seen.has(assetUuid)) continue
+    seen.add(assetUuid)
+    result.push(assetUuid)
+  }
+  return result
+}
+
+/** 将上传文件名规整为可读的 Markdown 图片说明，空白或泛化截图名回退为「配图」。 */
+export function defaultActionImageAlt(fileName?: string): string {
+  const base = (fileName ?? '')
+    .replace(/\.[^.]+$/, '')
+    .replace(/[\r\n[\]]/g, ' ')
+    .trim()
+  if (!base || genericImageNames.has(base.toLowerCase())) {
+    return '配图'
+  }
+  return [...base].slice(0, ACTION_IMAGE_NOTE_LIMIT).join('')
+}
+
+/** 在指定光标或选区插入一张或多张站内图片 Markdown 语法，光标落到末尾。 */
+export function insertMarkdownImages(
+  value: string,
+  rawStart: number,
+  rawEnd: number,
+  entries: { alt: string; assetUuid: string }[],
+): MarkdownFormatResult {
+  const [start, end] = clampSelection(value, rawStart, rawEnd)
+  if (entries.length === 0) {
+    return { nextValue: value, selectionStart: start, selectionEnd: end }
+  }
+  const snippets = entries.map((entry) => `![${entry.alt.replace(/[\r\n[\]]/g, ' ').trim() || '配图'}](asset:${entry.assetUuid})`)
+  const body = snippets.join('\n\n')
+  const result = insertBlock(value, start, end, body, body.length, 0)
+  return {
+    nextValue: result.nextValue,
+    selectionStart: result.selectionStart,
+    selectionEnd: result.selectionStart,
+  }
+}
+
+/** 仅解析当前正文实际引用的站内图片列表，避免已被删除的旧附件再次出现在预览末尾。 */
+export function resolveActionPreviewImages(
+  markdown: string,
+  initialImages: PostImage[],
+  draftImages: PostImage[],
+): PostImage[] {
+  const referenced = extractReferencedAssetUuids(markdown)
+  if (referenced.length === 0) return []
+  const byAsset = new Map<string, PostImage>()
+  for (const image of [...initialImages, ...draftImages]) {
+    if (image.assetUuid) {
+      byAsset.set(image.assetUuid.toLowerCase(), image)
+    }
+  }
+  return referenced.map((assetUuid) => byAsset.get(assetUuid) ?? {
+    assetUuid,
+    url: `/api/commands/media/file?assetUuid=${encodeURIComponent(assetUuid)}`,
+    alt: '配图',
+  })
 }

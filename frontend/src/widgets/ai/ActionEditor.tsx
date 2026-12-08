@@ -16,6 +16,7 @@ export function ActionEditor({ node, draftScope, onBack, onConfirm }: {
       title="修改行动"
       badge={`节点 ${getNodeCode(node)}`}
       initialMarkdown={node.objectiveMarkdown ?? node.markdown}
+      initialImages={node.images}
       draftScope={draftScope}
       defaultView="edit"
       requireChange

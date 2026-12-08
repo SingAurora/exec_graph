@@ -3,6 +3,7 @@ package action
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -15,12 +16,16 @@ import (
 )
 
 type updateMemoryStore struct {
-	graph         Graph
-	node          Node
-	views         map[string]catalogue.ActionView
-	revisions     []Revision
-	citations     int
-	extrasCleared bool
+	graph           Graph
+	node            Node
+	views           map[string]catalogue.ActionView
+	revisions       []Revision
+	citations       int
+	extrasCleared   bool
+	checkedAssets   []string
+	checkAssetsErr  error
+	publishedImages []ImageInput
+	updatedImages   []ImageInput
 }
 
 func (m *updateMemoryStore) Within(_ context.Context, _ identity.Actor, run func(Transaction) error) error {
@@ -41,16 +46,34 @@ func (t *updateMemoryTx) NodeGraph(nodeID string) (string, error) {
 	return t.store.graph.ID, nil
 }
 func (t *updateMemoryTx) Generation(string) (Generation, error) { return Generation{}, nil }
-func (t *updateMemoryTx) CheckAssets(...*string) error          { return nil }
-func (t *updateMemoryTx) Publish(Publication) error             { return nil }
+func (t *updateMemoryTx) CheckAssets(ids ...*string) error {
+	for _, idPtr := range ids {
+		if idPtr != nil {
+			t.store.checkedAssets = append(t.store.checkedAssets, *idPtr)
+		}
+	}
+	return t.store.checkAssetsErr
+}
+func (t *updateMemoryTx) Publish(p Publication) error {
+	t.store.publishedImages = append([]ImageInput(nil), p.Images...)
+	t.store.views[p.ID] = catalogue.ActionView{
+		ID:                p.ID,
+		GraphID:           p.GraphID,
+		Title:             p.Generation.Title,
+		ObjectiveMarkdown: p.Generation.Objective,
+		Version:           1,
+	}
+	return nil
+}
 func (t *updateMemoryTx) DocumentHistory(string) ([]DocumentVersionView, error) {
 	return nil, nil
 }
 func (t *updateMemoryTx) DeleteNode(string, string) error { return nil }
-func (t *updateMemoryTx) UpdateObjective(graphID, nodeID, title, markdown string, expectedVersion uint32, now time.Time) error {
+func (t *updateMemoryTx) UpdateObjective(graphID, nodeID, title, markdown string, images []ImageInput, expectedVersion uint32, now time.Time) error {
 	if graphID != t.store.graph.ID || nodeID != t.store.node.ID || t.store.node.Version != expectedVersion {
 		return fault.New(fault.Conflict, "节点状态已变化，请刷新后重试")
 	}
+	t.store.updatedImages = append([]ImageInput(nil), images...)
 	t.store.node.Title = title
 	t.store.node.Objective = markdown
 	t.store.node.Version++
@@ -263,5 +286,79 @@ func TestClearExpressionIsolationAndValidation(t *testing.T) {
 		t.Fatal("clearing empty expression should fail")
 	} else if fe := (*fault.Error)(nil); !errors.As(err, &fe) || fe.Code != fault.Conflict {
 		t.Fatalf("empty expression should return conflict, got %v", err)
+	}
+}
+
+func TestActionCreateAndUpdateImagesValidation(t *testing.T) {
+	const (
+		graphID = "00000000-0000-4000-8000-000000000010"
+		nodeID  = "00000000-0000-4000-8000-000000000011"
+		aliceID = "00000000-0000-4000-8000-0000000000a1"
+		img1    = "11111111-1111-4111-8111-111111111111"
+		img2    = "22222222-2222-4222-8222-222222222222"
+	)
+	node := Node{
+		ID:        nodeID,
+		AuthorID:  aliceID,
+		Version:   1,
+		Number:    1,
+		Level:     1,
+		Title:     "记录",
+		Objective: "初始记录",
+	}
+	store := &updateMemoryStore{
+		graph: Graph{ID: graphID, NextNumber: 2, Nodes: []Node{node}},
+		node:  node,
+		views: map[string]catalogue.ActionView{nodeID: {ID: nodeID, GraphID: graphID, Version: 1, ObjectiveMarkdown: "初始记录"}},
+	}
+	svc := New(store)
+	ctx := context.Background()
+
+	// Create 自动提取、去重并校验配图
+	markdown := fmt.Sprintf("步骤一\n![第一张](asset:%s)\n![第二张](asset:%s)\n![复用第一张](asset:%s)", img1, img2, img1)
+	if _, err := svc.Create(ctx, identity.Actor{UserID: aliceID}, "00000000-0000-4000-8000-000000000901", CreateActionInput{
+		GraphID: graphID, ParentID: nodeID, ParentVersion: 1, ActionMarkdown: markdown,
+	}); err != nil {
+		t.Fatalf("create with images failed: %v", err)
+	}
+	if len(store.publishedImages) != 2 || store.publishedImages[0].AssetID != img1 || store.publishedImages[1].AssetID != img2 {
+		t.Fatalf("unexpected published images: %+v", store.publishedImages)
+	}
+	if len(store.checkedAssets) != 2 {
+		t.Fatalf("expected 2 checked assets, got %+v", store.checkedAssets)
+	}
+
+	// Update 传入更新后的配图
+	store.checkedAssets = nil
+	if _, err := svc.Update(ctx, identity.Actor{UserID: aliceID}, UpdateActionInput{
+		NodeID: nodeID, ExpectedVersion: 1, ActionMarkdown: fmt.Sprintf("修订\n![配图](asset:%s)", img2),
+	}); err != nil {
+		t.Fatalf("update with images failed: %v", err)
+	}
+	if len(store.updatedImages) != 1 || store.updatedImages[0].AssetID != img2 {
+		t.Fatalf("unexpected updated images: %+v", store.updatedImages)
+	}
+	if len(store.checkedAssets) != 1 || store.checkedAssets[0] != img2 {
+		t.Fatalf("expected img2 checked on update, got %+v", store.checkedAssets)
+	}
+
+	// CheckAssets 失败时拒绝更新
+	store.checkAssetsErr = fault.New(fault.Forbidden, "只能使用自己已上传的图片")
+	if _, err := svc.Update(ctx, identity.Actor{UserID: aliceID}, UpdateActionInput{
+		NodeID: nodeID, ExpectedVersion: 2, ActionMarkdown: fmt.Sprintf("再次修订\n![越权图](asset:%s)", img1),
+	}); err == nil {
+		t.Fatal("expected CheckAssets error")
+	}
+
+	// 超过 12 张配图拒绝
+	store.checkAssetsErr = nil
+	var tooMany []string
+	for i := 0; i <= constants.ActionImageLimit; i++ {
+		tooMany = append(tooMany, fmt.Sprintf("![图%d](asset:%08d-1111-4111-8111-111111111111)", i, i+1))
+	}
+	if _, err := svc.Update(ctx, identity.Actor{UserID: aliceID}, UpdateActionInput{
+		NodeID: nodeID, ExpectedVersion: 2, ActionMarkdown: strings.Join(tooMany, "\n"),
+	}); err == nil {
+		t.Fatal("expected limit error")
 	}
 }
