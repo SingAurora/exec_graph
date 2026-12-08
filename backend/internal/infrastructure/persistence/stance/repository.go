@@ -140,19 +140,6 @@ func (t *stanceTx) Upsert(graphID, nodeID, userID, stanceValue, opinion string, 
 	}).Create(&row).Error
 }
 
-func (t *stanceTx) HasUserCitation(graphID, sourceNodeID, userID string) (bool, error) {
-	var count int64
-	err := t.db.Table("action_references AS r").
-		Joins("JOIN action_nodes AS n ON n.uuid = r.target_node_uuid").
-		Where("r.graph_uuid = ? AND r.source_node_uuid = ? AND r.kind = ? AND n.author_uuid = ?", graphID, sourceNodeID, "citation", userID).
-		Limit(1).
-		Count(&count).Error
-	if err != nil {
-		return false, err
-	}
-	return count > 0, nil
-}
-
 func (t *stanceTx) Remove(nodeID, userID string) error {
 	return t.db.Where("node_uuid = ? AND user_uuid = ?", nodeID, userID).Delete(&model.ExpressionStance{}).Error
 }

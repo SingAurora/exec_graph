@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { Check, Link2, Plus, Trash2 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type SubmitEvent } from 'react'
 import type { ActionExpressionMessage, ActionNode } from '../../entities/action/model/types'
@@ -8,6 +9,8 @@ import { getActionExpressionContext } from '../../entities/action/lib/expression
 import { getActionParentUuids } from '../../entities/action/lib/graph'
 import { getNodeCode } from '../../entities/action/lib/node-code'
 import type { CitationInput } from '../../features/action/api/commands'
+import { expressionStanceKeys, listExpressionStances, type ExpressionStanceList } from '../../features/expression-stance/api/stances'
+import { applyStancePrefill, findUserExpressionStance } from '../../features/expression-stance/model/rules'
 import { useGeneration } from '../../features/action-generation/model/useGeneration'
 import type { GenerateInput, GenerationRequest, GenerationView } from '../../features/action-generation/api/generation'
 import { HelpPopover } from '../../shared/ui/help/HelpPopover'
@@ -21,7 +24,7 @@ import { LocalDraftControls } from '../../shared/ui/LocalDraftControls'
 import { appendWorkspaceError, appendWorkspaceNotice, createWorkspaceView, isExpressionWorkspaceDraft, normalizeGenerationRequest, reconcileWorkspaceDraft, type ExpressionWorkspaceDraft } from './model/workspace-draft'
 import { BusinessRequestError } from '../../shared/api/errors'
 
-type DraftCitation = CitationInput & { source: ActionNode }
+type DraftCitation = CitationInput & { source: ActionNode; touched?: boolean }
 
 function buildInitialCitations(node: ActionNode, actions: ActionNode[]): DraftCitation[] {
   const byId = new Map(actions.map((item) => [item.uuid, item]))
@@ -34,6 +37,7 @@ function buildInitialCitations(node: ActionNode, actions: ActionNode[]): DraftCi
       source,
       stance: citation.stance,
       opinion: citation.opinion ?? '',
+      touched: true,
     }]
   })
 }
@@ -50,6 +54,12 @@ export function ExpressionWorkspace({ node, draftScope, actions, profileName, pr
   onBack: () => void
   onConfirm: (input: NonNullable<GenerationView['updateExpression']>) => boolean | Promise<boolean>
 }) {
+  const queryClient = useQueryClient()
+  const mountedRef = useRef(true)
+  useEffect(() => {
+    mountedRef.current = true
+    return () => { mountedRef.current = false }
+  }, [])
   const { generate } = useGeneration()
   const effectiveExpression = getActionExpression(actions, node.uuid)
   const expression = { markdown: node.expressionMarkdown || '' }
@@ -133,11 +143,33 @@ export function ExpressionWorkspace({ node, draftScope, actions, profileName, pr
   const addCitation = (sourceUuid: string) => {
     const target = actions.find((item) => item.uuid === sourceUuid)
     if (!target || !target.version) return
-    setCitations((current) => [...current, { sourceUuid: target.uuid, version: target.version!, source: target, stance: 'adopt', opinion: '' }])
+    const cached = queryClient.getQueryData<ExpressionStanceList>(expressionStanceKeys.list(target.uuid))
+    const prefill = findUserExpressionStance(cached, profileUuid)
+    setCitations((current) => [
+      ...current,
+      {
+        sourceUuid: target.uuid,
+        version: target.version!,
+        source: target,
+        stance: prefill?.stance ?? 'adopt',
+        opinion: prefill?.opinion ?? '',
+        touched: false,
+      },
+    ])
     setSelectedSource('')
+    if (cached) return
+    void queryClient.fetchQuery({
+      queryKey: expressionStanceKeys.list(target.uuid),
+      queryFn: ({ signal }) => listExpressionStances(target.uuid, signal),
+    }).then((list) => {
+      if (!mountedRef.current) return
+      const nextPrefill = findUserExpressionStance(list, profileUuid)
+      if (!nextPrefill) return
+      setCitations((current) => applyStancePrefill(current, target.uuid, nextPrefill))
+    }).catch(() => {})
   }
   const changeCitation = (sourceUuid: string, patch: Partial<CitationInput>) => {
-    setCitations((current) => current.map((citation) => citation.sourceUuid === sourceUuid ? { ...citation, ...patch } : citation))
+    setCitations((current) => current.map((citation) => citation.sourceUuid === sourceUuid ? { ...citation, ...patch, touched: true } : citation))
   }
   const removeCitation = (sourceUuid: string) => setCitations((current) => current.filter((citation) => citation.sourceUuid !== sourceUuid))
 

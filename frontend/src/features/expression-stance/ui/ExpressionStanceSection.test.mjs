@@ -4,7 +4,12 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { TooltipProvider } from '../../../shared/ui/tooltip/Tooltip.tsx'
 import { expressionStanceKeys } from '../api/stances.ts'
-import { canSubmitExpressionStance, EXPRESSION_STANCE_OPINION_LIMIT, hasUserExpressionCitation } from '../model/rules.ts'
+import {
+  applyStancePrefill,
+  canSubmitExpressionStance,
+  EXPRESSION_STANCE_OPINION_LIMIT,
+  findUserExpressionStance,
+} from '../model/rules.ts'
 import { ExpressionStanceSection } from './ExpressionStanceSection.tsx'
 
 describe('ExpressionStanceSection', () => {
@@ -128,65 +133,57 @@ describe('ExpressionStanceSection', () => {
     })).toBe(false)
   })
 
-  test('blocks withdrawing stance while current user cites the target expression and allows it otherwise', () => {
-    const citingNode = {
-      uuid: 'node-2',
-      graphUuid: 'graph-1',
-      number: 2,
-      authorUuid: 'me',
-      markdown: '基于它的补充实验',
-      expressionMarkdown: '我的后续表达',
-      citations: [{ sourceUuid: 'node-1', sourceVersion: 1, sourceExpressionVersionUuid: 'ev-1', stance: 'adopt', snapshot: '原文', createdAt: '2026-12-08T07:05:00+08:00' }],
-      images: [],
-      conversation: [],
-      createdAt: '2026-12-08T07:05:00+08:00',
-    }
-    const bareCitingNode = { ...citingNode, uuid: 'node-3', expressionMarkdown: '' }
-    const otherUserNode = { ...citingNode, uuid: 'node-4', authorUuid: 'other' }
-
-    expect(hasUserExpressionCitation([citingNode], 'node-1', 'me')).toBe(true)
-    expect(hasUserExpressionCitation([bareCitingNode, otherUserNode], 'node-1', 'me')).toBe(false)
-    expect(hasUserExpressionCitation([citingNode], 'node-1', undefined)).toBe(false)
-
-    const client = new QueryClient()
-    client.setQueryData(expressionStanceKeys.list('node-1'), {
-      counts: { adopt: 1, doubt: 0, reject: 0 },
+  test('allows withdrawing stance independently and pre-fills citation drafts without overwriting edits', () => {
+    const stanceList = {
+      counts: { adopt: 1, doubt: 1, reject: 0 },
       items: [
         {
-          uuid: 'stance-1',
+          uuid: 'stance-other',
           nodeUuid: 'node-1',
-          userUuid: 'me',
-          author: { uuid: 'me', name: '我', avatar: '', backgroundImage: '', bio: '', gender: 'unknown' },
+          userUuid: 'other',
+          author: { uuid: 'other', name: '林深', avatar: '', backgroundImage: '', bio: '', gender: 'unknown' },
           stance: 'adopt',
-          opinion: '我已引用验证',
+          opinion: '别人的看法',
           createdAt: '2026-12-08T07:00:00+08:00',
           updatedAt: '2026-12-08T07:00:00+08:00',
         },
+        {
+          uuid: 'stance-me',
+          nodeUuid: 'node-1',
+          userUuid: 'me',
+          author: { uuid: 'me', name: '我', avatar: '', backgroundImage: '', bio: '', gender: 'unknown' },
+          stance: 'doubt',
+          opinion: '对照组火候不同',
+          createdAt: '2026-12-08T07:05:00+08:00',
+          updatedAt: '2026-12-08T07:05:00+08:00',
+        },
       ],
-    })
+    }
 
-    const citedHtml = renderToStaticMarkup(createElement(
+    const client = new QueryClient()
+    client.setQueryData(expressionStanceKeys.list('node-1'), stanceList)
+    const html = renderToStaticMarkup(createElement(
       QueryClientProvider,
       { client },
       createElement(
         TooltipProvider,
         null,
-        createElement(ExpressionStanceSection, { nodeUuid: 'node-1', viewer: { uuid: 'me' }, actions: [citingNode] }),
+        createElement(ExpressionStanceSection, { nodeUuid: 'node-1', viewer: { uuid: 'me' } }),
       ),
     ))
-    expect(citedHtml).toContain('已被你的表达引用，不可撤回')
-    expect(citedHtml).not.toContain('>撤回表态<')
+    expect(html).toContain('>撤回表态<')
 
-    const uncitedHtml = renderToStaticMarkup(createElement(
-      QueryClientProvider,
-      { client },
-      createElement(
-        TooltipProvider,
-        null,
-        createElement(ExpressionStanceSection, { nodeUuid: 'node-1', viewer: { uuid: 'me' }, actions: [bareCitingNode] }),
-      ),
-    ))
-    expect(uncitedHtml).toContain('>撤回表态<')
-    expect(uncitedHtml).not.toContain('已被你的表达引用，不可撤回')
+    const prefill = findUserExpressionStance(stanceList, 'me')
+    expect(prefill).toEqual({ stance: 'doubt', opinion: '对照组火候不同' })
+    expect(findUserExpressionStance(stanceList, 'guest')).toBeUndefined()
+
+    const untouchedDraft = [{ sourceUuid: 'node-1', stance: 'adopt', opinion: '', touched: false }]
+    expect(applyStancePrefill(untouchedDraft, 'node-1', prefill)).toEqual([
+      { sourceUuid: 'node-1', stance: 'doubt', opinion: '对照组火候不同', touched: false },
+    ])
+
+    const editedDraft = [{ sourceUuid: 'node-1', stance: 'reject', opinion: '我改了理由', touched: true }]
+    expect(applyStancePrefill(editedDraft, 'node-1', prefill)).toEqual(editedDraft)
+    expect(applyStancePrefill([], 'node-1', prefill)).toEqual([])
   })
 })

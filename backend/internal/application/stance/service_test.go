@@ -11,9 +11,8 @@ import (
 )
 
 type memoryStore struct {
-	targets   map[string]Target
-	rows      map[string]View
-	citations map[string]bool
+	targets map[string]Target
+	rows    map[string]View
 }
 
 func (m *memoryStore) Read(_ context.Context, run func(Transaction) error) error {
@@ -72,10 +71,6 @@ func (t *memoryTx) Upsert(_, nodeID, userID, stance, opinion string, now time.Ti
 	return nil
 }
 
-func (t *memoryTx) HasUserCitation(_, sourceNodeID, userID string) (bool, error) {
-	return t.store.citations[sourceNodeID+":"+userID], nil
-}
-
 func (t *memoryTx) Remove(nodeID, userID string) error {
 	delete(t.store.rows, nodeID+":"+userID)
 	return nil
@@ -95,8 +90,7 @@ func TestStanceLifecycleAndValidation(t *testing.T) {
 			nodeID: {NodeID: nodeID, GraphID: graphID, AuthorID: aliceID, HasExpression: true},
 			bareID: {NodeID: bareID, GraphID: graphID, AuthorID: aliceID, HasExpression: false},
 		},
-		rows:      map[string]View{},
-		citations: map[string]bool{},
+		rows: map[string]View{},
 	}
 	svc := New(store)
 	ctx := context.Background()
@@ -137,12 +131,7 @@ func TestStanceLifecycleAndValidation(t *testing.T) {
 		t.Fatalf("third-party user set failed: %v", err)
 	}
 
-	// 撤回本人表态：自己撰写的表达仍引用该表达时禁止撤回，移除引用后允许撤回
-	store.citations[nodeID+":"+bobID] = true
-	if _, err := svc.Delete(ctx, identity.Actor{UserID: bobID}, DeleteInput{NodeID: nodeID}); err == nil || !strings.Contains(err.Error(), "引用") {
-		t.Fatalf("cited stance should reject delete, got %v", err)
-	}
-	delete(store.citations, nodeID+":"+bobID)
+	// 撤回本人表态（随时可撤回，不受其他独立表达快照限制）
 	list, err = svc.Delete(ctx, identity.Actor{UserID: bobID}, DeleteInput{NodeID: nodeID})
 	if err != nil || len(list.Items) != 1 || list.Counts.Adopt != 0 || list.Counts.Reject != 1 {
 		t.Fatalf("unexpected stance list after delete: %+v err=%v", list, err)

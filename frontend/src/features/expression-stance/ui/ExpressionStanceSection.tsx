@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type SubmitEvent } from 'react'
-import type { ActionNode, CitationStance } from '../../../entities/action/model/types'
+import type { CitationStance } from '../../../entities/action/model/types'
 import { CitationStanceBadge } from '../../../entities/action/ui/CitationStanceBadge'
 import { ProfilePreview } from '../../../entities/profile/ui/ProfilePreview'
 import { formatFullPublicationTime, formatPublicationTime } from '../../../shared/lib/date'
@@ -9,7 +9,6 @@ import { useAuthStore } from '../../auth/model/auth-store'
 import {
   canSubmitExpressionStance,
   EXPRESSION_STANCE_OPINION_LIMIT,
-  hasUserExpressionCitation,
 } from '../model/rules'
 import {
   deleteExpressionStance,
@@ -28,7 +27,7 @@ const stanceOptions: { value: CitationStance; label: string }[] = [
 ]
 
 /** 表达正文下方的任意人轻表态区：认可、质疑与反对均支持选填理由，禁止作者对自己的表达表态。 */
-export function ExpressionStanceSection({ nodeUuid, viewer, isAuthor = false, actions = [] }: { nodeUuid: string; viewer?: { uuid: string } | null; isAuthor?: boolean; actions?: ActionNode[] }) {
+export function ExpressionStanceSection({ nodeUuid, viewer, isAuthor = false }: { nodeUuid: string; viewer?: { uuid: string } | null; isAuthor?: boolean }) {
   const client = useQueryClient()
   const authStatus = useAuthStore((state) => state.status)
   const storeUser = useAuthStore((state) => state.user)
@@ -89,7 +88,6 @@ export function ExpressionStanceSection({ nodeUuid, viewer, isAuthor = false, ac
   const submitting = saveMutation.isPending || removeMutation.isPending
   const counts = data?.counts ?? { adopt: 0, doubt: 0, reject: 0 }
   const items = data?.items ?? []
-  const citedByMine = hasUserExpressionCitation(actions, nodeUuid, currentUser?.uuid)
   const trimmedOpinion = opinion.trim()
   const opinionCount = [...trimmedOpinion].length
   const overLimit = opinionCount > EXPRESSION_STANCE_OPINION_LIMIT
@@ -132,20 +130,14 @@ export function ExpressionStanceSection({ nodeUuid, viewer, isAuthor = false, ac
               ))}
             </div>
             {mine && (
-              citedByMine ? (
-                <span className="text-[11px] text-muted" title="请先修改引用了这条表达的节点后再撤回表态">
-                  已被你的表达引用，不可撤回
-                </span>
-              ) : (
-                <button
-                  type="button"
-                  disabled={submitting}
-                  onClick={() => removeMutation.mutate()}
-                  className="text-button text-xs text-muted hover:text-coral"
-                >
-                  撤回表态
-                </button>
-              )
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={() => removeMutation.mutate()}
+                className="text-button text-xs text-muted hover:text-coral"
+              >
+                撤回表态
+              </button>
             )}
           </div>
           <textarea

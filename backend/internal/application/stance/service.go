@@ -69,7 +69,7 @@ func (s *Service) Set(ctx context.Context, actor identity.Actor, input SetInput)
 	return out, err
 }
 
-// Delete 撤回当前登录用户对指定表达的表态；若用户自己的表达仍引用该表达则禁止撤回。
+// Delete 撤回当前登录用户对指定表达的表态；不影响历史表达已固化的引用快照。
 func (s *Service) Delete(ctx context.Context, actor identity.Actor, input DeleteInput) (ListView, error) {
 	var out ListView
 	if !id.Valid(input.NodeID) {
@@ -79,13 +79,6 @@ func (s *Service) Delete(ctx context.Context, actor identity.Actor, input Delete
 		target, err := tx.Target(input.NodeID)
 		if err != nil {
 			return err
-		}
-		cited, err := tx.HasUserCitation(target.GraphID, target.NodeID, actor.UserID)
-		if err != nil {
-			return err
-		}
-		if cited {
-			return fault.New(fault.Conflict, "你的表达已引用这条表达，无法撤回表态；请先修改相关表达移除引用")
 		}
 		if err := tx.Remove(target.NodeID, actor.UserID); err != nil {
 			return err
