@@ -52,14 +52,17 @@ func TestResolveCitationsRequiresOpinionForAllStances(t *testing.T) {
 	}
 }
 
-func TestResolveCitationsRejectsOwnAndInvalidCitations(t *testing.T) {
+func TestResolveCitationsAllowsOwnOtherNodeAndRejectsInvalidCitations(t *testing.T) {
 	opinion := "理由"
+	ownSources, err := ResolveCitations(citationGraph(), []CitationStance{{SourceID: rootID, Version: 2, Opinion: &opinion}}, aliceID)
+	if err != nil || len(ownSources) != 1 || ownSources[0].NodeID != rootID {
+		t.Fatalf("own expression on another node should be citable, got sources=%+v err=%v", ownSources, err)
+	}
 	cases := []struct {
 		name  string
 		actor string
 		cites []CitationStance
 	}{
-		{"own expression", aliceID, []CitationStance{{SourceID: rootID, Version: 2, Opinion: &opinion}}},
 		{"invalid stance", bobID, []CitationStance{{SourceID: rootID, Version: 2, Stance: "mention", Opinion: &opinion}}},
 		{"unknown source", bobID, []CitationStance{{SourceID: "00000000-0000-4000-8000-0000000000ff", Version: 1, Opinion: &opinion}}},
 		{"stale version", bobID, []CitationStance{{SourceID: rootID, Version: 1, Opinion: &opinion}}},
@@ -107,9 +110,14 @@ func TestResolveExpressionCitations(t *testing.T) {
 	if err != nil || len(sources) != 1 || sources[0].NodeID != otherID {
 		t.Fatalf("cross-branch citation should succeed, sources=%+v err=%v", sources, err)
 	}
-	// 拒绝引用自身接续父节点
-	if _, err := ResolveExpressionCitations(graph, thirdID, []CitationStance{{SourceID: rootID, Version: 2, Opinion: &opinion}}, bobID); err == nil {
-		t.Fatal("primary parent must not be citable")
+	// 允许同时引用接续父节点
+	parentSources, err := ResolveExpressionCitations(graph, thirdID, []CitationStance{{SourceID: rootID, Version: 2, Opinion: &opinion}}, bobID)
+	if err != nil || len(parentSources) != 1 || parentSources[0].NodeID != rootID {
+		t.Fatalf("primary parent should be citable, got sources=%+v err=%v", parentSources, err)
+	}
+	// 拒绝引用当前节点自身
+	if _, err := ResolveExpressionCitations(graph, thirdID, []CitationStance{{SourceID: thirdID, Version: 1, Opinion: &opinion}}, bobID); err == nil {
+		t.Fatal("self node must not be citable")
 	}
 	// 拒绝引用自身后代导致环路
 	if _, err := ResolveExpressionCitations(graph, rootID, []CitationStance{{SourceID: thirdID, Version: 1, Opinion: &opinion}}, aliceID); err == nil {

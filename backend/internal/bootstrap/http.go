@@ -15,6 +15,7 @@ import (
 	appidentity "github.com/singaurora/exec-graph/backend/internal/application/identity"
 	appmedia "github.com/singaurora/exec-graph/backend/internal/application/media"
 	appnotification "github.com/singaurora/exec-graph/backend/internal/application/notification"
+	appproblem "github.com/singaurora/exec-graph/backend/internal/application/problem"
 	appprofile "github.com/singaurora/exec-graph/backend/internal/application/profile"
 	appstance "github.com/singaurora/exec-graph/backend/internal/application/stance"
 	httpaccount "github.com/singaurora/exec-graph/backend/internal/http/endpoint/account"
@@ -27,6 +28,7 @@ import (
 	httpidentity "github.com/singaurora/exec-graph/backend/internal/http/endpoint/identity"
 	httpmedia "github.com/singaurora/exec-graph/backend/internal/http/endpoint/media"
 	httpnotification "github.com/singaurora/exec-graph/backend/internal/http/endpoint/notification"
+	httpproblem "github.com/singaurora/exec-graph/backend/internal/http/endpoint/problem"
 	httpprofile "github.com/singaurora/exec-graph/backend/internal/http/endpoint/profile"
 	httpstance "github.com/singaurora/exec-graph/backend/internal/http/endpoint/stance"
 	"github.com/singaurora/exec-graph/backend/internal/http/router"
@@ -42,6 +44,7 @@ import (
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/identity"
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/media"
 	notificationpersist "github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/notification"
+	problempersist "github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/problem"
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/profile"
 	stancepersist "github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/stance"
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/security"
@@ -102,6 +105,7 @@ func HTTP(deps *Dependencies, logger *slog.Logger) http.Handler {
 		httpgraph.New(appgraph.New(graph.New(deps.DB)), identityService),
 		httpaction.New(appaction.New(actionStore), identityService),
 		httpstance.New(appstance.New(stancepersist.New(deps.DB)), identityService),
+		httpproblem.New(appproblem.New(problempersist.New(deps.DB), appproblem.NewAIReviewer(problemAIClient{analysisProvider})), identityService),
 		httpprofile.New(appprofile.New(profile.New(deps.DB)), identityService),
 		httpfollowing.New(appfollowing.New(following.New(deps.DB)), identityService),
 		httpmedia.New(appmedia.New(media.New(deps.DB), objects, mediaLimits(deps.Config)), identityService),
@@ -110,4 +114,24 @@ func HTTP(deps *Dependencies, logger *slog.Logger) http.Handler {
 		httpnotification.New(appnotification.New(notificationpersist.New(deps.DB)), identityService),
 		deps.Config.App.AllowedOrigins, logger, deps.Frontend,
 	)
+}
+
+type problemAIClient struct {
+	provider appgeneration.Provider
+}
+
+func (c problemAIClient) Model() string {
+	return c.provider.Model()
+}
+
+func (c problemAIClient) Complete(ctx context.Context, messages []appproblem.ReviewMessage) (string, error) {
+	converted := make([]appgeneration.Message, len(messages))
+	for i, msg := range messages {
+		converted[i] = appgeneration.Message{Role: msg.Role, Content: msg.Content}
+	}
+	res, err := c.provider.Complete(ctx, converted)
+	if err != nil {
+		return "", err
+	}
+	return res.Content, nil
 }

@@ -40,6 +40,16 @@ const (
 	ExpressionTitleLimit = 32
 	// ActionContentLimit 限制行动正文 Markdown 的 Unicode 码点数。
 	ActionContentLimit = 4096
+	// ProblemTitleLimit 限制问题标题的 Unicode 码点数。
+	ProblemTitleLimit = 64
+	// ProblemDescriptionLimit 限制问题背景说明的 Unicode 码点数。
+	ProblemDescriptionLimit = 2048
+	// ProblemRuleLimit 限制问题文字规则的 Unicode 码点数。
+	ProblemRuleLimit = 2048
+	// ProblemPageSize 限制图下问题列表单页条数。
+	ProblemPageSize = 20
+	// ProblemAnswerPageSize 限制问题回答演进列表单页条数。
+	ProblemAnswerPageSize = 30
 	// DependencyTimeout 限制启动探测和数据库连接等待。
 	DependencyTimeout = 5 * time.Second
 	// HTTPHeaderTimeout 限制请求头等待。
@@ -51,5 +61,5 @@ const (
 	// MaxJSONBytes 限制单次 JSON 请求容量。
 	MaxJSONBytes = 1 << 20
 	// LatestSchemaVersion 是当前应用要求的迁移版本。
-	LatestSchemaVersion uint64 = 34
+	LatestSchemaVersion uint64 = 35
 )

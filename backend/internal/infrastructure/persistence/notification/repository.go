@@ -3,6 +3,7 @@ package notification
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"time"
 
@@ -77,6 +78,9 @@ func (r *Repository) List(ctx context.Context, recipient, filter string, page, s
 		}
 		if row.SourceNodeUUID != nil {
 			item.SourceNodeUUID = *row.SourceNodeUUID
+		}
+		if row.ProblemUUID != nil {
+			item.ProblemUUID = *row.ProblemUUID
 		}
 		if user := byID[row.ActorUUID]; user.UUID != "" {
 			avatar := ""
@@ -240,4 +244,28 @@ func WriteCitationsPublished(tx *gorm.DB, nodeID string) error {
 		}
 	}
 	return nil
+}
+
+// WriteProblemBestReplaced 当问题出现新一代最佳回答时通知原擂主（本人自刷不发）。
+func WriteProblemBestReplaced(tx *gorm.DB, recipientID, actorID, graphID, problemID, nodeID, problemTitle, summary string, generation uint32) error {
+	if recipientID == "" || recipientID == actorID {
+		return nil
+	}
+	title := strings.TrimSpace(problemTitle)
+	if title == "" {
+		title = "问题最佳回答已更新"
+	} else {
+		title = "问题新最佳：" + title
+	}
+	return create(tx, model.Notification{
+		RecipientUUID: recipientID,
+		ActorUUID:     actorID,
+		Type:          "problem_best_replaced",
+		GraphUUID:     graphID,
+		NodeUUID:      nodeID,
+		ProblemUUID:   &problemID,
+		Title:         limit(title, 120),
+		Excerpt:       limit(strings.TrimSpace(summary), 240),
+		DedupeKey:     fmt.Sprintf("problem_best:%s:%d", problemID, generation),
+	})
 }

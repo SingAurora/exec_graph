@@ -17,6 +17,7 @@ type View struct {
 	NodeUUID              string                 `json:"nodeUuid"`
 	ExpressionVersionUUID string                 `json:"expressionVersionUuid,omitempty"`
 	SourceNodeUUID        string                 `json:"sourceNodeUuid,omitempty"`
+	ProblemUUID           string                 `json:"problemUuid,omitempty"`
 	Title                 string                 `json:"title"`
 	Excerpt               string                 `json:"excerpt"`
 	CreatedAt             time.Time              `json:"createdAt"`

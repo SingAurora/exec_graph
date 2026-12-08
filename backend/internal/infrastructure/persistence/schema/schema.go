@@ -14,7 +14,7 @@ import (
 
 // Models 明确列出本版本所有持久化模型，不包含 ORM 关联。
 func Models() []any {
-	return append(initialModels(), &model.MediaRetention{}, &model.NodeDocument{}, &model.ExpressionStance{})
+	return append(initialModels(), &model.MediaRetention{}, &model.NodeDocument{}, &model.ExpressionStance{}, &model.GraphProblem{}, &model.ProblemAnswer{})
 }
 
 func initialModels() []any {
@@ -605,6 +605,55 @@ func Migrate(ctx context.Context, db *gorm.DB) error {
 			}
 			if err := conn.Create(&model.SchemaVersion{Version: 10, AppliedAt: time.Now().UTC()}).Error; err != nil {
 				return fmt.Errorf("记录 demo 明文密码迁移版本: %w", err)
+			}
+		}
+		if applied < 35 {
+			if err := conn.Session(&gorm.Session{NewDB: true}).Set("gorm:table_options", "ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_as_cs").AutoMigrate(&model.GraphProblem{}, &model.ProblemAnswer{}); err != nil {
+				return fmt.Errorf("添加图下问题与回答表: %w", err)
+			}
+			var problemCol int64
+			if err := conn.Raw("SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'notifications' AND column_name = 'problem_uuid'").Scan(&problemCol).Error; err != nil {
+				return fmt.Errorf("检查通知问题列: %w", err)
+			}
+			if problemCol == 0 {
+				if err := conn.Exec("ALTER TABLE `notifications` ADD COLUMN `problem_uuid` char(36) CHARACTER SET ascii COLLATE ascii_bin NULL").Error; err != nil {
+					return fmt.Errorf("添加通知问题列: %w", err)
+				}
+			}
+			var problemIdx int64
+			if err := conn.Raw("SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema = DATABASE() AND table_name = 'notifications' AND index_name = 'ix_notifications_problem'").Scan(&problemIdx).Error; err != nil {
+				return fmt.Errorf("检查通知问题索引: %w", err)
+			}
+			if problemIdx == 0 {
+				if err := conn.Exec("CREATE INDEX `ix_notifications_problem` ON `notifications` (`problem_uuid`)").Error; err != nil {
+					return fmt.Errorf("创建通知问题索引: %w", err)
+				}
+			}
+			if conn.Migrator().HasConstraint(&model.Notification{}, "ck_notifications") {
+				if err := conn.Migrator().DropConstraint(&model.Notification{}, "ck_notifications"); err != nil {
+					return fmt.Errorf("移除旧通知约束: %w", err)
+				}
+			}
+			if err := conn.Exec("ALTER TABLE `notifications` ADD CONSTRAINT `ck_notifications` CHECK (type IN ('expression_published', 'citation_created', 'problem_best_replaced'))").Error; err != nil {
+				return fmt.Errorf("更新通知类型约束: %w", err)
+			}
+			var edgeIdxCols int64
+			if err := conn.Raw("SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema = DATABASE() AND table_name = 'action_references' AND index_name = 'uq_action_references_edge'").Scan(&edgeIdxCols).Error; err != nil {
+				return fmt.Errorf("检查引用唯一索引: %w", err)
+			}
+			if edgeIdxCols > 0 && edgeIdxCols < 3 {
+				if err := conn.Exec("DROP INDEX `uq_action_references_edge` ON `action_references`").Error; err != nil {
+					return fmt.Errorf("移除旧引用唯一索引: %w", err)
+				}
+				edgeIdxCols = 0
+			}
+			if edgeIdxCols == 0 {
+				if err := conn.Exec("CREATE UNIQUE INDEX `uq_action_references_edge` ON `action_references` (`target_node_uuid`, `source_node_uuid`, `kind`)").Error; err != nil {
+					return fmt.Errorf("重建引用唯一索引: %w", err)
+				}
+			}
+			if err := conn.Create(&model.SchemaVersion{Version: 35, AppliedAt: time.Now().UTC()}).Error; err != nil {
+				return fmt.Errorf("记录问题域与自引用放开迁移版本: %w", err)
 			}
 		}
 		return Check(ctx, conn)

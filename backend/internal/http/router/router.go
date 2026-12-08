@@ -13,6 +13,7 @@ import (
 	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/identity"
 	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/media"
 	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/notification"
+	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/problem"
 	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/profile"
 	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/stance"
 	"github.com/singaurora/exec-graph/backend/internal/http/middleware"
@@ -21,7 +22,7 @@ import (
 )
 
 // New 注册当前阶段已实现的接口，不为未实现业务返回伪成功。
-func New(auth *identity.Handler, read *catalogue.Handler, drafts *draft.Handler, graphs *graph.Handler, actions *action.Handler, stances *stance.Handler, profiles *profile.Handler, follows *following.Handler, images *media.Handler, ai *generation.Handler, accounts *account.Handler, notifications *notification.Handler, origins []string, logger *slog.Logger, frontend fs.FS) *gin.Engine {
+func New(auth *identity.Handler, read *catalogue.Handler, drafts *draft.Handler, graphs *graph.Handler, actions *action.Handler, stances *stance.Handler, problems *problem.Handler, profiles *profile.Handler, follows *following.Handler, images *media.Handler, ai *generation.Handler, accounts *account.Handler, notifications *notification.Handler, origins []string, logger *slog.Logger, frontend fs.FS) *gin.Engine {
 	gin.SetMode(gin.ReleaseMode)
 	engine := gin.New()
 	_ = engine.SetTrustedProxies(nil)
@@ -118,6 +119,19 @@ func New(auth *identity.Handler, read *catalogue.Handler, drafts *draft.Handler,
 	group.POST("/expressions/stance/set", stances.Set)
 	// 撤回当前登录用户对指定表达的表态。
 	group.POST("/expressions/stance/delete", stances.Delete)
+	// 图下问题与演进规则。
+	// 分页读取行动图下的问题列表。
+	group.GET("/problems/getList", problems.List)
+	// 读取问题详情与当前置顶最佳回答。
+	group.GET("/problems/getInfo", problems.Get)
+	// 分页读取问题下的合规回答演进列表及 AI 评审推理链。
+	group.GET("/problems/answer/getList", problems.ListAnswers)
+	// 任意已登录用户在公开图下发起问题。
+	group.POST("/problems/create", problems.Create)
+	// 问题发起人修改标题、背景或演进规则。
+	group.POST("/problems/update", problems.Update)
+	// 提交本图内含表达节点执行 AI 评审并参与擂台演进。
+	group.POST("/problems/answer/create", problems.SubmitAnswer)
 	// 修改未被引用终点向后传递的约定。
 	// 保存当前账号公开资料，保持精选不变。
 	group.POST("/profiles/update", profiles.Update)

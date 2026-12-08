@@ -72,7 +72,7 @@ func ResolveParent(graph Graph, parentID string, parentVersion uint32) (Node, bo
 	return Node{}, false, fault.New(fault.Conflict, "承接节点不属于当前图")
 }
 
-// ResolveExpressionCitations 校验表达对其他节点表达的正式引用：不允许引用自身、接续父节点或后代节点（防止成环）。
+// ResolveExpressionCitations 校验表达对其他节点表达的正式引用：不允许引用当前节点自身或后代节点（防止成环）。
 func ResolveExpressionCitations(graph Graph, nodeID string, citations []CitationStance, actorID string) ([]GenerationSource, error) {
 	if len(citations) == 0 {
 		return nil, nil
@@ -81,13 +81,9 @@ func ResolveExpressionCitations(graph Graph, nodeID string, citations []Citation
 	if err != nil {
 		return nil, err
 	}
-	primaryParent := ""
 	outgoing := map[string][]string{}
 	for _, edge := range graph.Edges {
 		outgoing[edge.SourceID] = append(outgoing[edge.SourceID], edge.TargetID)
-		if edge.Kind == "primary" && edge.TargetID == nodeID {
-			primaryParent = edge.SourceID
-		}
 	}
 	descendants := map[string]bool{}
 	queue := []string{nodeID}
@@ -103,9 +99,6 @@ func ResolveExpressionCitations(graph Graph, nodeID string, citations []Citation
 	for _, source := range sources {
 		if source.NodeID == nodeID {
 			return nil, fault.New(fault.Invalid, "不能引用节点自己的表达")
-		}
-		if primaryParent != "" && source.NodeID == primaryParent {
-			return nil, fault.New(fault.Invalid, "接续节点不能同时作为引用来源")
 		}
 		if descendants[source.NodeID] {
 			return nil, fault.New(fault.Invalid, "不能引用当前节点的后续节点，避免形成循环")
@@ -151,8 +144,9 @@ func HistoryNodeIDs(graph Graph, sources []string) map[string]bool {
 	return ids
 }
 
-// ResolveCitations 校验直接输入的引用表达：只能引用其他人的已发布表达。
+// ResolveCitations 校验直接输入的引用表达，允许引用图内本人或其他人的已发布非空表达。
 func ResolveCitations(graph Graph, citations []CitationStance, actorID string) ([]GenerationSource, error) {
+	_ = actorID
 	if len(citations) > constants.DirectSourceLimit {
 		return nil, fault.New(fault.Invalid, "引用表达过多")
 	}
@@ -170,9 +164,6 @@ func ResolveCitations(graph Graph, citations []CitationStance, actorID string) (
 		node, ok := byID[citation.SourceID]
 		if !ok {
 			return nil, fault.New(fault.Conflict, "引用表达不属于当前图")
-		}
-		if node.AuthorID == actorID {
-			return nil, fault.New(fault.Invalid, "引用只能指向其他人的表达")
 		}
 		if node.Version != citation.Version {
 			return nil, fault.New(fault.Conflict, "引用表达已变化，请刷新后重试")

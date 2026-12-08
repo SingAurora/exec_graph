@@ -45,7 +45,7 @@ type ActionReference struct {
 	GraphUUID                   string    `gorm:"column:graph_uuid;type:char(36) CHARACTER SET ascii COLLATE ascii_bin;not null;index:ix_action_references_graph_feed,priority:1"`
 	SourceNodeUUID              string    `gorm:"column:source_node_uuid;type:char(36) CHARACTER SET ascii COLLATE ascii_bin;not null;uniqueIndex:uq_action_references_edge,priority:2;index:ix_action_references_source,priority:1;comment:被引用的 Action 节点"`
 	TargetNodeUUID              string    `gorm:"column:target_node_uuid;type:char(36) CHARACTER SET ascii COLLATE ascii_bin;not null;uniqueIndex:uq_action_references_edge,priority:1;index:ix_action_references_source,priority:2;comment:引用方 Paper"`
-	Kind                        string    `gorm:"column:kind;type:varchar(8) CHARACTER SET ascii COLLATE ascii_bin;not null"`
+	Kind                        string    `gorm:"column:kind;type:varchar(8) CHARACTER SET ascii COLLATE ascii_bin;not null;uniqueIndex:uq_action_references_edge,priority:3"`
 	SourceNodeVersion           uint32    `gorm:"column:source_node_version;type:int unsigned;not null;comment:引用时的来源节点版本"`
 	SourceExpressionVersionUUID *string   `gorm:"column:source_expression_version_uuid;type:char(36) CHARACTER SET ascii COLLATE ascii_bin;index:ix_action_references_expression,priority:1;comment:引用时的来源表达版本"`
 	Stance                      string    `gorm:"column:stance;type:varchar(8) CHARACTER SET ascii COLLATE ascii_bin;not null;default:'adopt';index:ix_action_references_feed,priority:1;index:ix_action_references_graph_feed,priority:2"`

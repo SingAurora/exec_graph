@@ -1,0 +1,140 @@
+package problem
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"strings"
+
+	"github.com/singaurora/exec-graph/backend/internal/shared/fault"
+)
+
+// CompletionClient 抽象底层聊天模型调用能力，由基础设施实现注入。
+type CompletionClient interface {
+	Model() string
+	Complete(ctx context.Context, messages []ReviewMessage) (string, error)
+}
+
+// AIReviewer 使用平台分析模型对提交回答做规则核验与 1v1 最佳对比。
+type AIReviewer struct {
+	client CompletionClient
+}
+
+// NewAIReviewer 构造 AI 评审器。
+func NewAIReviewer(client CompletionClient) *AIReviewer {
+	return &AIReviewer{client: client}
+}
+
+// Model 返回当前启用的评审模型名称。
+func (r *AIReviewer) Model() string {
+	if r == nil || r.client == nil {
+		return ""
+	}
+	return r.client.Model()
+}
+
+// Review 校验回答是否符合问题自然语言规则，并与当前最佳回答对比；完整保留推理链文本。
+func (r *AIReviewer) Review(ctx context.Context, candidate SubmissionCandidate) (ReviewDecision, error) {
+	modelName := r.Model()
+	if modelName == "" {
+		return ReviewDecision{}, fault.New(fault.Unavailable, "平台 AI 暂未启用")
+	}
+	messages := buildReviewMessages(candidate)
+	raw, err := r.client.Complete(ctx, messages)
+	if err != nil {
+		return ReviewDecision{}, err
+	}
+	decision, err := parseReviewDecision(raw)
+	if err != nil {
+		return ReviewDecision{}, err
+	}
+	decision.Model = modelName
+	if !decision.Compliant {
+		decision.BetterThanBest = false
+	} else if candidate.BestNode == nil {
+		decision.BetterThanBest = true
+	}
+	return decision, nil
+}
+
+func buildReviewMessages(candidate SubmissionCandidate) []ReviewMessage {
+	system := `你是科学实验与方法演进社区「引序（Exec Graph）」的问题评审助手。
+你的职责是：
+1. 根据问题标题、背景说明以及发起人设定的自然语言回应/评优规则，判断本次提交的「行动 + 表达」是否满足回应条件（compliant）。
+2. 如果当前已存在最佳回答，请将本次新回答与当前最佳回答逐项对比，判断是否在规则所关注的方向上给出了明确、可核验的改进或超越（betterThanBest）。如果尚未存在最佳回答且新回答合规，则 betterThanBest 设为 true。若新回答不合规，betterThanBest 必须为 false。
+3. 给出简洁的一句话结论 summary（最多 200 字），以及结构化、透明可核验的完整中文推理过程 reasoningMarkdown（Markdown 格式，分点列出：规则逐条核验结果、与当前最佳对比依据、最终结论理由）。
+
+你必须只返回一个合法 JSON 对象，字段如下：
+{
+  "compliant": true 或 false,
+  "betterThanBest": true 或 false,
+  "summary": "简短结论",
+  "reasoningMarkdown": "详细的 Markdown 推理链"
+}`
+
+	var sb strings.Builder
+	fmt.Fprintf(&sb, "【问题信息】\n标题：%s\n结构化引用规则：%s\n", candidate.Problem.Title, candidate.Problem.CitationRule)
+	if strings.TrimSpace(candidate.Problem.DescriptionMarkdown) != "" {
+		fmt.Fprintf(&sb, "背景说明：\n%s\n", candidate.Problem.DescriptionMarkdown)
+	}
+	fmt.Fprintf(&sb, "自然语言回应与评优规则：\n%s\n\n", candidate.Problem.RuleText)
+
+	fmt.Fprintf(&sb, "【本次提交回答（节点 %s / 第 %d 号）】\n作者：%s\n", candidate.Candidate.NodeCode, candidate.Candidate.NodeNumber, candidate.Candidate.AuthorName)
+	fmt.Fprintf(&sb, "行动事实（实操记录）：\n%s\n", candidate.Candidate.ActionMarkdown)
+	if candidate.Candidate.ExpressionTitle != "" {
+		fmt.Fprintf(&sb, "表达标题：%s\n", candidate.Candidate.ExpressionTitle)
+	}
+	fmt.Fprintf(&sb, "表达正文：\n%s\n", candidate.Candidate.ExpressionMarkdown)
+	if len(candidate.Citations) > 0 {
+		sb.WriteString("本表达显式引用的图内回答及观点：\n")
+		for _, cite := range candidate.Citations {
+			fmt.Fprintf(&sb, "- 引用节点 %s（态度：%s）：%s\n", cite.SourceNodeCode, cite.Stance, cite.Opinion)
+		}
+	}
+	sb.WriteString("\n")
+
+	if candidate.BestNode == nil {
+		sb.WriteString("【当前最佳回答】\n暂无最佳回答；若本次回答合规，将直接成为第 1 代最佳回答。\n")
+	} else {
+		fmt.Fprintf(&sb, "【当前第 %d 代最佳回答（节点 %s / 第 %d 号）】\n作者：%s\n", candidate.Problem.BestGeneration, candidate.BestNode.NodeCode, candidate.BestNode.NodeNumber, candidate.BestNode.AuthorName)
+		fmt.Fprintf(&sb, "行动事实：\n%s\n", candidate.BestNode.ActionMarkdown)
+		if candidate.BestNode.ExpressionTitle != "" {
+			fmt.Fprintf(&sb, "表达标题：%s\n", candidate.BestNode.ExpressionTitle)
+		}
+		fmt.Fprintf(&sb, "表达正文：\n%s\n", candidate.BestNode.ExpressionMarkdown)
+	}
+
+	return []ReviewMessage{
+		{Role: "system", Content: system},
+		{Role: "user", Content: sb.String()},
+	}
+}
+
+func parseReviewDecision(raw string) (ReviewDecision, error) {
+	cleaned := strings.TrimSpace(raw)
+	if strings.HasPrefix(cleaned, "```") {
+		if firstNewline := strings.Index(cleaned, "\n"); firstNewline >= 0 {
+			cleaned = cleaned[firstNewline+1:]
+		}
+		cleaned = strings.TrimSuffix(strings.TrimSpace(cleaned), "```")
+		cleaned = strings.TrimSpace(cleaned)
+	}
+	var out ReviewDecision
+	if err := json.Unmarshal([]byte(cleaned), &out); err != nil {
+		return ReviewDecision{}, fault.New(fault.Unavailable, "AI 评审输出格式异常，请稍后重试")
+	}
+	out.Summary = limitRunes(strings.TrimSpace(out.Summary), 500)
+	out.ReasoningMarkdown = strings.TrimSpace(out.ReasoningMarkdown)
+	if out.Summary == "" || out.ReasoningMarkdown == "" {
+		return ReviewDecision{}, fault.New(fault.Unavailable, "AI 评审结论不完整，请稍后重试")
+	}
+	return out, nil
+}
+
+func limitRunes(value string, max int) string {
+	runes := []rune(value)
+	if len(runes) > max {
+		runes = runes[:max]
+	}
+	return string(runes)
+}
