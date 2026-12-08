@@ -219,15 +219,17 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
     openGraph(graph.uuid)
   }
   const startActionEdit = (node: ActionNode) => {
-    if (!actions.some((item) => item.uuid === node.uuid) || node.authorUuid !== session?.user.uuid) {
+    if (!actions.some((item) => item.uuid === node.uuid) || node.authorUuid !== profile.uuid) {
       return
     }
+    setLastGraphUuid(node.graphUuid)
     navigate(actionWorkspaceHash({ mode: 'action-edit', graphUuid: node.graphUuid, nodeUuid: node.uuid }))
   }
   const startExpression = (node: ActionNode) => {
-    if (!actions.some((item) => item.uuid === node.uuid) || node.authorUuid !== session?.user.uuid) {
+    if (!actions.some((item) => item.uuid === node.uuid) || node.authorUuid !== profile.uuid) {
       return
     }
+    setLastGraphUuid(node.graphUuid)
     navigate(actionWorkspaceHash({ mode: 'expression', graphUuid: node.graphUuid, nodeUuid: node.uuid }))
   }
   // ── 写操作 ──
