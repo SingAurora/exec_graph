@@ -5,8 +5,28 @@ import (
 
 	app "github.com/singaurora/exec-graph/backend/internal/application/action"
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/model"
+	"github.com/singaurora/exec-graph/backend/internal/shared/fault"
 	"github.com/singaurora/exec-graph/backend/internal/shared/id"
 )
+
+// UpdateObjective 更新当前节点的行动事实正文并递增版本；不改动已发布的表达或引用关系。
+func (t *actionTransaction) UpdateObjective(graphID, nodeID, title, markdown string, expectedVersion uint32, now time.Time) error {
+	result := t.DB.Model(&model.ActionNode{}).
+		Where("uuid = ? AND graph_uuid = ? AND version = ?", nodeID, graphID, expectedVersion).
+		Updates(map[string]any{
+			"title":              title,
+			"objective_markdown": markdown,
+			"version":            expectedVersion + 1,
+			"updated_at":         now,
+		})
+	if result.Error != nil {
+		return result.Error
+	}
+	if result.RowsAffected == 0 {
+		return fault.New(fault.Conflict, "节点状态已变化，请刷新后重试")
+	}
+	return nil
+}
 
 func (t *actionTransaction) Revise(r app.Revision) error {
 	now, uuid := time.Now().UTC(), id.New()

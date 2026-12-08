@@ -61,7 +61,7 @@ function ActionSources({ node, actions, users, onSelect }: { node: ActionNode; a
 }
 
 /** 当前节点阅读区：行动与表达两个平行文档 tab；表达随时可通过 AI 对话生成或修改。 */
-export function ActionDetail({ node, actions, users, author, isHighlightTip, onHighlight, onHide, onLocate, recordMode, onModeChange, onOpenArchive, onContinue, onSelect, onEditExpression, canDelete = false, onDelete, isAuthor = false }: {
+export function ActionDetail({ node, actions, users, author, isHighlightTip, onHighlight, onHide, onLocate, recordMode, onModeChange, onOpenArchive, onContinue, onSelect, onEditAction, onEditExpression, canDelete = false, onDelete, isAuthor = false }: {
   node: ActionNode
   actions: ActionNode[]
   users: UserProfile[]
@@ -75,6 +75,7 @@ export function ActionDetail({ node, actions, users, author, isHighlightTip, onH
   onOpenArchive: () => void
   onContinue: () => void
   onSelect: (nodeUuid: string) => void
+  onEditAction?: (node: ActionNode) => void
   onEditExpression: (node: ActionNode) => void
   canDelete?: boolean
   onDelete?: () => void
@@ -114,6 +115,7 @@ export function ActionDetail({ node, actions, users, author, isHighlightTip, onH
     if (recordMode === 'objective') {
       return <>
         <button className="primary-button" type="button" onClick={onContinue}><ArrowRight size={16} />接续行动</button>
+        {isAuthor && onEditAction && <button className="quiet-button" type="button" onClick={() => onEditAction(node)}>修改行动</button>}
         {moreMenu(true)}
       </>
     }

@@ -15,9 +15,21 @@ export type CreateActionInput = {
   actionMarkdown: string
 }
 
+/** 修改作者自己发布的行动正文；不影响已有表达与引用。 */
+export type UpdateActionInput = {
+  nodeUuid: string
+  expectedVersion: number
+  actionMarkdown: string
+}
+
 /** 直接创建节点，不经过 AI。 */
 export function createAction(input: CreateActionInput, options: BusinessRequestOptions): Promise<ActionContextNode> {
   return postAPI('/api/commands/actions/create', input, options)
+}
+
+/** 修改当前节点作者发布的行动正文，不触碰表达和引用关系。 */
+export function updateAction(input: UpdateActionInput, options: BusinessRequestOptions): Promise<ActionContextNode> {
+  return postAPI('/api/commands/actions/update', input, options)
 }
 
 /** 在已有节点保存连续 AI 对话形成的表达修改，不创建新行动。 */

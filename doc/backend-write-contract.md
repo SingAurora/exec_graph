@@ -51,6 +51,7 @@ type CreateActionInput = {
 - 空图时创建唯一开始节点（不传 `parentUuid`）；已有节点时必须提供 `parentUuid` 和 `parentVersion`，可接续同图任意已有节点（允许从历史节点分叉，不限于终点）。
 - 创建行动只记录行动事实（实验数据），不再在创建节点时提交引用或表达；正式引用在表达 AI 生成与确认发布流程中建立。
 - 行动非空即可发布；表达为空不阻塞节点接续。
+- 作者可通过 `POST /actions/update`（`{ nodeUuid, expectedVersion, actionMarkdown }`）单独修订自己发布的行动正文，不影响已发布的表达、已有引用快照或后续子节点。
 
 ## 表达修改、正式引用与表达轻表态
 

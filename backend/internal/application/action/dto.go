@@ -45,6 +45,13 @@ type CreateActionInput struct {
 	ActionMarkdown string `json:"actionMarkdown"`
 }
 
+// UpdateActionInput 仅修改作者自己已发布的行动正文；不影响已有表达与引用快照。
+type UpdateActionInput struct {
+	NodeID          string `json:"nodeUuid"`
+	ExpectedVersion uint32 `json:"expectedVersion"`
+	ActionMarkdown  string `json:"actionMarkdown"`
+}
+
 // UpdateExpressionInput 确认当前节点连续对话中形成的新表达。
 type UpdateExpressionInput struct {
 	NodeID          string `json:"nodeUuid"`
@@ -210,6 +217,7 @@ type Transaction interface {
 	Publish(Publication) error
 	DocumentHistory(nodeID string) ([]DocumentVersionView, error)
 	DeleteNode(graphID, nodeID string) error
+	UpdateObjective(graphID, nodeID, title, markdown string, expectedVersion uint32, now time.Time) error
 	Revise(Revision) error
 	ReplaceCitations(graphID, nodeID string, sources []GenerationSource) error
 	NotifyExpressionPublished(nodeID string) error

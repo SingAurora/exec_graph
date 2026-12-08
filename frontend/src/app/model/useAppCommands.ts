@@ -5,7 +5,7 @@ import {useAuthStore} from '../../features/auth/model/auth-store'
 import {followingKeys} from '../../entities/following/api/following'
 import {profileTabKeys} from '../../entities/profile/api/profiles'
 import {createGraph, removeGraph, updateGraph} from '../../features/graph/api/commands'
-import {createAction, deleteAction, reviseExpression} from '../../features/action/api/commands'
+import {createAction, deleteAction, reviseExpression, updateAction} from '../../features/action/api/commands'
 import {setFollowing} from '../../features/follow/api/commands'
 import {updateProfile} from '../../features/profile/api/commands'
 
@@ -71,6 +71,10 @@ export function useAppCommands(scope: string) {
             invalidateProfileGraphs()
         }
     })
+    const actionUpdate = useMutation({
+        mutationFn: (input: Parameters<typeof updateAction>[0]) => updateAction(input, {}),
+        onSuccess: updateNode
+    })
     const expressionUpdate = useMutation({
         mutationFn: (input: Parameters<typeof reviseExpression>[0]) => reviseExpression(input, {}),
         onSuccess: updateNode
@@ -102,6 +106,7 @@ export function useAppCommands(scope: string) {
         graphUpdate,
         graphDelete,
         actionCreate,
+        actionUpdate,
         actionDelete,
         expressionUpdate,
         followUpdate,

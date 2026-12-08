@@ -106,6 +106,8 @@ func New(auth *identity.Handler, read *catalogue.Handler, drafts *draft.Handler,
 	group.POST("/graphs/delete", graphs.Delete)
 	// 确认服务端 AI 文稿，原子发布行动、文档、引用和形成过程。
 	group.POST("/actions/create", actions.Create)
+	// 允许作者单独修改行动正文，不影响已发布表达与引用。
+	group.POST("/actions/update", actions.Update)
 	// 保存节点通过 AI 对话生成的表达，允许随时补充或修改。
 	group.POST("/expressions/update", actions.Expression)
 	// 读取指定表达下方任意人的轻表态列表及分态计数。

@@ -222,12 +222,38 @@ describe('GraphDetail natural scroll & floating explore modal', () => {
         onOpenArchive() {},
         onContinue() {},
         onSelect() {},
+        onEditAction() {},
         onEditExpression() {},
         isAuthor: true,
       }),
     ))
     expect(bareObjectiveHtml).toContain('接续行动')
+    expect(bareObjectiveHtml).toContain('修改行动')
     expect(bareObjectiveHtml).not.toContain('表达发布后，节点才能被接续')
+
+    const guestObjectiveHtml = renderToStaticMarkup(createElement(
+      TooltipProvider,
+      null,
+      createElement(ActionDetail, {
+        node: bareNode,
+        actions: [bareNode],
+        users,
+        isHighlightTip: false,
+        onHighlight() {},
+        onHide() {},
+        onLocate() {},
+        recordMode: 'objective',
+        onModeChange() {},
+        onOpenArchive() {},
+        onContinue() {},
+        onSelect() {},
+        onEditAction() {},
+        onEditExpression() {},
+        isAuthor: false,
+      }),
+    ))
+    expect(guestObjectiveHtml).toContain('接续行动')
+    expect(guestObjectiveHtml).not.toContain('修改行动')
 
     const stanceClient = new QueryClient()
     const continuedExpressionHtml = renderToStaticMarkup(createElement(

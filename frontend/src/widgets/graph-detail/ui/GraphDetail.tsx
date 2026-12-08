@@ -45,6 +45,7 @@ export type GraphDetailProps = {
     onContinueAction: (node: ActionNode, mode: BranchMode) => void
     onOpenActionArchive: (node: ActionNode) => void
     onUpdateGraph: (graphUuid: string, patch: Pick<Graph, 'title' | 'description' | 'descriptionMarkdown' | 'avatar' | 'backgroundImage' | 'expressionPrompt'>) => void | Promise<void>
+    onEditAction?: (node: ActionNode) => void
     onEditExpression: (node: ActionNode) => void
     onDeleteNode: (node: ActionNode) => Promise<void>
     onDeleteGraph: (graphUuid: string, expectedNodeCount: number) => boolean | Promise<boolean>
@@ -107,6 +108,7 @@ export function GraphDetail({
                                 onContinueAction,
                                 onOpenActionArchive,
                                 onUpdateGraph,
+                                onEditAction,
                                 onEditExpression,
                                 onDeleteNode,
                                 onDeleteGraph,
@@ -266,6 +268,11 @@ export function GraphDetail({
         rememberPagePosition()
         onOpenActionArchive(node)
     }
+    const editAction = (node: ActionNode) => {
+        rememberPagePosition()
+        setDocumentMode('objective')
+        onEditAction?.(node)
+    }
     const editExpression = (node: ActionNode) => {
         rememberPagePosition()
         setDocumentMode('expression')
@@ -293,6 +300,7 @@ export function GraphDetail({
                         onOpenArchive={() => openArchive(selected)}
                         onContinue={() => continueAction(selected)}
                         onSelect={selectNode}
+                        onEditAction={onEditAction ? editAction : undefined}
                         onEditExpression={editExpression}
                         canDelete={selected.authorUuid === currentUserUuid && !actions.some((node) => getActionParentUuids(node).includes(selected.uuid))}
                         onDelete={() => {

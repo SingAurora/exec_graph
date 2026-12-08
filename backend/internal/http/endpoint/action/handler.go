@@ -24,6 +24,9 @@ func New(service *app.Service, auth *identity.Service) *Handler {
 // Create 确认一份用户提交的行动节点。
 func (h *Handler) Create(c *gin.Context) { common.Command(c, h.auth, h.service.Create) }
 
+// Update 修改作者自己发布的行动正文，不影响已发布表达与引用。
+func (h *Handler) Update(c *gin.Context) { common.Mutation(c, h.auth, h.service.Update) }
+
 // Delete 删除尚未被接续的终端节点。
 func (h *Handler) Delete(c *gin.Context) {
 	common.Command(c, h.auth, func(ctx context.Context, actor identity.Actor, _ string, input app.DeleteNodeInput) (struct{}, error) {

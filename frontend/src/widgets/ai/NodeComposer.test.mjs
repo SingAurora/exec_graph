@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { ACTION_CONTENT_LIMIT } from '../../entities/action/model/limits.ts'
+import { ActionEditor } from './ActionEditor.tsx'
 import { ActionMarkdownEditor } from './ActionMarkdownEditor.tsx'
 import { applyMarkdownFormat, isActionComposerDraft } from './model/action-markdown.ts'
 import { NodeComposer } from './NodeComposer.tsx'
@@ -116,5 +117,18 @@ describe('direct node composer & markdown workbench', () => {
     expect(isActionComposerDraft({ markdown: '内容' })).toBe(true)
     expect(isActionComposerDraft({})).toBe(false)
     expect(isActionComposerDraft(null)).toBe(false)
+  })
+
+  test('ActionEditor pre-fills action markdown, shows isolation note, and disables unchanged submission', () => {
+    const html = renderToStaticMarkup(createElement(ActionEditor, {
+      node: other,
+      onBack() {},
+      onConfirm: async () => true,
+    }))
+    expect(html).toContain('修改行动')
+    expect(html).toContain('节点 2')
+    expect(html).toContain('仅修改本节点的行动记录，不会改动已发布的表达或他人引用快照')
+    expect(html).toContain('>action</textarea>')
+    expect(html).toMatch(/<button class="primary-button" type="submit" disabled=""[^>]*>.*?保存修改<\/button>/)
   })
 })

@@ -13,7 +13,7 @@ import { actionWorkspaceHash, readActionWorkspaceRoute } from './model/action-wo
 import type { FollowedSources } from '../entities/following/model/types'
 import type { AccountProfile } from '../entities/profile/api/profiles'
 import type { UserProfile } from '../entities/profile/model/types'
-import type { CreateActionInput } from '../features/action/api/commands'
+import type { CreateActionInput, UpdateActionInput } from '../features/action/api/commands'
 import type { GenerationView } from '../features/action-generation/api/generation'
 import { FollowingPage } from '../pages/FollowingPage'
 import type { ActionDocumentMode, ActionNode } from '../entities/action/model/types'
@@ -156,7 +156,9 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
   const workspaceMode = workspaceRoute?.mode ?? 'action'
   const workspaceGraphUuid = workspaceRoute?.graphUuid
   const workspaceParentUuid = workspaceRoute?.mode === 'action' ? workspaceRoute.parentUuid : undefined
-  const workspaceActionUuid = workspaceRoute?.mode === 'expression' ? workspaceRoute.nodeUuid : undefined
+  const workspaceActionUuid = workspaceRoute?.mode === 'expression' || workspaceRoute?.mode === 'action-edit'
+    ? workspaceRoute.nodeUuid
+    : undefined
   const [archiveActionId, setArchiveActionId] = useState<string>()
   const selectedGraphUuid = route === 'graph' ? query.get('graphUuid') ?? lastGraphUuid : lastGraphUuid
   const graphContextUuid = route === 'publish' ? workspaceGraphUuid ?? '' : selectedGraphUuid
@@ -216,6 +218,12 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
     const graph = await commands.graphCreate.mutateAsync(input)
     openGraph(graph.uuid)
   }
+  const startActionEdit = (node: ActionNode) => {
+    if (!actions.some((item) => item.uuid === node.uuid) || node.authorUuid !== session?.user.uuid) {
+      return
+    }
+    navigate(actionWorkspaceHash({ mode: 'action-edit', graphUuid: node.graphUuid, nodeUuid: node.uuid }))
+  }
   const startExpression = (node: ActionNode) => {
     if (!actions.some((item) => item.uuid === node.uuid) || node.authorUuid !== session?.user.uuid) {
       return
@@ -264,6 +272,16 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
     if (input.graphUuid !== workspaceGraph.uuid || input.parentUuid !== workspaceParent?.uuid) return false
     const action = await commands.actionCreate.mutateAsync(input)
     openNode({ ...action, graphUuid: action.graphUuid }, 'objective')
+    return true
+  }
+  const confirmActionEdit = async (input: UpdateActionInput) => {
+    if (!workspaceActionUuid || !workspaceGraphUuid) {
+      return false
+    }
+    const node = actions.find((item) => item.uuid === workspaceActionUuid)
+    if (!node || input.nodeUuid !== node.uuid) return false
+    const updated = await commands.actionUpdate.mutateAsync(input)
+    openNode({ ...updated, graphUuid: updated.graphUuid }, 'objective')
     return true
   }
   const setUserFollow = async (id: string, following: boolean) => {
@@ -344,7 +362,7 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
               setArchiveActionId(node.uuid)
               navigate('action-archive')
             }}
-            onUpdateGraph={updateGraph} onEditExpression={startExpression}
+            onUpdateGraph={updateGraph} onEditAction={startActionEdit} onEditExpression={startExpression}
             onDeleteGraph={deleteGraph}
             following={followingGraphUuids.includes(selectedGraph.uuid)} onSetGraphFollow={setGraphFollow}
           />
@@ -362,6 +380,7 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
           users={users}
           onBack={openGraph}
           onConfirmAction={confirmAction}
+          onConfirmActionEdit={confirmActionEdit}
           onConfirmExpression={confirmExpression}
         />
       )}

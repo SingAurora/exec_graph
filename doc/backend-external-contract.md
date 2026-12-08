@@ -37,7 +37,7 @@ API 启动时以及每小时扫描最多一百个过期候选，管理命令 `go
 
 ## 平台 AI 生成
 
-行动由 `POST /actions/create` 直接写入，不经过 AI。只有表达（以及表达之间的正式引用关系）在生成和发布流程中处理。
+行动由 `POST /actions/create` 直接写入，作者后续可通过 `POST /actions/update`（`{nodeUuid, expectedVersion, actionMarkdown}`）单独修订自己发布的行动正文，两者均不经过 AI，也不影响已发布表达与引用快照。只有表达（以及表达之间的正式引用关系）在生成和发布流程中处理。
 
 POST `/ai/generate`：Bearer token 和 UUID 格式的 `Idempotency-Key`。浏览器离开或断开只会中止等待，已受理的生成在服务端继续完成并落库；重新进入工作区时用同一幂等键恢复读取或轮询。当前不是持久任务队列，服务进程重启仍会丢失正在处理的 pending 任务，需要重新发起。
 

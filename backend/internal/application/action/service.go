@@ -130,6 +130,33 @@ func deletable(tx Transaction, uuid string, expected uint32) (Graph, Node, error
 	return graph, node, err
 }
 
+// Update 只允许作者修改自己发布的行动正文，不影响已发布的表达、已有引用及后续节点。
+func (s *Service) Update(ctx context.Context, actor identity.Actor, input UpdateActionInput) (catalogue.ActionView, error) {
+	var out catalogue.ActionView
+	markdown := strings.TrimSpace(input.ActionMarkdown)
+	if !id.Valid(input.NodeID) || input.ExpectedVersion == 0 || markdown == "" || utf8.RuneCountInString(markdown) > constants.ActionContentLimit {
+		return out, fault.New(fault.Invalid, "行动修改参数或正文不合法")
+	}
+	err := s.store.Within(ctx, actor, func(tx Transaction) error {
+		graph, node, err := editable(tx, input.NodeID, input.ExpectedVersion)
+		if err != nil {
+			return err
+		}
+		if node.AuthorID != actor.UserID {
+			return fault.New(fault.Forbidden, "只能修改自己的行动")
+		}
+		if strings.TrimSpace(node.Objective) == markdown {
+			return fault.New(fault.Invalid, "行动内容没有变化")
+		}
+		if err := tx.UpdateObjective(graph.ID, node.ID, actionTitle(markdown), markdown, node.Version, time.Now().UTC()); err != nil {
+			return err
+		}
+		out, err = tx.View(node.ID)
+		return err
+	})
+	return out, err
+}
+
 // UpdateExpression 只采用本节点连续对话的服务端输出，行动事实和原始对话保持不变。
 func (s *Service) UpdateExpression(ctx context.Context, actor identity.Actor, input UpdateExpressionInput) (catalogue.ActionView, error) {
 	var out catalogue.ActionView
