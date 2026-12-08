@@ -38,8 +38,8 @@ const (
 	ExpressionStanceOpinionLimit = 256
 	// ExpressionTitleLimit 限制表达标题的 Unicode 码点数。
 	ExpressionTitleLimit = 32
-	// ActionContentLimit 是行动正文的长文本上限，与普通文档输入保持一致。
-	ActionContentLimit = 100000
+	// ActionContentLimit 限制行动正文 Markdown 的 Unicode 码点数。
+	ActionContentLimit = 4096
 	// DependencyTimeout 限制启动探测和数据库连接等待。
 	DependencyTimeout = 5 * time.Second
 	// HTTPHeaderTimeout 限制请求头等待。

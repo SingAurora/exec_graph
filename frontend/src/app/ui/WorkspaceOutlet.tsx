@@ -50,6 +50,8 @@ export function WorkspaceOutlet({ mode, graph, parent, parentUuid, node, actions
 
   return (
     <NodeComposer
+      key={`${profile.uuid}:action-${graph.uuid}-${parent?.uuid ?? 'root'}`}
+      draftScope={{ type: 'action', graphUuid: graph.uuid, parentUuid: parent?.uuid } satisfies DraftScope}
       graphUuid={graph.uuid}
       parent={parent}
       users={users}
