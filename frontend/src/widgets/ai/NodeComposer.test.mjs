@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { ACTION_CONTENT_LIMIT } from '../../entities/action/model/limits.ts'
 import { ActionEditor } from './ActionEditor.tsx'
 import { ActionMarkdownEditor } from './ActionMarkdownEditor.tsx'
-import { applyMarkdownFormat, isActionComposerDraft } from './model/action-markdown.ts'
+import { applyMarkdownFormat, applyMarkdownUrlPaste, isActionComposerDraft } from './model/action-markdown.ts'
 import { NodeComposer } from './NodeComposer.tsx'
 
 const profile = { uuid: 'me', name: '我', email: 'me@example.com', gender: 'unknown', bio: '', avatar: '', avatarAssetUuid: null, backgroundAssetUuid: null, activeDays: 0, highlights: { expressionNodeUuids: [] }, version: 1 }
@@ -14,7 +14,7 @@ const users = [
 ]
 
 describe('direct node composer & markdown workbench', () => {
-  test('renders 4096-limit Markdown workbench with toolbar and default edit view when graph is empty', () => {
+  test('renders 4096-limit Markdown workbench with full toolbar groups and no maxLength truncation', () => {
     expect(ACTION_CONTENT_LIMIT).toBe(4096)
     const html = renderToStaticMarkup(createElement(NodeComposer, {
       graphUuid: 'graph', users, profile, onBack() {}, onConfirm: async () => true,
@@ -22,19 +22,46 @@ describe('direct node composer & markdown workbench', () => {
     expect(html).toContain('创建开始节点')
     expect(html).toContain('创建新节点')
     expect(html).toContain('0/4096')
-    expect(html).toContain('maxLength="4096"')
+    expect(html).not.toContain('maxLength')
     expect(html).toContain('max-w-[860px]')
-    expect(html).toContain('title="二级标题"')
-    expect(html).toContain('title="加粗"')
-    expect(html).toContain('title="无序列表"')
-    expect(html).toContain('title="引用"')
-    expect(html).toContain('title="代码"')
+    for (const label of [
+      '二级标题',
+      '加粗 (Ctrl/⌘+B)',
+      '斜体 (Ctrl/⌘+I)',
+      '删除线',
+      '无序列表',
+      '有序列表',
+      '任务列表',
+      '引用',
+      '行内代码 (Ctrl/⌘+E)',
+      '代码块',
+      '链接 (Ctrl/⌘+K)',
+      '表格',
+      '分割线',
+    ]) {
+      expect(html).toContain(`title="${label}"`)
+    }
     expect(html).toMatch(/data-active="true"[^>]*>.*?编辑<\/button>/)
     expect(html).toContain('分栏')
     expect(html).toContain('预览')
     expect(html).not.toContain('id="node-parent"')
     expect(html).not.toContain('<select')
     expect(html).not.toContain('表达和引用都放在发布后的')
+    expect(html).toMatch(/<button class="primary-button" type="submit" disabled=""[^>]*>.*?发布节点<\/button>/)
+  })
+
+  test('renders over-limit warning without truncating pasted text and disables submit', () => {
+    const overText = 'a'.repeat(ACTION_CONTENT_LIMIT + 12)
+    const html = renderToStaticMarkup(createElement(ActionMarkdownEditor, {
+      title: '创建新节点',
+      initialMarkdown: overText,
+      placeholder: '输入行动',
+      submitLabel: '发布节点',
+      onBack() {},
+      onSubmit: async () => true,
+    }))
+    expect(html).toContain(`${ACTION_CONTENT_LIMIT + 12}/${ACTION_CONTENT_LIMIT}`)
+    expect(html).toContain(`已超出 ${ACTION_CONTENT_LIMIT} 字上限（超出 12 字），请精简后再提交`)
     expect(html).toMatch(/<button class="primary-button" type="submit" disabled=""[^>]*>.*?发布节点<\/button>/)
   })
 
@@ -82,7 +109,7 @@ describe('direct node composer & markdown workbench', () => {
     expect(splitHtml).toContain('<h2>实验记录</h2>')
   })
 
-  test('applyMarkdownFormat inserts markdown syntax and isActionComposerDraft validates payload', () => {
+  test('applyMarkdownFormat supports all 13 toolbar actions and applyMarkdownUrlPaste wraps selected text', () => {
     expect(applyMarkdownFormat('', 0, 0, 'heading')).toEqual({
       nextValue: '## 标题',
       selectionStart: 3,
@@ -93,26 +120,84 @@ describe('direct node composer & markdown workbench', () => {
       selectionStart: 2,
       selectionEnd: 4,
     })
+    expect(applyMarkdownFormat('测试文本', 0, 2, 'italic')).toEqual({
+      nextValue: '*测试*文本',
+      selectionStart: 1,
+      selectionEnd: 3,
+    })
+    expect(applyMarkdownFormat('旧方案', 0, 3, 'strikethrough')).toEqual({
+      nextValue: '~~旧方案~~',
+      selectionStart: 2,
+      selectionEnd: 5,
+    })
     expect(applyMarkdownFormat('第一步\n第二步', 0, 7, 'list')).toEqual({
       nextValue: '- 第一步\n- 第二步',
       selectionStart: 0,
       selectionEnd: 11,
     })
-    expect(applyMarkdownFormat('观察结论', 0, 4, 'quote')).toEqual({
-      nextValue: '> 观察结论',
-      selectionStart: 2 - 2,
+    expect(applyMarkdownFormat('', 0, 0, 'ordered-list')).toEqual({
+      nextValue: '1. 列表项',
+      selectionStart: 3,
       selectionEnd: 6,
     })
-    expect(applyMarkdownFormat('print(1)', 0, 8, 'code')).toEqual({
+    expect(applyMarkdownFormat('1. 已有\n补加\n再补', 0, 12, 'ordered-list')).toEqual({
+      nextValue: '1. 已有\n1. 补加\n2. 再补',
+      selectionStart: 0,
+      selectionEnd: 17,
+    })
+    expect(applyMarkdownFormat('检查记录', 0, 4, 'task-list')).toEqual({
+      nextValue: '- [ ] 检查记录',
+      selectionStart: 0,
+      selectionEnd: 10,
+    })
+    expect(applyMarkdownFormat('观察结论', 0, 4, 'quote')).toEqual({
+      nextValue: '> 观察结论',
+      selectionStart: 0,
+      selectionEnd: 6,
+    })
+    expect(applyMarkdownFormat('print(1)', 0, 8, 'inline-code')).toEqual({
       nextValue: '`print(1)`',
       selectionStart: 1,
       selectionEnd: 9,
     })
-    expect(applyMarkdownFormat('', 0, 0, 'code')).toEqual({
-      nextValue: '```\n代码内容\n```',
-      selectionStart: 4,
+    expect(applyMarkdownFormat('前置\n', 2, 2, 'code-block')).toEqual({
+      nextValue: '前置\n```\n代码内容\n```\n',
+      selectionStart: 7,
+      selectionEnd: 11,
+    })
+    expect(applyMarkdownFormat('', 0, 0, 'link')).toEqual({
+      nextValue: '[链接文本](https://)',
+      selectionStart: 1,
+      selectionEnd: 5,
+    })
+    expect(applyMarkdownFormat('参考文档', 0, 4, 'link')).toEqual({
+      nextValue: '[参考文档](https://)',
+      selectionStart: 7,
+      selectionEnd: 15,
+    })
+    expect(applyMarkdownFormat('https://example.com', 0, 19, 'link')).toEqual({
+      nextValue: '[链接说明](https://example.com)',
+      selectionStart: 1,
+      selectionEnd: 5,
+    })
+    expect(applyMarkdownFormat('前文', 2, 2, 'table')).toEqual({
+      nextValue: '前文\n| 列 1 | 列 2 |\n| --- | --- |\n| 内容 1 | 内容 2 |',
+      selectionStart: 5,
       selectionEnd: 8,
     })
+    expect(applyMarkdownFormat('一段正文', 4, 4, 'divider')).toEqual({
+      nextValue: '一段正文\n\n---\n',
+      selectionStart: 10,
+      selectionEnd: 10,
+    })
+
+    expect(applyMarkdownUrlPaste('查看实验日志细节', 2, 6, ' https://example.com/log ')).toEqual({
+      nextValue: '查看[实验日志](https://example.com/log)细节',
+      selectionStart: 33,
+      selectionEnd: 33,
+    })
+    expect(applyMarkdownUrlPaste('查看实验日志细节', 2, 6, '普通文本')).toBeNull()
+    expect(applyMarkdownUrlPaste('https://a.com', 0, 13, 'https://b.com')).toBeNull()
 
     expect(isActionComposerDraft({ markdown: '内容' })).toBe(true)
     expect(isActionComposerDraft({})).toBe(false)
@@ -128,7 +213,6 @@ describe('direct node composer & markdown workbench', () => {
     expect(html).toContain('修改行动')
     expect(html).toContain('节点 2')
     expect(html).toContain('仅修改本节点的行动记录，不会改动已发布的表达或他人引用快照')
-    expect(html).toContain('>action</textarea>')
     expect(html).toMatch(/<button class="primary-button" type="submit" disabled=""[^>]*>.*?保存修改<\/button>/)
   })
 })
