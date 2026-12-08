@@ -65,13 +65,13 @@ type DocumentUpdate =
 - 只允许节点作者修改，版本过期或节点已变化返回 409；节点被接续后仍可随时通过 AI 补充或修改表达。
 - 正式引用（`CitationInput`）发生在**表达 → 表达**之间，最多 50 条：随表达生成请求提交并由 AI 对话推理使用，确认 `/expressions/update` 时同步替换本节点发出的正式引用关系；不允许引用节点自身、接续父节点或后代节点（防循环），每条引用必须指向同图其他人的非空表达并填写非空 `opinion`（`adopt` / `doubt` / `reject`）。
 - 表达修改不重新判定已有他人对本节点的引用；他人引用保存的是引用当时的快照和态度。
-- 任意登录用户均可通过 `/expressions/stance/set` 在他人已有非空表达下方发表一条轻表态（`adopt` / `doubt` / `reject`，附带说明均选填、最多 256 字，不可对自己的表达表态，每人每条表达保留最新一条，可更新或撤回），不要求先创建行动节点。
+- 任意登录用户均可通过 `/expressions/stance/set` 在他人已有非空表达下方发表一条轻表态（`adopt` / `doubt` / `reject`，附带说明均选填、最多 256 字，不可对自己的表达表态，每人每条表达保留最新一条，可更新或撤回；若本人表达仍引用了该表达则禁止撤回，返回 `409`），不要求先创建行动节点。
 
 | 路径 | 请求 | 成功 data |
 | --- | --- | --- |
 | `/expressions/update` | `nodeUuid`、`expectedVersion`、`generationUuid`、可选 `expressionTitle`（最多 32 字；不传时使用 AI 生成的表达标题） | 更新后的 `ActionView` |
 | `/expressions/stance/set` | `nodeUuid`、`stance`（`adopt`/`doubt`/`reject`）、可选 `opinion`（选填，最多 256 字） | `ExpressionStanceList` |
-| `/expressions/stance/delete` | `nodeUuid` | `ExpressionStanceList` |
+| `/expressions/stance/delete` | `nodeUuid`（本人表达仍引用该表达时返回 `409 Conflict`） | `ExpressionStanceList` |
 | `/notifications/set` | `notificationUuid`、`read` 布尔值 | 空结果 |
 | `/notifications/read-all` | `type`：`expression_published` 或 `citation_created` | 空结果 |
 

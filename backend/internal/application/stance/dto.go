@@ -57,6 +57,7 @@ type Target struct {
 // Transaction 封装表态读写事务能力。
 type Transaction interface {
 	Target(nodeID string) (Target, error)
+	HasUserCitation(graphID, sourceNodeID, userID string) (bool, error)
 	List(nodeID string) (ListView, error)
 	Upsert(graphID, nodeID, userID, stance, opinion string, now time.Time) error
 	Remove(nodeID, userID string) error

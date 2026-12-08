@@ -95,7 +95,7 @@ export function ActionDetail({ node, actions, users, author, isHighlightTip, onH
       return (
         <>
           <MarkdownContent markdown={publishedExpression} showImageCaptions={false} />
-          <ExpressionStanceSection nodeUuid={node.uuid} isAuthor={isAuthor} />
+          <ExpressionStanceSection nodeUuid={node.uuid} isAuthor={isAuthor} actions={actions} />
         </>
       )
     }
