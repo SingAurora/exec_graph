@@ -21,7 +21,7 @@ const (
 	feedMaxLimit     = 50
 )
 
-// Feed 读取表达内容流并支持关键词过滤与排序（recent / citations）；先选出本页节点，再返回排序项与祖先。
+// Feed 读取表达内容流并支持关键词过滤与排序（recent / citations / latest）；先选出本页节点，再返回排序项与祖先。
 func (s *Service) Feed(ctx context.Context, kind, keyword, sort string, page, limit int) (FeedView, error) {
 	if kind != "expressions" {
 		return FeedView{}, fault.New(fault.Invalid, "内容流类型不合法")
@@ -30,7 +30,7 @@ func (s *Service) Feed(ctx context.Context, kind, keyword, sort string, page, li
 	if sort == "" {
 		sort = "recent"
 	}
-	if sort != "recent" && sort != "citations" {
+	if sort != "recent" && sort != "citations" && sort != "latest" {
 		return FeedView{}, fault.New(fault.Invalid, "排序方式不合法")
 	}
 	if page < 1 {

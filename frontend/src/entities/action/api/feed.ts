@@ -36,7 +36,7 @@ export async function readFeed(
   const query: Record<string, string | number> = { page, pageSize: 20 }
   const keyword = options?.keyword?.trim()
   if (keyword) query.keyword = keyword
-  if (kind === 'expressions' && options?.sort === 'citations') query.sort = 'citations'
+  if (kind === 'expressions' && options?.sort) query.sort = options.sort
   const data = await getAPI<FeedResponse>('/api/commands/feed/expression/getList', query, { signal: options?.signal })
   return { ...data, items: (data.items ?? []).map(actionFromView), actions: data.actions.map(actionFromView) }
 }

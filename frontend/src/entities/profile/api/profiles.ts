@@ -99,7 +99,7 @@ export function readProfileGraphs(userUuid: string, pageSize: number, signal?: A
   return getAPI('/api/commands/profiles/graph/getList', { userUuid, page: 1, pageSize }, { signal })
 }
 
-export type DiscoveryUserSort = 'citations' | 'recent'
+export type DiscoveryUserSort = 'citations' | 'recent' | 'latest'
 
 /** 发现页用户条目中展示的高被引代表表达。 */
 export type DiscoveryUserTopExpression = {
@@ -131,7 +131,7 @@ export const discoveryUserKeys = {
   list: (keyword = '', sort: DiscoveryUserSort = 'citations') => ['feed', 'users', keyword.trim(), sort] as const,
 }
 
-/** 读取发现页高被引用户目录，支持昵称或简介搜索及被引用数／最近活跃排序。 */
+/** 读取发现页高被引用户目录，支持昵称或简介搜索及被引用数／最近活跃／最新加入排序。 */
 export function readDiscoveryUsers(
   page: number,
   options?: { keyword?: string; sort?: DiscoveryUserSort; signal?: AbortSignal },

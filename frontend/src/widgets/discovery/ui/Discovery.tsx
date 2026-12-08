@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react'
 import { getActionExpression } from '../../../entities/action/lib/expressions'
 import { getPublishedExpressions } from '../../../entities/action/lib/published'
 import type { ActionDocumentMode, ActionNode } from '../../../entities/action/model/types'
+import { sortExpressions } from '../../../entities/action/lib/sort-expressions'
 import { ExpressionSortFilter, type ExpressionSort } from '../../../entities/action/ui/ExpressionSortFilter'
 import { getActiveGraphActivities } from '../../../entities/graph/lib/activity'
 import { feedKeys, readFeed } from '../../../entities/action/api/feed'
@@ -111,24 +112,11 @@ export function Discovery({
     return [...byId.values()]
   }, [publicActions, remoteFeed, users])
 
-  const localCitationCounts = useMemo(() => {
-    const counts = new Map<string, number>()
-    for (const action of publicActions) {
-      for (const citation of action.citations ?? []) counts.set(citation.sourceUuid, (counts.get(citation.sourceUuid) ?? 0) + 1)
-    }
-    return counts
-  }, [publicActions])
-
   const remoteExpressions = useMemo(() => feedItems.length ? feedItems.filter((node) => graphsById.has(node.graphUuid)) : getPublishedExpressions(publicActions), [feedItems, graphsById, publicActions])
   const localExpressions = useMemo(() => {
     const filtered = searchDiscoveryExpressions(getPublishedExpressions(publicActions), publicActions, submittedQuery)
-    if (expressionSort !== 'citations') return filtered
-    return [...filtered].sort((a, b) => {
-      const ca = a.citationCount ?? localCitationCounts.get(a.uuid) ?? 0
-      const cb = b.citationCount ?? localCitationCounts.get(b.uuid) ?? 0
-      return cb - ca || Date.parse(b.createdAt) - Date.parse(a.createdAt)
-    })
-  }, [publicActions, submittedQuery, expressionSort, localCitationCounts])
+    return sortExpressions(filtered, publicActions, expressionSort)
+  }, [publicActions, submittedQuery, expressionSort])
   const visibleExpressions = remoteFeed ? remoteExpressions : localExpressions
   const expressionTotal = remoteFeed ? (feed?.pages[0]?.total ?? visibleExpressions.length) : visibleExpressions.length
 
@@ -211,6 +199,9 @@ export function Discovery({
 
     enriched.sort((a, b) => {
       if (a.rank !== b.rank) return a.rank - b.rank
+      if (userSort === 'latest') {
+        return 0
+      }
       if (userSort === 'recent') {
         return b.recentTs - a.recentTs || b.item.citationCount - a.item.citationCount || b.item.expressionCount - a.item.expressionCount
       }

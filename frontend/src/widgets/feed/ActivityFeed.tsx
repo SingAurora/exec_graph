@@ -7,9 +7,11 @@ import { getPublishedExpressions } from '../../entities/action/lib/published'
 import { getActionReferences, type ActionReference } from '../../entities/action/lib/references'
 import { filterCitations } from '../../entities/action/lib/citation-filter'
 import { sortActionsNewestFirst } from '../../entities/action/lib/expressions'
+import { sortExpressions } from '../../entities/action/lib/sort-expressions'
 import { searchActions, searchExpressions } from '../../entities/action/lib/search'
 import type { ActionDocumentMode, ActionNode, CitationStance } from '../../entities/action/model/types'
 import { CitationStanceFilter } from '../../entities/action/ui/CitationStanceFilter'
+import { ExpressionSortFilter, type ExpressionSort } from '../../entities/action/ui/ExpressionSortFilter'
 import type { Graph } from '../../entities/graph/model/types'
 import type { UserProfile } from '../../entities/profile/model/types'
 import { EmptyState } from '../../shared/ui/empty-state/EmptyState'
@@ -75,6 +77,7 @@ export function ActivityFeed({ actions, allActions = actions, users, graphs, aut
   const [submittedCitationQuery, setSubmittedCitationQuery] = useState('')
   const [searchDrafts, setSearchDrafts] = useState(emptySearchMap)
   const [submittedQueries, setSubmittedQueries] = useState(emptySearchMap)
+  const [expressionSort, setExpressionSort] = useState<ExpressionSort>('latest')
   const tab = controlledTab ?? internalTab
   const detailTab: ActivityDetailTab = tab !== 'home' ? tab : (lastDetailTab === 'graphs' && !graphItems ? 'expressions' : lastDetailTab)
   const primaryTab: ActivityPrimaryTab = home && tab === 'home' ? 'home' : 'content'
@@ -125,10 +128,10 @@ export function ActivityFeed({ actions, allActions = actions, users, graphs, aut
     () => sortActionsNewestFirst(actions.filter((node) => !authorUuids || authorUuids.includes(node.authorUuid))),
     [actions, authorUuids],
   )
-  const visibleExpressions = useMemo(
-    () => submittedQueries.expressions ? searchExpressions(expressions, allActions, submittedQueries.expressions) : expressions,
-    [allActions, expressions, submittedQueries.expressions],
-  )
+  const visibleExpressions = useMemo(() => {
+    const filtered = submittedQueries.expressions ? searchExpressions(expressions, allActions, submittedQueries.expressions) : expressions
+    return sortExpressions(filtered, allActions, expressionSort)
+  }, [allActions, expressions, submittedQueries.expressions, expressionSort])
   const visibleFacts = useMemo(
     () => submittedQueries.actions ? searchActions(facts, submittedQueries.actions) : facts,
     [facts, submittedQueries.actions],
@@ -205,6 +208,7 @@ export function ActivityFeed({ actions, allActions = actions, users, graphs, aut
           </div>
         )}
         {detailSearch && <div className="min-w-0 flex-1">{detailSearch}</div>}
+        {detailTab === 'expressions' && <ExpressionSortFilter value={expressionSort} onChange={setExpressionSort} size="wide" />}
       </div>
     </div>
   )

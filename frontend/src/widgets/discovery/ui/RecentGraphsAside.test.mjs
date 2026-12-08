@@ -167,12 +167,12 @@ describe('Discovery expressions list end', () => {
       ),
     )
 
-    expect(html).toContain('表达')
-    expect(html).toContain('用户')
-    expect(html).not.toContain('引用</span>')
-    expect(html).toMatch(/<button[^>]*data-active="true"[^>]*>最多引用<\/button>/)
-    expect(html).toMatch(/<button[^>]*data-active="false"[^>]*>近期活跃<\/button>/)
-    expect(html.indexOf('最多引用')).toBeLessThan(html.indexOf('近期活跃'))
+    const tablistHtml = html.match(/<div role="tablist"[\s\S]*?<\/div>/)?.[0] ?? ''
+    expect(tablistHtml).toContain('表达')
+    expect(tablistHtml).toContain('用户')
+    expect(tablistHtml).not.toContain('引用')
+    expect(html).toContain('title="表达排序"')
+    expect(html).toContain('最多引用')
     expect(html).not.toContain('>最新<')
     expect(html).toContain('表达标题 1')
     expect(html).toContain('没有更多了')

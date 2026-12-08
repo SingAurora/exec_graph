@@ -174,13 +174,13 @@ func (s *Service) FollowingCitationPage(ctx context.Context, userUUID string, pa
 	return s.citationActionPage(ctx, ids, total, page, size)
 }
 
-// FeedUserPage 读取发现页用户流，支持昵称与简介关键词筛选以及 citations / recent 排序。
+// FeedUserPage 读取发现页用户流，支持昵称与简介关键词筛选以及 citations / recent / latest 排序。
 func (s *Service) FeedUserPage(ctx context.Context, keyword, sort string, page, size int) (FeedUserPageView, error) {
 	sort = strings.TrimSpace(sort)
 	if sort == "" {
 		sort = "citations"
 	}
-	if sort != "citations" && sort != "recent" {
+	if sort != "citations" && sort != "recent" && sort != "latest" {
 		return FeedUserPageView{}, fault.New(fault.Invalid, "排序方式不合法")
 	}
 	page, size = normalizePage(page, size)

@@ -8,6 +8,7 @@ import {getActionReferences, type ActionReference} from '../../../entities/actio
 import {filterCitations} from '../../../entities/action/lib/citation-filter'
 import {searchActions, searchExpressions} from '../../../entities/action/lib/search'
 import {CitationStanceFilter} from '../../../entities/action/ui/CitationStanceFilter'
+import {sortExpressions} from '../../../entities/action/lib/sort-expressions'
 import {ExpressionSortFilter, type ExpressionSort} from '../../../entities/action/ui/ExpressionSortFilter'
 import {ActionDetail} from '../../action-detail/ui/ActionDetail'
 import {ActionReferenceDetail} from '../../action-reference/ui/ActionReferenceDetail'
@@ -135,7 +136,7 @@ export function GraphDetail({
     const [detailsVisible, setDetailsVisible] = useState(true)
     const [documentMode, setDocumentMode] = useState<ActionDocumentMode>('objective')
     const [tabSearch, setTabSearch] = useState(createGraphTabSearchState)
-    const [expressionSort, setExpressionSort] = useState<ExpressionSort>('recent')
+    const [expressionSort, setExpressionSort] = useState<ExpressionSort>('latest')
     const [citationStance, setCitationStance] = useState<CitationStance | ''>('')
     // ── 页面数据：三类列表语义不同，不能互相合并 ──
     // 表达展示所有节点的有效看法，行动展示全部记录，引用箭头展示态度和快照。
@@ -147,22 +148,10 @@ export function GraphDetail({
     const highlightedPath = useMemo(() => highlightTipId ? getAncestors(actions, highlightTipId) : [], [actions, highlightTipId])
     const references = useMemo(() => getActionReferences(actions), [actions])
     const citationCount = useMemo(() => references.filter((reference) => reference.isCitation).length, [references])
-    const citationCountsByNode = useMemo(() => {
-        const counts = new Map<string, number>()
-        for (const reference of references) {
-            if (reference.isCitation) counts.set(reference.source.uuid, (counts.get(reference.source.uuid) ?? 0) + 1)
-        }
-        return counts
-    }, [references])
     const visibleExpressions = useMemo(() => {
         const filtered = searchExpressions(expressionNodes, actions, tabSearch.submitted.expressions)
-        if (expressionSort !== 'citations') return filtered
-        return [...filtered].sort((a, b) => {
-            const ca = a.citationCount ?? citationCountsByNode.get(a.uuid) ?? 0
-            const cb = b.citationCount ?? citationCountsByNode.get(b.uuid) ?? 0
-            return cb - ca || Date.parse(b.createdAt) - Date.parse(a.createdAt)
-        })
-    }, [expressionNodes, actions, tabSearch.submitted.expressions, expressionSort, citationCountsByNode])
+        return sortExpressions(filtered, actions, expressionSort)
+    }, [expressionNodes, actions, tabSearch.submitted.expressions, expressionSort])
     const visibleCitations = useMemo(() => filterCitations(references, users, { stance: citationStance, query: tabSearch.submitted.citations }), [references, citationStance, users, tabSearch.submitted.citations])
     const visibleFacts = useMemo(() => searchActions(facts, tabSearch.submitted.facts), [facts, tabSearch.submitted.facts])
     const participantUuids = [...new Set(actions.map((action) => action.authorUuid))]
@@ -393,7 +382,7 @@ export function GraphDetail({
                                                 size="wide"
                                             />
                                         </div>
-                                        <ExpressionSortFilter value={expressionSort} onChange={setExpressionSort} />
+                                        <ExpressionSortFilter value={expressionSort} onChange={setExpressionSort} size="wide" />
                                     </>
                                 )}
                                 {activeTab === 'citations' && (

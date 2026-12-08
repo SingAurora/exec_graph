@@ -83,14 +83,16 @@ describe('GraphDetail natural scroll & floating explore modal', () => {
     const exploreBtnPos = html.indexOf('title="打开悬浮画布探索节点关系"')
     const secondRowPos = html.indexOf('mt-3 grid grid-cols-[minmax(0,1fr)_220px]')
     const searchPos = html.indexOf('placeholder="搜索表达标题或正文"')
-    const sortCitationsPos = html.indexOf('最多引用')
+    const sortSelectPos = html.indexOf('title="表达排序"')
 
     expect(exprTabPos).toBeGreaterThan(-1)
     expect(settingsPos).toBeGreaterThan(exprTabPos)
     expect(exploreBtnPos).toBeGreaterThan(settingsPos)
     expect(secondRowPos).toBeGreaterThan(exploreBtnPos)
     expect(searchPos).toBeGreaterThan(secondRowPos)
-    expect(sortCitationsPos).toBeGreaterThan(searchPos)
+    expect(sortSelectPos).toBeGreaterThan(searchPos)
+    expect(html).toContain('最新发布')
+    expect(html).toContain('!h-10 !min-w-[104px]')
 
     const tablistHtml = html.match(/<div role="tablist"[\s\S]*?<\/div>/)?.[0] ?? ''
     expect(tablistHtml).not.toContain('探索')

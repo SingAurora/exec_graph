@@ -99,6 +99,13 @@ func TestFeedForwardsSortAndOrdersItems(t *testing.T) {
 		t.Fatalf("expected sort=citations, got %q", repo.gotFeedSort)
 	}
 
+	if _, err := svc.Feed(context.Background(), "expressions", "", "latest", 1, 20); err != nil {
+		t.Fatalf("unexpected error for latest sort: %v", err)
+	}
+	if repo.gotFeedSort != "latest" {
+		t.Fatalf("expected sort=latest, got %q", repo.gotFeedSort)
+	}
+
 	if _, err := svc.Feed(context.Background(), "expressions", "", "bogus", 1, 20); err == nil {
 		t.Fatal("expected fault.Invalid for invalid sort")
 	} else {
@@ -140,6 +147,13 @@ func TestFeedUserPageValidatesSortAndTrimsKeyword(t *testing.T) {
 	}
 	if repo.gotUserSort != "recent" || len(out.Items) != 1 || out.Items[0].CitationCount != 5 {
 		t.Fatalf("unexpected output: sort=%q out=%+v", repo.gotUserSort, out)
+	}
+
+	if _, err := svc.FeedUserPage(context.Background(), "", "latest", 1, 20); err != nil {
+		t.Fatalf("unexpected error for latest sort: %v", err)
+	}
+	if repo.gotUserSort != "latest" {
+		t.Fatalf("expected sort=latest, got %q", repo.gotUserSort)
 	}
 }
 
