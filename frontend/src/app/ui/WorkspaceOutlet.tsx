@@ -26,7 +26,7 @@ type WorkspaceOutletProps = {
   onConfirmExpression: (input: NonNullable<GenerationView['updateExpression']>) => Promise<boolean>
 }
 
-/** 发布页保留创建行动、修改行动和梳理表达三个工作区。 */
+/** 发布页保留创建行动、修改行动和生成／修改表达三个工作区。 */
 export function WorkspaceOutlet({ mode, graph, parent, parentUuid, node, actions, profile, users, onBack, onConfirmAction, onConfirmActionEdit, onConfirmExpression }: WorkspaceOutletProps) {
   const graphActions = graph ? actions.filter((item) => item.graphUuid === graph.uuid) : []
 

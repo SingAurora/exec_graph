@@ -62,6 +62,7 @@ export function ExpressionWorkspace({ node, draftScope, actions, profileName, pr
   }, [])
   const { generate } = useGeneration()
   const effectiveExpression = getActionExpression(actions, node.uuid)
+  const hasPublishedExpression = Boolean(node.expressionMarkdown?.trim())
   const expression = { markdown: node.expressionMarkdown || '' }
   const currentTitle = effectiveExpression.sourceNode?.expressionTitle || node.expressionTitle || ''
   const [expressionTitle, setExpressionTitle] = useState(currentTitle)
@@ -205,9 +206,9 @@ export function ExpressionWorkspace({ node, draftScope, actions, profileName, pr
     void generateRef.current(generationRequest).then((result) => { applyGenerationRef.current(result) }).catch((error) => {
       const business = error instanceof BusinessRequestError && error.kind === 'business'
       const append = business ? appendWorkspaceNotice : appendWorkspaceError
-      updateRef.current((current) => ({ ...current, generationRequest: business ? undefined : current.generationRequest, messages: append(current.messages, '暂时无法更新表达：' + (error instanceof Error ? error.message : '请求失败，请稍后重试。')) }))
+      updateRef.current((current) => ({ ...current, generationRequest: business ? undefined : current.generationRequest, messages: append(current.messages, (hasPublishedExpression ? '暂时无法修改表达：' : '暂时无法生成表达：') + (error instanceof Error ? error.message : '请求失败，请稍后重试。')) }))
     }).finally(() => { setSending(false) })
-  }, [canEdit, generated, generation?.status, generationRequest, local.ready, saving, sending])
+  }, [canEdit, generated, generation?.status, generationRequest, hasPublishedExpression, local.ready, saving, sending])
 
   const send = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -238,7 +239,7 @@ export function ExpressionWorkspace({ node, draftScope, actions, profileName, pr
     } catch (error) {
       const business = error instanceof BusinessRequestError && error.kind === 'business'
       const append = business ? appendWorkspaceNotice : appendWorkspaceError
-      local.update((current) => ({ ...current, messages: append(current.messages, '暂时无法更新表达：' + (error instanceof Error ? error.message : '请求失败，请稍后重试。')), input: clean }))
+      local.update((current) => ({ ...current, messages: append(current.messages, (hasPublishedExpression ? '暂时无法修改表达：' : '暂时无法生成表达：') + (error instanceof Error ? error.message : '请求失败，请稍后重试。')), input: clean }))
     } finally {
       setSending(false)
     }
@@ -282,7 +283,7 @@ export function ExpressionWorkspace({ node, draftScope, actions, profileName, pr
 
   return (
     <WorkspaceFrame
-      title="梳理表达"
+      title={hasPublishedExpression ? '修改表达' : '生成表达'}
       tabs={['conversation', 'citations', 'expression', 'guide']}
       view={local.value.view}
       onViewChange={(view) => update({ view })}
@@ -325,18 +326,18 @@ export function ExpressionWorkspace({ node, draftScope, actions, profileName, pr
               setSaving(true)
               try {
                 if (!generation?.updateExpression || !await onConfirm({ ...generation.updateExpression, expressionTitle: expressionTitle.trim() })) {
-                  showToast({ kind: 'error', message: '节点状态已变化，无法发布表达' })
+                  showToast({ kind: 'error', message: hasPublishedExpression ? '节点状态已变化，无法保存表达' : '节点状态已变化，无法发布表达' })
                   return
                 }
                 local.remove()
               } catch (error) {
-                showToast({ kind: 'error', message: error instanceof Error ? error.message : '发布失败，请重试' })
+                showToast({ kind: 'error', message: error instanceof Error ? error.message : (hasPublishedExpression ? '保存失败，请重试' : '发布失败，请重试') })
               } finally {
                 setSaving(false)
               }
             }}
           >
-            <Check size={15} />{saving ? '发布中…' : '发布表达'}
+            <Check size={15} />{saving ? (hasPublishedExpression ? '保存中…' : '发布中…') : (hasPublishedExpression ? '保存表达' : '发布表达')}
           </button>
         </div>
       ) : undefined}

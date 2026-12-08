@@ -43,8 +43,8 @@ describe('direct node composer & markdown workbench', () => {
     const html = renderToStaticMarkup(createElement(NodeComposer, {
       graphUuid: 'graph', users, profile, onBack() {}, onConfirm: async () => true,
     }))
-    expect(html).toContain('创建开始节点')
-    expect(html).toContain('创建新节点')
+    expect(html).toContain('起始节点')
+    expect(html).toContain('创建行动')
     expect(html).toContain('0/4096')
     expect(html).not.toContain('maxLength')
     expect(html).toContain('max-w-[860px]')
@@ -74,28 +74,29 @@ describe('direct node composer & markdown workbench', () => {
     expect(html).not.toContain('id="node-parent"')
     expect(html).not.toContain('<select')
     expect(html).not.toContain('表达和引用都放在发布后的')
-    expect(html).toMatch(/<button class="primary-button" type="submit" disabled=""[^>]*>.*?发布节点<\/button>/)
+    expect(html).toMatch(/<button class="primary-button" type="submit" disabled=""[^>]*>.*?发布行动<\/button>/)
   })
 
   test('renders over-limit warning without truncating pasted text and disables submit', () => {
     const overText = 'a'.repeat(ACTION_CONTENT_LIMIT + 12)
     const html = renderToStaticMarkup(createElement(ActionMarkdownEditor, {
-      title: '创建新节点',
+      title: '创建行动',
       initialMarkdown: overText,
       placeholder: '输入行动',
-      submitLabel: '发布节点',
+      submitLabel: '发布行动',
       onBack() {},
       onSubmit: async () => true,
     }))
     expect(html).toContain(`${ACTION_CONTENT_LIMIT + 12}/${ACTION_CONTENT_LIMIT}`)
     expect(html).toContain(`已超出 ${ACTION_CONTENT_LIMIT} 字上限（超出 12 字），请精简后再提交`)
-    expect(html).toMatch(/<button class="primary-button" type="submit" disabled=""[^>]*>.*?发布节点<\/button>/)
+    expect(html).toMatch(/<button class="primary-button" type="submit" disabled=""[^>]*>.*?发布行动<\/button>/)
   })
 
   test('renders read-only parent card without dropdown selector when continuing a node', () => {
     const html = renderToStaticMarkup(createElement(NodeComposer, {
       graphUuid: 'graph', parent: other, users, profile, onBack() {}, onConfirm: async () => true,
     }))
+    expect(html).toContain('接续行动')
     expect(html).toContain('接续节点 2')
     expect(html).toContain('接续自')
     expect(html).toContain('节点 2')
@@ -109,7 +110,7 @@ describe('direct node composer & markdown workbench', () => {
   test('ActionMarkdownEditor resolves asset images in preview and drops unreferenced images', () => {
     const sample = `## 实验记录\n\n- **火候**控制\n\n![现场证明](asset:${imgOne})`
     const previewHtml = renderToStaticMarkup(createElement(ActionMarkdownEditor, {
-      title: '创建新节点',
+      title: '创建行动',
       initialMarkdown: sample,
       initialImages: [
         { assetUuid: imgOne, url: `/api/commands/media/file?assetUuid=${imgOne}`, alt: '现场证明' },
@@ -117,7 +118,7 @@ describe('direct node composer & markdown workbench', () => {
       ],
       defaultView: 'preview',
       placeholder: '输入行动',
-      submitLabel: '发布节点',
+      submitLabel: '发布行动',
       onBack() {},
       onSubmit: async () => true,
     }))
@@ -129,11 +130,11 @@ describe('direct node composer & markdown workbench', () => {
     expect(previewHtml).not.toContain('<textarea')
 
     const splitHtml = renderToStaticMarkup(createElement(ActionMarkdownEditor, {
-      title: '创建新节点',
+      title: '创建行动',
       initialMarkdown: sample,
       defaultView: 'split',
       placeholder: '输入行动',
-      submitLabel: '发布节点',
+      submitLabel: '发布行动',
       onBack() {},
       onSubmit: async () => true,
     }))
@@ -264,6 +265,6 @@ describe('direct node composer & markdown workbench', () => {
     expect(html).toContain('节点 2')
     expect(html).toContain('图 1/12')
     expect(html).toContain('仅修改本节点的行动记录，不会改动已发布的表达或他人引用快照')
-    expect(html).toMatch(/<button class="primary-button" type="submit" disabled=""[^>]*>.*?保存修改<\/button>/)
+    expect(html).toMatch(/<button class="primary-button" type="submit" disabled=""[^>]*>.*?保存行动<\/button>/)
   })
 })

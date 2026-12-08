@@ -337,7 +337,7 @@ export function GraphDetail({
                              <FollowButton kind="graph" name={graph.title} following={following}
                                            onChange={(next) => onSetGraphFollow(graph.uuid, next)}/>
                              {actions.length === 0 && (
-                                 <button className="header-action font-semibold" type="button" onClick={createAction}><Plus size={16}/>创建新节点
+                                 <button className="header-action font-semibold" type="button" onClick={createAction}><Plus size={16}/>创建行动
                                  </button>
                              )}
                          </div>}/>

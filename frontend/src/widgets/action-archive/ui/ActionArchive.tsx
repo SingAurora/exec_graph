@@ -31,7 +31,7 @@ export function ActionArchive({ graph, node, actions, users, onBack, onSelectSou
   const expression = getActionExpression(actions, node.uuid)
   const change = getActionExpressionChange(actions, node.uuid)
   const expressionSource = change.source
-  const changeLabels = { initial: '首次填写表达', modified: '修改自', inherited: '继承自', cleared: '已主动清空表达', empty: '未填写表达' }
+  const changeLabels = { initial: '首次生成表达', modified: '修改自', inherited: '继承自', cleared: '已清空表达', empty: '暂无表达' }
   const supplement = node.expressionSupplement
   const supplementAuthor = supplement && (users.find((user) => user.uuid === supplement.authorUuid)?.name ?? supplement.authorUuid)
   const [documentTab, setDocumentTab] = useState('objective')

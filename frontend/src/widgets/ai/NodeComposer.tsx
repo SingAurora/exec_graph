@@ -32,12 +32,12 @@ export function NodeComposer({ graphUuid, parent, draftScope, users = [], profil
 
   return (
     <ActionMarkdownEditor
-      title="创建新节点"
-      badge={parent ? `接续节点 ${getNodeCode(parent)}` : '创建开始节点'}
+      title={parent ? '接续行动' : '创建行动'}
+      badge={parent ? `接续节点 ${getNodeCode(parent)}` : '起始节点'}
       draftScope={draftScope}
       defaultView="edit"
       placeholder="支持 Markdown 记录实验过程、步骤细节与观测结果。"
-      submitLabel="发布节点"
+      submitLabel="发布行动"
       submittingLabel="发布中…"
       onBack={onBack}
       contextBar={parent ? (

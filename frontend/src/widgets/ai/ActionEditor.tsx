@@ -21,7 +21,7 @@ export function ActionEditor({ node, draftScope, onBack, onConfirm }: {
       defaultView="edit"
       requireChange
       placeholder="支持 Markdown 修订实验过程、步骤细节与观测结果。"
-      submitLabel="保存修改"
+      submitLabel="保存行动"
       submittingLabel="保存中…"
       onBack={onBack}
       contextBar={(

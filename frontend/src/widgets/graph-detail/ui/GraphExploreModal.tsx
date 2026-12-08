@@ -72,7 +72,7 @@ export function GraphExploreModal({
               {actions.length === 0 && (
                 <button className="header-action font-semibold" type="button" onClick={onCreateAction}>
                   <Plus size={16} />
-                  创建新节点
+                  创建行动
                 </button>
               )}
               <Dialog.Close asChild>

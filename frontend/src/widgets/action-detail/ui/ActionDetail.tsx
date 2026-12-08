@@ -103,7 +103,7 @@ export function ActionDetail({ node, actions, users, author, isHighlightTip, onH
       )
     }
     if (!isAuthor) return <div className="flex min-h-40 items-center justify-center text-sm text-muted">暂无表达</div>
-    return <div className="flex min-h-40 items-center justify-center text-sm text-muted">暂无表达，可随时通过 AI 整理生成。</div>
+    return <div className="flex min-h-40 items-center justify-center text-sm text-muted">暂无表达，可随时通过 AI 生成。</div>
   }
   const menuItemClass = 'flex w-full cursor-default select-none items-center gap-2 rounded px-2.5 py-2 text-left text-sm text-ink outline-none data-[highlighted]:bg-soft data-[highlighted]:text-signal'
   const moreMenu = ({ showDelete = false, showClearExpression = false }: { showDelete?: boolean; showClearExpression?: boolean } = {}) => <DropdownMenu.Root>

@@ -108,10 +108,10 @@ describe('GraphDetail natural scroll & floating explore modal', () => {
     expect(html).not.toContain('重新铺满')
     expect(html).not.toContain('在此滚动页面')
     expect(html).not.toContain('overflow-y-auto overscroll-contain pr-2')
-    expect(html).not.toContain('创建新节点')
+    expect(html).not.toContain('创建行动')
   })
 
-  test('renders 创建新节点 in GraphHeader only when the graph has no nodes', () => {
+  test('renders 创建行动 in GraphHeader only when the graph has no nodes', () => {
     const client = new QueryClient()
     const html = renderToStaticMarkup(createElement(
       QueryClientProvider,
@@ -141,7 +141,7 @@ describe('GraphDetail natural scroll & floating explore modal', () => {
         ),
       ),
     ))
-    expect(html).toContain('创建新节点')
+    expect(html).toContain('创建行动')
   })
 
   test('GraphHeader renders separated 5:1 banner and paper footer with rounded-square graph avatar', () => {
@@ -152,7 +152,7 @@ describe('GraphDetail natural scroll & floating explore modal', () => {
       citationCount: 2,
       actionCount: 8,
       lastActionAt: '2026-12-01T08:30:00+08:00',
-      actions: createElement('button', { type: 'button' }, '创建新节点'),
+      actions: createElement('button', { type: 'button' }, '创建行动'),
     }))
     expect(fullHtml).toContain('aspect-[5/1]')
     expect(fullHtml).toContain('<img ')
@@ -167,7 +167,7 @@ describe('GraphDetail natural scroll & floating explore modal', () => {
     expect(fullHtml).toContain('最近活跃')
     expect(fullHtml).toContain('<time')
     expect(fullHtml).not.toContain('<dl')
-    expect(fullHtml).toContain('创建新节点')
+    expect(fullHtml).toContain('创建行动')
     expect(fullHtml).not.toContain('min-h-[240px]')
     expect(fullHtml).not.toContain('bg-white/30')
   })
@@ -282,7 +282,7 @@ describe('GraphDetail natural scroll & floating explore modal', () => {
         isAuthor: true,
       }),
     ))
-    expect(emptyExpressionHtml).toContain('暂无表达，可随时通过 AI 整理生成')
+    expect(emptyExpressionHtml).toContain('暂无表达，可随时通过 AI 生成。')
     expect(emptyExpressionHtml.match(/>生成表达</g)?.length).toBe(1)
     expect(emptyExpressionHtml).toContain('data-empty="true"')
     expect(emptyExpressionHtml).toContain('>暂无<')
