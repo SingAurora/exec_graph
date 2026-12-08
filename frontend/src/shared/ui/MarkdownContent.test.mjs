@@ -62,4 +62,16 @@ describe('document images', () => {
     expect(html).toContain('type="checkbox"')
     expect(html).toContain('<div class="record-markdown-table"><table>')
   })
+
+  test('renders localImageUrls override for internal media URLs so unsaved blob previews survive markdown URL sanitization', () => {
+    const assetUuid = '11111111-1111-4111-8111-111111111111'
+    const internalUrl = `/api/commands/media/file?assetUuid=${assetUuid}`
+    const html = renderToStaticMarkup(createElement(MarkdownContent, {
+      markdown: `![截图](asset:${assetUuid})`,
+      images: [{ assetUuid, url: internalUrl, alt: '截图' }],
+      localImageUrls: { [internalUrl]: 'blob:http://localhost:5173/preview-1' },
+      privateMedia: true,
+    }))
+    expect(imageSources(html)).toEqual(['blob:http://localhost:5173/preview-1'])
+  })
 })

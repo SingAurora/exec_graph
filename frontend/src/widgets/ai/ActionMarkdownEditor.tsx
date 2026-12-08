@@ -147,8 +147,16 @@ export function ActionMarkdownEditor({
   const [dragging, setDragging] = useState(false)
   const [imageError, setImageError] = useState('')
   const [error, setError] = useState('')
+  const [localImageUrls, setLocalImageUrls] = useState<Record<string, string>>({})
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const imageInputRef = useRef<HTMLInputElement>(null)
+  const localUrlsRef = useRef<string[]>([])
+
+  useEffect(() => () => {
+    for (const url of localUrlsRef.current) {
+      URL.revokeObjectURL(url)
+    }
+  }, [])
 
   const draft = useCloudDraft<ActionComposerDraft>({
     scope: draftScope,
@@ -260,6 +268,9 @@ export function ActionMarkdownEditor({
           })
           const asset = await uploadImage(new File([blob], 'action-image.jpg', { type: 'image/jpeg' }))
           await retainImages([asset.assetUuid])
+          const objectUrl = URL.createObjectURL(blob)
+          localUrlsRef.current.push(objectUrl)
+          setLocalImageUrls((current) => ({ ...current, [asset.url]: objectUrl }))
           const alt = defaultActionImageAlt(file.name)
           const current = latestDraftRef.current
           const result = insertMarkdownImages(current.markdown, selectionStart, selectionEnd, [{ alt, assetUuid: asset.assetUuid }])
@@ -482,7 +493,7 @@ export function ActionMarkdownEditor({
             {view !== 'edit' && (
               <div className={`h-[56dvh] min-h-[420px] max-h-[680px] overflow-y-auto overscroll-contain bg-paper/60 px-5 py-4 ${view === 'split' ? 'max-[860px]:hidden' : ''}`}>
                 {markdown.trim() ? (
-                  <MarkdownContent markdown={markdown} images={previewImages} />
+                  <MarkdownContent markdown={markdown} images={previewImages} localImageUrls={localImageUrls} privateMedia />
                 ) : (
                   <p className="py-4 text-sm leading-7 text-muted">暂无正文，切换到编辑或分栏开始写作。</p>
                 )}
