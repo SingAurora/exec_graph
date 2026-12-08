@@ -15,9 +15,12 @@ import (
 )
 
 type updateMemoryStore struct {
-	graph Graph
-	node  Node
-	views map[string]catalogue.ActionView
+	graph         Graph
+	node          Node
+	views         map[string]catalogue.ActionView
+	revisions     []Revision
+	citations     int
+	extrasCleared bool
 }
 
 func (m *updateMemoryStore) Within(_ context.Context, _ identity.Actor, run func(Transaction) error) error {
@@ -60,11 +63,33 @@ func (t *updateMemoryTx) UpdateObjective(graphID, nodeID, title, markdown string
 	t.store.views[nodeID] = view
 	return nil
 }
-func (t *updateMemoryTx) Revise(Revision) error                                     { return nil }
-func (t *updateMemoryTx) ReplaceCitations(string, string, []GenerationSource) error { return nil }
-func (t *updateMemoryTx) NotifyExpressionPublished(string) error                    { return nil }
-func (t *updateMemoryTx) NotifyCitationsPublished(string) error                     { return nil }
-func (t *updateMemoryTx) Confirm(string, string, bool) error                        { return nil }
+func (t *updateMemoryTx) Revise(r Revision) error {
+	t.store.revisions = append(t.store.revisions, r)
+	if r.Kind == "expression" {
+		t.store.node.Version++
+		if r.Document.Mode == "clear" {
+			t.store.node.Expression = Document{ID: "clear-ver", NodeID: t.store.node.ID, Mode: "clear", Revision: r.Number}
+			view := t.store.views[t.store.node.ID]
+			view.Version = t.store.node.Version
+			view.ExpressionMarkdown = nil
+			view.ExpressionTitle = ""
+			t.store.views[t.store.node.ID] = view
+		}
+		t.store.graph.Nodes[0] = t.store.node
+	}
+	return nil
+}
+func (t *updateMemoryTx) ReplaceCitations(_ string, _ string, sources []GenerationSource) error {
+	t.store.citations = len(sources)
+	return nil
+}
+func (t *updateMemoryTx) ClearExpressionExtras(string, string) error {
+	t.store.extrasCleared = true
+	return nil
+}
+func (t *updateMemoryTx) NotifyExpressionPublished(string) error { return nil }
+func (t *updateMemoryTx) NotifyCitationsPublished(string) error  { return nil }
+func (t *updateMemoryTx) Confirm(string, string, bool) error     { return nil }
 func (t *updateMemoryTx) View(nodeID string) (catalogue.ActionView, error) {
 	return t.store.views[nodeID], nil
 }
@@ -155,5 +180,88 @@ func TestUpdateActionObjectiveIsolationAndValidation(t *testing.T) {
 	}
 	if view.ExpressionMarkdown == nil || *view.ExpressionMarkdown != "既有表达结论" || view.ExpressionTitle != "先炒蛋的结论" {
 		t.Fatalf("updating action must keep expression untouched: %+v", view)
+	}
+}
+
+func TestClearExpressionIsolationAndValidation(t *testing.T) {
+	const (
+		graphID = "00000000-0000-4000-8000-000000000010"
+		nodeID  = "00000000-0000-4000-8000-000000000011"
+		childID = "00000000-0000-4000-8000-000000000012"
+		aliceID = "00000000-0000-4000-8000-0000000000a1"
+		bobID   = "00000000-0000-4000-8000-0000000000b1"
+	)
+	node := Node{
+		ID:         nodeID,
+		AuthorID:   aliceID,
+		Version:    2,
+		Number:     1,
+		Level:      1,
+		Title:      "原行动",
+		Objective:  "先炒蛋再下番茄",
+		Expression: Document{ID: "expr-1", NodeID: nodeID, Mode: "update", Revision: 1, Markdown: "既有表达结论"},
+	}
+	expr := "既有表达结论"
+	store := &updateMemoryStore{
+		graph: Graph{
+			ID:    graphID,
+			Nodes: []Node{node, {ID: childID, AuthorID: bobID, Version: 1, Number: 2, Level: 2}},
+			Edges: []Edge{{SourceID: nodeID, TargetID: childID, Kind: "primary"}},
+		},
+		node:      node,
+		citations: 2,
+		views: map[string]catalogue.ActionView{
+			nodeID: {
+				ID:                 nodeID,
+				GraphID:            graphID,
+				Version:            2,
+				Title:              "原行动",
+				ObjectiveMarkdown:  "先炒蛋再下番茄",
+				ExpressionMarkdown: &expr,
+				ExpressionTitle:    "先炒蛋的结论",
+			},
+		},
+	}
+	svc := New(store)
+	ctx := context.Background()
+
+	// 非法参数、非作者、过期版本均拒绝
+	if _, err := svc.ClearExpression(ctx, identity.Actor{UserID: aliceID}, ClearExpressionInput{NodeID: "bad", ExpectedVersion: 2}); err == nil {
+		t.Fatal("invalid node id should fail")
+	}
+	if _, err := svc.ClearExpression(ctx, identity.Actor{UserID: bobID}, ClearExpressionInput{NodeID: nodeID, ExpectedVersion: 2}); err == nil {
+		t.Fatal("non-author should fail")
+	} else if fe := (*fault.Error)(nil); !errors.As(err, &fe) || fe.Code != fault.Forbidden {
+		t.Fatalf("non-author should get forbidden, got %v", err)
+	}
+	if _, err := svc.ClearExpression(ctx, identity.Actor{UserID: aliceID}, ClearExpressionInput{NodeID: nodeID, ExpectedVersion: 1}); err == nil {
+		t.Fatal("stale version should fail")
+	} else if fe := (*fault.Error)(nil); !errors.As(err, &fe) || fe.Code != fault.Conflict {
+		t.Fatalf("stale version should get conflict, got %v", err)
+	}
+
+	// 作者清空已被接续节点的表达：追加 clear 版本、清空标题与发出引用、清理表态与精选，同时保持行动正文不变
+	view, err := svc.ClearExpression(ctx, identity.Actor{UserID: aliceID}, ClearExpressionInput{NodeID: nodeID, ExpectedVersion: 2})
+	if err != nil {
+		t.Fatalf("clear expression failed: %v", err)
+	}
+	if view.Version != 3 || view.ExpressionMarkdown != nil || view.ExpressionTitle != "" {
+		t.Fatalf("expected cleared expression, got %+v", view)
+	}
+	if view.ObjectiveMarkdown != "先炒蛋再下番茄" {
+		t.Fatalf("objective must stay intact after clearing expression: %+v", view)
+	}
+	if len(store.revisions) != 1 || store.revisions[0].Document.Mode != "clear" || store.revisions[0].GenerationID != "" {
+		t.Fatalf("unexpected revision recorded: %+v", store.revisions)
+	}
+	if store.citations != 0 || !store.extrasCleared {
+		t.Fatalf("expected citations=0 and extrasCleared=true, got citations=%d cleared=%v", store.citations, store.extrasCleared)
+	}
+
+	// 已为空的表达再次清空返回冲突
+	if _, err := svc.ClearExpression(ctx, identity.Actor{UserID: aliceID}, ClearExpressionInput{NodeID: nodeID, ExpectedVersion: 3}); err == nil {
+		t.Fatal("clearing empty expression should fail")
+	} else if fe := (*fault.Error)(nil); !errors.As(err, &fe) || fe.Code != fault.Conflict {
+		t.Fatalf("empty expression should return conflict, got %v", err)
 	}
 }

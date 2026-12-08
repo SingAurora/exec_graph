@@ -61,7 +61,7 @@ function ActionSources({ node, actions, users, onSelect }: { node: ActionNode; a
 }
 
 /** 当前节点阅读区：行动与表达两个平行文档 tab；表达随时可通过 AI 对话生成或修改。 */
-export function ActionDetail({ node, actions, users, author, isHighlightTip, onHighlight, onHide, onLocate, recordMode, onModeChange, onOpenArchive, onContinue, onSelect, onEditAction, onEditExpression, canDelete = false, onDelete, isAuthor = false }: {
+export function ActionDetail({ node, actions, users, author, isHighlightTip, onHighlight, onHide, onLocate, recordMode, onModeChange, onOpenArchive, onContinue, onSelect, onEditAction, onEditExpression, onClearExpression, canDelete = false, onDelete, isAuthor = false }: {
   node: ActionNode
   actions: ActionNode[]
   users: UserProfile[]
@@ -77,6 +77,7 @@ export function ActionDetail({ node, actions, users, author, isHighlightTip, onH
   onSelect: (nodeUuid: string) => void
   onEditAction?: (node: ActionNode) => void
   onEditExpression: (node: ActionNode) => void
+  onClearExpression?: () => void | Promise<void>
   canDelete?: boolean
   onDelete?: () => void
   isAuthor?: boolean
@@ -85,6 +86,7 @@ export function ActionDetail({ node, actions, users, author, isHighlightTip, onH
   const level = useMemo(() => getActionLevels(actions).get(node.uuid), [actions, node.uuid])
   const authorName = author?.name ?? node.authorUuid
   const [deleteOpen, setDeleteOpen] = useState(false)
+  const [clearOpen, setClearOpen] = useState(false)
   const publishedExpression = node.expressionMarkdown?.trim() ?? ''
   const hasExpression = Boolean(publishedExpression)
   const tabs: { key: ActionDocumentMode; label: string }[] = [
@@ -101,14 +103,15 @@ export function ActionDetail({ node, actions, users, author, isHighlightTip, onH
       )
     }
     if (!isAuthor) return <div className="flex min-h-40 items-center justify-center text-sm text-muted">暂无表达</div>
-    return <div className="min-h-40 py-5"><p className="text-sm text-muted">还没有表达，可随时通过 AI 整理生成。</p><button className="quiet-button mt-4" type="button" onClick={() => onEditExpression(node)}>生成表达</button></div>
+    return <div className="flex min-h-40 items-center justify-center text-sm text-muted">暂无表达，可随时通过 AI 整理生成。</div>
   }
   const menuItemClass = 'flex w-full cursor-default select-none items-center gap-2 rounded px-2.5 py-2 text-left text-sm text-ink outline-none data-[highlighted]:bg-soft data-[highlighted]:text-signal'
-  const moreMenu = (showDelete = false) => <DropdownMenu.Root>
+  const moreMenu = ({ showDelete = false, showClearExpression = false }: { showDelete?: boolean; showClearExpression?: boolean } = {}) => <DropdownMenu.Root>
     <DropdownMenu.Trigger asChild><button className="icon-button ml-auto" type="button" title="更多操作"><Ellipsis size={17} /></button></DropdownMenu.Trigger>
     <DropdownMenu.Portal><DropdownMenu.Content align="end" sideOffset={6} className="z-50 min-w-44 rounded-md border border-line bg-surface p-1 shadow-app">
       <DropdownMenu.Item className={menuItemClass} onSelect={onOpenArchive}><MessageCircle size={15} />查看形成过程</DropdownMenu.Item>
       {showDelete && canDelete && onDelete && <><DropdownMenu.Separator className="my-1 h-px bg-line" /><DropdownMenu.Item className="flex w-full cursor-default select-none items-center gap-2 rounded px-2.5 py-2 text-left text-sm text-coral outline-none data-[highlighted]:bg-soft" onSelect={() => setDeleteOpen(true)}><Trash2 size={15} />删除节点</DropdownMenu.Item></>}
+      {showClearExpression && isAuthor && hasExpression && onClearExpression && <><DropdownMenu.Separator className="my-1 h-px bg-line" /><DropdownMenu.Item className="flex w-full cursor-default select-none items-center gap-2 rounded px-2.5 py-2 text-left text-sm text-coral outline-none data-[highlighted]:bg-soft" onSelect={() => setClearOpen(true)}><Trash2 size={15} />清空表达</DropdownMenu.Item></>}
     </DropdownMenu.Content></DropdownMenu.Portal>
   </DropdownMenu.Root>
   const renderFooter = () => {
@@ -116,7 +119,7 @@ export function ActionDetail({ node, actions, users, author, isHighlightTip, onH
       return <>
         <button className="primary-button" type="button" onClick={onContinue}><ArrowRight size={16} />接续行动</button>
         {isAuthor && onEditAction && <button className="quiet-button" type="button" onClick={() => onEditAction(node)}>修改行动</button>}
-        {moreMenu(true)}
+        {moreMenu({ showDelete: true })}
       </>
     }
     if (publishedExpression) {
@@ -125,14 +128,14 @@ export function ActionDetail({ node, actions, users, author, isHighlightTip, onH
         <>
           {isAuthor && <button className="quiet-button" type="button" onClick={() => onEditExpression(node)}>修改表达</button>}
           {canHighlight && <ToggleProfileHighlightButton nodeUuid={node.uuid} />}
-          {moreMenu(false)}
+          {moreMenu({ showClearExpression: true })}
         </>
       )
     }
-    if (!isAuthor) return moreMenu(false)
+    if (!isAuthor) return moreMenu()
     return <>
       <button className="primary-button" type="button" onClick={() => onEditExpression(node)}>生成表达</button>
-      {moreMenu(false)}
+      {moreMenu()}
     </>
   }
   const effectiveExpression = getActionExpression(actions, node.uuid)
@@ -178,6 +181,16 @@ export function ActionDetail({ node, actions, users, author, isHighlightTip, onH
             <AlertDialog.Title className="text-base font-semibold">删除这个行动节点？</AlertDialog.Title>
             <AlertDialog.Description className="mt-3 break-words text-sm leading-[1.8] text-muted">将删除这个行动节点及其表达。该节点必须尚未被接续；删除后无法恢复。</AlertDialog.Description>
             <div className="mt-6 flex justify-end gap-2"><AlertDialog.Cancel asChild><button className="quiet-button" type="button">取消</button></AlertDialog.Cancel><AlertDialog.Action asChild><button className="primary-button !bg-coral !text-white" type="button" onClick={onDelete}>确认删除</button></AlertDialog.Action></div>
+          </AlertDialog.Content>
+        </AlertDialog.Portal>
+      </AlertDialog.Root>
+      <AlertDialog.Root open={clearOpen} onOpenChange={setClearOpen}>
+        <AlertDialog.Portal>
+          <AlertDialog.Overlay className="fixed inset-0 z-50 bg-black/35 backdrop-blur-[2px]" />
+          <AlertDialog.Content className="fixed left-1/2 top-1/2 z-50 w-[420px] max-w-[calc(100vw-32px)] -translate-x-1/2 -translate-y-1/2 rounded-xl border border-line bg-surface p-6 text-ink shadow-app outline-none">
+            <AlertDialog.Title className="text-base font-semibold">清空这条表达？</AlertDialog.Title>
+            <AlertDialog.Description className="mt-3 break-words text-sm leading-[1.8] text-muted">将清空本节点的表达、发出的引用及该表达下的表态与精选；行动记录、后续接续节点以及他人已保存的引用快照不受影响，之后可随时重新生成。</AlertDialog.Description>
+            <div className="mt-6 flex justify-end gap-2"><AlertDialog.Cancel asChild><button className="quiet-button" type="button">取消</button></AlertDialog.Cancel><AlertDialog.Action asChild><button className="primary-button !bg-coral !text-white" type="button" onClick={() => { void onClearExpression?.() }}>确认清空</button></AlertDialog.Action></div>
           </AlertDialog.Content>
         </AlertDialog.Portal>
       </AlertDialog.Root>

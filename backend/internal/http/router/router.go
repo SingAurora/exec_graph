@@ -110,6 +110,8 @@ func New(auth *identity.Handler, read *catalogue.Handler, drafts *draft.Handler,
 	group.POST("/actions/update", actions.Update)
 	// 保存节点通过 AI 对话生成的表达，允许随时补充或修改。
 	group.POST("/expressions/update", actions.Expression)
+	// 直接清空作者自己发布的表达，同步清理发出引用、轻表态和主页精选，不影响行动与他人引用快照。
+	group.POST("/expressions/clear", actions.ClearExpression)
 	// 读取指定表达下方任意人的轻表态列表及分态计数。
 	group.GET("/expressions/stance/getList", stances.List)
 	// 发表或修改当前登录用户对指定表达的认可、质疑或反对表态及说明。

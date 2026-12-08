@@ -36,3 +36,8 @@ func (h *Handler) Delete(c *gin.Context) {
 
 // Expression 确认当前节点的表达 AI 生成结果。
 func (h *Handler) Expression(c *gin.Context) { common.Mutation(c, h.auth, h.service.UpdateExpression) }
+
+// ClearExpression 直接清空作者自己发布的表达。
+func (h *Handler) ClearExpression(c *gin.Context) {
+	common.Mutation(c, h.auth, h.service.ClearExpression)
+}

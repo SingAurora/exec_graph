@@ -71,6 +71,7 @@ type DocumentUpdate =
 | 路径 | 请求 | 成功 data |
 | --- | --- | --- |
 | `/expressions/update` | `nodeUuid`、`expectedVersion`、`generationUuid`、可选 `expressionTitle`（最多 32 字；不传时使用 AI 生成的表达标题） | 更新后的 `ActionView` |
+| `/expressions/clear` | `nodeUuid`、`expectedVersion`（仅作者可用，写入 `clear` 版本并同步清理发出引用、轻表态与个人精选，不动行动正文与他人引用快照） | 更新后的 `ActionView` |
 | `/expressions/stance/set` | `nodeUuid`、`stance`（`adopt`/`doubt`/`reject`）、可选 `opinion`（选填，最多 256 字） | `ExpressionStanceList` |
 | `/expressions/stance/delete` | `nodeUuid` | `ExpressionStanceList` |
 | `/notifications/set` | `notificationUuid`、`read` 布尔值 | 空结果 |

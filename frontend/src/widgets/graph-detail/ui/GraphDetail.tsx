@@ -47,6 +47,7 @@ export type GraphDetailProps = {
     onUpdateGraph: (graphUuid: string, patch: Pick<Graph, 'title' | 'description' | 'descriptionMarkdown' | 'avatar' | 'backgroundImage' | 'expressionPrompt'>) => void | Promise<void>
     onEditAction?: (node: ActionNode) => void
     onEditExpression: (node: ActionNode) => void
+    onClearExpression?: (node: ActionNode) => Promise<void>
     onDeleteNode: (node: ActionNode) => Promise<void>
     onDeleteGraph: (graphUuid: string, expectedNodeCount: number) => boolean | Promise<boolean>
     following: boolean
@@ -110,6 +111,7 @@ export function GraphDetail({
                                 onUpdateGraph,
                                 onEditAction,
                                 onEditExpression,
+                                onClearExpression,
                                 onDeleteNode,
                                 onDeleteGraph,
                                 following,
@@ -302,6 +304,7 @@ export function GraphDetail({
                         onSelect={selectNode}
                         onEditAction={onEditAction ? editAction : undefined}
                         onEditExpression={editExpression}
+                        onClearExpression={onClearExpression ? () => onClearExpression(selected) : undefined}
                         canDelete={selected.authorUuid === currentUserUuid && !actions.some((node) => getActionParentUuids(node).includes(selected.uuid))}
                         onDelete={() => {
                             void onDeleteNode(selected)

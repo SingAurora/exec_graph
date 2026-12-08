@@ -60,6 +60,12 @@ type UpdateExpressionInput struct {
 	ExpressionTitle string `json:"expressionTitle,omitempty"`
 }
 
+// ClearExpressionInput 直接清空当前节点的表达，并清理发出的引用、轻表态与精选记录。
+type ClearExpressionInput struct {
+	NodeID          string `json:"nodeUuid"`
+	ExpectedVersion uint32 `json:"expectedVersion"`
+}
+
 // DocumentVersionView 是节点已发布表达的一次不可变版本。
 type DocumentVersionView struct {
 	Kind         string    `json:"kind"`
@@ -220,6 +226,7 @@ type Transaction interface {
 	UpdateObjective(graphID, nodeID, title, markdown string, expectedVersion uint32, now time.Time) error
 	Revise(Revision) error
 	ReplaceCitations(graphID, nodeID string, sources []GenerationSource) error
+	ClearExpressionExtras(graphID, nodeID string) error
 	NotifyExpressionPublished(nodeID string) error
 	NotifyCitationsPublished(nodeID string) error
 	Confirm(generationID, nodeID string, initial bool) error

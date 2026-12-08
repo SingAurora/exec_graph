@@ -255,6 +255,30 @@ describe('GraphDetail natural scroll & floating explore modal', () => {
     expect(guestObjectiveHtml).toContain('接续行动')
     expect(guestObjectiveHtml).not.toContain('修改行动')
 
+    const emptyExpressionHtml = renderToStaticMarkup(createElement(
+      TooltipProvider,
+      null,
+      createElement(ActionDetail, {
+        node: bareNode,
+        actions: [bareNode],
+        users,
+        isHighlightTip: false,
+        onHighlight() {},
+        onHide() {},
+        onLocate() {},
+        recordMode: 'expression',
+        onModeChange() {},
+        onOpenArchive() {},
+        onContinue() {},
+        onSelect() {},
+        onEditAction() {},
+        onEditExpression() {},
+        isAuthor: true,
+      }),
+    ))
+    expect(emptyExpressionHtml).toContain('暂无表达，可随时通过 AI 整理生成')
+    expect(emptyExpressionHtml.match(/>生成表达</g)?.length).toBe(1)
+
     const stanceClient = new QueryClient()
     const continuedExpressionHtml = renderToStaticMarkup(createElement(
       QueryClientProvider,
@@ -276,6 +300,7 @@ describe('GraphDetail natural scroll & floating explore modal', () => {
           onContinue() {},
           onSelect() {},
           onEditExpression() {},
+          onClearExpression() {},
           isAuthor: true,
         }),
       ),

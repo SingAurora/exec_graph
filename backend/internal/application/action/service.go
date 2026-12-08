@@ -217,6 +217,11 @@ func (s *Service) UpdateExpression(ctx context.Context, actor identity.Actor, in
 		if err := tx.ReplaceCitations(graph.ID, node.ID, nextCitations); err != nil {
 			return err
 		}
+		if generation.Expression.Mode == "clear" {
+			if err := tx.ClearExpressionExtras(graph.ID, node.ID); err != nil {
+				return err
+			}
+		}
 		if err := tx.NotifyExpressionPublished(node.ID); err != nil {
 			return err
 		}
@@ -226,6 +231,38 @@ func (s *Service) UpdateExpression(ctx context.Context, actor identity.Actor, in
 			}
 		}
 		if err := tx.Confirm(generation.ID, node.ID, false); err != nil {
+			return err
+		}
+		out, err = tx.View(node.ID)
+		return err
+	})
+	return out, err
+}
+
+// ClearExpression 直接清空作者自己发布的表达，清理本节点发出的引用、轻表态与精选，不影响行动事实和他人引用快照。
+func (s *Service) ClearExpression(ctx context.Context, actor identity.Actor, input ClearExpressionInput) (catalogue.ActionView, error) {
+	var out catalogue.ActionView
+	if !id.Valid(input.NodeID) || input.ExpectedVersion == 0 {
+		return out, fault.New(fault.Invalid, "节点或版本不合法")
+	}
+	err := s.store.Within(ctx, actor, func(tx Transaction) error {
+		graph, node, err := editable(tx, input.NodeID, input.ExpectedVersion)
+		if err != nil {
+			return err
+		}
+		if node.AuthorID != actor.UserID {
+			return fault.New(fault.Forbidden, "只能清空自己的表达")
+		}
+		if strings.TrimSpace(node.Expression.Markdown) == "" {
+			return fault.New(fault.Conflict, "当前节点暂无可清空的表达")
+		}
+		if err := revise(tx, actor, graph.ID, node, "expression", node.Expression, DocumentUpdate{Mode: "clear"}, "", "", true); err != nil {
+			return err
+		}
+		if err := tx.ReplaceCitations(graph.ID, node.ID, nil); err != nil {
+			return err
+		}
+		if err := tx.ClearExpressionExtras(graph.ID, node.ID); err != nil {
 			return err
 		}
 		out, err = tx.View(node.ID)

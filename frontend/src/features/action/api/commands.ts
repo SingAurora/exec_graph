@@ -32,9 +32,20 @@ export function updateAction(input: UpdateActionInput, options: BusinessRequestO
   return postAPI('/api/commands/actions/update', input, options)
 }
 
+/** 直接清空当前节点的表达，并清理发出的引用、轻表态与精选记录。 */
+export type ClearExpressionInput = {
+  nodeUuid: string
+  expectedVersion: number
+}
+
 /** 在已有节点保存连续 AI 对话形成的表达修改，不创建新行动。 */
 export function reviseExpression(input: { nodeUuid: string; expectedVersion: number; generationUuid: string }, options: BusinessRequestOptions): Promise<ActionContextNode> {
   return postAPI('/api/commands/expressions/update', input, options)
+}
+
+/** 直接清空当前节点作者发布的表达，保留行动正文与他人引用快照。 */
+export function clearExpression(input: ClearExpressionInput, options: BusinessRequestOptions): Promise<ActionContextNode> {
+  return postAPI('/api/commands/expressions/clear', input, options)
 }
 
 /** 删除作者尚未被接续的终端节点。 */

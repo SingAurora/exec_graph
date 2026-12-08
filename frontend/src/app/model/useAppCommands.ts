@@ -5,7 +5,8 @@ import {useAuthStore} from '../../features/auth/model/auth-store'
 import {followingKeys} from '../../entities/following/api/following'
 import {profileTabKeys} from '../../entities/profile/api/profiles'
 import {createGraph, removeGraph, updateGraph} from '../../features/graph/api/commands'
-import {createAction, deleteAction, reviseExpression, updateAction} from '../../features/action/api/commands'
+import {createAction, clearExpression, deleteAction, reviseExpression, updateAction} from '../../features/action/api/commands'
+import {expressionStanceKeys} from '../../features/expression-stance/api/stances'
 import {setFollowing} from '../../features/follow/api/commands'
 import {updateProfile} from '../../features/profile/api/commands'
 
@@ -79,6 +80,24 @@ export function useAppCommands(scope: string) {
         mutationFn: (input: Parameters<typeof reviseExpression>[0]) => reviseExpression(input, {}),
         onSuccess: updateNode
     })
+    const expressionClear = useMutation({
+        mutationFn: (input: Parameters<typeof clearExpression>[0]) => clearExpression(input, {}),
+        onSuccess(node, input) {
+            updateNode(node)
+            void client.invalidateQueries({queryKey: expressionStanceKeys.list(input.nodeUuid)})
+            void client.invalidateQueries({queryKey: profileTabKeys.highlights(scope)})
+            const currentUser = useAuthStore.getState().user
+            if (currentUser?.highlights?.expressionNodeUuids.includes(input.nodeUuid)) {
+                useAuthStore.getState().setUser({
+                    ...currentUser,
+                    highlights: {
+                        ...currentUser.highlights,
+                        expressionNodeUuids: currentUser.highlights.expressionNodeUuids.filter((id) => id !== input.nodeUuid),
+                    },
+                })
+            }
+        }
+    })
     const actionDelete = useMutation({
         mutationFn: (input: { nodeUuid: string; expectedVersion: number }) => deleteAction(input, {}), onSuccess(_data, input) {
             client.setQueriesData<VersionedAction[]>({queryKey: actionKeys.scope(scope)}, (nodes) => nodes?.filter((node) => node.uuid !== input.nodeUuid))
@@ -109,6 +128,7 @@ export function useAppCommands(scope: string) {
         actionUpdate,
         actionDelete,
         expressionUpdate,
+        expressionClear,
         followUpdate,
         profileUpdate
     }

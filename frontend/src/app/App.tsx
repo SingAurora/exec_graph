@@ -363,6 +363,7 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
               navigate('action-archive')
             }}
             onUpdateGraph={updateGraph} onEditAction={startActionEdit} onEditExpression={startExpression}
+            onClearExpression={async (node) => { await commands.expressionClear.mutateAsync({ nodeUuid: node.uuid, expectedVersion: node.version ?? 0 }) }}
             onDeleteGraph={deleteGraph}
             following={followingGraphUuids.includes(selectedGraph.uuid)} onSetGraphFollow={setGraphFollow}
           />

@@ -73,6 +73,7 @@ export function GuestApp({ remoteFeed = false }: GuestAppProps) {
               onUpdateGraph={() => undefined}
               onEditAction={login}
               onEditExpression={login}
+              onClearExpression={async () => { login() }}
               onDeleteNode={async () => { login() }}
               onDeleteGraph={() => { login(); return false }}
               following={false}

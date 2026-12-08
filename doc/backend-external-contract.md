@@ -76,7 +76,7 @@ type GenerationView = {
 }
 ```
 
-生成成功后，客户端用 `updateExpression` 确认表达；确认不创建新行动。表达可以为空，节点不以表达完整作为存在或接续条件，且节点被接续后仍可随时通过 AI 生成或修改表达。
+生成成功后，客户端用 `updateExpression` 确认表达；确认不创建新行动。表达可以为空，节点不以表达完整作为存在或接续条件，且节点被接续后仍可随时通过 AI 生成或修改表达；作者也可直接调用 `POST /expressions/clear`（`{nodeUuid, expectedVersion}`）清空自己的表达，同步清理发出的引用、轻表态与精选，不影响行动记录与他人已保存的引用快照。
 
 GET `/actions/document-history?nodeUuid=UUID`：返回节点自己发布过的表达版本，不沿祖先继承。
 

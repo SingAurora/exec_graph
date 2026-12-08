@@ -87,3 +87,11 @@ func (t *actionTransaction) ReplaceCitations(graphID, nodeID string, sources []a
 	}
 	return nil
 }
+
+// ClearExpressionExtras 清空表达时移除挂在该表达下的轻表态和个人主页精选占位，不动他人引用快照。
+func (t *actionTransaction) ClearExpressionExtras(graphID, nodeID string) error {
+	if err := t.DB.Where("graph_uuid = ? AND node_uuid = ?", graphID, nodeID).Delete(&model.ExpressionStance{}).Error; err != nil {
+		return err
+	}
+	return t.DB.Where("node_uuid = ?", nodeID).Delete(&model.ProfileHighlight{}).Error
+}
