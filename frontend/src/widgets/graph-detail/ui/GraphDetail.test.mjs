@@ -257,7 +257,9 @@ describe('GraphDetail natural scroll & floating explore modal', () => {
     expect(guestObjectiveHtml).toContain('接续行动')
     expect(guestObjectiveHtml).not.toContain('修改行动')
     expect(guestObjectiveHtml).toContain('data-empty="true"')
-    expect(guestObjectiveHtml).toContain('>暂无<')
+    expect(guestObjectiveHtml).toContain('title="暂无表达"')
+    expect(guestObjectiveHtml).toContain('text-muted/45')
+    expect(guestObjectiveHtml).not.toContain('>暂无<')
     expect(guestObjectiveHtml).not.toContain('title="含表达"')
     expect(guestObjectiveHtml).not.toContain('rounded-full bg-signal')
 
@@ -285,7 +287,8 @@ describe('GraphDetail natural scroll & floating explore modal', () => {
     expect(emptyExpressionHtml).toContain('暂无表达，可随时通过 AI 生成。')
     expect(emptyExpressionHtml.match(/>生成表达</g)?.length).toBe(1)
     expect(emptyExpressionHtml).toContain('data-empty="true"')
-    expect(emptyExpressionHtml).toContain('>暂无<')
+    expect(emptyExpressionHtml).toContain('title="暂无表达"')
+    expect(emptyExpressionHtml).not.toContain('>暂无<')
     expect(emptyExpressionHtml).not.toContain('title="含表达"')
     expect(emptyExpressionHtml).not.toContain('rounded-full bg-signal')
 

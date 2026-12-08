@@ -166,7 +166,7 @@ export function ActionDetail({ node, actions, users, author, isHighlightTip, onH
           const tabColorClass = recordMode === tab.key
             ? 'text-signal'
             : emptyExpressionTab
-              ? 'text-muted/65 hover:text-signal'
+              ? 'text-muted/45 hover:text-signal'
               : 'text-muted hover:text-signal'
           return (
             <button
@@ -174,10 +174,10 @@ export function ActionDetail({ node, actions, users, author, isHighlightTip, onH
               className={`inline-flex min-h-8 items-center gap-1 border-0 bg-transparent px-0 py-1 text-sm font-medium transition-colors ${tabColorClass}`}
               type="button"
               data-empty={emptyExpressionTab ? 'true' : undefined}
+              title={emptyExpressionTab ? '暂无表达' : undefined}
               onClick={() => onModeChange(tab.key)}
             >
               {tab.label}
-              {emptyExpressionTab && <span className="text-[11px] font-normal text-muted/70">暂无</span>}
             </button>
           )
         })}</div>
