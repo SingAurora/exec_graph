@@ -161,12 +161,26 @@ export function ActionDetail({ node, actions, users, author, isHighlightTip, onH
         </div>
       </header>
       <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-line bg-surface/95 px-6 py-2 backdrop-blur-sm">
-        <div className="flex items-center gap-5">{tabs.map((tab) => (
-          <button key={tab.key} className={`inline-flex min-h-8 items-center gap-1.5 border-0 bg-transparent px-0 py-1 text-sm font-medium transition-colors ${recordMode === tab.key ? 'text-signal' : 'text-muted hover:text-signal'}`} type="button" onClick={() => onModeChange(tab.key)}>
-            {tab.label}
-            {tab.key === 'expression' && hasExpression && <span className="size-1.5 rounded-full bg-signal" title="含表达" />}
-          </button>
-        ))}</div>
+        <div className="flex items-center gap-5">{tabs.map((tab) => {
+          const emptyExpressionTab = tab.key === 'expression' && !hasExpression
+          const tabColorClass = recordMode === tab.key
+            ? 'text-signal'
+            : emptyExpressionTab
+              ? 'text-muted/65 hover:text-signal'
+              : 'text-muted hover:text-signal'
+          return (
+            <button
+              key={tab.key}
+              className={`inline-flex min-h-8 items-center gap-1 border-0 bg-transparent px-0 py-1 text-sm font-medium transition-colors ${tabColorClass}`}
+              type="button"
+              data-empty={emptyExpressionTab ? 'true' : undefined}
+              onClick={() => onModeChange(tab.key)}
+            >
+              {tab.label}
+              {emptyExpressionTab && <span className="text-[11px] font-normal text-muted/70">暂无</span>}
+            </button>
+          )
+        })}</div>
         <HelpPopover name="node-documents" />
       </div>
       <div className="action-reading-document px-6 py-5">

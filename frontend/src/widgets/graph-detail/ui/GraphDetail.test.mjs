@@ -256,6 +256,10 @@ describe('GraphDetail natural scroll & floating explore modal', () => {
     ))
     expect(guestObjectiveHtml).toContain('接续行动')
     expect(guestObjectiveHtml).not.toContain('修改行动')
+    expect(guestObjectiveHtml).toContain('data-empty="true"')
+    expect(guestObjectiveHtml).toContain('>暂无<')
+    expect(guestObjectiveHtml).not.toContain('title="含表达"')
+    expect(guestObjectiveHtml).not.toContain('rounded-full bg-signal')
 
     const emptyExpressionHtml = renderToStaticMarkup(createElement(
       TooltipProvider,
@@ -280,6 +284,10 @@ describe('GraphDetail natural scroll & floating explore modal', () => {
     ))
     expect(emptyExpressionHtml).toContain('暂无表达，可随时通过 AI 整理生成')
     expect(emptyExpressionHtml.match(/>生成表达</g)?.length).toBe(1)
+    expect(emptyExpressionHtml).toContain('data-empty="true"')
+    expect(emptyExpressionHtml).toContain('>暂无<')
+    expect(emptyExpressionHtml).not.toContain('title="含表达"')
+    expect(emptyExpressionHtml).not.toContain('rounded-full bg-signal')
 
     const stanceClient = new QueryClient()
     const continuedExpressionHtml = renderToStaticMarkup(createElement(
@@ -308,7 +316,9 @@ describe('GraphDetail natural scroll & floating explore modal', () => {
       ),
     ))
     expect(continuedExpressionHtml).toContain('修改表达')
-    expect(continuedExpressionHtml).toContain('title="含表达"')
+    expect(continuedExpressionHtml).not.toContain('title="含表达"')
+    expect(continuedExpressionHtml).not.toContain('rounded-full bg-signal')
+    expect(continuedExpressionHtml).not.toContain('data-empty="true"')
     expect(continuedExpressionHtml).toContain('表态与说明')
 
     const legendHtml = renderToStaticMarkup(createElement(ActionGraphLegend))
