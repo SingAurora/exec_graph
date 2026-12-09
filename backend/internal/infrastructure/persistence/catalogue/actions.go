@@ -227,5 +227,32 @@ func (r *Repository) actions(ctx context.Context, nodes []model.ActionNode) ([]a
 	for i := range result {
 		result[i].CitationCount = citationCounts[result[i].ID]
 	}
+	// 读取每条表达已通过评审的关联图下问题；同一节点对同一问题可能提交过多次，按首次通过顺序去重。
+	var problemRows []struct {
+		NodeUUID    string
+		ProblemUUID string
+		Title       string
+	}
+	if err := db.Table("problem_answers AS pa").
+		Select("pa.node_uuid, pa.problem_uuid, gp.title").
+		Joins("JOIN graph_problems gp ON gp.uuid = pa.problem_uuid").
+		Where("pa.node_uuid IN ? AND pa.review_status = ?", ids, "accepted").
+		Order("pa.created_at ASC, pa.id ASC").
+		Scan(&problemRows).Error; err != nil {
+		return nil, fmt.Errorf("读取行动关联问题: %w", err)
+	}
+	seenNodeProblem := map[string]bool{}
+	for _, row := range problemRows {
+		key := row.NodeUUID + ":" + row.ProblemUUID
+		if seenNodeProblem[key] {
+			continue
+		}
+		seenNodeProblem[key] = true
+		node := byID[row.NodeUUID]
+		if node == nil {
+			continue
+		}
+		node.Problems = append(node.Problems, app.ActionProblemTag{UUID: row.ProblemUUID, Title: row.Title})
+	}
 	return result, nil
 }

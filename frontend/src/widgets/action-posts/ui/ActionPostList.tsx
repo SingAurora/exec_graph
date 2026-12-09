@@ -75,6 +75,7 @@ function ActionPostItem({ node, contextCount, citationCount, unread, actions, us
   const markdown = expression?.markdown ?? node.objectiveMarkdown ?? node.markdown
   const summary = getMarkdownSummary(markdown)
   const excerpt = searchQuery ? getSearchExcerpt(summary, searchQuery) : summary
+  const problemTags = mode === 'expression' ? (node.problems ?? []) : []
   const openDocument = () => onExplore(node, mode)
   const documentLabel = mode === 'expression' ? '表达' : '行动'
   return (
@@ -99,6 +100,21 @@ function ActionPostItem({ node, contextCount, citationCount, unread, actions, us
           <p className={`${summaryLines === 3 ? 'line-clamp-3' : 'line-clamp-2'} text-sm leading-[1.85] transition-colors ${summary ? (mode === 'expression' && expressionTitle ? 'text-copy group-hover:text-ink' : 'text-copy group-hover:text-signal') : 'text-muted'}`}><HighlightedText text={excerpt || `暂无${documentLabel}`} query={searchQuery} /></p>
           <RecordThumbnails images={previewImages} />
         </div>
+        {problemTags.length > 0 && (
+          <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs leading-5">
+            {problemTags.map((problem) => (
+              <a
+                key={problem.uuid}
+                href={`#problem?${new URLSearchParams({ graphUuid: node.graphUuid, problemUuid: problem.uuid }).toString()}`}
+                className="pointer-events-auto relative z-10 inline-flex max-w-full items-center gap-0.5 rounded-sm font-medium text-signal transition-colors hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+                title={`查看问题：${problem.title}`}
+              >
+                <span className="shrink-0 opacity-75">#</span>
+                <span className="truncate">{problem.title}</span>
+              </a>
+            ))}
+          </div>
+        )}
         <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs leading-5 text-muted">
           {expression && sourceAuthorUuid && sourceAuthorUuid !== node.authorUuid && <span className="inline-flex items-center leading-5">沿用{sourceAuthor?.name ?? sourceAuthorUuid}的表达</span>}
           {renderPrimary ? <>

@@ -17,6 +17,12 @@ export type ActionExpressionMessage = ChatMessage & { authorUuid?: string }
 /** 引用表达时的立场态度。 */
 export type CitationStance = 'adopt' | 'doubt' | 'reject'
 
+/** 表达通过评审后关联的图下问题标签。 */
+export type ActionProblemTag = {
+  uuid: string
+  title: string
+}
+
 /** 对其他人的一条表达（Paper）的引用；缺省态度是 adopt。 */
 export type ActionCitation = {
   sourceUuid: string
@@ -52,6 +58,7 @@ export type ActionNode = {
   expressionMarkdown?: string
   expressionSupplement?: ActionDocumentRevision
   expressionConversation?: ActionExpressionMessage[]
+  problems?: ActionProblemTag[]
   contextSnapshot?: { directNodeUuids: string[]; historyNodeCount: number; guide?: string }
   images: PostImage[]
   conversation: ChatMessage[]
