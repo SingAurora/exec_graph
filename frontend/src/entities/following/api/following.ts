@@ -2,6 +2,7 @@ import { getAPI } from '../../../shared/api/client'
 import type { FollowedSources } from '../model/types'
 import type { GraphView } from '../../graph/api/graphs'
 import type { UserProfile } from '../../profile/model/types'
+import type { FollowedProblemPage } from '../../problem/model/types'
 import { actionFromView, type ActionContextNode, type VersionedAction } from '../../action/api/context'
 
 /** Account-scoped subscription cache identity. */
@@ -25,6 +26,7 @@ export type FollowingUserPage = { items: UserProfile[]; total: number }
 
 export const followingTabKeys = {
   expressions: (scope: string) => ['following', scope, 'expressions'] as const,
+  problems: (scope: string) => ['following', scope, 'problems'] as const,
   citations: (scope: string) => ['following', scope, 'citations'] as const,
   graphs: (scope: string) => ['following', scope, 'graphs'] as const,
   users: (scope: string) => ['following', scope, 'users'] as const,
@@ -37,6 +39,11 @@ function actionPage(path: `/api/commands/${string}/${string}`, signal?: AbortSig
 
 export function readFollowingExpressions(signal?: AbortSignal): Promise<FollowingActionPage> {
   return actionPage('/api/commands/following/expression/getList', signal)
+}
+
+/** 读取已关注话题及其未读更新。 */
+export function readFollowingProblems(page: number, signal?: AbortSignal): Promise<FollowedProblemPage> {
+  return getAPI('/api/commands/following/problem/getList', { page }, { signal })
 }
 
 export function readFollowingCitations(signal?: AbortSignal): Promise<FollowingActionPage> {

@@ -70,6 +70,8 @@ func New(auth *identity.Handler, read *catalogue.Handler, drafts *draft.Handler,
 	// 关注页资源。
 	group.GET("/following/source/getList", read.FollowingSourceList)
 	group.GET("/following/expression/getList", read.FollowingExpressionList)
+	// 读取当前账号关注的话题与未读进展。
+	group.GET("/following/problem/getList", problems.FollowedList)
 	group.GET("/following/citation/getList", read.FollowingCitationList)
 	group.GET("/following/graph/getList", read.FollowingGraphList)
 	group.GET("/following/user/getList", read.FollowingUserList)
@@ -79,10 +81,12 @@ func New(auth *identity.Handler, read *catalogue.Handler, drafts *draft.Handler,
 	group.GET("/feed/problem/getList", problems.FeedList)
 	// 首页用户流。
 	group.GET("/feed/user/getList", read.FeedUserList)
-	// 关注产生的表达和约定回应通知。
+	// 话题、引用通知和已读操作。
 	group.GET("/notifications/getList", notifications.List)
 	group.POST("/notifications/set", notifications.Set)
 	group.POST("/notifications/read-all", notifications.ReadAll)
+	// 将已看到的话题更新标为已读。
+	group.POST("/notifications/problem/read", notifications.ReadProblem)
 	// 读取已公开引用的配图，未保存图片仅允许上传者读取。
 	group.GET("/media/file", images.File)
 	// 上传单张图片并登记一天的未保存保留期。

@@ -3,6 +3,7 @@ package action
 import (
 	"gorm.io/gorm"
 
+	notify "github.com/singaurora/exec-graph/backend/internal/application/notification"
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/media"
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/model"
 )
@@ -10,6 +11,9 @@ import (
 // DeleteNode 清理终端节点的文档、图片和引用关系；调用方已持有图锁并验证终端状态。
 func (t *actionTransaction) DeleteNode(graphID, nodeID string) error {
 	return t.DB.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Where("node_uuid = ? AND type = ?", nodeID, notify.ProblemAnswerAccepted).Delete(&model.Notification{}).Error; err != nil {
+			return err
+		}
 		if err := tx.Where("graph_uuid = ? AND node_uuid = ?", graphID, nodeID).Delete(&model.ExpressionStance{}).Error; err != nil {
 			return err
 		}

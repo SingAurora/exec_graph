@@ -227,7 +227,6 @@ type Transaction interface {
 	Revise(Revision) error
 	ReplaceCitations(graphID, nodeID string, sources []GenerationSource) error
 	ClearExpressionExtras(graphID, nodeID string) error
-	NotifyExpressionPublished(nodeID string) error
 	NotifyCitationsPublished(nodeID string) error
 	Confirm(generationID, nodeID string, initial bool) error
 	View(string) (catalogue.ActionView, error)

@@ -4,7 +4,7 @@ import { Tooltip } from '../../../shared/ui/tooltip/Tooltip'
 import { useToast } from '../../../shared/ui/toast/useToast'
 
 type Props = {
-  kind: 'graph' | 'user'
+  kind: 'graph' | 'user' | 'problem'
   name: string
   following: boolean
   disabledReason?: string
@@ -28,9 +28,11 @@ export function FollowButton({ kind, name, following, disabledReason, onChange }
       showToast({ kind: 'error', message: error instanceof Error ? error.message : '关注操作失败，请重试' })
     } finally { pending.current = false; setSaving(false) }
   }
-  const Icon = active ? Check : kind === 'graph' ? BookmarkPlus : UserPlus
+  const Icon = active ? Check : kind === 'user' ? UserPlus : BookmarkPlus
+  const kindLabel = { graph: '图', user: '用户', problem: '话题' }[kind]
+  const label = active ? '已关注' : kind === 'problem' ? '关注话题' : '关注'
   const buttonClass = active || disabledReason ? 'quiet-button shrink-0' : 'primary-button shrink-0'
-  const button = <button type="button" className={buttonClass} title={`${active ? '取消关注' : '关注'}${kind === 'graph' ? '图' : '用户'}：${name}${disabledReason ? `，${disabledReason}` : ''}`} disabled={Boolean(disabledReason) || saving} onClick={() => { void change(!active) }}><Icon size={15} />{active ? '已关注' : '关注'}</button>
+  const button = <button type="button" className={buttonClass} title={`${active ? '取消关注' : '关注'}${kindLabel}：${name}${disabledReason ? `，${disabledReason}` : ''}`} disabled={Boolean(disabledReason) || saving} onClick={() => { void change(!active) }}><Icon size={15} />{label}</button>
   return (
     disabledReason ? <Tooltip content={disabledReason}><span className="inline-flex" tabIndex={0}>{button}</span></Tooltip> : button
   )

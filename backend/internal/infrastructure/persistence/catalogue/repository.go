@@ -319,12 +319,18 @@ func (r *Repository) ProfileStats(ctx context.Context, userUUID string) (app.Pro
 
 // Following 过滤已不可用的用户和图。
 func (r *Repository) Following(ctx context.Context, uuid string) (app.FollowingView, error) {
-	out := app.FollowingView{UserIDs: []string{}, GraphIDs: []string{}, Users: []app.ProfileView{}}
+	out := app.FollowingView{UserIDs: []string{}, GraphIDs: []string{}, ProblemIDs: []string{}, Users: []app.ProfileView{}}
 	if err := r.db.WithContext(ctx).Table("user_follows AS f").Joins("JOIN users u ON u.uuid = f.followed_user_uuid AND u.disabled_at IS NULL").Where("f.follower_uuid = ?", uuid).Order("f.id").Pluck("f.followed_user_uuid", &out.UserIDs).Error; err != nil {
 		return out, err
 	}
 	err := r.db.WithContext(ctx).Table("graph_follows AS f").Joins("JOIN graphs g ON g.uuid = f.graph_uuid AND g.deleted_at IS NULL").Where("f.user_uuid = ?", uuid).Order("f.id").Pluck("f.graph_uuid", &out.GraphIDs).Error
 	if err != nil {
+		return out, err
+	}
+	if err := r.db.WithContext(ctx).Table("problem_follows AS f").
+		Joins("JOIN graph_problems p ON p.uuid = f.problem_uuid").
+		Joins("JOIN graphs g ON g.uuid = p.graph_uuid AND g.deleted_at IS NULL").
+		Where("f.user_uuid = ?", uuid).Order("f.id").Pluck("f.problem_uuid", &out.ProblemIDs).Error; err != nil {
 		return out, err
 	}
 	// 关注页需要的用户资料随关注集合返回，不额外拉全量目录。

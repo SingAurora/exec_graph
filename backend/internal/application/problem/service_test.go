@@ -62,6 +62,10 @@ func (m *memoryProblemStore) ListFeed(_ context.Context, keyword, sort string, p
 	return ProblemPage{Items: items, Total: int64(len(items)), Page: page, PageSize: size}, nil
 }
 
+func (m *memoryProblemStore) ListFollowed(context.Context, string, int, int) (FollowedProblemPage, error) {
+	return FollowedProblemPage{}, nil
+}
+
 func (m *memoryProblemStore) GetProblem(_ context.Context, problemID string) (ProblemView, error) {
 	p, ok := m.problems[problemID]
 	if !ok {

@@ -240,9 +240,6 @@ func (s *Service) UpdateExpression(ctx context.Context, actor identity.Actor, in
 				return err
 			}
 		}
-		if err := tx.NotifyExpressionPublished(node.ID); err != nil {
-			return err
-		}
 		if len(nextCitations) > 0 {
 			if err := tx.NotifyCitationsPublished(node.ID); err != nil {
 				return err

@@ -86,6 +86,15 @@ export type ProblemPage = {
   hasMore: boolean
 }
 
+export type FollowedProblem = ProblemView & {
+  unreadAnswerCount: number
+  bestUpdated: boolean
+  ruleUpdated: boolean
+  latestUpdateUuid?: string
+}
+
+export type FollowedProblemPage = Omit<ProblemPage, 'items'> & { items: FollowedProblem[] }
+
 export type ProblemAnswerPage = {
   items: ProblemAnswerView[]
   total: number

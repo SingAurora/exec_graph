@@ -11,6 +11,7 @@ import (
 	app "github.com/singaurora/exec-graph/backend/internal/application/problem"
 	mediacatalogue "github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/catalogue"
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/model"
+	notificationpersist "github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/notification"
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/transaction"
 	"github.com/singaurora/exec-graph/backend/internal/shared/fault"
 	"github.com/singaurora/exec-graph/backend/internal/shared/timezone"
@@ -164,6 +165,16 @@ func (t *problemTransaction) UpdateProblem(record app.UpdateRecord) error {
 	if row.AuthorUUID != record.ActorID {
 		return fault.New(fault.Forbidden, "只有问题发起人才能修改问题规则")
 	}
+	if _, err := t.LockGraph(row.GraphUUID); err != nil {
+		return err
+	}
+	if row.Version != record.ExpectedVersion {
+		return fault.New(fault.Conflict, "问题内容已变化，请刷新后重试")
+	}
+	ruleChanged := row.CitationRule != record.CitationRule || row.RuleText != record.RuleText
+	if !ruleChanged && row.Title == record.Title {
+		return nil
+	}
 	res := t.DB.Model(&model.GraphProblem{}).
 		Where("uuid = ? AND version = ?", record.ProblemID, record.ExpectedVersion).
 		Updates(map[string]any{
@@ -178,6 +189,9 @@ func (t *problemTransaction) UpdateProblem(record app.UpdateRecord) error {
 	}
 	if res.RowsAffected == 0 {
 		return fault.New(fault.Conflict, "问题内容已变化，请刷新后重试")
+	}
+	if ruleChanged {
+		return notificationpersist.WriteProblemRule(t.DB, row, record.Title, record.ExpectedVersion+1)
 	}
 	return nil
 }

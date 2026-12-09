@@ -52,6 +52,23 @@ func (h *Handler) FeedList(c *gin.Context) {
 	common.Reply(c, out)
 }
 
+// FollowedList 返回当前账号关注的话题及未读进展。
+func (h *Handler) FollowedList(c *gin.Context) {
+	actor, err := h.auth.Authorize(c.Request.Context(), common.SessionToken(c))
+	if err != nil {
+		common.Fail(c, err)
+		return
+	}
+	page, _ := strconv.Atoi(c.Query("page"))
+	size, _ := strconv.Atoi(c.Query("pageSize"))
+	out, err := h.service.ListFollowed(c.Request.Context(), actor, page, size)
+	if err != nil {
+		common.Fail(c, err)
+		return
+	}
+	common.Reply(c, out)
+}
+
 // Get 返回问题完整说明、演进规则和置顶最佳回答详情。
 func (h *Handler) Get(c *gin.Context) {
 	problemID, err := common.Query(c, "problemUuid")

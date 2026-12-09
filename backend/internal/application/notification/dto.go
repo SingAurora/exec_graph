@@ -7,6 +7,19 @@ import (
 	"github.com/singaurora/exec-graph/backend/internal/application/catalogue"
 )
 
+const (
+	// ProblemAnswerAccepted 是已关注话题新增有效回答的通知类型。
+	ProblemAnswerAccepted = "problem_answer_accepted"
+	// ProblemRuleUpdated 是已关注话题修改规则的通知类型。
+	ProblemRuleUpdated = "problem_rule_updated"
+)
+
+// ReadProblemInput 指定已看到的最后一条话题更新。
+type ReadProblemInput struct {
+	ProblemUUID             string `json:"problemUuid"`
+	ThroughNotificationUUID string `json:"throughNotificationUuid"`
+}
+
 // View 是关注通知的公开结构。
 type View struct {
 	UUID                  string                 `json:"uuid"`
@@ -14,7 +27,7 @@ type View struct {
 	Read                  bool                   `json:"read"`
 	Actor                 *catalogue.ProfileView `json:"actor,omitempty"`
 	GraphUUID             string                 `json:"graphUuid"`
-	NodeUUID              string                 `json:"nodeUuid"`
+	NodeUUID              string                 `json:"nodeUuid,omitempty"`
 	ExpressionVersionUUID string                 `json:"expressionVersionUuid,omitempty"`
 	SourceNodeUUID        string                 `json:"sourceNodeUuid,omitempty"`
 	ProblemUUID           string                 `json:"problemUuid,omitempty"`
@@ -50,4 +63,5 @@ type Store interface {
 	List(context.Context, string, string, int, int) (Page, error)
 	SetRead(context.Context, string, string, bool) error
 	ReadAll(context.Context, string, string) error
+	ReadProblem(context.Context, string, ReadProblemInput) error
 }

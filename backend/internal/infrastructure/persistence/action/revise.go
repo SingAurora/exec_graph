@@ -1,6 +1,7 @@
 package action
 
 import (
+	notify "github.com/singaurora/exec-graph/backend/internal/application/notification"
 	"time"
 
 	app "github.com/singaurora/exec-graph/backend/internal/application/action"
@@ -127,6 +128,9 @@ func (t *actionTransaction) ReplaceCitations(graphID, nodeID string, sources []a
 
 // ClearExpressionExtras 清空表达时移除挂在该表达下的轻表态和个人主页精选占位，不动他人引用快照。
 func (t *actionTransaction) ClearExpressionExtras(graphID, nodeID string) error {
+	if err := t.DB.Where("node_uuid = ? AND type = ?", nodeID, notify.ProblemAnswerAccepted).Delete(&model.Notification{}).Error; err != nil {
+		return err
+	}
 	if err := t.DB.Where("graph_uuid = ? AND node_uuid = ?", graphID, nodeID).Delete(&model.ExpressionStance{}).Error; err != nil {
 		return err
 	}

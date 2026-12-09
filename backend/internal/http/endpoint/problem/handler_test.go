@@ -16,6 +16,10 @@ import (
 
 type stubProblemStore struct{}
 
+func (stubProblemStore) ListFollowed(context.Context, string, int, int) (app.FollowedProblemPage, error) {
+	return app.FollowedProblemPage{}, nil
+}
+
 func (stubProblemStore) ListProblems(_ context.Context, _ string, page, size int) (app.ProblemPage, error) {
 	return app.ProblemPage{Items: []app.ProblemView{}, Page: page, PageSize: size}, nil
 }

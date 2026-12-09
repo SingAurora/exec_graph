@@ -75,7 +75,8 @@ type DocumentUpdate =
 | `/expressions/stance/set` | `nodeUuid`、`stance`（`adopt`/`doubt`/`reject`）、可选 `opinion`（选填，最多 256 字） | `ExpressionStanceList` |
 | `/expressions/stance/delete` | `nodeUuid` | `ExpressionStanceList` |
 | `/notifications/set` | `notificationUuid`、`read` 布尔值 | 空结果 |
-| `/notifications/read-all` | `type`：`expression_published`、`citation_created` 或 `problem_best_replaced` | 空结果 |
+| `/notifications/read-all` | `type`：`problem_answer_accepted`、`citation_created` 或 `problem_best_replaced` | 空结果 |
+| `/notifications/problem/read` | `problemUuid`、`throughNotificationUuid`（当前账号该话题的更新截止点） | 空结果 |
 
 ## 图下问题与演进评审
 
@@ -98,13 +99,13 @@ type DocumentUpdate =
 | --- | --- | --- |
 | `/profiles/update` | `expectedVersion`、`name`、`gender`、`bio`、`bioMarkdown`、`locationCode`、`avatarAssetUuid`、`backgroundAssetUuid` | 当前 `AccountView` |
 | `/profiles/highlights-set` | `expectedVersion`、`expressionNodeUuids` | 当前 `AccountView` |
-| `/following/set` | `kind`、`targetUuid`、`following` | `FollowingView` |
+| `/following/set` | `kind`（`user`／`graph`／`problem`）、`targetUuid`、`following` | `FollowingView` |
 
 - 资料只能修改当前账户。昵称最多 32 个 Unicode 码点；简介最多 512 个 Unicode 码点；性别为 `unknown`／`male`／`female`。`bioMarkdown` 和 `descriptionMarkdown` 默认 `false`，关闭时以纯文本展示并去掉 Markdown 标记。
 - 图片资产规则与图资料相同；资料和精选分开保存，互不覆盖。
 - 精选最多 5 个，顺序按数组。只允许本人分支上的非空本人表达；不能精选他人表达、重复节点、已删除图或已清空表达。
-- 关注必须显式提供布尔值。不能关注自己、不可用用户或还没有行动的图；取消关注允许清理已不可见对象。
-- 关注图和关注用户互不替代：关注图只影响该图的新表达，关注用户只影响该用户发起的引用。
+- 关注必须显式提供布尔值。可关注未删除的图及其话题、可用的其他用户。取消关注允许清理已不可见对象。
+- 话题关注从操作成功后开始接收新有效回答与规则更新，发起更新者本人不收通知。取消关注移除该话题的关注动态。图关注供回访，用户关注接收该用户发起的引用。
 - 全部已读必须指定通知类型，只清理当前表达或引用列表，不影响另一类未读通知。
 
 ## 原子性

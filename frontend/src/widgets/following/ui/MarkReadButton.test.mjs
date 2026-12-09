@@ -315,9 +315,10 @@ describe('MarkReadButton', () => {
         null,
         createElement(Following, {
           scope: 'user-1',
-          sources: { userUuids: ['user-1'], graphUuids: ['graph-1'], users },
+          sources: { userUuids: ['user-1'], graphUuids: ['graph-1'], problemUuids: [], users },
           active: false,
           onOpenGraph() {},
+          onOpenProblem() {},
           onOpenNode() {},
           onSetGraphFollow: () => true,
           onSetUserFollow: () => true,
@@ -331,6 +332,8 @@ describe('MarkReadButton', () => {
     expect(scrollPos).toBeGreaterThan(-1)
     expect(readAllPos).toBeGreaterThan(scrollPos)
     expect(panelPos).toBeGreaterThan(readAllPos)
+    const tabs = [...followingHtml.matchAll(/<button[^>]*data-orientation="horizontal"[^>]*>[\s\S]*?<\/button>/g)]
+    expect(tabs.map(([markup]) => markup.replace(/<[^>]+>/g, '').replace(/\d+$/, ''))).toEqual(['表达', '话题', '引用', '用户', '图'])
   })
 
   test('hides footer metrics in ActionPostList and leaves citation search text unhighlighted', () => {

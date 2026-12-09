@@ -35,7 +35,7 @@ import { SettingsPanel } from '../widgets/settings/SettingsPanel'
 import { ActionArchivePage } from '../pages/ActionArchivePage'
 
 const emptyProfileStats: ProfileStats = { actions: 0, expressions: 0, citations: 0 }
-const emptySources: FollowedSources = { userUuids: [], graphUuids: [], users: [] }
+const emptySources: FollowedSources = { userUuids: [], graphUuids: [], problemUuids: [], users: [] }
 
 function AuthLoading() {
   return (
@@ -339,7 +339,8 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
       backAction={
         route === 'graph-search' ? { label: '返回发现', onBack: () => navigate('home') }
             : route === 'graph' ? { label: '返回列表', onBack: () => navigate(graphBackHash) }
-              : route === 'problem' && selectedGraphUuid ? { label: '返回行动图', onBack: () => openGraph(selectedGraphUuid) }
+              : route === 'problem' && query.get('from') === 'following' ? { label: '返回关注', onBack: () => navigate('following') }
+                : route === 'problem' && selectedGraphUuid ? { label: '返回行动图', onBack: () => openGraph(selectedGraphUuid) }
                 : route === 'profile' && (!viewingOwnProfile || profileBackHash !== 'my')
                   ? { label: profileReturnGraph ? '返回行动图' : '返回', onBack: profileReturn }
                   : undefined
@@ -372,6 +373,11 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
         <FollowingPage
           scope={profile.uuid} sources={sources} active={route === 'following'}
           onOpenGraph={openGraph} onOpenNode={openNode} onOpenReference={openReference}
+          onOpenProblem={(graphUuid, targetProblemUuid, throughUpdateUuid) => {
+            const params = new URLSearchParams({ graphUuid, problemUuid: targetProblemUuid, from: 'following' })
+            if (throughUpdateUuid) params.set('throughUpdateUuid', throughUpdateUuid)
+            navigate('problem?' + params.toString())
+          }}
           onSetGraphFollow={setGraphFollow} onSetUserFollow={setUserFollow}
         />
       </div>
@@ -406,6 +412,12 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
             actions={selectedGraphActions}
             users={users}
             currentUserUuid={profile.uuid}
+            following={sources.problemUuids.includes(problemUuid)}
+            throughUpdateUuid={query.get('throughUpdateUuid') ?? undefined}
+            onSetProblemFollow={async (following) => {
+              await commands.followUpdate.mutateAsync({ kind: 'problem', targetUuid: problemUuid, following })
+              return true
+            }}
             onOpenNode={(nodeUuid, mode = 'expression') => {
               if (selectedGraphUuid) openNode({ graphUuid: selectedGraphUuid, uuid: nodeUuid }, mode)
             }}

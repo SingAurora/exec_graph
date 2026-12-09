@@ -58,7 +58,7 @@ export function ActionPostList({ nodes, actions, users, mode, searchQuery, infin
   return (
     <div className="min-w-0">
       <section className={dividers ? 'divide-y divide-line/60' : undefined}>
-        {(infinite ? nodes.slice(0, visibleCount) : nodes).map((node) => <ActionPostItem key={node.uuid} node={node} contextCount={contextCounts.get(node.uuid)} citationCount={mode === 'expression' && showMetrics ? (node.citationCount ?? localCitationCounts.get(node.uuid) ?? 0) : undefined} unread={unreadNodeUuids?.has(getActionExpression(actions, node.uuid).sourceNode?.uuid ?? node.uuid)} actions={actions} users={users} mode={mode} searchQuery={searchQuery} summaryLines={effectiveSummaryLines} dividers={dividers} showMetrics={showMetrics} onExplore={onExplore} renderPrimary={renderPrimary} renderContext={renderContext} renderTrailing={renderTrailing} />)}
+        {(infinite ? nodes.slice(0, visibleCount) : nodes).map((node) => <ActionPostItem key={node.uuid} node={node} contextCount={contextCounts.get(node.uuid)} citationCount={mode === 'expression' && showMetrics ? (node.citationCount ?? localCitationCounts.get(node.uuid) ?? 0) : undefined} unread={unreadNodeUuids?.has(node.uuid)} actions={actions} users={users} mode={mode} searchQuery={searchQuery} summaryLines={effectiveSummaryLines} dividers={dividers} showMetrics={showMetrics} onExplore={onExplore} renderPrimary={renderPrimary} renderContext={renderContext} renderTrailing={renderTrailing} />)}
       </section>
       {(showEnd ?? infinite) && <ListEnd ref={endRef} hasMore={infinite && hasMore} className={dividers ? 'py-7' : 'py-8'} />}
     </div>

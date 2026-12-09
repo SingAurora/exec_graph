@@ -124,6 +124,24 @@ type ProblemPage struct {
 	HasMore  bool          `json:"hasMore"`
 }
 
+// FollowedProblemView 是关注中的话题及其未读更新。
+type FollowedProblemView struct {
+	ProblemView
+	UnreadAnswerCount int64  `json:"unreadAnswerCount"`
+	BestUpdated       bool   `json:"bestUpdated"`
+	RuleUpdated       bool   `json:"ruleUpdated"`
+	LatestUpdateUUID  string `json:"latestUpdateUuid,omitempty"`
+}
+
+// FollowedProblemPage 是当前账号关注话题的一页。
+type FollowedProblemPage struct {
+	Items    []FollowedProblemView `json:"items"`
+	Total    int64                 `json:"total"`
+	Page     int                   `json:"page"`
+	PageSize int                   `json:"pageSize"`
+	HasMore  bool                  `json:"hasMore"`
+}
+
 // AnswerPage 返回问题下的合规回答演进列表及当前用户最近一次未通过的提示。
 type AnswerPage struct {
 	Items      []AnswerView `json:"items"`
@@ -227,6 +245,7 @@ type Transaction interface {
 
 // Store 定义问题域的只读列表与事务边界。
 type Store interface {
+	ListFollowed(context.Context, string, int, int) (FollowedProblemPage, error)
 	ListProblems(ctx context.Context, graphID string, page, size int) (ProblemPage, error)
 	ListFeed(ctx context.Context, keyword, sort string, page, size int) (ProblemPage, error)
 	GetProblem(ctx context.Context, problemID string) (ProblemView, error)

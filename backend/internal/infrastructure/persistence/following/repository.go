@@ -8,6 +8,7 @@ import (
 	"github.com/singaurora/exec-graph/backend/internal/application/catalogue"
 	app "github.com/singaurora/exec-graph/backend/internal/application/following"
 	"github.com/singaurora/exec-graph/backend/internal/application/identity"
+	notify "github.com/singaurora/exec-graph/backend/internal/application/notification"
 	read "github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/catalogue"
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/model"
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/transaction"
@@ -35,7 +36,18 @@ func (t *followingTransaction) Available(kind, uuid string) (bool, error) {
 		err := t.DB.Model(&model.User{}).Where("uuid = ? AND disabled_at IS NULL", uuid).Count(&count).Error
 		return count == 1, err
 	}
-	if _, err := t.LockGraph(uuid); err != nil {
+	graphID := uuid
+	if kind == "problem" {
+		problem, err := t.findProblem(uuid)
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return false, nil
+		}
+		if err != nil {
+			return false, err
+		}
+		graphID = problem.GraphUUID
+	}
+	if _, err := t.LockGraph(graphID); err != nil {
 		var known *fault.Error
 		if errors.As(err, &known) && known.Code == fault.NotFound {
 			return false, nil
@@ -46,6 +58,12 @@ func (t *followingTransaction) Available(kind, uuid string) (bool, error) {
 	return true, nil
 }
 
+func (t *followingTransaction) findProblem(uuid string) (model.GraphProblem, error) {
+	var problem model.GraphProblem
+	err := t.DB.Select("graph_uuid").Where("uuid = ?", uuid).Take(&problem).Error
+	return problem, err
+}
+
 func (t *followingTransaction) Set(input app.SetFollowingInput) error {
 	if input.Kind == "user" {
 		row := model.UserFollow{FollowerUUID: t.Actor.UserID, FollowedUserUUID: input.TargetID}
@@ -53,6 +71,25 @@ func (t *followingTransaction) Set(input app.SetFollowingInput) error {
 			return t.DB.Clauses(clause.OnConflict{DoNothing: true}).Create(&row).Error
 		}
 		return t.DB.Where("follower_uuid = ? AND followed_user_uuid = ?", t.Actor.UserID, input.TargetID).Delete(&row).Error
+	}
+	if input.Kind == "problem" {
+		row := model.ProblemFollow{UserUUID: t.Actor.UserID, ProblemUUID: input.TargetID}
+		if *input.Following {
+			return t.DB.Clauses(clause.OnConflict{DoNothing: true}).Create(&row).Error
+		}
+		problem, err := t.findProblem(input.TargetID)
+		if err == nil {
+			_, err = t.LockGraph(problem.GraphUUID)
+		}
+		var known *fault.Error
+		if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) && !(errors.As(err, &known) && known.Code == fault.NotFound) {
+			return err
+		}
+		if err := t.DB.Where("user_uuid = ? AND problem_uuid = ?", t.Actor.UserID, input.TargetID).Delete(&row).Error; err != nil {
+			return err
+		}
+		return t.DB.Where("recipient_uuid = ? AND problem_uuid = ? AND type IN ?", t.Actor.UserID, input.TargetID,
+			[]string{notify.ProblemAnswerAccepted, notify.ProblemRuleUpdated}).Delete(&model.Notification{}).Error
 	}
 	row := model.GraphFollow{UserUUID: t.Actor.UserID, GraphUUID: input.TargetID}
 	if *input.Following {

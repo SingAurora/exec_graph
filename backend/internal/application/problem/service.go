@@ -52,6 +52,12 @@ func (s *Service) ListFeed(ctx context.Context, keyword, sort string, page, size
 	return s.store.ListFeed(ctx, strings.TrimSpace(keyword), sort, page, size)
 }
 
+// ListFollowed 读取当前账号关注的话题，优先展示未读更新。
+func (s *Service) ListFollowed(ctx context.Context, actor identity.Actor, page, size int) (FollowedProblemPage, error) {
+	page, size = normalizePage(page, size, constants.ProblemPageSize)
+	return s.store.ListFollowed(ctx, actor.UserID, page, size)
+}
+
 // Get 读取单个问题的完整信息与置顶最佳回答详情。
 func (s *Service) Get(ctx context.Context, problemID string) (ProblemView, error) {
 	if !id.Valid(problemID) {

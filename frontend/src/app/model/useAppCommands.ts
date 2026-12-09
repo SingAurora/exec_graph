@@ -2,7 +2,7 @@ import {useMutation, useQueryClient} from '@tanstack/react-query'
 import {useRef} from 'react'
 import {type ActionContextNode, actionFromView, actionKeys, type VersionedAction} from '../../entities/action/api/context'
 import {useAuthStore} from '../../features/auth/model/auth-store'
-import {followingKeys} from '../../entities/following/api/following'
+import {followingKeys, followingTabKeys} from '../../entities/following/api/following'
 import {profileTabKeys} from '../../entities/profile/api/profiles'
 import {createGraph, removeGraph, updateGraph} from '../../features/graph/api/commands'
 import {createAction, clearExpression, deleteAction, reviseExpression, updateAction} from '../../features/action/api/commands'
@@ -108,9 +108,14 @@ export function useAppCommands(scope: string) {
     const followUpdate = useMutation({
         meta: { skipFirstLevelInvalidate: true },
         mutationFn: (input: Parameters<typeof setFollowing>[0]) => setFollowing(input, {}),
-        onSuccess(sources) {
+        onSuccess(sources, input) {
             // 关注状态立即更新，但列表内容等切换栏目时再刷新，允许用户马上反向操作。
             client.setQueryData(followingKeys.sources(scope), sources)
+            if (input.kind === 'problem') {
+                void client.invalidateQueries({queryKey: followingTabKeys.problems(scope)})
+                void client.invalidateQueries({queryKey: followingTabKeys.expressions(scope)})
+                void client.invalidateQueries({queryKey: ['notifications', 'unread']})
+            }
         }
     })
     const profileUpdate = useMutation({

@@ -14,7 +14,7 @@ import (
 
 // Models 明确列出本版本所有持久化模型，不包含 ORM 关联。
 func Models() []any {
-	return append(initialModels(), &model.MediaRetention{}, &model.NodeDocument{}, &model.ExpressionStance{}, &model.GraphProblem{}, &model.ProblemAnswer{})
+	return append(initialModels(), &model.MediaRetention{}, &model.NodeDocument{}, &model.ExpressionStance{}, &model.GraphProblem{}, &model.ProblemAnswer{}, &model.ProblemFollow{})
 }
 
 func initialModels() []any {
@@ -670,6 +670,28 @@ func Migrate(ctx context.Context, db *gorm.DB) error {
 			}
 			if err := conn.Create(&model.SchemaVersion{Version: 36, AppliedAt: time.Now().UTC()}).Error; err != nil {
 				return fmt.Errorf("记录问题正文迁移版本: %w", err)
+			}
+		}
+		if applied < 37 {
+			if err := conn.Session(&gorm.Session{NewDB: true}).Set("gorm:table_options", "ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_as_cs").AutoMigrate(&model.ProblemFollow{}); err != nil {
+				return fmt.Errorf("创建话题关注表: %w", err)
+			}
+			if err := conn.Where("type = ?", "expression_published").Delete(&model.Notification{}).Error; err != nil {
+				return fmt.Errorf("移除图关注产生的表达通知: %w", err)
+			}
+			if err := conn.Migrator().AlterColumn(&model.Notification{}, "NodeUUID"); err != nil {
+				return fmt.Errorf("允许无回答节点的话题规则通知: %w", err)
+			}
+			if conn.Migrator().HasConstraint(&model.Notification{}, "ck_notifications") {
+				if err := conn.Migrator().DropConstraint(&model.Notification{}, "ck_notifications"); err != nil {
+					return fmt.Errorf("移除旧通知约束: %w", err)
+				}
+			}
+			if err := conn.Exec("ALTER TABLE `notifications` ADD CONSTRAINT `ck_notifications` CHECK (type IN ('problem_answer_accepted', 'problem_rule_updated', 'citation_created', 'problem_best_replaced'))").Error; err != nil {
+				return fmt.Errorf("更新话题通知约束: %w", err)
+			}
+			if err := conn.Create(&model.SchemaVersion{Version: 37, AppliedAt: time.Now().UTC()}).Error; err != nil {
+				return fmt.Errorf("记录话题关注迁移版本: %w", err)
 			}
 		}
 		return Check(ctx, conn)

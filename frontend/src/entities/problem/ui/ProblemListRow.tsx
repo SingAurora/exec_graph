@@ -1,4 +1,5 @@
 import { MessageCircle, Network } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { GraphContextLink } from '../../graph/ui/GraphContextLink'
 import { getMarkdownSummary } from '../../../shared/lib/markdownSummary'
 import { getSearchExcerpt } from '../../../shared/lib/search'
@@ -9,12 +10,13 @@ import type { ProblemView } from '../model/types'
 type ProblemListRowProps = {
   problem: ProblemView
   searchQuery?: string
+  updates?: ReactNode
   onOpen: () => void
   onOpenGraph?: (graphUuid: string) => void
 }
 
-/** 两处问题列表共用的条目，展示规则、最佳回答和有效回答数。 */
-export function ProblemListRow({ problem, searchQuery, onOpen, onOpenGraph }: ProblemListRowProps) {
+/** 问题列表共用的条目，展示规则、最佳回答和有效回答数。 */
+export function ProblemListRow({ problem, searchQuery, updates, onOpen, onOpenGraph }: ProblemListRowProps) {
   const rule = getMarkdownSummary(problem.ruleText)
   const ruleExcerpt = searchQuery ? getSearchExcerpt(rule, searchQuery) : rule
   const best = problem.bestAnswer
@@ -31,6 +33,8 @@ export function ProblemListRow({ problem, searchQuery, onOpen, onOpenGraph }: Pr
           <HighlightedText text={problem.title} query={searchQuery} />
         </button>
       </h3>
+
+      {updates && <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium text-signal">{updates}</div>}
 
       {ruleExcerpt && (
         <p className="mt-2 line-clamp-2 text-sm leading-6 wrap-break-word text-copy">

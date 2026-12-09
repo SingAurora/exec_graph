@@ -93,6 +93,13 @@ func (t *graphTransaction) Delete(uuid string) error {
 	if err := t.DB.Where("graph_uuid = ?", uuid).Delete(&model.GraphFollow{}).Error; err != nil {
 		return err
 	}
+	problems := t.DB.Model(&model.GraphProblem{}).Select("uuid").Where("graph_uuid = ?", uuid)
+	if err := t.DB.Where("problem_uuid IN (?)", problems).Delete(&model.ProblemFollow{}).Error; err != nil {
+		return err
+	}
+	if err := t.DB.Where("graph_uuid = ?", uuid).Delete(&model.Notification{}).Error; err != nil {
+		return err
+	}
 	return t.DB.Where("node_uuid IN (?)", t.DB.Model(&model.ActionNode{}).Select("uuid").Where("graph_uuid = ?", uuid)).Delete(&model.ProfileHighlight{}).Error
 }
 

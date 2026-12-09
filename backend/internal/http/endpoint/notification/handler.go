@@ -50,3 +50,10 @@ func (h *Handler) ReadAll(c *gin.Context) {
 		return struct{}{}, h.service.ReadAll(ctx, actor, input)
 	})
 }
+
+// ReadProblem 标记登录用户指定范围内的话题更新为已读。
+func (h *Handler) ReadProblem(c *gin.Context) {
+	common.Mutation(c, h.auth, func(ctx context.Context, actor identity.Actor, input app.ReadProblemInput) (struct{}, error) {
+		return struct{}{}, h.service.ReadProblem(ctx, actor, input)
+	})
+}

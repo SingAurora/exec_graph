@@ -46,7 +46,7 @@ func (r *Repository) List(ctx context.Context, recipient, filter string, page, s
 	}
 	for _, row := range unreadByType {
 		switch row.Type {
-		case "expression_published":
+		case app.ProblemAnswerAccepted:
 			out.UnreadExpressionCount = row.Count
 		case "citation_created":
 			out.UnreadCitationCount = row.Count
@@ -72,7 +72,10 @@ func (r *Repository) List(ctx context.Context, recipient, filter string, page, s
 		byID[user.UUID] = user
 	}
 	for _, row := range rows {
-		item := app.View{UUID: row.UUID, Type: row.Type, Read: row.ReadAt != nil, GraphUUID: row.GraphUUID, NodeUUID: row.NodeUUID, Title: row.Title, Excerpt: row.Excerpt, CreatedAt: timezone.InChina(row.CreatedAt)}
+		item := app.View{UUID: row.UUID, Type: row.Type, Read: row.ReadAt != nil, GraphUUID: row.GraphUUID, Title: row.Title, Excerpt: row.Excerpt, CreatedAt: timezone.InChina(row.CreatedAt)}
+		if row.NodeUUID != nil {
+			item.NodeUUID = *row.NodeUUID
+		}
 		if row.ExpressionVersionUUID != nil {
 			item.ExpressionVersionUUID = *row.ExpressionVersionUUID
 		}
@@ -115,37 +118,50 @@ func (r *Repository) ReadAll(ctx context.Context, recipient, notificationType st
 	return r.db.WithContext(ctx).Model(&model.Notification{}).Where("recipient_uuid = ? AND type = ? AND read_at IS NULL", recipient, notificationType).Update("read_at", time.Now().UTC()).Error
 }
 
-// WriteExpressionPublished 只向关注图的用户分发新表达通知；关注用户用于引用。
-func WriteExpressionPublished(tx *gorm.DB, nodeID string) error {
-	var node model.ActionNode
-	if err := tx.Select("uuid", "graph_uuid", "expression_title", "objective_markdown").Where("uuid = ?", nodeID).Take(&node).Error; err != nil {
+// ReadProblem 将当前接收者指定截止点及之前的话题更新标为已读。
+func (r *Repository) ReadProblem(ctx context.Context, recipient string, input app.ReadProblemInput) error {
+	db := r.db.WithContext(ctx)
+	updates := []string{app.ProblemAnswerAccepted, app.ProblemRuleUpdated}
+	var through model.Notification
+	if err := db.Select("id").Where("uuid = ? AND recipient_uuid = ? AND problem_uuid = ? AND type IN ?",
+		input.ThroughNotificationUUID, recipient, input.ProblemUUID, updates).Find(&through).Error; err != nil {
 		return err
 	}
-	var state model.DocumentState
-	if err := tx.Where("node_uuid = ? AND kind = ?", nodeID, "expression").Take(&state).Error; err != nil || state.EffectiveVersionUUID == nil {
+	if through.ID == 0 {
 		return nil
 	}
-	var version model.DocumentVersion
-	if err := tx.Where("uuid = ?", *state.EffectiveVersionUUID).Take(&version).Error; err != nil {
+	return db.Model(&model.Notification{}).Where("recipient_uuid = ? AND problem_uuid = ? AND type IN ? AND id <= ? AND read_at IS NULL",
+		recipient, input.ProblemUUID, updates, through.ID).Update("read_at", time.Now().UTC()).Error
+}
+
+// WriteProblemAnswer 通知关注话题的其他用户有新有效回答。
+func WriteProblemAnswer(tx *gorm.DB, problem model.GraphProblem, answer model.ProblemAnswer) error {
+	return writeProblemUpdate(tx, problem, answer.AuthorUUID, model.Notification{
+		Type: app.ProblemAnswerAccepted, NodeUUID: &answer.NodeUUID,
+		Excerpt: limit(excerpt(answer.ExpressionSnapshot), 240), DedupeKey: "problem_answer:" + answer.UUID,
+	})
+}
+
+// WriteProblemRule 通知关注话题的其他用户规则已更新。
+func WriteProblemRule(tx *gorm.DB, problem model.GraphProblem, title string, version uint32) error {
+	problem.Title = title
+	return writeProblemUpdate(tx, problem, problem.AuthorUUID, model.Notification{
+		Type: app.ProblemRuleUpdated, DedupeKey: fmt.Sprintf("problem_rule:%s:%d", problem.UUID, version),
+	})
+}
+
+func writeProblemUpdate(tx *gorm.DB, problem model.GraphProblem, actor string, update model.Notification) error {
+	var recipients []string
+	if err := tx.Model(&model.ProblemFollow{}).Where("problem_uuid = ? AND user_uuid <> ?", problem.UUID, actor).Pluck("user_uuid", &recipients).Error; err != nil {
 		return err
 	}
-	if version.Mode != "update" || strings.TrimSpace(version.Markdown) == "" {
-		return nil
-	}
-	recipients, err := recipientsFor(tx, node.GraphUUID)
-	if err != nil {
-		return err
-	}
-	title := strings.TrimSpace(node.ExpressionTitle)
-	if title == "" {
-		title = firstLine(version.Markdown)
-	}
-	dedupe := "expression:" + version.UUID
+	update.ActorUUID = actor
+	update.ProblemUUID = &problem.UUID
+	update.GraphUUID = problem.GraphUUID
+	update.Title = problem.Title
 	for _, recipient := range recipients {
-		if recipient == version.ActorUUID {
-			continue
-		}
-		if err := create(tx, model.Notification{RecipientUUID: recipient, ActorUUID: version.ActorUUID, Type: "expression_published", GraphUUID: node.GraphUUID, NodeUUID: node.UUID, ExpressionVersionUUID: &version.UUID, Title: limit(title, 120), Excerpt: limit(excerpt(version.Markdown), 240), DedupeKey: dedupe}); err != nil {
+		update.RecipientUUID = recipient
+		if err := create(tx, update); err != nil {
 			return err
 		}
 	}
@@ -156,18 +172,6 @@ func create(tx *gorm.DB, row model.Notification) error {
 	row.UUID = id.New()
 	row.CreatedAt = time.Now().UTC()
 	return tx.Clauses(clause.OnConflict{Columns: []clause.Column{{Name: "recipient_uuid"}, {Name: "dedupe_key"}}, DoNothing: true}).Create(&row).Error
-}
-
-func recipientsFor(tx *gorm.DB, graph string) ([]string, error) {
-	var rows []struct{ UUID string }
-	if err := tx.Raw("SELECT user_uuid AS uuid FROM graph_follows WHERE graph_uuid = ?", graph).Scan(&rows).Error; err != nil {
-		return nil, err
-	}
-	out := make([]string, 0, len(rows))
-	for _, row := range rows {
-		out = append(out, row.UUID)
-	}
-	return out, nil
 }
 
 func firstLine(markdown string) string {
@@ -236,7 +240,7 @@ func WriteCitationsPublished(tx *gorm.DB, nodeID string) error {
 			}
 			if err := create(tx, model.Notification{
 				RecipientUUID: recipient, ActorUUID: target.AuthorUUID, Type: "citation_created",
-				GraphUUID: target.GraphUUID, NodeUUID: target.UUID, SourceNodeUUID: &ref.SourceNodeUUID,
+				GraphUUID: target.GraphUUID, NodeUUID: &target.UUID, SourceNodeUUID: &ref.SourceNodeUUID,
 				Title: limit("引用："+title, 120), Excerpt: limit(summary, 240), DedupeKey: "citation:" + ref.UUID,
 			}); err != nil {
 				return err
@@ -262,7 +266,7 @@ func WriteProblemBestReplaced(tx *gorm.DB, recipientID, actorID, graphID, proble
 		ActorUUID:     actorID,
 		Type:          "problem_best_replaced",
 		GraphUUID:     graphID,
-		NodeUUID:      nodeID,
+		NodeUUID:      &nodeID,
 		ProblemUUID:   &problemID,
 		Title:         limit(title, 120),
 		Excerpt:       limit(strings.TrimSpace(summary), 240),

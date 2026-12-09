@@ -110,9 +110,8 @@ func (t *updateMemoryTx) ClearExpressionExtras(string, string) error {
 	t.store.extrasCleared = true
 	return nil
 }
-func (t *updateMemoryTx) NotifyExpressionPublished(string) error { return nil }
-func (t *updateMemoryTx) NotifyCitationsPublished(string) error  { return nil }
-func (t *updateMemoryTx) Confirm(string, string, bool) error     { return nil }
+func (t *updateMemoryTx) NotifyCitationsPublished(string) error { return nil }
+func (t *updateMemoryTx) Confirm(string, string, bool) error    { return nil }
 func (t *updateMemoryTx) View(nodeID string) (catalogue.ActionView, error) {
 	return t.store.views[nodeID], nil
 }

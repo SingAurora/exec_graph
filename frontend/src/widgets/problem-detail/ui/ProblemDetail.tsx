@@ -11,6 +11,8 @@ import {
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { getNodeCode } from '../../../entities/action/lib/node-code'
+import { followingTabKeys } from '../../../entities/following/api/following'
+import { readProblemNotifications } from '../../../entities/notification/api/notifications'
 import type { ActionDocumentMode, ActionNode } from '../../../entities/action/model/types'
 import {
   problemKeys,
@@ -29,10 +31,12 @@ import type { Graph } from '../../../entities/graph/model/types'
 import type { UserProfile } from '../../../entities/profile/model/types'
 import { CreateProblemDialog, type ProblemFormValues } from '../../../features/problem/ui/CreateProblemDialog'
 import { RespondProblemDialog } from '../../../features/problem/ui/RespondProblemDialog'
+import { FollowButton } from '../../../features/follow/ui/FollowButton'
 import { formatFullPublicationTime, formatPublicationTime } from '../../../shared/lib/date'
 import { Avatar } from '../../../shared/ui/Avatar'
 import { ListSkeleton } from '../../../shared/ui/ListSkeleton'
 import { MarkdownContent } from '../../../shared/ui/MarkdownContent'
+import type { ReactNode } from 'react'
 
 const stanceLabels: Record<'adopt' | 'doubt' | 'reject', string> = {
   adopt: '认可',
@@ -173,6 +177,7 @@ type ProblemDetailContentProps = {
   submitError?: string
   latestResult?: ProblemAnswerView
   onEditRule?: () => void
+  followAction?: ReactNode
   onOpenRespond: () => void
   onOpenNode: (nodeUuid: string, mode?: ActionDocumentMode) => void
   onEditExpressionForProblem: (node: ActionNode) => void
@@ -190,6 +195,7 @@ export function ProblemDetailContent({
   submitError = '',
   latestResult,
   onEditRule,
+  followAction,
   onOpenRespond,
   onOpenNode,
   onEditExpressionForProblem,
@@ -229,7 +235,8 @@ export function ProblemDetailContent({
               {problem.title}
             </h1>
           </div>
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {followAction}
             {isProblemAuthor && onEditRule && (
               <button type="button" className="quiet-button" onClick={onEditRule}>
                 <Pencil size={14} />
@@ -375,6 +382,9 @@ export type ProblemDetailProps = {
   actions: ActionNode[]
   users: UserProfile[]
   currentUserUuid: string
+  following?: boolean
+  throughUpdateUuid?: string
+  onSetProblemFollow?: (following: boolean) => boolean | Promise<boolean>
   onOpenNode: (nodeUuid: string, mode?: ActionDocumentMode) => void
   onStartNewActionForProblem: (problemUuid: string, parentUuid?: string) => void
   onEditExpressionForProblem: (problemUuid: string, node: ActionNode) => void
@@ -388,6 +398,9 @@ export function ProblemDetail({
   submitNodeUuid,
   actions,
   currentUserUuid,
+  following = false,
+  throughUpdateUuid,
+  onSetProblemFollow,
   onOpenNode,
   onStartNewActionForProblem,
   onEditExpressionForProblem,
@@ -401,6 +414,7 @@ export function ProblemDetail({
   const [submitError, setSubmitError] = useState('')
   const [latestResult, setLatestResult] = useState<ProblemAnswerView>()
   const handledAutoSubmitRef = useRef<string>('')
+  const handledReadRef = useRef<string>('')
 
   const problemQuery = useQuery<ProblemView>({
     queryKey: problemKeys.detail(problemUuid),
@@ -412,6 +426,22 @@ export function ProblemDetail({
     queryFn: ({ signal }) => readProblemAnswers(problemUuid, page, 30, signal),
     enabled: Boolean(problemUuid),
   })
+
+  const readMutation = useMutation({
+    meta: { skipFirstLevelInvalidate: true },
+    mutationFn: (notificationUuid: string) => readProblemNotifications(problemUuid, notificationUuid),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: followingTabKeys.problems(currentUserUuid) })
+      void client.invalidateQueries({ queryKey: ['notifications', 'unread'] })
+    },
+  })
+  const readUpdates = readMutation.mutate
+  const detailReady = problemQuery.data?.uuid === problemUuid && answersQuery.isSuccess
+  useEffect(() => {
+    if (!currentUserUuid || !detailReady || !throughUpdateUuid || handledReadRef.current === throughUpdateUuid) return
+    handledReadRef.current = throughUpdateUuid
+    readUpdates(throughUpdateUuid)
+  }, [currentUserUuid, detailReady, readUpdates, throughUpdateUuid])
 
   const refreshProblem = (graphUuid?: string) => {
     void client.invalidateQueries({ queryKey: problemKeys.detail(problemUuid) })
@@ -495,6 +525,11 @@ export function ProblemDetail({
         submitError={submitError}
         latestResult={latestResult}
         onEditRule={() => setEditOpen(true)}
+        followAction={onSetProblemFollow ? (
+          <FollowButton kind="problem" name={problem.title} following={following} onChange={onSetProblemFollow} />
+        ) : onRequireLogin && (
+          <button type="button" className="quiet-button" onClick={onRequireLogin}>关注话题</button>
+        )}
         onOpenRespond={() => {
           if (!currentUserUuid) {
             onRequireLogin?.()

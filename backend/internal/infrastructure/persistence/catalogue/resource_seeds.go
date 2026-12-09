@@ -94,18 +94,21 @@ func (r *Repository) ProfileResourceNodeIDs(ctx context.Context, userUUID, resou
 // FollowingResourceNodeIDs 按资源选出关注页当前页的种子节点。
 func (r *Repository) FollowingResourceNodeIDs(ctx context.Context, userUUID, resource string, offset, limit int) ([]string, int, error) {
 	db := r.db.WithContext(ctx)
-	scope := func(q *gorm.DB) *gorm.DB {
-		return q.Where("n.graph_uuid IN (SELECT graph_uuid FROM graph_follows WHERE user_uuid = ?)", userUUID)
-	}
 	switch resource {
 	case "expression":
 		q := db.Table("action_nodes AS n").
 			Joins("JOIN graphs g ON g.uuid = n.graph_uuid AND g.deleted_at IS NULL").
+			Joins("JOIN notifications a ON a.node_uuid = n.uuid AND a.type = 'problem_answer_accepted' AND a.recipient_uuid = ?", userUUID).
 			Joins("JOIN action_document_states s ON s.node_uuid = n.uuid AND s.kind = 'expression'").
 			Joins("JOIN action_document_versions v ON v.uuid = s.effective_version_uuid").
 			Where("TRIM(v.markdown) <> ''")
-		q = scope(q)
-		return resourceRows(q, offset, limit)
+		var total int64
+		if err := q.Count(&total).Error; err != nil {
+			return nil, 0, err
+		}
+		var ids []string
+		err := q.Order("a.created_at DESC, a.id DESC").Offset(offset).Limit(limit).Pluck("n.uuid", &ids).Error
+		return ids, int(total), err
 	default:
 		return nil, 0, fault.New(fault.Invalid, "关注资源类型不合法")
 	}

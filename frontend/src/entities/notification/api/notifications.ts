@@ -3,11 +3,11 @@ import { getAPI, postAPI } from '../../../shared/api/client'
 export type NotificationActor = { uuid: string; name: string; avatar: string }
 export type NotificationView = {
   uuid: string
-  type: 'expression_published' | 'citation_created' | 'problem_best_replaced'
+  type: 'problem_answer_accepted' | 'problem_rule_updated' | 'citation_created' | 'problem_best_replaced'
   read: boolean
   actor?: NotificationActor
   graphUuid: string
-  nodeUuid: string
+  nodeUuid?: string
   expressionVersionUuid?: string
   sourceNodeUuid?: string
   problemUuid?: string
@@ -26,6 +26,11 @@ export function setNotificationRead(notificationUuid: string, read: boolean): Pr
   return postAPI('/api/commands/notifications/set', { notificationUuid, read })
 }
 
-export function readAllNotifications(type: 'expression_published' | 'citation_created' | 'problem_best_replaced'): Promise<unknown> {
+export function readAllNotifications(type: 'problem_answer_accepted' | 'citation_created' | 'problem_best_replaced'): Promise<unknown> {
   return postAPI('/api/commands/notifications/read-all', { type })
+}
+
+/** Marks topic updates through the newest notification displayed in the list. */
+export function readProblemNotifications(problemUuid: string, throughNotificationUuid: string): Promise<unknown> {
+  return postAPI('/api/commands/notifications/problem/read', { problemUuid, throughNotificationUuid })
 }

@@ -143,9 +143,10 @@ type ProfileStatsView struct {
 
 // FollowingView 是当前账户的显式关注集合。
 type FollowingView struct {
-	UserIDs  []string      `json:"userUuids"`
-	GraphIDs []string      `json:"graphUuids"`
-	Users    []ProfileView `json:"users"`
+	UserIDs    []string      `json:"userUuids"`
+	GraphIDs   []string      `json:"graphUuids"`
+	ProblemIDs []string      `json:"problemUuids"`
+	Users      []ProfileView `json:"users"`
 }
 
 // FeedUserTopExpressionView 是发现页用户在全站高被引的代表性表达。

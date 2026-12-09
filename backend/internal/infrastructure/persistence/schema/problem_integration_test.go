@@ -50,7 +50,7 @@ func TestProblemRuleOnlyMigration(t *testing.T) {
 	if err := db.Model(&problem).Update("description_markdown", "曾经的问题背景").Error; err != nil {
 		t.Fatal(err)
 	}
-	if err := db.Delete(&model.SchemaVersion{}, "version = ?", 36).Error; err != nil {
+	if err := db.Delete(&model.SchemaVersion{}, "version >= ?", 36).Error; err != nil {
 		t.Fatal(err)
 	}
 	if err := Migrate(ctx, db); err != nil {

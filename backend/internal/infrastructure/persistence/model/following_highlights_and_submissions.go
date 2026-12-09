@@ -25,6 +25,17 @@ type GraphFollow struct {
 // TableName 固定表名，避免依赖 ORM 复数推断。
 func (GraphFollow) TableName() string { return "graph_follows" }
 
+// ProblemFollow 保存账号对单个问题的关注关系。
+type ProblemFollow struct {
+	ID          uint64    `gorm:"column:id;type:bigint unsigned;primaryKey;autoIncrement;not null"`
+	UserUUID    string    `gorm:"column:user_uuid;type:char(36) CHARACTER SET ascii COLLATE ascii_bin;not null;uniqueIndex:uq_problem_follows_pair,priority:1;index:ix_problem_follows_reverse,priority:2"`
+	ProblemUUID string    `gorm:"column:problem_uuid;type:char(36) CHARACTER SET ascii COLLATE ascii_bin;not null;uniqueIndex:uq_problem_follows_pair,priority:2;index:ix_problem_follows_reverse,priority:1"`
+	CreatedAt   time.Time `gorm:"column:created_at;type:datetime(6);not null;default:CURRENT_TIMESTAMP(6)"`
+}
+
+// TableName 固定表名。
+func (ProblemFollow) TableName() string { return "problem_follows" }
+
 // ProfileHighlight 对应 profile_highlights，业务规则由 application 用例校验。
 type ProfileHighlight struct {
 	ID        uint64    `gorm:"column:id;type:bigint unsigned;primaryKey;autoIncrement;not null;check:ck_profile_highlights,(position BETWEEN 1 AND 5)"`

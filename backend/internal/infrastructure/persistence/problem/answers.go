@@ -147,6 +147,9 @@ func (t *problemTransaction) LoadSubmissionCandidate(actorID, problemID, nodeID 
 
 // CommitAnswer 锁住问题行写入 AI 评审结果，并在超越时推进最佳代数及发送通知。
 func (t *problemTransaction) CommitAnswer(record app.SaveAnswerRecord) (app.AnswerView, error) {
+	if _, err := t.LockGraph(record.GraphID); err != nil {
+		return app.AnswerView{}, err
+	}
 	var prob model.GraphProblem
 	err := t.DB.Clauses(clause.Locking{Strength: "UPDATE"}).Where("uuid = ?", record.ProblemID).Take(&prob).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -220,6 +223,9 @@ func (t *problemTransaction) CommitAnswer(record app.SaveAnswerRecord) (app.Answ
 			bestMap[prob.UUID] = record.AnswerID
 		}
 		if err := t.DB.Model(&model.GraphProblem{}).Where("uuid = ?", prob.UUID).Updates(updates).Error; err != nil {
+			return app.AnswerView{}, err
+		}
+		if err := notificationpersist.WriteProblemAnswer(t.DB, prob, row); err != nil {
 			return app.AnswerView{}, err
 		}
 		if becomesBest && prevBestAuthor != "" {
