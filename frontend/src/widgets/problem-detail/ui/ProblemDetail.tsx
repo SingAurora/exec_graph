@@ -256,7 +256,7 @@ export function ProblemDetailContent({
 
         <div className="mt-4 rounded-lg border border-line/80 bg-paper px-4 py-3">
           <div className="text-xs font-semibold text-ink">回应与评优标准</div>
-          <p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-copy">{problem.ruleText}</p>
+          <MarkdownContent markdown={problem.ruleText} className="mt-1 text-copy" />
         </div>
       </section>
 

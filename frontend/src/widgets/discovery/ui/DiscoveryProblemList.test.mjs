@@ -35,7 +35,7 @@ const makeProblem = (overrides = {}) => ({
   title: '如何把番茄面的汤底熬浓又不糊锅',
   descriptionMarkdown: '总结稳定不糊锅、汤底醇厚的做法。',
   citationRule: 'cite_best',
-  ruleText: '需结合实际操作与火候控制参数。',
+  ruleText: '- 记录**火候**和时间。\n- 提供对照结果。',
   bestAnswerUuid: 'ans-2',
   bestNodeUuid: 'node-2',
   bestGeneration: 2,
@@ -50,7 +50,7 @@ const makeProblem = (overrides = {}) => ({
 })
 
 describe('DiscoveryProblemList', () => {
-  test('shows problem backgrounds and participation status without previewing rules or answers', () => {
+  test('places the rule summary and best expression above a compact graph and answer count footer', () => {
     const html = renderToStaticMarkup(createElement(DiscoveryProblemList, {
       problems: [
         makeProblem(),
@@ -72,21 +72,20 @@ describe('DiscoveryProblemList', () => {
       onOpenProblem() {},
       onOpenGraph() {},
     }))
-    expect(html).toContain('如何把番茄面的汤底熬浓又不糊锅')
-    expect(html).toContain('总结稳定不糊锅、汤底醇厚的做法。')
-    expect(html).toContain('一锅番茄面的复盘与引用')
-    expect(html).toContain('href="#profile?userUuid=user-1"')
-    expect(html).toContain('>乔</span>')
-    expect(html).toContain('3 条有效回答')
-    expect(html).toContain('最近演进')
+    const [answered, unanswered] = html.match(/<article[\s\S]*?<\/article>/g)
+    expect(answered).toContain('如何把番茄面的汤底熬浓又不糊锅')
+    expect(answered).toContain('总结稳定不糊锅、汤底醇厚的做法。')
+    expect(answered).toContain('记录火候和时间。 提供对照结果。')
+    expect(answered.indexOf('记录火候和时间。')).toBeLessThan(answered.indexOf('>最佳</span>'))
+    expect(answered).toContain('喵酱不熬夜')
+    expect(answered).toContain('做法可以参考，分量得自己拿准')
+    expect(answered).toMatch(/<footer[^>]*>[\s\S]*一锅番茄面的复盘与引用[\s\S]*data-tooltip="3 条有效回答"[^>]*>[\s\S]*<\/svg>3<\/span><\/footer>/)
 
-    expect(html).toContain('带饭第二天复热怎么避免青菜发黄变软')
-    expect(html).toContain('收集实测有效的选菜与装盒细节。')
-    expect(html).toContain('待首答')
-    expect(html).toContain('发起于')
-    expect(html).toContain('一周便当记录')
+    expect(unanswered).toContain('收集实测有效的选菜与装盒细节。')
+    expect(unanswered).not.toContain('>最佳</span>')
+    expect(unanswered).toMatch(/<footer[^>]*>[\s\S]*一周便当记录[\s\S]*data-tooltip="0 条有效回答"[^>]*>[\s\S]*<\/svg>0<\/span><\/footer>/)
 
-    for (const hiddenDetail of ['须引用当前最佳', '自由引用', '需结合实际操作与火候控制参数。', '代最佳', '喵酱不熬夜', '节点 Xyz789', '做法可以参考，分量得自己拿准', '0 条有效回答']) {
+    for (const hiddenDetail of ['须引用当前最佳', '自由引用', '代最佳', '**火候**', '节点 Xyz789', '先炒出红油后分两次加开水', '发起于', '最近演进', '待首答']) {
       expect(html).not.toContain(hiddenDetail)
     }
   })

@@ -1,37 +1,26 @@
-import { MessageSquare } from 'lucide-react'
+import { MessageCircle, Network } from 'lucide-react'
 import { GraphContextLink } from '../../graph/ui/GraphContextLink'
-import type { UserProfile } from '../../profile/model/types'
-import { ProfilePreview } from '../../profile/ui/ProfilePreview'
-import { formatFullPublicationTime, formatPublicationTime } from '../../../shared/lib/date'
 import { getMarkdownSummary } from '../../../shared/lib/markdownSummary'
 import { getSearchExcerpt } from '../../../shared/lib/search'
-import { Avatar } from '../../../shared/ui/Avatar'
 import { HighlightedText } from '../../../shared/ui/HighlightedText'
+import { Tooltip } from '../../../shared/ui/tooltip/Tooltip'
 import type { ProblemView } from '../model/types'
 
 type ProblemListRowProps = {
   problem: ProblemView
-  authorProfile?: UserProfile
   searchQuery?: string
   onOpen: () => void
   onOpenGraph?: (graphUuid: string) => void
 }
 
-/** 两处问题列表共用的条目，提供问题、发起人和所属图的独立入口。 */
-export function ProblemListRow({ problem, authorProfile, searchQuery, onOpen, onOpenGraph }: ProblemListRowProps) {
+/** 两处问题列表共用的条目，展示规则、最佳回答和有效回答数。 */
+export function ProblemListRow({ problem, searchQuery, onOpen, onOpenGraph }: ProblemListRowProps) {
   const background = getMarkdownSummary(problem.descriptionMarkdown)
   const excerpt = searchQuery ? getSearchExcerpt(background, searchQuery) : background
-  const author = authorProfile ?? problem.author
-  const authorName = author?.name ?? problem.authorUuid
-  const hasAnswers = problem.answerCount > 0
-  const activityTime = hasAnswers ? problem.lastActivityAt : problem.createdAt
-  const authorClassName = 'relative z-10 inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-sm hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal'
-  const authorContent = (
-    <>
-      <Avatar profile={author} label={authorName.slice(0, 1)} size="small" />
-      <span className="truncate">{authorName}</span>
-    </>
-  )
+  const rule = getMarkdownSummary(problem.ruleText)
+  const ruleExcerpt = searchQuery ? getSearchExcerpt(rule, searchQuery) : rule
+  const best = problem.bestAnswer
+  const answerCountLabel = `${problem.answerCount} 条有效回答`
 
   return (
     <article className="relative isolate min-w-0 py-5" data-problem-id={problem.uuid}>
@@ -51,32 +40,37 @@ export function ProblemListRow({ problem, authorProfile, searchQuery, onOpen, on
         </p>
       )}
 
-      <footer className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs leading-5 text-muted">
-        {onOpenGraph && (
-          <div className="relative z-10 inline-flex min-w-0 max-w-full items-center">
+      {ruleExcerpt && (
+        <p className="mt-2 line-clamp-2 text-sm leading-6 wrap-break-word text-copy">
+          <span className="mr-2 text-xs font-medium text-muted">规则</span>
+          <HighlightedText text={ruleExcerpt} query={searchQuery} />
+        </p>
+      )}
+
+      {best && (
+        <div className="mt-1.5 flex min-w-0 items-baseline gap-2 text-sm leading-6">
+          <span className="shrink-0 text-xs font-medium text-signal">最佳</span>
+          <span className="max-w-[35%] truncate text-muted">{best.author?.name ?? best.authorUuid}</span>
+          <span className="min-w-0 truncate text-copy">{best.expressionTitle.trim() || '未命名表达'}</span>
+        </div>
+      )}
+
+      <footer className="mt-2.5 flex min-w-0 items-center gap-3 text-xs leading-5 text-muted">
+        {onOpenGraph ? (
+          <div className="relative z-10 inline-flex min-w-0 items-center">
             <GraphContextLink id={problem.graphUuid} title={problem.graphTitle} onOpen={onOpenGraph} />
           </div>
-        )}
-        {authorProfile ? (
-          <ProfilePreview profile={authorProfile} userUuid={problem.authorUuid} className={authorClassName}>
-            {authorContent}
-          </ProfilePreview>
         ) : (
-          <a
-            href={`#profile?userUuid=${encodeURIComponent(problem.authorUuid)}`}
-            className={authorClassName}
-            title={`查看 ${authorName} 的个人资料`}
-          >
-            {authorContent}
-          </a>
+          <span className="inline-flex min-w-0 items-center gap-1.5">
+            <Network size={12} className="shrink-0" />
+            <span className="truncate">{problem.graphTitle ?? '行动图'}</span>
+          </span>
         )}
-        <time className="relative z-10 cursor-text" dateTime={activityTime} title={formatFullPublicationTime(activityTime)}>
-          {hasAnswers ? '最近演进' : '发起于'} {formatPublicationTime(activityTime)}
-        </time>
-        <span className="ml-auto inline-flex items-center gap-1 whitespace-nowrap tabular-nums">
-          <MessageSquare size={12} />
-          {hasAnswers ? `${problem.answerCount} 条有效回答` : '待首答'}
-        </span>
+        <Tooltip content={answerCountLabel}>
+          <span className="relative z-10 ml-auto inline-flex shrink-0 items-center gap-1 tabular-nums" data-tooltip={answerCountLabel}>
+            <MessageCircle size={12} />{problem.answerCount}
+          </span>
+        </Tooltip>
       </footer>
     </article>
   )

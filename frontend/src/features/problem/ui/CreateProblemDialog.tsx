@@ -141,7 +141,9 @@ export function CreateProblemForm({ problem, onClose, onSubmit }: Omit<CreatePro
 
         <div className="grid gap-1.5">
           <div className="flex items-center justify-between text-sm font-medium">
-            <label htmlFor="problem-rule-text">回应与评优标准</label>
+            <label htmlFor="problem-rule-text">
+              回应与评优标准 <span className="text-xs font-normal text-muted">支持 Markdown</span>
+            </label>
             <span className={`text-xs tabular-nums ${ruleError ? 'text-coral' : 'text-muted'}`}>
               {ruleLength}/{PROBLEM_RULE_LIMIT}
             </span>
