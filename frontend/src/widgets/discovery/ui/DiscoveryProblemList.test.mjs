@@ -75,7 +75,7 @@ describe('DiscoveryProblemList', () => {
 
     expect(html).toContain('如何把番茄面的汤底熬浓又不糊锅')
     expect(html).toContain('须引用当前最佳')
-    expect(html).toContain('第 2 代最佳')
+    expect(html).not.toContain('代最佳')
     expect(html).toContain('喵酱不熬夜')
     expect(html).toContain('节点 Xyz789')
     expect(html).toContain('做法可以参考，分量得自己拿准')
@@ -85,7 +85,8 @@ describe('DiscoveryProblemList', () => {
     expect(html).toContain('带饭第二天复热怎么避免青菜发黄变软')
     expect(html).toContain('自由引用')
     expect(html).toContain('收集实测有效的选菜与装盒细节。')
-    expect(html).toContain('暂无回答 · 成为第 1 代最佳')
+    expect(html).toContain('暂无回答')
+    expect(html).not.toContain('代最佳')
     expect(html).toContain('一周便当记录')
     expect(html).not.toContain('aria-')
 
