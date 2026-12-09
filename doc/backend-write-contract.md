@@ -83,9 +83,10 @@ type DocumentUpdate =
 | --- | --- | --- |
 | `/problems/create` | `title`（最多 64 字）、`descriptionMarkdown`（最多 2048 字）、`citationRule`（`cite_best` / `cite_latest` / `open`）、`ruleText`（最多 2048 字），需携带 `Idempotency-Key` | 新建的 `ProblemView` |
 | `/problems/update` | `problemUuid`、`expectedVersion`、`title`、`descriptionMarkdown`、`citationRule`、`ruleText` | 更新后的 `ProblemView` |
-| `/problems/answer/create` | `problemUuid`、`nodeUuid`（需属于同图本人含非空表达节点），需携带 `Idempotency-Key` | `ProblemAnswerView`（含合规状态、最佳代数与 `reviewReasoningMarkdown`） |
+| `/problems/answer/create` | `problemUuid`、`nodeUuid`（需属于同图本人含非空表达节点，且尚未作为有效回答关联其他问题），需携带 `Idempotency-Key` | `ProblemAnswerView`（含合规状态、最佳代数与 `reviewReasoningMarkdown`） |
 
 - 任意登录用户可在公开行动图下发起问题；仅有问题发起人可修改问题规则（需匹配 `expectedVersion`）。
+- 每条表达最多作为有效回答关联一个问题；若该节点已关联当前或其它问题（`accepted`），服务端拒绝再次提交。
 - 存在有效回答后，`cite_best` 要求回答节点已显式引用当前最佳回答，`cite_latest` 要求已显式引用上一条有效回答；不满足时服务端拒绝。
 - 首条通过规则校验的合规回答自动成为第 1 代最佳；后续合规回答由平台分析 AI 对照问题规则与当前最佳回答生成公开透明的中文推理链（`reviewReasoningMarkdown`），判定超越时递增 `bestGeneration` 并向原擂主写入 `problem_best_replaced` 通知（本人自刷不发）。
 - 未通过规则校验的提交记录为 `rejected`，保留拒绝理由与推理链供作者修改表达后重新提交。

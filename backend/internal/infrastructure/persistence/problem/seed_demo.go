@@ -116,15 +116,6 @@ func SeedDemoProblems(ctx context.Context, db *gorm.DB) (SeedDemoProblemsReport,
 
 			for _, ans := range spec.Answers {
 				answerUUID := id.Demo("problem-answer", ans.Alias)
-				var existingAnsCount int64
-				if err := tx.Model(&model.ProblemAnswer{}).Where("uuid = ?", answerUUID).Count(&existingAnsCount).Error; err != nil {
-					return fmt.Errorf("查询演示回答 %s: %w", ans.Alias, err)
-				}
-				if existingAnsCount > 0 {
-					report.AnswersSkipped++
-					continue
-				}
-
 				node, err := loadSeedNode(tx, ans.NodeUUID)
 				if err != nil {
 					return err
@@ -135,6 +126,31 @@ func SeedDemoProblems(ctx context.Context, db *gorm.DB) (SeedDemoProblemsReport,
 				snapshot, err := loadSeedExpressionSnapshot(tx, node)
 				if err != nil {
 					return err
+				}
+
+				var existingAns model.ProblemAnswer
+				ansFindErr := tx.Where("uuid = ?", answerUUID).Take(&existingAns).Error
+				if ansFindErr != nil && !errors.Is(ansFindErr, gorm.ErrRecordNotFound) {
+					return fmt.Errorf("查询演示回答 %s: %w", ans.Alias, ansFindErr)
+				}
+				if ansFindErr == nil {
+					if existingAns.NodeUUID != node.UUID {
+						if err := tx.Model(&model.ProblemAnswer{}).Where("uuid = ?", answerUUID).Updates(map[string]any{
+							"node_uuid":                 node.UUID,
+							"author_uuid":               node.AuthorUUID,
+							"expression_snapshot":       snapshot,
+							"review_summary":            ans.ReviewSummary,
+							"review_reasoning_markdown": ans.ReviewReasoningRaw,
+						}).Error; err != nil {
+							return fmt.Errorf("同步演示回答节点 %s: %w", ans.Alias, err)
+						}
+						if existingProblem.BestAnswerUUID != nil && *existingProblem.BestAnswerUUID == answerUUID {
+							bestNodeUUID = &node.UUID
+							newAnswersAdded = true
+						}
+					}
+					report.AnswersSkipped++
+					continue
 				}
 
 				var comparedBestUUID *string
@@ -336,14 +352,14 @@ func buildDemoProblemSpecs() []demoProblemSpec {
 			Answers: []demoAnswerSpec{
 				{
 					Alias:          "quick-weeknight-noodles-a1",
-					NodeUUID:       "c0f28d83-1e30-41e0-9e16-9ca72a0746ff",
+					NodeUUID:       "4f198b37-b5d9-446a-ab55-de7bede2853c",
 					BestGeneration: 1,
 					IsBest:         true,
 					MinutesOffset:  145,
-					ReviewSummary:  "首条合规回答：提出了快手复现时保留核心步骤与取舍次要步骤的原则，成为第 1 代最佳。",
+					ReviewSummary:  "首条合规回答：优先盘点并用完手边快过期食材的一锅煮方案，省事省心，成为第 1 代最佳。",
 					ReviewReasoningRaw: `### 第一步：规则合规检查
 - **引用规则**：开放讨论规则（` + "`open`" + `），无强制指定引用。
-- **文本要求校验**：内容基于真实复现实践，明确区分了核心步骤与可替换细节。
+- **文本要求校验**：结合实际下班清理冰箱剩菜与快手煮面经历，落实了省时和低洗碗负担的要求。
 
 ### 第二步：最佳回答评选
 - 作为问题下首条有效回答，成为 **第 1 代最佳回答**。`,
@@ -355,7 +371,7 @@ func buildDemoProblemSpecs() []demoProblemSpec {
 					BestGeneration:    2,
 					IsBest:            true,
 					MinutesOffset:     180,
-					ReviewSummary:     "更明确界定了复现前提条件不对齐时的边界处理，帮助后来者避免盲目照搬导致翻车，晋升第 2 代最佳。",
+					ReviewSummary:     "接续清库存思路并补齐了复现条件不对齐时的边界处理，防止照搬翻车，晋升第 2 代最佳。",
 					ReviewReasoningRaw: `### 第一步：规则合规检查
 - **引用规则**：开放讨论规则（` + "`open`" + `），合规通过。
 - **文本要求校验**：指出当厨房条件与原方案不一致时，不应把偏离条件的尝试直接算作复现失败，贴合“前置条件透明”要求。

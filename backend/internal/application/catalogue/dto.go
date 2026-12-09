@@ -109,29 +109,29 @@ type ActionProblemTag struct {
 
 // ActionView 与前端 ActionContextNode 对应，nil 文档表示继承，空字符串表示清空。
 type ActionView struct {
-	ID                     string             `json:"uuid"`
-	GraphID                string             `json:"graphUuid"`
-	Number                 uint32             `json:"number"`
-	Code                   string             `json:"code"`
-	ParentID               string             `json:"parentUuid,omitempty"`
-	MergedParentIDs        []string           `json:"mergedParentUuids,omitempty"`
-	AuthorID               string             `json:"authorUuid"`
-	Author                 *ProfileView       `json:"author,omitempty"`
-	Title                  string             `json:"-"`
-	ExpressionTitle        string             `json:"expressionTitle,omitempty"`
-	CitationCount          int64              `json:"citationCount"`
-	Markdown               string             `json:"markdown"`
-	ObjectiveMarkdown      string             `json:"objectiveMarkdown"`
-	ExpressionMarkdown     *string            `json:"expressionMarkdown,omitempty"`
-	ExpressionSupplement   *Revision          `json:"expressionSupplement,omitempty"`
-	Citations              []CitationView     `json:"citations"`
-	ContextSnapshot        *ContextSnapshot   `json:"contextSnapshot,omitempty"`
-	Images                 []Image            `json:"images"`
-	Conversation           []Message          `json:"conversation"`
-	ExpressionConversation []Message          `json:"expressionConversation,omitempty"`
-	Problems               []ActionProblemTag `json:"problems,omitempty"`
-	Version                uint32             `json:"version"`
-	CreatedAt              time.Time          `json:"createdAt"`
+	ID                     string            `json:"uuid"`
+	GraphID                string            `json:"graphUuid"`
+	Number                 uint32            `json:"number"`
+	Code                   string            `json:"code"`
+	ParentID               string            `json:"parentUuid,omitempty"`
+	MergedParentIDs        []string          `json:"mergedParentUuids,omitempty"`
+	AuthorID               string            `json:"authorUuid"`
+	Author                 *ProfileView      `json:"author,omitempty"`
+	Title                  string            `json:"-"`
+	ExpressionTitle        string            `json:"expressionTitle,omitempty"`
+	CitationCount          int64             `json:"citationCount"`
+	Markdown               string            `json:"markdown"`
+	ObjectiveMarkdown      string            `json:"objectiveMarkdown"`
+	ExpressionMarkdown     *string           `json:"expressionMarkdown,omitempty"`
+	ExpressionSupplement   *Revision         `json:"expressionSupplement,omitempty"`
+	Citations              []CitationView    `json:"citations"`
+	ContextSnapshot        *ContextSnapshot  `json:"contextSnapshot,omitempty"`
+	Images                 []Image           `json:"images"`
+	Conversation           []Message         `json:"conversation"`
+	ExpressionConversation []Message         `json:"expressionConversation,omitempty"`
+	Problem                *ActionProblemTag `json:"problem,omitempty"`
+	Version                uint32            `json:"version"`
+	CreatedAt              time.Time         `json:"createdAt"`
 }
 
 // ProfileStatsView 是个人资料卡与主页需要的统计信息。

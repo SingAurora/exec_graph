@@ -26,13 +26,10 @@ const makeNode = (overrides = {}) => ({
   ...overrides,
 })
 
-describe('ActionPostList problem tags', () => {
-  test('renders # problem tags above graph context link in expression mode without nesting in button', () => {
+describe('ActionPostList problem tag', () => {
+  test('renders # problem tag above graph context link in expression mode without nesting in button', () => {
     const node = makeNode({
-      problems: [
-        { uuid: 'prob-1', title: '如何把番茄面的汤底熬浓又不糊锅' },
-        { uuid: 'prob-2', title: '下班后半小时快手煮面的最小步骤' },
-      ],
+      problem: { uuid: 'prob-1', title: '如何把番茄面的汤底熬浓又不糊锅' },
     })
     const html = renderToStaticMarkup(createElement(ActionPostList, {
       nodes: [node],
@@ -43,26 +40,23 @@ describe('ActionPostList problem tags', () => {
       renderContext: () => createElement('a', { href: '#graph?graphUuid=graph-1' }, '一锅番茄面的复盘与引用'),
     }))
 
-    const firstHref = `#problem?${new globalThis.URLSearchParams({ graphUuid: 'graph-1', problemUuid: 'prob-1' }).toString()}`.replaceAll('&', '&amp;')
-    const secondHref = `#problem?${new globalThis.URLSearchParams({ graphUuid: 'graph-1', problemUuid: 'prob-2' }).toString()}`.replaceAll('&', '&amp;')
-    expect(html).toContain(firstHref)
-    expect(html).toContain(secondHref)
+    const href = `#problem?${new globalThis.URLSearchParams({ graphUuid: 'graph-1', problemUuid: 'prob-1' }).toString()}`.replaceAll('&', '&amp;')
+    expect(html).toContain(href)
     expect(html).toContain('如何把番茄面的汤底熬浓又不糊锅')
-    expect(html).toContain('下班后半小时快手煮面的最小步骤')
     expect(html).not.toContain('aria-')
 
-    const firstTagIndex = html.indexOf('如何把番茄面的汤底熬浓又不糊锅')
+    const tagIndex = html.indexOf('如何把番茄面的汤底熬浓又不糊锅')
     const graphIndex = html.indexOf('一锅番茄面的复盘与引用')
-    expect(firstTagIndex).toBeGreaterThan(-1)
-    expect(graphIndex).toBeGreaterThan(firstTagIndex)
+    expect(tagIndex).toBeGreaterThan(-1)
+    expect(graphIndex).toBeGreaterThan(tagIndex)
 
     const buttonSection = html.match(/<button[\s\S]*?<\/button>/)?.[0] ?? ''
     expect(buttonSection).not.toContain('#problem?')
   })
 
-  test('does not render problem tags in objective mode or when problems are empty', () => {
+  test('does not render problem tag in objective mode or when problem is absent', () => {
     const node = makeNode({
-      problems: [{ uuid: 'prob-1', title: '如何把番茄面的汤底熬浓又不糊锅' }],
+      problem: { uuid: 'prob-1', title: '如何把番茄面的汤底熬浓又不糊锅' },
     })
     const objectiveHtml = renderToStaticMarkup(createElement(ActionPostList, {
       nodes: [node],
@@ -74,7 +68,7 @@ describe('ActionPostList problem tags', () => {
     expect(objectiveHtml).not.toContain('#problem?')
     expect(objectiveHtml).not.toContain('如何把番茄面的汤底熬浓又不糊锅')
 
-    const emptyNode = makeNode({ problems: [] })
+    const emptyNode = makeNode()
     const emptyHtml = renderToStaticMarkup(createElement(ActionPostList, {
       nodes: [emptyNode],
       actions: [emptyNode],

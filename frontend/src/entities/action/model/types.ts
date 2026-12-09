@@ -58,7 +58,7 @@ export type ActionNode = {
   expressionMarkdown?: string
   expressionSupplement?: ActionDocumentRevision
   expressionConversation?: ActionExpressionMessage[]
-  problems?: ActionProblemTag[]
+  problem?: ActionProblemTag
   contextSnapshot?: { directNodeUuids: string[]; historyNodeCount: number; guide?: string }
   images: PostImage[]
   conversation: ChatMessage[]

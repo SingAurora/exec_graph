@@ -97,14 +97,8 @@ func (t *problemTransaction) LoadSubmissionCandidate(actorID, problemID, nodeID 
 	if strings.TrimSpace(candidate.ExpressionMarkdown) == "" {
 		return zero, fault.New(fault.Invalid, "请先为该节点生成非空表达后再提交评审")
 	}
-	var acceptedCount int64
-	if err := t.DB.Model(&model.ProblemAnswer{}).
-		Where("problem_uuid = ? AND node_uuid = ? AND review_status = ?", problemID, nodeID, app.ReviewStatusAccepted).
-		Count(&acceptedCount).Error; err != nil {
+	if err := ensureNodeNotAcceptedForAnyProblem(t.DB, problemID, nodeID); err != nil {
 		return zero, err
-	}
-	if acceptedCount > 0 {
-		return zero, fault.New(fault.Conflict, "该节点已作为有效回答提交过此问题")
 	}
 
 	citations, err := loadNodeCitations(t.DB, []string{nodeID})
@@ -162,14 +156,8 @@ func (t *problemTransaction) CommitAnswer(record app.SaveAnswerRecord) (app.Answ
 		return app.AnswerView{}, err
 	}
 
-	var existingAccepted int64
-	if err := t.DB.Model(&model.ProblemAnswer{}).
-		Where("problem_uuid = ? AND node_uuid = ? AND review_status = ?", record.ProblemID, record.NodeID, app.ReviewStatusAccepted).
-		Count(&existingAccepted).Error; err != nil {
+	if err := ensureNodeNotAcceptedForAnyProblem(t.DB, record.ProblemID, record.NodeID); err != nil {
 		return app.AnswerView{}, err
-	}
-	if existingAccepted > 0 {
-		return app.AnswerView{}, fault.New(fault.Conflict, "该节点已作为有效回答提交过此问题")
 	}
 
 	status := app.ReviewStatusRejected
@@ -414,4 +402,21 @@ func loadNodeCitations(db *gorm.DB, nodeIDs []string) (map[string][]app.Citation
 		})
 	}
 	return out, nil
+}
+
+func ensureNodeNotAcceptedForAnyProblem(db *gorm.DB, problemID, nodeID string) error {
+	var existing model.ProblemAnswer
+	err := db.Select("problem_uuid").
+		Where("node_uuid = ? AND review_status = ?", nodeID, app.ReviewStatusAccepted).
+		Take(&existing).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if existing.ProblemUUID == problemID {
+		return fault.New(fault.Conflict, "该节点已作为有效回答提交过此问题")
+	}
+	return fault.New(fault.Conflict, "该表达已关联其他问题，每条表达最多关联一个问题")
 }

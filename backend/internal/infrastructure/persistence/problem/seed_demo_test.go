@@ -49,18 +49,13 @@ func TestBuildDemoProblemSpecsConstraints(t *testing.T) {
 				hasNonBestAccepted = true
 			}
 			nodeProblems[ans.NodeUUID]++
+			if nodeProblems[ans.NodeUUID] > 1 {
+				t.Fatalf("演示节点 %s 被关联到多个问题（约定最多关联 1 个问题）", ans.NodeUUID)
+			}
 		}
 	}
 
-	hasMultiProblemNode := false
-	for _, count := range nodeProblems {
-		if count > 1 {
-			hasMultiProblemNode = true
-			break
-		}
-	}
-
-	if !hasEmpty || !hasMultiGen || !hasNonBestAccepted || !hasMultiProblemNode {
-		t.Fatalf("演示数据集未完整覆盖全部状态: empty=%v multiGen=%v nonBest=%v multiProblemNode=%v", hasEmpty, hasMultiGen, hasNonBestAccepted, hasMultiProblemNode)
+	if !hasEmpty || !hasMultiGen || !hasNonBestAccepted {
+		t.Fatalf("演示数据集未完整覆盖全部状态: empty=%v multiGen=%v nonBest=%v", hasEmpty, hasMultiGen, hasNonBestAccepted)
 	}
 }

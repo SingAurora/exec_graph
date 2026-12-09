@@ -112,6 +112,8 @@ export function RespondProblemBody({
             </p>
           ) : (
             myExpressionNodes.map((node) => {
+              const attachedProblem = node.problem
+              const isAttachedToCurrent = attachedProblem?.uuid === problem.uuid
               const hasRequiredCite = !requiredTargetUuid || (node.citations ?? []).some((cite) => cite.sourceUuid === requiredTargetUuid)
               const summary = node.expressionTitle || getMarkdownSummary(node.expressionMarkdown ?? '') || `节点 ${getNodeCode(node)}`
               return (
@@ -120,9 +122,13 @@ export function RespondProblemBody({
                   className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-paper px-3.5 py-3"
                 >
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2 text-xs text-muted">
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
                       <span className="font-medium text-ink">节点 {getNodeCode(node)}</span>
-                      {hasRequiredCite ? (
+                      {attachedProblem ? (
+                        <span className="truncate text-muted">
+                          {isAttachedToCurrent ? '已回应本问题' : `已关联：# ${attachedProblem.title}`}
+                        </span>
+                      ) : hasRequiredCite ? (
                         <span className="inline-flex items-center gap-1 text-emerald-700">
                           <CheckCircle2 size={12} />满足引用要求
                         </span>
@@ -135,7 +141,11 @@ export function RespondProblemBody({
                     <p className="mt-1 truncate text-sm font-medium text-ink">{summary}</p>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
-                    {hasRequiredCite ? (
+                    {attachedProblem ? (
+                      <span className="text-xs text-muted">
+                        {isAttachedToCurrent ? '已提交' : '每条表达最多关联一个问题'}
+                      </span>
+                    ) : hasRequiredCite ? (
                       <button
                         type="button"
                         className="primary-button"

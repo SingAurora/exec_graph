@@ -227,7 +227,7 @@ func (r *Repository) actions(ctx context.Context, nodes []model.ActionNode) ([]a
 	for i := range result {
 		result[i].CitationCount = citationCounts[result[i].ID]
 	}
-	// 读取每条表达已通过评审的关联图下问题；同一节点对同一问题可能提交过多次，按首次通过顺序去重。
+	// 读取每条表达已通过评审的关联图下问题（每条表达最多关联一个问题）。
 	var problemRows []struct {
 		NodeUUID    string
 		ProblemUUID string
@@ -241,18 +241,12 @@ func (r *Repository) actions(ctx context.Context, nodes []model.ActionNode) ([]a
 		Scan(&problemRows).Error; err != nil {
 		return nil, fmt.Errorf("读取行动关联问题: %w", err)
 	}
-	seenNodeProblem := map[string]bool{}
 	for _, row := range problemRows {
-		key := row.NodeUUID + ":" + row.ProblemUUID
-		if seenNodeProblem[key] {
-			continue
-		}
-		seenNodeProblem[key] = true
 		node := byID[row.NodeUUID]
-		if node == nil {
+		if node == nil || node.Problem != nil {
 			continue
 		}
-		node.Problems = append(node.Problems, app.ActionProblemTag{UUID: row.ProblemUUID, Title: row.Title})
+		node.Problem = &app.ActionProblemTag{UUID: row.ProblemUUID, Title: row.Title}
 	}
 	return result, nil
 }
