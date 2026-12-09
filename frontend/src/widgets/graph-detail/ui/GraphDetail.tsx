@@ -358,14 +358,25 @@ export function GraphDetail({
                                     size={16}/>设置</span></TabsTrigger>}
                             </TabsList>
                         </div>
-                        <button
-                            type="button"
-                            title="打开悬浮画布探索节点关系"
-                            onClick={openExplore}
-                            className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-signal/35 bg-signal-soft px-3 py-1.5 text-xs font-medium text-signal transition hover:border-signal hover:bg-signal hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
-                        >
-                            <Sparkles size={14}/>探索
-                        </button>
+                        <div className="flex shrink-0 items-center gap-2">
+                            <button
+                                ref={createProblemButtonRef}
+                                type="button"
+                                title="在这张行动图下发起新问题"
+                                onClick={openCreateProblem}
+                                className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1.5 text-xs font-medium text-ink transition hover:border-signal/45 hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+                            >
+                                <Plus size={14}/>发起问题
+                            </button>
+                            <button
+                                type="button"
+                                title="打开悬浮画布探索节点关系"
+                                onClick={openExplore}
+                                className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-signal/35 bg-signal-soft px-3 py-1.5 text-xs font-medium text-signal transition hover:border-signal hover:bg-signal hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+                            >
+                                <Sparkles size={14}/>探索
+                            </button>
+                        </div>
                     </div>
                     {(activeTab === 'expressions' || activeTab === 'problems' || activeTab === 'facts') && (
                         <div className="mt-3 grid grid-cols-[minmax(0,1fr)_220px] gap-7 max-[800px]:grid-cols-1">
@@ -387,28 +398,17 @@ export function GraphDetail({
                                     </>
                                 )}
                                 {activeTab === 'problems' && (
-                                    <>
-                                        <div className="min-w-0 flex-1">
-                                            <SearchInput
-                                                label="问题"
-                                                placeholder="搜索问题标题或规则"
-                                                value={tabSearch.drafts.problems}
-                                                onChange={(value) => setTabSearch((current) => updateGraphTabDraft(current, 'problems', value))}
-                                                onSubmit={() => setTabSearch((current) => submitGraphTabSearch(current, 'problems'))}
-                                                onClear={() => setTabSearch((current) => clearGraphTabSearch(current, 'problems'))}
-                                                size="wide"
-                                            />
-                                        </div>
-                                        <button
-                                            ref={createProblemButtonRef}
-                                            type="button"
-                                            className="header-action h-10 shrink-0 font-semibold"
-                                            onClick={openCreateProblem}
-                                        >
-                                            <Plus size={15} />
-                                            发起问题
-                                        </button>
-                                    </>
+                                    <div className="min-w-0 flex-1">
+                                        <SearchInput
+                                            label="问题"
+                                            placeholder="搜索问题标题或规则"
+                                            value={tabSearch.drafts.problems}
+                                            onChange={(value) => setTabSearch((current) => updateGraphTabDraft(current, 'problems', value))}
+                                            onSubmit={() => setTabSearch((current) => submitGraphTabSearch(current, 'problems'))}
+                                            onClear={() => setTabSearch((current) => clearGraphTabSearch(current, 'problems'))}
+                                            size="wide"
+                                        />
+                                    </div>
                                 )}
                                 {activeTab === 'facts' && (
                                     <div className="min-w-0 flex-1">
