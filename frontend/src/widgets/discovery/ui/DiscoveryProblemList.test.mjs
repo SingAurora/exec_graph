@@ -50,7 +50,7 @@ const makeProblem = (overrides = {}) => ({
 })
 
 describe('DiscoveryProblemList', () => {
-  test('renders problem title, rule badge, best answer summary, graph link, and metrics without aria or nested buttons', () => {
+  test('shows problem backgrounds and participation status without previewing rules or answers', () => {
     const html = renderToStaticMarkup(createElement(DiscoveryProblemList, {
       problems: [
         makeProblem(),
@@ -72,26 +72,23 @@ describe('DiscoveryProblemList', () => {
       onOpenProblem() {},
       onOpenGraph() {},
     }))
-
     expect(html).toContain('如何把番茄面的汤底熬浓又不糊锅')
-    expect(html).toContain('须引用当前最佳')
-    expect(html).not.toContain('代最佳')
-    expect(html).toContain('喵酱不熬夜')
-    expect(html).toContain('节点 Xyz789')
-    expect(html).toContain('做法可以参考，分量得自己拿准')
+    expect(html).toContain('总结稳定不糊锅、汤底醇厚的做法。')
     expect(html).toContain('一锅番茄面的复盘与引用')
+    expect(html).toContain('href="#profile?userUuid=user-1"')
+    expect(html).toContain('>乔</span>')
     expect(html).toContain('3 条有效回答')
+    expect(html).toContain('最近演进')
 
     expect(html).toContain('带饭第二天复热怎么避免青菜发黄变软')
-    expect(html).toContain('自由引用')
     expect(html).toContain('收集实测有效的选菜与装盒细节。')
-    expect(html).toContain('暂无回答')
-    expect(html).not.toContain('代最佳')
+    expect(html).toContain('待首答')
+    expect(html).toContain('发起于')
     expect(html).toContain('一周便当记录')
-    expect(html).not.toContain('aria-')
 
-    const cardButtons = html.match(/<button[\s\S]*?<\/button>/g) ?? []
-    expect(cardButtons.every((chunk) => !chunk.includes('#graph?'))).toBe(true)
+    for (const hiddenDetail of ['须引用当前最佳', '自由引用', '需结合实际操作与火候控制参数。', '代最佳', '喵酱不熬夜', '节点 Xyz789', '做法可以参考，分量得自己拿准', '0 条有效回答']) {
+      expect(html).not.toContain(hiddenDetail)
+    }
   })
 
   test('renders empty search state and ProblemSortFilter options', () => {

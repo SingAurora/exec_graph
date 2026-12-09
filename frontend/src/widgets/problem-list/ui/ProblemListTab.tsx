@@ -1,20 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { MessageSquare, Plus, Target } from 'lucide-react'
+import { Plus, Target } from 'lucide-react'
 import { useRef, useState } from 'react'
 import {
   createProblem,
   problemKeys,
   readProblems,
 } from '../../../entities/problem/api/problems'
-import {
-  PROBLEM_CITATION_RULE_LABELS,
-  type ProblemPage,
-  type ProblemView,
-} from '../../../entities/problem/model/types'
+import type { ProblemPage, ProblemView } from '../../../entities/problem/model/types'
+import { ProblemListRow } from '../../../entities/problem/ui/ProblemListRow'
 import { CreateProblemDialog, type ProblemFormValues } from '../../../features/problem/ui/CreateProblemDialog'
-import { formatFullPublicationTime, formatPublicationTime } from '../../../shared/lib/date'
-import { getMarkdownSummary } from '../../../shared/lib/markdownSummary'
-import { Avatar } from '../../../shared/ui/Avatar'
 import { ListSkeleton } from '../../../shared/ui/ListSkeleton'
 
 type ProblemListTabProps = {
@@ -25,7 +19,7 @@ type ProblemListTabProps = {
   onRequireLogin?: () => void
 }
 
-/** 图详情页下的「问题」列表 Tab：仅在激活时请求，展示当前图下的攻关命题、最佳预览与发起入口。 */
+/** 图详情页的「问题」列表，激活时读取当前图的问题并提供发起入口。 */
 export function ProblemListTab({
   graphUuid,
   active,
@@ -63,10 +57,7 @@ export function ProblemListTab({
 
   return (
     <div className="grid gap-4 pb-10">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs leading-5 text-muted">
-          围绕具体问题设定回应与评优规则，AI 会结合行动与表达进行可追溯评审并推进最佳代数。
-        </p>
+      <div className="flex justify-end">
         <button
           ref={createButtonRef}
           type="button"
@@ -97,76 +88,11 @@ export function ProblemListTab({
         </div>
       ) : (
         <div className="grid gap-3">
-          {query.data.items.map((problem) => {
-            const best = problem.bestAnswer
-            const bestPreview = best
-              ? (best.expressionTitle || getMarkdownSummary(best.expressionSnapshot) || `节点 ${best.nodeCode}`)
-              : ''
-            return (
-              <article
-                key={problem.uuid}
-                className="rounded-xl border border-line bg-surface p-5 transition hover:border-signal/45"
-              >
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <button
-                    type="button"
-                    className="min-w-0 flex-1 border-0 bg-transparent p-0 text-left"
-                    onClick={() => onOpenProblem(problem.uuid)}
-                  >
-                    <h3 className="text-base font-semibold leading-6 text-ink transition hover:text-signal">
-                      {problem.title}
-                    </h3>
-                  </button>
-                  <span className="shrink-0 rounded-full bg-soft px-2.5 py-0.5 text-xs font-medium text-copy">
-                    {PROBLEM_CITATION_RULE_LABELS[problem.citationRule]}
-                  </span>
-                </div>
-
-                {problem.ruleText && (
-                  <p className="mt-2 line-clamp-2 text-xs leading-5 text-muted">{problem.ruleText}</p>
-                )}
-
-                {best ? (
-                  <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-line/80 bg-paper px-3 py-2 text-xs">
-                    <span className="inline-flex items-center gap-1.5 text-ink">
-                      <Avatar
-                        profile={best.author}
-                        label={(best.author?.name ?? best.authorUuid).slice(0, 1)}
-                        size="small"
-                      />
-                      <span>{best.author?.name ?? best.authorUuid}</span>
-                    </span>
-                    <span className="text-muted">节点 {best.nodeCode}</span>
-                    <span className="min-w-0 flex-1 truncate text-copy">{bestPreview}</span>
-                  </div>
-                ) : (
-                  <p className="mt-3 text-xs text-muted">暂无回答。</p>
-                )}
-
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-xs text-muted">
-                  <div className="flex items-center gap-4">
-                    <span className="inline-flex items-center gap-1">
-                      <MessageSquare size={13} />
-                      {problem.answerCount} 条有效回答
-                    </span>
-                    <time
-                      dateTime={problem.lastActivityAt}
-                      title={formatFullPublicationTime(problem.lastActivityAt)}
-                    >
-                      最近演进 {formatPublicationTime(problem.lastActivityAt)}
-                    </time>
-                  </div>
-                  <button
-                    type="button"
-                    className="text-button text-xs font-medium"
-                    onClick={() => onOpenProblem(problem.uuid)}
-                  >
-                    查看详情与评审链路 →
-                  </button>
-                </div>
-              </article>
-            )
-          })}
+          <section className="divide-y divide-line/60">
+            {query.data.items.map((problem) => (
+              <ProblemListRow key={problem.uuid} problem={problem} onOpen={() => onOpenProblem(problem.uuid)} />
+            ))}
+          </section>
 
           {(page > 1 || query.data.hasMore) && (
             <div className="flex items-center justify-end gap-2 pt-2">
