@@ -9,6 +9,7 @@ import (
 	app "github.com/singaurora/exec-graph/backend/internal/application/problem"
 	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/common"
 	"github.com/singaurora/exec-graph/backend/internal/shared/constants"
+	"github.com/singaurora/exec-graph/backend/internal/shared/fault"
 )
 
 // Handler 持有问题服务与身份校验依赖。
@@ -24,13 +25,11 @@ func New(service *app.Service, auth *identity.Service) *Handler {
 
 // List 分页返回行动图下的问题列表。
 func (h *Handler) List(c *gin.Context) {
-	graphID, err := common.Query(c, "graphUuid")
+	graphID, page, size, err := pagedQuery(c, "graphUuid", constants.ProblemPageSize)
 	if err != nil {
 		common.Fail(c, err)
 		return
 	}
-	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
-	size, _ := strconv.Atoi(c.DefaultQuery("pageSize", strconv.Itoa(constants.ProblemPageSize)))
 	out, err := h.service.List(c.Request.Context(), graphID, page, size)
 	if err != nil {
 		common.Fail(c, err)
@@ -70,15 +69,13 @@ func (h *Handler) Get(c *gin.Context) {
 
 // ListAnswers 分页返回问题下的有效回答演进列表；已登录用户同时获取最近未通过提示。
 func (h *Handler) ListAnswers(c *gin.Context) {
-	problemID, err := common.Query(c, "problemUuid")
+	problemID, page, size, err := pagedQuery(c, "problemUuid", constants.ProblemAnswerPageSize)
 	if err != nil {
 		common.Fail(c, err)
 		return
 	}
-	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
-	size, _ := strconv.Atoi(c.DefaultQuery("pageSize", strconv.Itoa(constants.ProblemAnswerPageSize)))
 	viewerID := ""
-	if token := common.SessionToken(c); token != "" {
+	if token := common.SessionToken(c); token != "" && h.auth != nil {
 		if session, err := h.auth.Session(c.Request.Context(), token); err == nil {
 			viewerID = session.User.ID
 		}
@@ -89,6 +86,39 @@ func (h *Handler) ListAnswers(c *gin.Context) {
 		return
 	}
 	common.Reply(c, out)
+}
+
+func pagedQuery(c *gin.Context, requiredKey string, defaultSize int) (string, int, int, error) {
+	values := c.Request.URL.Query()
+	for key, list := range values {
+		if len(list) != 1 {
+			return "", 0, 0, fault.New(fault.Invalid, "查询参数不合法")
+		}
+		if key != requiredKey && key != "page" && key != "pageSize" {
+			return "", 0, 0, fault.New(fault.Invalid, "查询参数不合法")
+		}
+	}
+	required := values.Get(requiredKey)
+	if required == "" {
+		return "", 0, 0, fault.New(fault.Invalid, "查询参数不合法")
+	}
+	page := 1
+	if rawPage := values.Get("page"); rawPage != "" {
+		parsed, err := strconv.Atoi(rawPage)
+		if err != nil {
+			return "", 0, 0, fault.New(fault.Invalid, "查询参数不合法")
+		}
+		page = parsed
+	}
+	size := defaultSize
+	if rawSize := values.Get("pageSize"); rawSize != "" {
+		parsed, err := strconv.Atoi(rawSize)
+		if err != nil {
+			return "", 0, 0, fault.New(fault.Invalid, "查询参数不合法")
+		}
+		size = parsed
+	}
+	return required, page, size, nil
 }
 
 // Create 发起行动图下的问题。
