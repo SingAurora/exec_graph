@@ -54,7 +54,7 @@ func (m *memoryProblemStore) ListProblems(_ context.Context, graphID string, pag
 func (m *memoryProblemStore) ListFeed(_ context.Context, keyword, sort string, page, size int) (ProblemPage, error) {
 	var items []ProblemView
 	for _, p := range m.problems {
-		if keyword != "" && !strings.Contains(p.Title+p.DescriptionMarkdown+p.RuleText, keyword) {
+		if keyword != "" && !strings.Contains(p.Title+p.RuleText, keyword) {
 			continue
 		}
 		items = append(items, m.hydrateView(p))
@@ -140,17 +140,16 @@ func (t *memoryProblemTx) CheckGraphExists(graphID string) error {
 }
 func (t *memoryProblemTx) CreateProblem(r CreateRecord) error {
 	t.store.problems[r.ID] = &ProblemView{
-		UUID:                r.ID,
-		GraphUUID:           r.GraphID,
-		AuthorUUID:          r.ActorID,
-		Title:               r.Title,
-		DescriptionMarkdown: r.DescriptionMarkdown,
-		CitationRule:        r.CitationRule,
-		RuleText:            r.RuleText,
-		Version:             1,
-		LastActivityAt:      r.Now,
-		CreatedAt:           r.Now,
-		UpdatedAt:           r.Now,
+		UUID:           r.ID,
+		GraphUUID:      r.GraphID,
+		AuthorUUID:     r.ActorID,
+		Title:          r.Title,
+		CitationRule:   r.CitationRule,
+		RuleText:       r.RuleText,
+		Version:        1,
+		LastActivityAt: r.Now,
+		CreatedAt:      r.Now,
+		UpdatedAt:      r.Now,
 	}
 	return nil
 }
@@ -166,7 +165,6 @@ func (t *memoryProblemTx) UpdateProblem(r UpdateRecord) error {
 		return fault.New(fault.Conflict, "问题内容已变化，请刷新后重试")
 	}
 	p.Title = r.Title
-	p.DescriptionMarkdown = r.DescriptionMarkdown
 	p.CitationRule = r.CitationRule
 	p.RuleText = r.RuleText
 	p.Version++
@@ -274,16 +272,43 @@ func (t *memoryProblemTx) CommitAnswer(r SaveAnswerRecord) (AnswerView, error) {
 }
 
 type fakeAIClient struct {
-	model string
-	calls int
-	reply string
-	err   error
+	model    string
+	calls    int
+	reply    string
+	err      error
+	messages []ReviewMessage
 }
 
 func (f *fakeAIClient) Model() string { return f.model }
-func (f *fakeAIClient) Complete(_ context.Context, _ []ReviewMessage) (string, error) {
+func (f *fakeAIClient) Complete(_ context.Context, messages []ReviewMessage) (string, error) {
 	f.calls++
+	f.messages = messages
 	return f.reply, f.err
+}
+
+func TestAIReviewerReadsRuleWithoutImages(t *testing.T) {
+	client := &fakeAIClient{model: "test-model", reply: `{"compliant": true, "betterThanBest": true, "summary": "合规", "reasoningMarkdown": "符合文字要求"}`}
+	rule := "### 需要记录\n\n- **时长** ![行内标注](https://example.com/inline(1).png) 和温度\n- [参数表](https://example.com/parameters)\n\n" +
+		"![引用式标注][photo]\n\n[photo]: https://example.com/reference.png\n\n" +
+		"[![带链接标注](https://example.com/thumb.png)](https://example.com/full.png)\n\n" +
+		`<img src="https://example.com/raw.png" alt="HTML 标注">`
+	_, err := NewAIReviewer(client).Review(context.Background(), SubmissionCandidate{
+		Problem: ProblemView{Title: "计时实验", CitationRule: CitationRuleOpen, RuleText: rule},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	prompt := client.messages[1].Content
+	for _, expected := range []string{"<h3>需要记录</h3>", "<strong>时长</strong>", "和温度", `<a href="https://example.com/parameters">参数表</a>`} {
+		if !strings.Contains(prompt, expected) {
+			t.Errorf("评审提示应保留 %q", expected)
+		}
+	}
+	for _, omitted := range []string{"<img", ".png", "行内标注", "引用式标注", "带链接标注", "HTML 标注", "背景说明"} {
+		if strings.Contains(prompt, omitted) {
+			t.Errorf("评审提示中不应包含 %q", omitted)
+		}
+	}
 }
 
 func TestAIReviewerParsesFenceAndEnforcesConsistency(t *testing.T) {
@@ -337,7 +362,7 @@ func TestProblemLifecycleCitationRulesAndArenaProgression(t *testing.T) {
 
 	// 1. 发起问题
 	prob, err := svc.Create(ctx, identity.Actor{UserID: aliceID}, "00000000-0000-4000-8000-000000000801", CreateInput{
-		GraphID: graphID, Title: "最佳煮蛋时间探索", DescriptionMarkdown: "追求溏心口感", CitationRule: CitationRuleCiteBest, RuleText: "需给出准确时长和切开照片说明，对比后确定更稳妥做法",
+		GraphID: graphID, Title: "最佳煮蛋时间探索", CitationRule: CitationRuleCiteBest, RuleText: "需给出准确时长和切开照片说明，对比后确定更稳妥做法",
 	})
 	if err != nil || prob.Version != 1 || prob.BestGeneration != 0 {
 		t.Fatalf("create problem failed: %+v err=%v", prob, err)

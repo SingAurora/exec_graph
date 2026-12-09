@@ -198,6 +198,12 @@ func Migrate(ctx context.Context, db *gorm.DB) error {
 				return fmt.Errorf("记录图级提示词迁移版本: %w", err)
 			}
 		}
+		if applied < 23 {
+			// 第 24 版重建了引用表，第 23 版的旧约束已淘汰，只保留版本号。
+			if err := conn.Create(&model.SchemaVersion{Version: 23, AppliedAt: time.Now().UTC()}).Error; err != nil {
+				return fmt.Errorf("记录已淘汰的引用迁移版本: %w", err)
+			}
+		}
 		if applied < 28 {
 			// 每个节点增加图内展示用 6 位随机标识；旧节点回填后建立唯一索引。
 			var codeColumn int64
@@ -654,6 +660,16 @@ func Migrate(ctx context.Context, db *gorm.DB) error {
 			}
 			if err := conn.Create(&model.SchemaVersion{Version: 35, AppliedAt: time.Now().UTC()}).Error; err != nil {
 				return fmt.Errorf("记录问题域与自引用放开迁移版本: %w", err)
+			}
+		}
+		if applied < 36 {
+			if conn.Migrator().HasColumn(&model.GraphProblem{}, "description_markdown") {
+				if err := conn.Migrator().DropColumn(&model.GraphProblem{}, "description_markdown"); err != nil {
+					return fmt.Errorf("删除问题背景列: %w", err)
+				}
+			}
+			if err := conn.Create(&model.SchemaVersion{Version: 36, AppliedAt: time.Now().UTC()}).Error; err != nil {
+				return fmt.Errorf("记录问题正文迁移版本: %w", err)
 			}
 		}
 		return Check(ctx, conn)

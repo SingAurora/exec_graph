@@ -32,16 +32,15 @@ type demoAnswerSpec struct {
 }
 
 type demoProblemSpec struct {
-	Alias               string
-	GraphUUID           string
-	AuthorUUID          string
-	AuthorFromNodeUUID  string
-	Title               string
-	DescriptionMarkdown string
-	CitationRule        string
-	RuleText            string
-	MinutesOffset       int
-	Answers             []demoAnswerSpec
+	Alias              string
+	GraphUUID          string
+	AuthorUUID         string
+	AuthorFromNodeUUID string
+	Title              string
+	CitationRule       string
+	RuleText           string
+	MinutesOffset      int
+	Answers            []demoAnswerSpec
 }
 
 // SeedDemoProblems 幂等地向现有演示行动图写入涵盖空问题、单代最佳、多代演进与多问题关联的测试数据。
@@ -85,19 +84,18 @@ func SeedDemoProblems(ctx context.Context, db *gorm.DB) (SeedDemoProblemsReport,
 			problemExists := findErr == nil
 			if !problemExists {
 				row := model.GraphProblem{
-					UUID:                problemUUID,
-					GraphUUID:           spec.GraphUUID,
-					AuthorUUID:          authorUUID,
-					Title:               spec.Title,
-					DescriptionMarkdown: spec.DescriptionMarkdown,
-					CitationRule:        spec.CitationRule,
-					RuleText:            spec.RuleText,
-					BestGeneration:      0,
-					AnswerCount:         0,
-					Version:             1,
-					LastActivityAt:      createdAt,
-					CreatedAt:           createdAt,
-					UpdatedAt:           createdAt,
+					UUID:           problemUUID,
+					GraphUUID:      spec.GraphUUID,
+					AuthorUUID:     authorUUID,
+					Title:          spec.Title,
+					CitationRule:   spec.CitationRule,
+					RuleText:       spec.RuleText,
+					BestGeneration: 0,
+					AnswerCount:    0,
+					Version:        1,
+					LastActivityAt: createdAt,
+					CreatedAt:      createdAt,
+					UpdatedAt:      createdAt,
 				}
 				if err := tx.Create(&row).Error; err != nil {
 					return fmt.Errorf("写入演示问题 %s: %w", spec.Alias, err)
@@ -251,14 +249,13 @@ func loadSeedExpressionSnapshot(tx *gorm.DB, node model.ActionNode) (string, err
 func buildDemoProblemSpecs() []demoProblemSpec {
 	return []demoProblemSpec{
 		{
-			Alias:               "tomato-soup-density",
-			GraphUUID:           "e157d035-de80-4d9e-90cd-25bd80fab02d",
-			AuthorUUID:          "d643b1f0-8372-4c68-9ce3-fc085d0f7843",
-			Title:               "如何把番茄面的汤底熬浓又不糊锅",
-			DescriptionMarkdown: "很多人照着食谱熬番茄汤底，要么水多寡淡，要么收汁时糊底发苦。希望能结合真实下锅复盘，总结出可重复、对火候容错高的做法。",
-			CitationRule:        "cite_best",
-			RuleText:            "1. 回应需结合实际下锅操作或复盘经验，不能只给抽象概念。\n2. 明确说明番茄处理方式、关键时间点或火候控制变量。\n3. 评优标准：条件交代越具体、别人越容易直接复现而不翻车，排序越优。",
-			MinutesOffset:       0,
+			Alias:         "tomato-soup-density",
+			GraphUUID:     "e157d035-de80-4d9e-90cd-25bd80fab02d",
+			AuthorUUID:    "d643b1f0-8372-4c68-9ce3-fc085d0f7843",
+			Title:         "如何把番茄面的汤底熬浓又不糊锅",
+			CitationRule:  "cite_best",
+			RuleText:      "1. 回应需结合实际下锅操作或复盘经验，不能只给抽象概念。\n2. 明确说明番茄处理方式、关键时间点或火候控制变量。\n3. 评优标准：条件交代越具体、别人越容易直接复现而不翻车，排序越优。",
+			MinutesOffset: 0,
 			Answers: []demoAnswerSpec{
 				{
 					Alias:          "tomato-soup-density-a1",
@@ -296,14 +293,13 @@ func buildDemoProblemSpecs() []demoProblemSpec {
 			},
 		},
 		{
-			Alias:               "recipe-key-variables",
-			GraphUUID:           "e157d035-de80-4d9e-90cd-25bd80fab02d",
-			AuthorUUID:          "46863d2e-a547-479b-a820-b5e3b25d0ac4",
-			Title:               "复现别人的菜谱时，哪些变量最值得记录",
-			DescriptionMarkdown: "同样照着做一碗面，锅具材质、火力和食材含水率不同，结果常常差很远。想收集大家在复现过程中真正起决定作用的记录维度。",
-			CitationRule:        "cite_latest",
-			RuleText:            "1. 结合具体菜谱复现案例，列出至少一类容易被忽略的环境变量（火候、顺序、锅具、水量等）。\n2. 评优标准：区分“必须对齐的关键约束”和“可弹性替换的习惯”，越有指导价值越优。",
-			MinutesOffset:       60,
+			Alias:         "recipe-key-variables",
+			GraphUUID:     "e157d035-de80-4d9e-90cd-25bd80fab02d",
+			AuthorUUID:    "46863d2e-a547-479b-a820-b5e3b25d0ac4",
+			Title:         "复现别人的菜谱时，哪些变量最值得记录",
+			CitationRule:  "cite_latest",
+			RuleText:      "1. 结合具体菜谱复现案例，列出至少一类容易被忽略的环境变量（火候、顺序、锅具、水量等）。\n2. 评优标准：区分“必须对齐的关键约束”和“可弹性替换的习惯”，越有指导价值越优。",
+			MinutesOffset: 60,
 			Answers: []demoAnswerSpec{
 				{
 					Alias:          "recipe-key-variables-a1",
@@ -341,14 +337,13 @@ func buildDemoProblemSpecs() []demoProblemSpec {
 			},
 		},
 		{
-			Alias:               "quick-weeknight-noodles",
-			GraphUUID:           "e157d035-de80-4d9e-90cd-25bd80fab02d",
-			AuthorUUID:          "d643b1f0-8372-4c68-9ce3-fc085d0f7843",
-			Title:               "下班后半小时快手煮面的最小步骤",
-			DescriptionMarkdown: "工作日晚回家精力有限，既想吃得热乎踏实，又不想洗一堆锅碗。希望能收敛出一套 20～30 分钟可稳定完成的最小行动流。",
-			CitationRule:        "open",
-			RuleText:            "1. 聚焦省时、低洗碗负担且真实做过的方案。\n2. 评优标准：前置条件透明、失败率低、能明确告诉后来者在什么条件下可以照做或跳过哪一步。",
-			MinutesOffset:       130,
+			Alias:         "quick-weeknight-noodles",
+			GraphUUID:     "e157d035-de80-4d9e-90cd-25bd80fab02d",
+			AuthorUUID:    "d643b1f0-8372-4c68-9ce3-fc085d0f7843",
+			Title:         "下班后半小时快手煮面的最小步骤",
+			CitationRule:  "open",
+			RuleText:      "1. 聚焦省时、低洗碗负担且真实做过的方案。\n2. 评优标准：前置条件透明、失败率低、能明确告诉后来者在什么条件下可以照做或跳过哪一步。",
+			MinutesOffset: 130,
 			Answers: []demoAnswerSpec{
 				{
 					Alias:          "quick-weeknight-noodles-a1",
@@ -385,14 +380,13 @@ func buildDemoProblemSpecs() []demoProblemSpec {
 			},
 		},
 		{
-			Alias:               "rosemary-cutting-rescue",
-			GraphUUID:           "77b4fb1c-d024-44d7-8103-968adc5510c3",
-			AuthorFromNodeUUID:  "4ac3206b-757b-421d-95e7-d469a68e3542",
-			Title:               "夏季扦插迷迭香发软发黑怎么抢救",
-			DescriptionMarkdown: "高温高湿环境下阳台扦插香草很容易枝条萎蔫或基部发黑，想沉淀一套可第一时间判断和止损的实操顺序。",
-			CitationRule:        "cite_best",
-			RuleText:            "1. 必须基于真实养护与抢救记录，交代光照、通风、基质湿度调整顺序。\n2. 评优标准：判断信号明确、避免盲目换盆加重损伤。",
-			MinutesOffset:       200,
+			Alias:              "rosemary-cutting-rescue",
+			GraphUUID:          "77b4fb1c-d024-44d7-8103-968adc5510c3",
+			AuthorFromNodeUUID: "4ac3206b-757b-421d-95e7-d469a68e3542",
+			Title:              "夏季扦插迷迭香发软发黑怎么抢救",
+			CitationRule:       "cite_best",
+			RuleText:           "1. 必须基于真实养护与抢救记录，交代光照、通风、基质湿度调整顺序。\n2. 评优标准：判断信号明确、避免盲目换盆加重损伤。",
+			MinutesOffset:      200,
 			Answers: []demoAnswerSpec{
 				{
 					Alias:          "rosemary-cutting-rescue-a1",
@@ -411,14 +405,13 @@ func buildDemoProblemSpecs() []demoProblemSpec {
 			},
 		},
 		{
-			Alias:               "commuter-bike-creak-check",
-			GraphUUID:           "976b3a33-5788-4441-bfef-5b857a928cc4",
-			AuthorFromNodeUUID:  "ebb66c8c-3566-4670-8550-df0c32534b8c",
-			Title:               "通勤车骑行异响如何按步骤排查",
-			DescriptionMarkdown: "每天通勤骑行时一旦链条或五通附近出现异响，很难一眼看出问题。希望能总结出一套低成本、不乱拆的排查顺序。",
-			CitationRule:        "open",
-			RuleText:            "1. 需按排查顺序说明如何定位异响来源（踩踏/滑行/特定齿比）。\n2. 评优标准：普通工具即可完成、能减少误拆误换零件。",
-			MinutesOffset:       240,
+			Alias:              "commuter-bike-creak-check",
+			GraphUUID:          "976b3a33-5788-4441-bfef-5b857a928cc4",
+			AuthorFromNodeUUID: "ebb66c8c-3566-4670-8550-df0c32534b8c",
+			Title:              "通勤车骑行异响如何按步骤排查",
+			CitationRule:       "open",
+			RuleText:           "1. 需按排查顺序说明如何定位异响来源（踩踏/滑行/特定齿比）。\n2. 评优标准：普通工具即可完成、能减少误拆误换零件。",
+			MinutesOffset:      240,
 			Answers: []demoAnswerSpec{
 				{
 					Alias:          "commuter-bike-creak-check-a1",
@@ -437,15 +430,14 @@ func buildDemoProblemSpecs() []demoProblemSpec {
 			},
 		},
 		{
-			Alias:               "bento-greens-reheat",
-			GraphUUID:           "85e289de-06fd-4634-a224-7e3f499d50a7",
-			AuthorFromNodeUUID:  "44bc94c2-1914-4fcd-a1ba-a438c2849057",
-			Title:               "带饭第二天复热怎么避免青菜发黄变软",
-			DescriptionMarkdown: "工作日带便当时，绿叶菜经过隔夜冷藏和微波炉复热经常发黄出汤，希望能收集真正试过好用的选菜与装盒方案。",
-			CitationRule:        "cite_best",
-			RuleText:            "1. 需结合真实做便当与复热体验，说明菜品选择或焯水/装盒细节。\n2. 评优标准：第二天口感仍脆爽、操作不增加过多早起负担。",
-			MinutesOffset:       280,
-			Answers:             nil,
+			Alias:              "bento-greens-reheat",
+			GraphUUID:          "85e289de-06fd-4634-a224-7e3f499d50a7",
+			AuthorFromNodeUUID: "44bc94c2-1914-4fcd-a1ba-a438c2849057",
+			Title:              "带饭第二天复热怎么避免青菜发黄变软",
+			CitationRule:       "cite_best",
+			RuleText:           "1. 需结合真实做便当与复热体验，说明菜品选择或焯水/装盒细节。\n2. 评优标准：第二天口感仍脆爽、操作不增加过多早起负担。",
+			MinutesOffset:      280,
+			Answers:            nil,
 		},
 	}
 }

@@ -249,7 +249,7 @@ export function Discovery({
     const enriched = problems
       .map((item) => {
         const graphTitle = item.graphTitle ?? graphsById.get(item.graphUuid)?.title
-        const rank = rankSearchFields([item.title], [item.descriptionMarkdown, item.ruleText, graphTitle ?? ''], submittedProblemQuery)
+        const rank = rankSearchFields([item.title], [item.ruleText, graphTitle ?? ''], submittedProblemQuery)
         return { rank, item: graphTitle && !item.graphTitle ? { ...item, graphTitle } : item }
       })
       .filter((entry) => entry.rank !== -1)
@@ -310,7 +310,7 @@ export function Discovery({
           {tab === 'problems' && (
             <div className="flex flex-wrap items-center gap-2.5">
               <ProblemSortFilter value={problemSort} onChange={setProblemSort} />
-              <DiscoverySearch label="问题" placeholder="搜索问题标题、背景或规则" value={problemQuery} onChange={setProblemQuery} onSubmit={() => setSubmittedProblemQuery(problemQuery.trim())} onClear={() => { setProblemQuery(''); setSubmittedProblemQuery('') }} />
+              <DiscoverySearch label="问题" placeholder="搜索问题标题或规则" value={problemQuery} onChange={setProblemQuery} onSubmit={() => setSubmittedProblemQuery(problemQuery.trim())} onClear={() => { setProblemQuery(''); setSubmittedProblemQuery('') }} />
             </div>
           )}
           {tab === 'users' && (

@@ -86,9 +86,8 @@ const sampleProblem = {
   authorUuid: 'alice',
   author: { uuid: 'alice', name: '乔', avatar: '' },
   title: '如何稳定做出溏心蛋？',
-  descriptionMarkdown: '追求蛋黄流动、蛋白凝固的稳定复现做法。',
   citationRule: 'cite_best',
-  ruleText: '### 实验要求\n\n- 记录 **时间与温度**。\n- 提供[对照样本](https://example.com/experiment)。',
+  ruleText: '### 实验要求\n\n- 记录 **时间与温度**。\n- 提供[对照样本](https://example.com/experiment)。\n\n![实验示意图](https://example.com/setup.jpg)',
   bestAnswerUuid: 'ans-2',
   bestNodeUuid: 'node-2',
   bestGeneration: 2,
@@ -143,6 +142,7 @@ describe('graph problem workbench & routing', () => {
     expect(html).toContain('<h3>实验要求</h3>')
     expect(html).toContain('<li>记录 <strong>时间与温度</strong>。</li>')
     expect(html).toContain('<li>提供<a href="https://example.com/experiment">对照样本</a>。</li>')
+    expect(html).toMatch(/<img src="https:\/\/example\.com\/setup\.jpg" alt="实验示意图"/)
     expect(html).toContain('第 2 代当前最佳')
     expect(html).toContain('90 秒控温方法')
     expect(html).toContain('补充了可复现温控与冰水对比，稳定性优于第 1 代')
@@ -187,6 +187,7 @@ describe('graph problem workbench & routing', () => {
     expect(createHtml).toContain('须引用上一条回答')
     expect(createHtml).toContain('自由引用')
     expect(createHtml).toContain('回应与评优标准 <span class="text-xs font-normal text-muted">支持 Markdown</span>')
+    expect(createHtml).not.toContain('背景说明')
 
     const editHtml = renderToStaticMarkup(createElement(CreateProblemForm, {
       problem: sampleProblem,

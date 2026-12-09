@@ -38,21 +38,19 @@ func ValidCitationRule(rule string) bool {
 
 // CreateInput 发起一个行动图下的问题。
 type CreateInput struct {
-	GraphID             string `json:"graphUuid"`
-	Title               string `json:"title"`
-	DescriptionMarkdown string `json:"descriptionMarkdown"`
-	CitationRule        string `json:"citationRule"`
-	RuleText            string `json:"ruleText"`
+	GraphID      string `json:"graphUuid"`
+	Title        string `json:"title"`
+	CitationRule string `json:"citationRule"`
+	RuleText     string `json:"ruleText"`
 }
 
-// UpdateInput 允许问题发起人更新标题、背景与演进规则。
+// UpdateInput 允许问题发起人更新标题与演进规则。
 type UpdateInput struct {
-	ProblemID           string `json:"problemUuid"`
-	ExpectedVersion     uint32 `json:"expectedVersion"`
-	Title               string `json:"title"`
-	DescriptionMarkdown string `json:"descriptionMarkdown"`
-	CitationRule        string `json:"citationRule"`
-	RuleText            string `json:"ruleText"`
+	ProblemID       string `json:"problemUuid"`
+	ExpectedVersion uint32 `json:"expectedVersion"`
+	Title           string `json:"title"`
+	CitationRule    string `json:"citationRule"`
+	RuleText        string `json:"ruleText"`
 }
 
 // SubmitAnswerInput 提交本图内含表达节点参加问题评审。
@@ -103,7 +101,6 @@ type ProblemView struct {
 	AuthorUUID               string                 `json:"authorUuid"`
 	Author                   *catalogue.ProfileView `json:"author,omitempty"`
 	Title                    string                 `json:"title"`
-	DescriptionMarkdown      string                 `json:"descriptionMarkdown"`
 	CitationRule             string                 `json:"citationRule"`
 	RuleText                 string                 `json:"ruleText"`
 	BestAnswerUUID           string                 `json:"bestAnswerUuid,omitempty"`
@@ -149,7 +146,7 @@ type CandidateNode struct {
 	ExpressionMarkdown string
 }
 
-// SubmissionCandidate 聚合评审所需的完整问题背景、必引约束目标与当前最佳对照。
+// SubmissionCandidate 聚合评审所需的问题规则、必引约束目标与当前最佳对照。
 type SubmissionCandidate struct {
 	Problem          ProblemView
 	BestNodeCode     string
@@ -172,26 +169,24 @@ type ReviewDecision struct {
 
 // CreateRecord 是落库新问题的数据。
 type CreateRecord struct {
-	ID                  string
-	GraphID             string
-	ActorID             string
-	Title               string
-	DescriptionMarkdown string
-	CitationRule        string
-	RuleText            string
-	Now                 time.Time
+	ID           string
+	GraphID      string
+	ActorID      string
+	Title        string
+	CitationRule string
+	RuleText     string
+	Now          time.Time
 }
 
 // UpdateRecord 是更新问题规则的数据。
 type UpdateRecord struct {
-	ProblemID           string
-	ActorID             string
-	ExpectedVersion     uint32
-	Title               string
-	DescriptionMarkdown string
-	CitationRule        string
-	RuleText            string
-	Now                 time.Time
+	ProblemID       string
+	ActorID         string
+	ExpectedVersion uint32
+	Title           string
+	CitationRule    string
+	RuleText        string
+	Now             time.Time
 }
 
 // SaveAnswerRecord 是写入评审记录及刷新最佳状态的数据。

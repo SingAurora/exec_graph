@@ -126,7 +126,7 @@ func (h *Handler) Create(c *gin.Context) {
 	common.Command(c, h.auth, h.service.Create)
 }
 
-// Update 允许问题发起人更新标题、背景与演进规则。
+// Update 允许问题发起人更新标题与演进规则。
 func (h *Handler) Update(c *gin.Context) {
 	common.Mutation(c, h.auth, h.service.Update)
 }

@@ -15,8 +15,6 @@ type ProblemListRowProps = {
 
 /** 两处问题列表共用的条目，展示规则、最佳回答和有效回答数。 */
 export function ProblemListRow({ problem, searchQuery, onOpen, onOpenGraph }: ProblemListRowProps) {
-  const background = getMarkdownSummary(problem.descriptionMarkdown)
-  const excerpt = searchQuery ? getSearchExcerpt(background, searchQuery) : background
   const rule = getMarkdownSummary(problem.ruleText)
   const ruleExcerpt = searchQuery ? getSearchExcerpt(rule, searchQuery) : rule
   const best = problem.bestAnswer
@@ -33,12 +31,6 @@ export function ProblemListRow({ problem, searchQuery, onOpen, onOpenGraph }: Pr
           <HighlightedText text={problem.title} query={searchQuery} />
         </button>
       </h3>
-
-      {excerpt && (
-        <p className="mt-2 line-clamp-2 text-sm leading-[1.8] wrap-break-word text-copy">
-          <HighlightedText text={excerpt} query={searchQuery} />
-        </p>
-      )}
 
       {ruleExcerpt && (
         <p className="mt-2 line-clamp-2 text-sm leading-6 wrap-break-word text-copy">

@@ -42,8 +42,6 @@ const (
 	ActionContentLimit = 4096
 	// ProblemTitleLimit 限制问题标题的 Unicode 码点数。
 	ProblemTitleLimit = 64
-	// ProblemDescriptionLimit 限制问题背景说明的 Unicode 码点数。
-	ProblemDescriptionLimit = 2048
 	// ProblemRuleLimit 限制问题文字规则的 Unicode 码点数。
 	ProblemRuleLimit = 2048
 	// ProblemPageSize 限制图下问题列表单页条数。
@@ -61,5 +59,5 @@ const (
 	// MaxJSONBytes 限制单次 JSON 请求容量。
 	MaxJSONBytes = 1 << 20
 	// LatestSchemaVersion 是当前应用要求的迁移版本。
-	LatestSchemaVersion uint64 = 35
+	LatestSchemaVersion uint64 = 36
 )

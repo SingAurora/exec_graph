@@ -33,9 +33,8 @@ const makeProblem = (overrides = {}) => ({
   authorUuid: 'user-1',
   author: { uuid: 'user-1', name: '乔', avatar: '' },
   title: '如何把番茄面的汤底熬浓又不糊锅',
-  descriptionMarkdown: '总结稳定不糊锅、汤底醇厚的做法。',
   citationRule: 'cite_best',
-  ruleText: '- 记录**火候**和时间。\n- 提供对照结果。',
+  ruleText: '- 记录**火候**和时间。\n- 提供对照结果。\n\n![实拍](https://example.com/example.jpg)',
   bestAnswerUuid: 'ans-2',
   bestNodeUuid: 'node-2',
   bestGeneration: 2,
@@ -65,7 +64,7 @@ describe('DiscoveryProblemList', () => {
           bestGeneration: 0,
           answerCount: 0,
           bestAnswer: undefined,
-          descriptionMarkdown: '收集实测有效的选菜与装盒细节。',
+          ruleText: '收集实测有效的选菜与装盒细节。',
         }),
       ],
       active: true,
@@ -74,7 +73,6 @@ describe('DiscoveryProblemList', () => {
     }))
     const [answered, unanswered] = html.match(/<article[\s\S]*?<\/article>/g)
     expect(answered).toContain('如何把番茄面的汤底熬浓又不糊锅')
-    expect(answered).toContain('总结稳定不糊锅、汤底醇厚的做法。')
     expect(answered).toContain('记录火候和时间。 提供对照结果。')
     expect(answered.indexOf('记录火候和时间。')).toBeLessThan(answered.indexOf('>最佳</span>'))
     expect(answered).toContain('喵酱不熬夜')
@@ -85,7 +83,7 @@ describe('DiscoveryProblemList', () => {
     expect(unanswered).not.toContain('>最佳</span>')
     expect(unanswered).toMatch(/<footer[^>]*>[\s\S]*一周便当记录[\s\S]*data-tooltip="0 条有效回答"[^>]*>[\s\S]*<\/svg>0<\/span><\/footer>/)
 
-    for (const hiddenDetail of ['须引用当前最佳', '自由引用', '代最佳', '**火候**', '节点 Xyz789', '先炒出红油后分两次加开水', '发起于', '最近演进', '待首答']) {
+    for (const hiddenDetail of ['须引用当前最佳', '自由引用', '代最佳', '**火候**', '实拍', 'example.jpg', '节点 Xyz789', '先炒出红油后分两次加开水', '发起于', '最近演进', '待首答']) {
       expect(html).not.toContain(hiddenDetail)
     }
   })

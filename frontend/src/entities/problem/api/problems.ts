@@ -11,7 +11,6 @@ import type {
 export type CreateProblemInput = {
   graphUuid: string
   title: string
-  descriptionMarkdown: string
   citationRule: ProblemCitationRule
   ruleText: string
 }
@@ -20,7 +19,6 @@ export type UpdateProblemInput = {
   problemUuid: string
   expectedVersion: number
   title: string
-  descriptionMarkdown: string
   citationRule: ProblemCitationRule
   ruleText: string
 }

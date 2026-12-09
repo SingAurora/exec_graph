@@ -2,10 +2,8 @@ import { useState, type RefObject } from 'react'
 import {
   PROBLEM_CITATION_RULE_DESCRIPTIONS,
   PROBLEM_CITATION_RULE_LABELS,
-  PROBLEM_DESCRIPTION_LIMIT,
   PROBLEM_RULE_LIMIT,
   PROBLEM_TITLE_LIMIT,
-  validateProblemDescription,
   validateProblemRuleText,
   validateProblemTitle,
   type ProblemCitationRule,
@@ -17,7 +15,6 @@ const citationRuleOptions: ProblemCitationRule[] = ['cite_best', 'cite_latest', 
 
 export type ProblemFormValues = {
   title: string
-  descriptionMarkdown: string
   citationRule: ProblemCitationRule
   ruleText: string
 }
@@ -33,19 +30,16 @@ type CreateProblemDialogProps = {
 export function CreateProblemForm({ problem, onClose, onSubmit }: Omit<CreateProblemDialogProps, 'returnFocusRef'>) {
   const isEdit = Boolean(problem)
   const [title, setTitle] = useState(problem?.title ?? '')
-  const [descriptionMarkdown, setDescriptionMarkdown] = useState(problem?.descriptionMarkdown ?? '')
   const [citationRule, setCitationRule] = useState<ProblemCitationRule>(problem?.citationRule ?? 'cite_best')
   const [ruleText, setRuleText] = useState(problem?.ruleText ?? '')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
   const titleError = validateProblemTitle(title)
-  const descriptionError = validateProblemDescription(descriptionMarkdown)
   const ruleError = validateProblemRuleText(ruleText)
   const titleLength = [...title.trim()].length
-  const descriptionLength = [...descriptionMarkdown.trim()].length
   const ruleLength = [...ruleText.trim()].length
-  const canSubmit = Boolean(title.trim() && ruleText.trim() && !titleError && !descriptionError && !ruleError && !saving)
+  const canSubmit = Boolean(title.trim() && ruleText.trim() && !titleError && !ruleError && !saving)
 
   const handleSubmit = async () => {
     if (!canSubmit) return
@@ -54,7 +48,6 @@ export function CreateProblemForm({ problem, onClose, onSubmit }: Omit<CreatePro
     try {
       await onSubmit({
         title: title.trim(),
-        descriptionMarkdown: descriptionMarkdown.trim(),
         citationRule,
         ruleText: ruleText.trim(),
       })
@@ -92,26 +85,6 @@ export function CreateProblemForm({ problem, onClose, onSubmit }: Omit<CreatePro
             placeholder="例如：如何稳定做出拉丝不发硬的溏心蛋？"
           />
           {titleError && <span className="text-xs text-coral">{titleError}</span>}
-        </div>
-
-        <div className="grid gap-1.5">
-          <div className="flex items-center justify-between text-sm font-medium">
-            <label htmlFor="problem-desc">
-              背景说明 <span className="text-xs font-normal text-muted">可选，支持 Markdown</span>
-            </label>
-            <span className={`text-xs tabular-nums ${descriptionError ? 'text-coral' : 'text-muted'}`}>
-              {descriptionLength}/{PROBLEM_DESCRIPTION_LIMIT}
-            </span>
-          </div>
-          <textarea
-            id="problem-desc"
-            className="form-input min-h-24 resize-y leading-6"
-            rows={3}
-            value={descriptionMarkdown}
-            onChange={(event) => setDescriptionMarkdown(event.target.value)}
-            placeholder="补充适用前提、常见失败现象或已有参考基线"
-          />
-          {descriptionError && <span className="text-xs text-coral">{descriptionError}</span>}
         </div>
 
         <div className="grid gap-1.5">
@@ -157,6 +130,7 @@ export function CreateProblemForm({ problem, onClose, onSubmit }: Omit<CreatePro
             onChange={(event) => setRuleText(event.target.value)}
             placeholder="向 AI 与参与者说明：有效回答需要满足什么实操条件，什么情况下算超越当前最佳（例如给出准确时长、可复现参数或对照证明）。"
           />
+          <p className="text-xs leading-5 text-muted">可用 Markdown 插入图片链接。AI 评审时会跳过图片。</p>
           {ruleError && <span className="text-xs text-coral">{ruleError}</span>}
         </div>
 

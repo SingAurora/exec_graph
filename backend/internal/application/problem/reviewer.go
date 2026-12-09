@@ -1,13 +1,20 @@
 package problem
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
 	"strings"
 
 	"github.com/singaurora/exec-graph/backend/internal/shared/fault"
+	"github.com/yuin/goldmark"
+	"github.com/yuin/goldmark/ast"
+	"github.com/yuin/goldmark/extension"
+	"github.com/yuin/goldmark/text"
 )
+
+var ruleMarkdown = goldmark.New(goldmark.WithExtensions(extension.GFM))
 
 // CompletionClient 抽象底层聊天模型调用能力，由基础设施实现注入。
 type CompletionClient interface {
@@ -39,7 +46,10 @@ func (r *AIReviewer) Review(ctx context.Context, candidate SubmissionCandidate) 
 	if modelName == "" {
 		return ReviewDecision{}, fault.New(fault.Unavailable, "平台 AI 暂未启用")
 	}
-	messages := buildReviewMessages(candidate)
+	messages, err := buildReviewMessages(candidate)
+	if err != nil {
+		return ReviewDecision{}, err
+	}
 	raw, err := r.client.Complete(ctx, messages)
 	if err != nil {
 		return ReviewDecision{}, err
@@ -57,10 +67,14 @@ func (r *AIReviewer) Review(ctx context.Context, candidate SubmissionCandidate) 
 	return decision, nil
 }
 
-func buildReviewMessages(candidate SubmissionCandidate) []ReviewMessage {
+func buildReviewMessages(candidate SubmissionCandidate) ([]ReviewMessage, error) {
+	rule, err := renderReviewRule(candidate.Problem.RuleText)
+	if err != nil {
+		return nil, err
+	}
 	system := `你是科学实验与方法演进社区「引序（Exec Graph）」的问题评审助手。
 你的职责是：
-1. 根据问题标题、背景说明以及发起人设定的自然语言回应/评优规则，判断本次提交的「行动 + 表达」是否满足回应条件（compliant）。
+1. 根据问题标题和发起人设定的自然语言回应/评优规则，判断本次提交的「行动 + 表达」是否满足回应条件（compliant）。规则正文以保留文档结构的 HTML 文本提供，其中的图片已跳过。
 2. 如果当前已存在最佳回答，请将本次新回答与当前最佳回答逐项对比，判断是否在规则所关注的方向上给出了明确、可核验的改进或超越（betterThanBest）。如果尚未存在最佳回答且新回答合规，则 betterThanBest 设为 true。若新回答不合规，betterThanBest 必须为 false。
 3. 给出简洁的一句话结论 summary（最多 200 字），以及结构化、透明可核验的完整中文推理过程 reasoningMarkdown（Markdown 格式，分点列出：规则逐条核验结果、与当前最佳对比依据、最终结论理由）。
 
@@ -74,10 +88,7 @@ func buildReviewMessages(candidate SubmissionCandidate) []ReviewMessage {
 
 	var sb strings.Builder
 	fmt.Fprintf(&sb, "【问题信息】\n标题：%s\n结构化引用规则：%s\n", candidate.Problem.Title, candidate.Problem.CitationRule)
-	if strings.TrimSpace(candidate.Problem.DescriptionMarkdown) != "" {
-		fmt.Fprintf(&sb, "背景说明：\n%s\n", candidate.Problem.DescriptionMarkdown)
-	}
-	fmt.Fprintf(&sb, "自然语言回应与评优规则：\n%s\n\n", candidate.Problem.RuleText)
+	fmt.Fprintf(&sb, "自然语言回应与评优规则：\n%s\n\n", rule)
 
 	fmt.Fprintf(&sb, "【本次提交回答（节点 %s / 第 %d 号）】\n作者：%s\n", candidate.Candidate.NodeCode, candidate.Candidate.NodeNumber, candidate.Candidate.AuthorName)
 	fmt.Fprintf(&sb, "行动事实（实操记录）：\n%s\n", candidate.Candidate.ActionMarkdown)
@@ -107,7 +118,36 @@ func buildReviewMessages(candidate SubmissionCandidate) []ReviewMessage {
 	return []ReviewMessage{
 		{Role: "system", Content: system},
 		{Role: "user", Content: sb.String()},
+	}, nil
+}
+
+// renderReviewRule 保留 Markdown 的文档结构，跳过行内、引用式及带链接的图片。
+func renderReviewRule(markdown string) (string, error) {
+	source := []byte(markdown)
+	doc := ruleMarkdown.Parser().Parse(text.NewReader(source))
+	var images []ast.Node
+	if err := ast.Walk(doc, func(node ast.Node, entering bool) (ast.WalkStatus, error) {
+		if entering && node.Kind() == ast.KindImage {
+			images = append(images, node)
+			return ast.WalkSkipChildren, nil
+		}
+		return ast.WalkContinue, nil
+	}); err != nil {
+		return "", fmt.Errorf("读取评审规则 Markdown: %w", err)
 	}
+	for _, image := range images {
+		parent := image.Parent()
+		parent.RemoveChild(parent, image)
+		if parent.Kind() == ast.KindLink && !parent.HasChildren() {
+			container := parent.Parent()
+			container.RemoveChild(container, parent)
+		}
+	}
+	var rendered bytes.Buffer
+	if err := ruleMarkdown.Renderer().Render(&rendered, source, doc); err != nil {
+		return "", fmt.Errorf("生成评审规则文本: %w", err)
+	}
+	return strings.TrimSpace(rendered.String()), nil
 }
 
 func parseReviewDecision(raw string) (ReviewDecision, error) {

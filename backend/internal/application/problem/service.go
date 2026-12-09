@@ -72,7 +72,7 @@ func (s *Service) ListAnswers(ctx context.Context, problemID, viewerID string, p
 // Create 在公开行动图下创建新问题，支持幂等提交键。
 func (s *Service) Create(ctx context.Context, actor identity.Actor, key string, input CreateInput) (ProblemView, error) {
 	var out ProblemView
-	title, desc, rule, err := validateProblemFields(input.Title, input.DescriptionMarkdown, input.CitationRule, input.RuleText)
+	title, rule, err := validateProblemFields(input.Title, input.CitationRule, input.RuleText)
 	if err != nil || !id.Valid(input.GraphID) {
 		if err != nil {
 			return out, err
@@ -88,14 +88,13 @@ func (s *Service) Create(ctx context.Context, actor identity.Actor, key string, 
 			now := time.Now().UTC()
 			problemID := id.New()
 			if err := tx.CreateProblem(CreateRecord{
-				ID:                  problemID,
-				GraphID:             input.GraphID,
-				ActorID:             actor.UserID,
-				Title:               title,
-				DescriptionMarkdown: desc,
-				CitationRule:        input.CitationRule,
-				RuleText:            rule,
-				Now:                 now,
+				ID:           problemID,
+				GraphID:      input.GraphID,
+				ActorID:      actor.UserID,
+				Title:        title,
+				CitationRule: input.CitationRule,
+				RuleText:     rule,
+				Now:          now,
 			}); err != nil {
 				return ProblemView{}, err
 			}
@@ -112,20 +111,19 @@ func (s *Service) Update(ctx context.Context, actor identity.Actor, input Update
 	if !id.Valid(input.ProblemID) || input.ExpectedVersion == 0 {
 		return out, fault.New(fault.Invalid, "问题标识或版本号不合法")
 	}
-	title, desc, rule, err := validateProblemFields(input.Title, input.DescriptionMarkdown, input.CitationRule, input.RuleText)
+	title, rule, err := validateProblemFields(input.Title, input.CitationRule, input.RuleText)
 	if err != nil {
 		return out, err
 	}
 	err = s.store.Within(ctx, actor, func(tx Transaction) error {
 		if err := tx.UpdateProblem(UpdateRecord{
-			ProblemID:           input.ProblemID,
-			ActorID:             actor.UserID,
-			ExpectedVersion:     input.ExpectedVersion,
-			Title:               title,
-			DescriptionMarkdown: desc,
-			CitationRule:        input.CitationRule,
-			RuleText:            rule,
-			Now:                 time.Now().UTC(),
+			ProblemID:       input.ProblemID,
+			ActorID:         actor.UserID,
+			ExpectedVersion: input.ExpectedVersion,
+			Title:           title,
+			CitationRule:    input.CitationRule,
+			RuleText:        rule,
+			Now:             time.Now().UTC(),
 		}); err != nil {
 			return err
 		}
@@ -217,23 +215,19 @@ func (s *Service) SubmitAnswer(ctx context.Context, actor identity.Actor, key st
 	return out, err
 }
 
-func validateProblemFields(rawTitle, rawDesc, citationRule, rawRule string) (string, string, string, error) {
+func validateProblemFields(rawTitle, citationRule, rawRule string) (string, string, error) {
 	title := strings.TrimSpace(rawTitle)
-	desc := strings.TrimSpace(rawDesc)
 	rule := strings.TrimSpace(rawRule)
 	if title == "" || utf8.RuneCountInString(title) > constants.ProblemTitleLimit {
-		return "", "", "", fault.New(fault.Invalid, fmt.Sprintf("问题标题不能为空且不能超过 %d 字", constants.ProblemTitleLimit))
-	}
-	if utf8.RuneCountInString(desc) > constants.ProblemDescriptionLimit {
-		return "", "", "", fault.New(fault.Invalid, fmt.Sprintf("问题背景说明不能超过 %d 字", constants.ProblemDescriptionLimit))
+		return "", "", fault.New(fault.Invalid, fmt.Sprintf("问题标题不能为空且不能超过 %d 字", constants.ProblemTitleLimit))
 	}
 	if !ValidCitationRule(citationRule) {
-		return "", "", "", fault.New(fault.Invalid, "问题引用规则不合法")
+		return "", "", fault.New(fault.Invalid, "问题引用规则不合法")
 	}
 	if rule == "" || utf8.RuneCountInString(rule) > constants.ProblemRuleLimit {
-		return "", "", "", fault.New(fault.Invalid, fmt.Sprintf("回应规则与评优标准不能为空且不能超过 %d 字", constants.ProblemRuleLimit))
+		return "", "", fault.New(fault.Invalid, fmt.Sprintf("回应规则与评优标准不能为空且不能超过 %d 字", constants.ProblemRuleLimit))
 	}
-	return title, desc, rule, nil
+	return title, rule, nil
 }
 
 func validateCitationRule(candidate SubmissionCandidate) error {

@@ -130,7 +130,7 @@ func New(auth *identity.Handler, read *catalogue.Handler, drafts *draft.Handler,
 	group.GET("/problems/answer/getList", problems.ListAnswers)
 	// 任意已登录用户在公开图下发起问题。
 	group.POST("/problems/create", problems.Create)
-	// 问题发起人修改标题、背景或演进规则。
+	// 问题发起人修改标题或演进规则。
 	group.POST("/problems/update", problems.Update)
 	// 提交本图内含表达节点执行 AI 评审并参与擂台演进。
 	group.POST("/problems/answer/create", problems.SubmitAnswer)

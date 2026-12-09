@@ -5,7 +5,6 @@ export type ProblemCitationRule = 'cite_best' | 'cite_latest' | 'open'
 export type ProblemFeedSort = 'recent' | 'answers' | 'latest'
 
 export const PROBLEM_TITLE_LIMIT = 64
-export const PROBLEM_DESCRIPTION_LIMIT = 2048
 export const PROBLEM_RULE_LIMIT = 2048
 
 export const PROBLEM_CITATION_RULE_LABELS: Record<ProblemCitationRule, string> = {
@@ -65,7 +64,6 @@ export type ProblemView = {
   authorUuid: string
   author?: ProblemAuthorSummary
   title: string
-  descriptionMarkdown: string
   citationRule: ProblemCitationRule
   ruleText: string
   bestAnswerUuid?: string
@@ -102,14 +100,6 @@ export function validateProblemTitle(raw: string): string {
   if (!trimmed) return ''
   if ([...trimmed].length > PROBLEM_TITLE_LIMIT) {
     return `问题标题不能超过 ${PROBLEM_TITLE_LIMIT} 字`
-  }
-  return ''
-}
-
-export function validateProblemDescription(raw: string): string {
-  const trimmed = raw.trim()
-  if ([...trimmed].length > PROBLEM_DESCRIPTION_LIMIT) {
-    return `背景说明不能超过 ${PROBLEM_DESCRIPTION_LIMIT} 字`
   }
   return ''
 }

@@ -77,7 +77,7 @@ func (r *Repository) ListFeed(ctx context.Context, keyword, sort string, page, s
 		if firstLike == "" {
 			firstLike = like
 		}
-		base = base.Where("(p.title LIKE ? OR p.description_markdown LIKE ? OR p.rule_text LIKE ? OR g.title LIKE ?)", like, like, like, like)
+		base = base.Where("(p.title LIKE ? OR p.rule_text LIKE ? OR g.title LIKE ?)", like, like, like)
 	}
 
 	var total int64
@@ -138,17 +138,16 @@ func (t *problemTransaction) CheckGraphExists(graphID string) error {
 
 func (t *problemTransaction) CreateProblem(record app.CreateRecord) error {
 	row := model.GraphProblem{
-		UUID:                record.ID,
-		GraphUUID:           record.GraphID,
-		AuthorUUID:          record.ActorID,
-		Title:               record.Title,
-		DescriptionMarkdown: record.DescriptionMarkdown,
-		CitationRule:        record.CitationRule,
-		RuleText:            record.RuleText,
-		Version:             1,
-		LastActivityAt:      record.Now,
-		CreatedAt:           record.Now,
-		UpdatedAt:           record.Now,
+		UUID:           record.ID,
+		GraphUUID:      record.GraphID,
+		AuthorUUID:     record.ActorID,
+		Title:          record.Title,
+		CitationRule:   record.CitationRule,
+		RuleText:       record.RuleText,
+		Version:        1,
+		LastActivityAt: record.Now,
+		CreatedAt:      record.Now,
+		UpdatedAt:      record.Now,
 	}
 	return t.DB.Create(&row).Error
 }
@@ -168,12 +167,11 @@ func (t *problemTransaction) UpdateProblem(record app.UpdateRecord) error {
 	res := t.DB.Model(&model.GraphProblem{}).
 		Where("uuid = ? AND version = ?", record.ProblemID, record.ExpectedVersion).
 		Updates(map[string]any{
-			"title":                record.Title,
-			"description_markdown": record.DescriptionMarkdown,
-			"citation_rule":        record.CitationRule,
-			"rule_text":            record.RuleText,
-			"version":              record.ExpectedVersion + 1,
-			"updated_at":           record.Now,
+			"title":         record.Title,
+			"citation_rule": record.CitationRule,
+			"rule_text":     record.RuleText,
+			"version":       record.ExpectedVersion + 1,
+			"updated_at":    record.Now,
 		})
 	if res.Error != nil {
 		return res.Error
@@ -266,21 +264,20 @@ func hydrateProblems(db *gorm.DB, rows []model.GraphProblem, includeCitations bo
 	out := make([]app.ProblemView, 0, len(rows))
 	for _, row := range rows {
 		view := app.ProblemView{
-			UUID:                row.UUID,
-			GraphUUID:           row.GraphUUID,
-			GraphTitle:          graphTitleByID[row.GraphUUID],
-			AuthorUUID:          row.AuthorUUID,
-			Author:              profiles[row.AuthorUUID],
-			Title:               row.Title,
-			DescriptionMarkdown: row.DescriptionMarkdown,
-			CitationRule:        row.CitationRule,
-			RuleText:            row.RuleText,
-			BestGeneration:      row.BestGeneration,
-			AnswerCount:         row.AnswerCount,
-			Version:             row.Version,
-			LastActivityAt:      timezone.InChina(row.LastActivityAt),
-			CreatedAt:           timezone.InChina(row.CreatedAt),
-			UpdatedAt:           timezone.InChina(row.UpdatedAt),
+			UUID:           row.UUID,
+			GraphUUID:      row.GraphUUID,
+			GraphTitle:     graphTitleByID[row.GraphUUID],
+			AuthorUUID:     row.AuthorUUID,
+			Author:         profiles[row.AuthorUUID],
+			Title:          row.Title,
+			CitationRule:   row.CitationRule,
+			RuleText:       row.RuleText,
+			BestGeneration: row.BestGeneration,
+			AnswerCount:    row.AnswerCount,
+			Version:        row.Version,
+			LastActivityAt: timezone.InChina(row.LastActivityAt),
+			CreatedAt:      timezone.InChina(row.CreatedAt),
+			UpdatedAt:      timezone.InChina(row.UpdatedAt),
 		}
 		if row.BestAnswerUUID != nil {
 			view.BestAnswerUUID = *row.BestAnswerUUID

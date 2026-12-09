@@ -248,12 +248,6 @@ export function ProblemDetailContent({
           </div>
         </div>
 
-        {problem.descriptionMarkdown.trim() && (
-          <div className="mt-4 border-t border-line/70 pt-4">
-            <MarkdownContent markdown={problem.descriptionMarkdown} />
-          </div>
-        )}
-
         <div className="mt-4 rounded-lg border border-line/80 bg-paper px-4 py-3">
           <div className="text-xs font-semibold text-ink">回应与评优标准</div>
           <MarkdownContent markdown={problem.ruleText} className="mt-1 text-copy" />

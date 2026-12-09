@@ -8,6 +8,7 @@ require (
 	github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/common v1.0.1205
 	github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/ses v1.0.1205
 	github.com/tencentyun/cos-go-sdk-v5 v0.7.72
+	github.com/yuin/goldmark v1.8.7
 	golang.org/x/image v0.23.0
 	gopkg.in/yaml.v3 v3.0.1
 	gorm.io/driver/mysql v1.6.0
