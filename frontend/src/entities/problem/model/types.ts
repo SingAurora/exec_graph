@@ -1,6 +1,9 @@
 /** 结构化引用演进规则。 */
 export type ProblemCitationRule = 'cite_best' | 'cite_latest' | 'open'
 
+/** 发现页跨图问题列表的排序维度。 */
+export type ProblemFeedSort = 'recent' | 'answers' | 'latest'
+
 export const PROBLEM_TITLE_LIMIT = 64
 export const PROBLEM_DESCRIPTION_LIMIT = 2048
 export const PROBLEM_RULE_LIMIT = 2048
@@ -58,6 +61,7 @@ export type ProblemAnswerView = {
 export type ProblemView = {
   uuid: string
   graphUuid: string
+  graphTitle?: string
   authorUuid: string
   author?: ProblemAuthorSummary
   title: string

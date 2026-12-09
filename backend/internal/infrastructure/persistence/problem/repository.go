@@ -4,6 +4,7 @@ package problem
 import (
 	"context"
 	"errors"
+	"strings"
 
 	"github.com/singaurora/exec-graph/backend/internal/application/catalogue"
 	"github.com/singaurora/exec-graph/backend/internal/application/identity"
@@ -48,6 +49,60 @@ func (r *Repository) ListProblems(ctx context.Context, graphID string, page, siz
 	}
 	var rows []model.GraphProblem
 	if err := base.Order("last_activity_at DESC, id DESC").Offset((page - 1) * size).Limit(size).Find(&rows).Error; err != nil {
+		return app.ProblemPage{}, err
+	}
+	views, err := hydrateProblems(db, rows, false)
+	if err != nil {
+		return app.ProblemPage{}, err
+	}
+	return app.ProblemPage{
+		Items:    views,
+		Total:    total,
+		Page:     page,
+		PageSize: size,
+		HasMore:  int64(page*size) < total,
+	}, nil
+}
+
+// ListFeed 跨公开行动图分页读取发现页问题列表，支持多词关键词检索和最近演进/回答数/最新发起排序。
+func (r *Repository) ListFeed(ctx context.Context, keyword, sort string, page, size int) (app.ProblemPage, error) {
+	db := r.db.WithContext(ctx)
+	base := db.Table("graph_problems AS p").
+		Joins("JOIN graphs g ON g.uuid = p.graph_uuid AND g.deleted_at IS NULL")
+
+	terms := strings.Fields(keyword)
+	var firstLike string
+	for _, term := range terms {
+		like := "%" + escapeLike(term) + "%"
+		if firstLike == "" {
+			firstLike = like
+		}
+		base = base.Where("(p.title LIKE ? OR p.description_markdown LIKE ? OR p.rule_text LIKE ? OR g.title LIKE ?)", like, like, like, like)
+	}
+
+	var total int64
+	if err := base.Count(&total).Error; err != nil {
+		return app.ProblemPage{}, err
+	}
+	if total == 0 {
+		return app.ProblemPage{Items: []app.ProblemView{}, Total: 0, Page: page, PageSize: size, HasMore: false}, nil
+	}
+
+	query := base.Select("p.*")
+	if firstLike != "" {
+		query = query.Order(gorm.Expr("CASE WHEN p.title LIKE ? THEN 0 ELSE 1 END ASC", firstLike))
+	}
+	switch sort {
+	case app.FeedSortAnswers:
+		query = query.Order("p.answer_count DESC, p.last_activity_at DESC, p.id DESC")
+	case app.FeedSortLatest:
+		query = query.Order("p.created_at DESC, p.id DESC")
+	default:
+		query = query.Order("p.last_activity_at DESC, p.id DESC")
+	}
+
+	var rows []model.GraphProblem
+	if err := query.Offset((page - 1) * size).Limit(size).Find(&rows).Error; err != nil {
 		return app.ProblemPage{}, err
 	}
 	views, err := hydrateProblems(db, rows, false)
@@ -199,11 +254,21 @@ func hydrateProblems(db *gorm.DB, rows []model.GraphProblem, includeCitations bo
 		return nil, err
 	}
 
+	graphIDs := make([]string, 0, len(rows))
+	for _, row := range rows {
+		graphIDs = append(graphIDs, row.GraphUUID)
+	}
+	graphTitleByID, err := loadGraphTitles(db, graphIDs)
+	if err != nil {
+		return nil, err
+	}
+
 	out := make([]app.ProblemView, 0, len(rows))
 	for _, row := range rows {
 		view := app.ProblemView{
 			UUID:                row.UUID,
 			GraphUUID:           row.GraphUUID,
+			GraphTitle:          graphTitleByID[row.GraphUUID],
 			AuthorUUID:          row.AuthorUUID,
 			Author:              profiles[row.AuthorUUID],
 			Title:               row.Title,
@@ -271,4 +336,26 @@ func uniqueStrings(values []string) []string {
 		out = append(out, value)
 	}
 	return out
+}
+
+func loadGraphTitles(db *gorm.DB, rawIDs []string) (map[string]string, error) {
+	ids := uniqueStrings(rawIDs)
+	out := make(map[string]string, len(ids))
+	if len(ids) == 0 {
+		return out, nil
+	}
+	var graphs []model.Graph
+	if err := db.Select("uuid", "title").Where("uuid IN ?", ids).Find(&graphs).Error; err != nil {
+		return nil, err
+	}
+	for _, graph := range graphs {
+		out[graph.UUID] = graph.Title
+	}
+	return out, nil
+}
+
+var likeEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
+
+func escapeLike(value string) string {
+	return likeEscaper.Replace(value)
 }

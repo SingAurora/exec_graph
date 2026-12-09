@@ -356,7 +356,7 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
       <div hidden={route !== 'home'}>
         <FeedPage
           actions={actions} graphs={graphs} users={users} active={route === 'home'} remoteFeed
-          onOpenGraph={openGraph} onOpenNode={openNode}
+          onOpenGraph={openGraph} onOpenNode={openNode} onOpenProblem={openProblem}
           onOpenExpression={(graphUuid, nodeUuid) => openNode({ graphUuid, uuid: nodeUuid }, 'expression')}
           onSearchGraphs={openGraphSearch}
         />

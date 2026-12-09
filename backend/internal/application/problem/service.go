@@ -39,6 +39,19 @@ func (s *Service) List(ctx context.Context, graphID string, page, size int) (Pro
 	return s.store.ListProblems(ctx, graphID, page, size)
 }
 
+// ListFeed 分页读取发现页跨图问题流，支持排序和关键词过滤。
+func (s *Service) ListFeed(ctx context.Context, keyword, sort string, page, size int) (ProblemPage, error) {
+	sort = strings.TrimSpace(sort)
+	if sort == "" {
+		sort = FeedSortRecent
+	}
+	if sort != FeedSortRecent && sort != FeedSortAnswers && sort != FeedSortLatest {
+		return ProblemPage{}, fault.New(fault.Invalid, "问题排序参数不合法")
+	}
+	page, size = normalizePage(page, size, constants.ProblemPageSize)
+	return s.store.ListFeed(ctx, strings.TrimSpace(keyword), sort, page, size)
+}
+
 // Get 读取单个问题的完整信息与置顶最佳回答详情。
 func (s *Service) Get(ctx context.Context, problemID string) (ProblemView, error) {
 	if !id.Valid(problemID) {

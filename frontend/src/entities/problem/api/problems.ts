@@ -3,6 +3,7 @@ import type {
   ProblemAnswerPage,
   ProblemAnswerView,
   ProblemCitationRule,
+  ProblemFeedSort,
   ProblemPage,
   ProblemView,
 } from '../model/types'
@@ -31,8 +32,20 @@ export type SubmitProblemAnswerInput = {
 
 export const problemKeys = {
   list: (graphUuid: string, page = 1) => ['problems', 'list', graphUuid, page] as const,
+  feed: (keyword = '', sort: ProblemFeedSort = 'recent') => ['feed', 'problems', keyword.trim(), sort] as const,
   detail: (problemUuid: string) => ['problems', 'detail', problemUuid] as const,
   answers: (problemUuid: string, page = 1) => ['problems', 'answers', problemUuid, page] as const,
+}
+
+export function readDiscoveryProblems(
+  page = 1,
+  options?: { keyword?: string; sort?: ProblemFeedSort; signal?: AbortSignal },
+): Promise<ProblemPage> {
+  const query: Record<string, string | number> = { page, pageSize: 20 }
+  const keyword = options?.keyword?.trim()
+  if (keyword) query.keyword = keyword
+  if (options?.sort) query.sort = options.sort
+  return getAPI('/api/commands/feed/problem/getList', query, { signal: options?.signal })
 }
 
 export function readProblems(graphUuid: string, page = 1, pageSize = 20, signal?: AbortSignal): Promise<ProblemPage> {

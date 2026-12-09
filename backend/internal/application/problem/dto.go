@@ -22,6 +22,13 @@ const (
 	ReviewStatusAccepted = "accepted"
 	// ReviewStatusRejected 表示回答暂不满足问题文字规则。
 	ReviewStatusRejected = "rejected"
+
+	// FeedSortRecent 按最近演进时间排序。
+	FeedSortRecent = "recent"
+	// FeedSortAnswers 按有效回答数量排序。
+	FeedSortAnswers = "answers"
+	// FeedSortLatest 按最新发起时间排序。
+	FeedSortLatest = "latest"
 )
 
 // ValidCitationRule 校验结构化引用规则枚举值。
@@ -92,6 +99,7 @@ type AnswerView struct {
 type ProblemView struct {
 	UUID                     string                 `json:"uuid"`
 	GraphUUID                string                 `json:"graphUuid"`
+	GraphTitle               string                 `json:"graphTitle,omitempty"`
 	AuthorUUID               string                 `json:"authorUuid"`
 	Author                   *catalogue.ProfileView `json:"author,omitempty"`
 	Title                    string                 `json:"title"`
@@ -225,6 +233,7 @@ type Transaction interface {
 // Store 定义问题域的只读列表与事务边界。
 type Store interface {
 	ListProblems(ctx context.Context, graphID string, page, size int) (ProblemPage, error)
+	ListFeed(ctx context.Context, keyword, sort string, page, size int) (ProblemPage, error)
 	GetProblem(ctx context.Context, problemID string) (ProblemView, error)
 	ListAnswers(ctx context.Context, problemID, viewerID string, page, size int) (AnswerPage, error)
 	Within(ctx context.Context, actor identity.Actor, run func(Transaction) error) error

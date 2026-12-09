@@ -75,6 +75,8 @@ func New(auth *identity.Handler, read *catalogue.Handler, drafts *draft.Handler,
 	group.GET("/following/user/getList", read.FollowingUserList)
 	// 首页内容流。
 	group.GET("/feed/expression/getList", read.FeedExpressionList)
+	// 首页跨图问题流，支持按最近演进、回答数或最新发起排序及关键词搜索。
+	group.GET("/feed/problem/getList", problems.FeedList)
 	// 首页用户流。
 	group.GET("/feed/user/getList", read.FeedUserList)
 	// 关注产生的表达和约定回应通知。

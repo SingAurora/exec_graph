@@ -1,4 +1,4 @@
-import { MessageCircle, UsersRound } from 'lucide-react'
+import { MessageCircle, Target, UsersRound } from 'lucide-react'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import { getActionExpression } from '../../../entities/action/lib/expressions'
@@ -8,6 +8,9 @@ import { sortExpressions } from '../../../entities/action/lib/sort-expressions'
 import { ExpressionSortFilter, type ExpressionSort } from '../../../entities/action/ui/ExpressionSortFilter'
 import { getActiveGraphActivities } from '../../../entities/graph/lib/activity'
 import { feedKeys, readFeed } from '../../../entities/action/api/feed'
+import { problemKeys, readDiscoveryProblems } from '../../../entities/problem/api/problems'
+import type { ProblemFeedSort, ProblemView } from '../../../entities/problem/model/types'
+import { ProblemSortFilter } from '../../../entities/problem/ui/ProblemSortFilter'
 import { discoveryUserKeys, readDiscoveryUsers, type DiscoveryUser, type DiscoveryUserSort, type DiscoveryUserTopExpression } from '../../../entities/profile/api/profiles'
 import { UserSortFilter } from '../../../entities/profile/ui/UserSortFilter'
 import { ListSkeleton } from '../../../shared/ui/ListSkeleton'
@@ -21,39 +24,47 @@ import type { UserProfile } from '../../../entities/profile/model/types'
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from '../../../shared/ui/tabs/Tabs'
 import { ActionPostList } from '../../action-posts/ui/ActionPostList'
 import { RecentGraphsAside } from './RecentGraphsAside'
+import { DiscoveryProblemList } from './DiscoveryProblemList'
 import { DiscoveryUserList } from './DiscoveryUserList'
 
 type Props = {
   actions: ActionNode[]
+  problems?: ProblemView[]
   graphs: Graph[]
   users: UserProfile[]
   active: boolean
   onOpenNode: (node: ActionNode, mode: ActionDocumentMode) => void
   onOpenExpression?: (graphUuid: string, nodeUuid: string) => void
   onOpenGraph: (id: string) => void
+  onOpenProblem?: (graphUuid: string, problemUuid: string) => void
   onSearchGraphs?: (keyword: string) => void
   showRecentGraphs?: boolean
   compactTop?: boolean
   remoteFeed?: boolean
 }
 
-/** 跨图发现表达与高被引用户：表达看高价值观点，用户看持续被引用与认可的作者。 */
+/** 跨图发现表达、图下问题与高被引用户：表达看高价值观点，问题看跨图命题演进，用户看持续被认可的作者。 */
 export function Discovery({
   actions,
+  problems = [],
   graphs,
   users,
   active,
   onOpenNode,
   onOpenExpression,
   onOpenGraph,
+  onOpenProblem,
   showRecentGraphs = true,
   compactTop = false,
   remoteFeed = false,
 }: Props) {
-  const [tab, setTab] = useState<'expressions' | 'users'>('expressions')
+  const [tab, setTab] = useState<'expressions' | 'problems' | 'users'>('expressions')
   const [query, setQuery] = useState('')
   const [submittedQuery, setSubmittedQuery] = useState('')
   const [expressionSort, setExpressionSort] = useState<ExpressionSort>('citations')
+  const [problemQuery, setProblemQuery] = useState('')
+  const [submittedProblemQuery, setSubmittedProblemQuery] = useState('')
+  const [problemSort, setProblemSort] = useState<ProblemFeedSort>('recent')
   const [userQuery, setUserQuery] = useState('')
   const [submittedUserQuery, setSubmittedUserQuery] = useState('')
   const [userSort, setUserSort] = useState<DiscoveryUserSort>('citations')
@@ -68,6 +79,25 @@ export function Discovery({
     initialPageParam: 1,
     getNextPageParam: (lastPage, allPages) => lastPage.hasMore ? allPages.length + 1 : undefined,
     enabled: remoteFeed && active && tab === 'expressions',
+    ...firstLevelPageCache,
+  })
+  const {
+    data: problemFeed,
+    isLoading: problemsLoading,
+    error: problemsError,
+    hasNextPage: hasMoreProblems,
+    isFetchingNextPage: loadingMoreProblems,
+    fetchNextPage: fetchMoreProblems,
+  } = useInfiniteQuery({
+    queryKey: problemKeys.feed(remoteFeed ? submittedProblemQuery : '', remoteFeed ? problemSort : 'recent'),
+    queryFn: ({ pageParam, signal }) => readDiscoveryProblems(pageParam, {
+      keyword: submittedProblemQuery || undefined,
+      sort: problemSort,
+      signal,
+    }),
+    initialPageParam: 1,
+    getNextPageParam: (lastPage, allPages) => lastPage.hasMore ? allPages.length + 1 : undefined,
+    enabled: remoteFeed && active && tab === 'problems',
     ...firstLevelPageCache,
   })
   const {
@@ -99,6 +129,7 @@ export function Discovery({
   const feedItems = useMemo(() => [...new Map((feed?.pages ?? []).flatMap((page) => page.items).map((node) => [node.uuid, node])).values()], [feed?.pages])
   const feedGraphs = useMemo(() => [...new Map((feed?.pages ?? []).flatMap((page) => page.graphs).map((graph) => [graph.uuid, graph])).values()], [feed?.pages])
   const remoteUsers = useMemo(() => [...new Map((userFeed?.pages ?? []).flatMap((page) => page.items).map((user) => [user.uuid, user])).values()], [userFeed?.pages])
+  const remoteProblems = useMemo(() => [...new Map((problemFeed?.pages ?? []).flatMap((page) => page.items).map((item) => [item.uuid, item])).values()], [problemFeed?.pages])
 
   const sourceActions = remoteFeed ? feedActions : actions
   const sourceGraphs = remoteFeed ? feedGraphs : graphs
@@ -213,8 +244,40 @@ export function Discovery({
   const visibleUsers = remoteFeed ? remoteUsers : localDiscoveryUsers
   const userTotal = remoteFeed ? (userFeed?.pages[0]?.total ?? visibleUsers.length) : visibleUsers.length
 
+  const localProblems = useMemo<ProblemView[]>(() => {
+    if (remoteFeed) return []
+    const enriched = problems
+      .map((item) => {
+        const graphTitle = item.graphTitle ?? graphsById.get(item.graphUuid)?.title
+        const rank = rankSearchFields([item.title], [item.descriptionMarkdown, item.ruleText, graphTitle ?? ''], submittedProblemQuery)
+        return { rank, item: graphTitle && !item.graphTitle ? { ...item, graphTitle } : item }
+      })
+      .filter((entry) => entry.rank !== -1)
+
+    enriched.sort((a, b) => {
+      if (a.rank !== b.rank) return a.rank - b.rank
+      if (problemSort === 'answers') {
+        return b.item.answerCount - a.item.answerCount || Date.parse(b.item.lastActivityAt) - Date.parse(a.item.lastActivityAt)
+      }
+      if (problemSort === 'latest') {
+        return Date.parse(b.item.createdAt) - Date.parse(a.item.createdAt)
+      }
+      return Date.parse(b.item.lastActivityAt) - Date.parse(a.item.lastActivityAt)
+    })
+    return enriched.map((entry) => entry.item)
+  }, [graphsById, problemSort, problems, remoteFeed, submittedProblemQuery])
+  const visibleProblems = remoteFeed ? remoteProblems : localProblems
+  const problemTotal = remoteFeed ? (problemFeed?.pages[0]?.total ?? visibleProblems.length) : visibleProblems.length
+
   const graphActivities = useMemo(() => getActiveGraphActivities(sourceGraphs, publicActions), [sourceGraphs, publicActions])
   const context = (node: ActionNode) => <GraphContextLink id={node.graphUuid} title={graphsById.get(node.graphUuid)?.title} onOpen={onOpenGraph} />
+  const handleOpenProblem = (graphUuid: string, problemUuid: string) => {
+    if (onOpenProblem) {
+      onOpenProblem(graphUuid, problemUuid)
+      return
+    }
+    window.location.hash = 'problem?' + new URLSearchParams({ graphUuid, problemUuid }).toString()
+  }
   const handleOpenExpression = (graphUuid: string, nodeUuid: string) => {
     if (onOpenExpression) {
       onOpenExpression(graphUuid, nodeUuid)
@@ -224,21 +287,30 @@ export function Discovery({
     if (found) onOpenNode(found, 'expression')
   }
 
+  const activeTabLoading = tab === 'expressions' ? isLoading : tab === 'problems' ? problemsLoading : usersLoading
+
   return (
     <section>
-      <TabsRoot value={tab} onValueChange={(value) => setTab(value as 'expressions' | 'users')}>
+      <TabsRoot value={tab} onValueChange={(value) => setTab(value as 'expressions' | 'problems' | 'users')}>
         <div className={compactTop
           ? 'sticky top-0 z-20 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 bg-paper pt-3 pb-2'
           : 'sticky top-0 z-20 mt-[23px] flex flex-wrap items-center justify-between gap-x-6 gap-y-2 bg-paper pb-1'}
         >
           <TabsList showDivider={false} compact>
             <TabsTrigger value="expressions"><span className="inline-flex items-center gap-1.5"><MessageCircle size={16} />表达</span></TabsTrigger>
+            <TabsTrigger value="problems"><span className="inline-flex items-center gap-1.5"><Target size={16} />问题</span></TabsTrigger>
             <TabsTrigger value="users"><span className="inline-flex items-center gap-1.5"><UsersRound size={16} />用户</span></TabsTrigger>
           </TabsList>
           {tab === 'expressions' && (
             <div className="flex flex-wrap items-center gap-2.5">
               <ExpressionSortFilter value={expressionSort} onChange={setExpressionSort} />
               <DiscoverySearch label="表达" placeholder="搜索表达标题或正文" value={query} onChange={setQuery} onSubmit={() => setSubmittedQuery(query.trim())} onClear={() => { setQuery(''); setSubmittedQuery('') }} />
+            </div>
+          )}
+          {tab === 'problems' && (
+            <div className="flex flex-wrap items-center gap-2.5">
+              <ProblemSortFilter value={problemSort} onChange={setProblemSort} />
+              <DiscoverySearch label="问题" placeholder="搜索问题标题、背景或规则" value={problemQuery} onChange={setProblemQuery} onSubmit={() => setSubmittedProblemQuery(problemQuery.trim())} onClear={() => { setProblemQuery(''); setSubmittedProblemQuery('') }} />
             </div>
           )}
           {tab === 'users' && (
@@ -249,15 +321,19 @@ export function Discovery({
           )}
         </div>
         {tab === 'expressions' && submittedQuery && !isLoading && <p className="mt-3 px-1 text-xs leading-5 text-muted">找到 {expressionTotal} 条表达</p>}
+        {tab === 'problems' && submittedProblemQuery && !problemsLoading && <p className="mt-3 px-1 text-xs leading-5 text-muted">找到 {problemTotal} 个问题</p>}
         {tab === 'users' && submittedUserQuery && !usersLoading && <p className="mt-3 px-1 text-xs leading-5 text-muted">找到 {userTotal} 位用户</p>}
         {tab === 'expressions' && remoteFeed && isLoading && <div className="pt-5"><ListSkeleton rows={3} /></div>}
         {tab === 'expressions' && remoteFeed && error && <p className="mt-4 px-1 text-sm text-coral">{error.message}</p>}
+        {tab === 'problems' && remoteFeed && problemsLoading && <div className="pt-5"><ListSkeleton rows={3} /></div>}
+        {tab === 'problems' && remoteFeed && problemsError && <p className="mt-4 px-1 text-sm text-coral">{problemsError.message}</p>}
         {tab === 'users' && remoteFeed && usersLoading && <div className="pt-5"><ListSkeleton rows={3} /></div>}
         {tab === 'users' && remoteFeed && usersError && <p className="mt-4 px-1 text-sm text-coral">{usersError.message}</p>}
-        {(!remoteFeed || !(tab === 'expressions' ? isLoading : usersLoading)) && (
+        {(!remoteFeed || !activeTabLoading) && (
           <div className={showRecentGraphs ? "mt-1 grid grid-cols-[minmax(0,1fr)_220px] items-start gap-7 max-[800px]:grid-cols-1" : "mt-1 grid grid-cols-1"}>
             <div className="min-w-0">
               <TabsContent value="expressions" keepMounted><ActionPostList key={`${submittedQuery}:${expressionSort}`} nodes={visibleExpressions} actions={publicActions} users={sourceUsers} mode="expression" searchQuery={submittedQuery} infinite={!remoteFeed} showEnd={!remoteFeed || !hasMoreExpressions} active={active && tab === 'expressions'} onExplore={onOpenNode} renderContext={context} /></TabsContent>
+              <TabsContent value="problems" keepMounted><DiscoveryProblemList problems={visibleProblems} users={sourceUsers} searchQuery={submittedProblemQuery} active={active && tab === 'problems'} hasMore={remoteFeed ? Boolean(hasMoreProblems) : false} loadingMore={remoteFeed ? loadingMoreProblems : false} onLoadMore={remoteFeed ? () => { void fetchMoreProblems() } : undefined} onOpenProblem={handleOpenProblem} onOpenGraph={onOpenGraph} /></TabsContent>
               <TabsContent value="users" keepMounted><DiscoveryUserList users={visibleUsers} searchQuery={submittedUserQuery} active={active && tab === 'users'} hasMore={remoteFeed ? Boolean(hasMoreUsers) : false} loadingMore={remoteFeed ? loadingMoreUsers : false} onLoadMore={remoteFeed ? () => { void fetchMoreUsers() } : undefined} onOpenExpression={handleOpenExpression} /></TabsContent>
             </div>
             {showRecentGraphs && <RecentGraphsAside items={graphActivities} active={active} remote={remoteFeed} onOpen={onOpenGraph} />}

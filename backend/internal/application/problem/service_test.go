@@ -51,6 +51,17 @@ func (m *memoryProblemStore) ListProblems(_ context.Context, graphID string, pag
 	return ProblemPage{Items: items, Total: int64(len(items)), Page: page, PageSize: size}, nil
 }
 
+func (m *memoryProblemStore) ListFeed(_ context.Context, keyword, sort string, page, size int) (ProblemPage, error) {
+	var items []ProblemView
+	for _, p := range m.problems {
+		if keyword != "" && !strings.Contains(p.Title+p.DescriptionMarkdown+p.RuleText, keyword) {
+			continue
+		}
+		items = append(items, m.hydrateView(p))
+	}
+	return ProblemPage{Items: items, Total: int64(len(items)), Page: page, PageSize: size}, nil
+}
+
 func (m *memoryProblemStore) GetProblem(_ context.Context, problemID string) (ProblemView, error) {
 	p, ok := m.problems[problemID]
 	if !ok {
@@ -403,5 +414,25 @@ func TestProblemLifecycleCitationRulesAndArenaProgression(t *testing.T) {
 		ProblemID: prob.UUID, NodeID: node3ID,
 	}); err == nil {
 		t.Fatal("duplicate accepted node submission should fail")
+	}
+}
+
+func TestServiceListFeedSortValidation(t *testing.T) {
+	store := newMemoryProblemStore("00000000-0000-4000-8000-000000000101")
+	svc := New(store, NewAIReviewer(&fakeAIClient{model: "test-model"}))
+	ctx := context.Background()
+
+	if _, err := svc.ListFeed(ctx, "", "", 1, 20); err != nil {
+		t.Fatalf("empty sort should default to recent, got %v", err)
+	}
+	for _, sort := range []string{FeedSortRecent, FeedSortAnswers, FeedSortLatest} {
+		if _, err := svc.ListFeed(ctx, "番茄面", sort, 1, 20); err != nil {
+			t.Fatalf("expected valid sort %q to pass, got %v", sort, err)
+		}
+	}
+	_, err := svc.ListFeed(ctx, "", "invalid-sort", 1, 20)
+	var fe *fault.Error
+	if !errors.As(err, &fe) || fe.Code != fault.Invalid {
+		t.Fatalf("expected fault.Invalid for invalid sort, got %v", err)
 	}
 }

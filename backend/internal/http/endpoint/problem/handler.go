@@ -39,6 +39,20 @@ func (h *Handler) List(c *gin.Context) {
 	common.Reply(c, out)
 }
 
+// FeedList 分页返回发现页跨图问题列表。
+func (h *Handler) FeedList(c *gin.Context) {
+	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
+	size, _ := strconv.Atoi(c.DefaultQuery("pageSize", strconv.Itoa(constants.ProblemPageSize)))
+	keyword := c.Query("keyword")
+	sort := c.DefaultQuery("sort", app.FeedSortRecent)
+	out, err := h.service.ListFeed(c.Request.Context(), keyword, sort, page, size)
+	if err != nil {
+		common.Fail(c, err)
+		return
+	}
+	common.Reply(c, out)
+}
+
 // Get 返回问题完整说明、演进规则和置顶最佳回答详情。
 func (h *Handler) Get(c *gin.Context) {
 	problemID, err := common.Query(c, "problemUuid")
