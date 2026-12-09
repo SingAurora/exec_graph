@@ -52,11 +52,6 @@ func (s *stubCatalogueRepo) ProfileResourceNodeIDs(_ context.Context, userUUID, 
 	return s.resourceNodeIDs, len(s.resourceNodeIDs), nil
 }
 
-func (s *stubCatalogueRepo) ProfileCitationTargetIDs(_ context.Context, userUUID string, _, _ int) ([]string, int, error) {
-	s.gotProfileUser = userUUID
-	return s.citationTargetIDs, len(s.citationTargetIDs), nil
-}
-
 func (s *stubCatalogueRepo) NodeContext(_ context.Context, _ []string) ([]ActionView, error) {
 	return s.nodeContext, nil
 }
@@ -206,26 +201,6 @@ func TestProfileActionPageForwardsTrimmedKeyword(t *testing.T) {
 		t.Fatalf("unexpected repo args: user=%q resource=%q keyword=%q", repo.gotProfileUser, repo.gotProfileResource, repo.gotProfileKeyword)
 	}
 	if len(out.Items) != 1 || out.Items[0].ID != "n-1" {
-		t.Fatalf("unexpected items: %+v", out.Items)
-	}
-}
-
-func TestProfileCitationPageReadsBothDirections(t *testing.T) {
-	repo := &stubCatalogueRepo{
-		citationTargetIDs: []string{"t-1"},
-		nodeContext:       []ActionView{{ID: "t-1", GraphID: "g-1"}},
-		graphs:            []GraphView{{ID: "g-1", Title: "图一"}},
-	}
-	svc := New(repo)
-
-	out, err := svc.ProfileCitationPage(context.Background(), "u-1", 1, 20)
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-	if repo.gotProfileUser != "u-1" {
-		t.Fatalf("expected user u-1, got %q", repo.gotProfileUser)
-	}
-	if len(out.Items) != 1 || out.Items[0].ID != "t-1" {
 		t.Fatalf("unexpected items: %+v", out.Items)
 	}
 }

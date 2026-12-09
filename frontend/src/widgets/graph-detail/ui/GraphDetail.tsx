@@ -1,13 +1,11 @@
-import {Footprints, Link2, MessageCircle, Plus, Settings2, Sparkles, Target} from 'lucide-react'
+import {Footprints, MessageCircle, Plus, Settings2, Sparkles, Target} from 'lucide-react'
 import {type CSSProperties, type ReactNode, useCallback, useLayoutEffect, useMemo, useRef, useState} from 'react'
-import type {ActionDocumentMode, ActionNode, BranchMode, CitationStance} from '../../../entities/action/model/types'
+import type {ActionDocumentMode, ActionNode, BranchMode} from '../../../entities/action/model/types'
 import {getActionParentUuids, getAncestors} from '../../../entities/action/lib/graph'
 import {getActionExpressionNodes, sortActionsNewestFirst} from '../../../entities/action/lib/expressions'
 import {getPublishedExpressions} from '../../../entities/action/lib/published'
-import {getActionReferences, type ActionReference} from '../../../entities/action/lib/references'
-import {filterCitations} from '../../../entities/action/lib/citation-filter'
+import {getActionReferences} from '../../../entities/action/lib/references'
 import {searchActions, searchExpressions} from '../../../entities/action/lib/search'
-import {CitationStanceFilter} from '../../../entities/action/ui/CitationStanceFilter'
 import {sortExpressions} from '../../../entities/action/lib/sort-expressions'
 import {ExpressionSortFilter, type ExpressionSort} from '../../../entities/action/ui/ExpressionSortFilter'
 import {ActionDetail} from '../../action-detail/ui/ActionDetail'
@@ -20,7 +18,6 @@ import {GraphSettingsPanel} from '../../../features/graph/ui/GraphSettingsPanel'
 import {DeleteGraph} from '../../../features/graph/ui/DeleteGraph'
 import {getGraphDeletionDisabledReason, isGraphParticipant} from '../../../entities/graph/lib/permissions'
 import {ActionPostList} from '../../action-posts/ui/ActionPostList'
-import {CitationList} from '../../citation-list/ui/CitationList'
 import {GraphHeader} from '../../../entities/graph/ui/GraphHeader'
 import {GraphDetailsAside} from '../../graph-details/ui/GraphDetailsAside'
 import {FollowButton} from '../../../features/follow/ui/FollowButton'
@@ -59,7 +56,7 @@ export type GraphDetailProps = {
 }
 
 type GraphSelection = { kind: 'node' | 'reference'; id: string }
-type GraphTab = 'expressions' | 'citations' | 'facts' | 'problems' | 'settings'
+type GraphTab = 'expressions' | 'problems' | 'facts' | 'settings'
 
 /** 图详情各列表 Tab 共用的两栏布局：左侧内容随页面自然滚动，右侧图信息随视口吸顶。 */
 const listLayoutClass = 'grid grid-cols-[minmax(0,1fr)_220px] items-start gap-7 max-[800px]:grid-cols-1'
@@ -142,9 +139,7 @@ export function GraphDetail({
     const [documentMode, setDocumentMode] = useState<ActionDocumentMode>('objective')
     const [tabSearch, setTabSearch] = useState(createGraphTabSearchState)
     const [expressionSort, setExpressionSort] = useState<ExpressionSort>('latest')
-    const [citationStance, setCitationStance] = useState<CitationStance | ''>('')
-    // ── 页面数据：三类列表语义不同，不能互相合并 ──
-    // 表达展示所有节点的有效看法，行动展示全部记录，引用箭头展示态度和快照。
+    // ── 页面数据：表达、问题与行动各自独立 ──
     const endpoints = useMemo(() => getActionExpressionNodes(actions), [actions])
     const expressionNodes = useMemo(() => getPublishedExpressions(actions), [actions])
     const facts = useMemo(() => sortActionsNewestFirst(actions), [actions])
@@ -157,7 +152,6 @@ export function GraphDetail({
         const filtered = searchExpressions(expressionNodes, actions, tabSearch.submitted.expressions)
         return sortExpressions(filtered, actions, expressionSort)
     }, [expressionNodes, actions, tabSearch.submitted.expressions, expressionSort])
-    const visibleCitations = useMemo(() => filterCitations(references, users, { stance: citationStance, query: tabSearch.submitted.citations }), [references, citationStance, users, tabSearch.submitted.citations])
     const visibleFacts = useMemo(() => searchActions(facts, tabSearch.submitted.facts), [facts, tabSearch.submitted.facts])
     const participantUuids = [...new Set(actions.map((action) => action.authorUuid))]
     const contributorIds = useMemo(() => {
@@ -225,13 +219,6 @@ export function GraphDetail({
         setFocusRequest((value) => value + 1)
         setExploreOpen(true)
     }
-    const openCitationInExplore = (reference: ActionReference) => {
-        setDetailsVisible(true)
-        setSelection({kind: 'reference', id: reference.uuid})
-        setFocusRequest((value) => value + 1)
-        setExploreOpen(true)
-    }
-    // 引用条目定位具体箭头，两端表达、引用态度、观点和快照在右侧一起展示。
 
     const rememberPagePosition = () => {
         rememberTabScroll()
@@ -354,12 +341,10 @@ export function GraphDetail({
                             <TabsList flush showDivider={false}>
                                 <TabsTrigger value="expressions"><span className="inline-flex items-center gap-1.5"><MessageCircle
                                     size={16}/>表达</span></TabsTrigger>
-                                <TabsTrigger value="citations"><span className="inline-flex items-center gap-1.5"><Link2
-                                    size={16}/>引用</span></TabsTrigger>
-                                <TabsTrigger value="facts"><span className="inline-flex items-center gap-1.5"><Footprints
-                                    size={16}/>行动</span></TabsTrigger>
                                 <TabsTrigger value="problems"><span className="inline-flex items-center gap-1.5"><Target
                                     size={16}/>问题</span></TabsTrigger>
+                                <TabsTrigger value="facts"><span className="inline-flex items-center gap-1.5"><Footprints
+                                    size={16}/>行动</span></TabsTrigger>
                                 {canAccessSettings && <TabsTrigger value="settings"><span className="inline-flex items-center gap-1.5"><Settings2
                                     size={16}/>设置</span></TabsTrigger>}
                             </TabsList>
@@ -373,7 +358,7 @@ export function GraphDetail({
                             <Sparkles size={14}/>探索
                         </button>
                     </div>
-                    {(activeTab === 'expressions' || activeTab === 'citations' || activeTab === 'facts') && (
+                    {(activeTab === 'expressions' || activeTab === 'facts') && (
                         <div className="mt-3 grid grid-cols-[minmax(0,1fr)_220px] gap-7 max-[800px]:grid-cols-1">
                             <div className="flex flex-wrap items-center gap-2.5">
                                 {activeTab === 'expressions' && (
@@ -390,22 +375,6 @@ export function GraphDetail({
                                             />
                                         </div>
                                         <ExpressionSortFilter value={expressionSort} onChange={setExpressionSort} size="wide" />
-                                    </>
-                                )}
-                                {activeTab === 'citations' && (
-                                    <>
-                                        <div className="min-w-0 flex-1">
-                                            <SearchInput
-                                                label="引用"
-                                                placeholder="搜索引用人或被引用人"
-                                                value={tabSearch.drafts.citations}
-                                                onChange={(value) => setTabSearch((current) => updateGraphTabDraft(current, 'citations', value))}
-                                                onSubmit={() => setTabSearch((current) => submitGraphTabSearch(current, 'citations'))}
-                                                onClear={() => setTabSearch((current) => clearGraphTabSearch(current, 'citations'))}
-                                                size="wide"
-                                            />
-                                        </div>
-                                        <CitationStanceFilter value={citationStance} onChange={setCitationStance} size="wide" />
                                     </>
                                 )}
                                 {activeTab === 'facts' && (
@@ -432,21 +401,6 @@ export function GraphDetail({
                                         active={active && activeTab === 'expressions'} onExplore={openInExplore}/>
                     </GraphListPanel>
                 </TabsContent>
-                <TabsContent value="citations" keepMounted>
-                    <GraphListPanel graph={graph} participantUuids={participantUuids} users={users}>
-                        {tabSearch.submitted.citations && <p className="pb-2 text-xs leading-5 text-muted">找到 {visibleCitations.length} 条引用</p>}
-                        <CitationList references={visibleCitations} users={users} active={active && activeTab === 'citations'}
-                                      infinite searchQuery={tabSearch.submitted.citations} filtered={Boolean(tabSearch.submitted.citations || citationStance)} onExplore={openCitationInExplore}
-                                      onOpenSource={(reference) => openInExplore(reference.source, 'expression')}/>
-                    </GraphListPanel>
-                </TabsContent>
-                <TabsContent value="facts" keepMounted>
-                    <GraphListPanel graph={graph} participantUuids={participantUuids} users={users}>
-                        {tabSearch.submitted.facts && <p className="pb-2 text-xs leading-5 text-muted">找到 {visibleFacts.length} 条行动</p>}
-                        <ActionPostList nodes={visibleFacts} actions={actions} users={users} mode="objective" infinite searchQuery={tabSearch.submitted.facts}
-                                        active={active && activeTab === 'facts'} onExplore={openInExplore}/>
-                    </GraphListPanel>
-                </TabsContent>
                 <TabsContent value="problems" keepMounted>
                     <GraphListPanel graph={graph} participantUuids={participantUuids} users={users}>
                         <ProblemListTab
@@ -459,6 +413,13 @@ export function GraphDetail({
                             }}
                             onRequireLogin={onRequireLogin}
                         />
+                    </GraphListPanel>
+                </TabsContent>
+                <TabsContent value="facts" keepMounted>
+                    <GraphListPanel graph={graph} participantUuids={participantUuids} users={users}>
+                        {tabSearch.submitted.facts && <p className="pb-2 text-xs leading-5 text-muted">找到 {visibleFacts.length} 条行动</p>}
+                        <ActionPostList nodes={visibleFacts} actions={actions} users={users} mode="objective" infinite searchQuery={tabSearch.submitted.facts}
+                                        active={active && activeTab === 'facts'} onExplore={openInExplore}/>
                     </GraphListPanel>
                 </TabsContent>
                 {canAccessSettings &&

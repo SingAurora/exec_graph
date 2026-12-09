@@ -216,7 +216,7 @@ describe('PublicProfile', () => {
     expect(highlightSection).not.toContain('000004')
   })
 
-  test('renders detail subtab pills and inline search boxes for expressions/actions/graphs/citations', () => {
+  test('renders detail subtab pills and inline search boxes for expressions/problems/actions/graphs', () => {
     const actionsHtml = renderToStaticMarkup(
       createElement(
         ToastProvider,
@@ -239,7 +239,8 @@ describe('PublicProfile', () => {
 
     expect(actionsHtml).toContain('data-profile-subtabs="content"')
     expect(actionsHtml).toContain('data-profile-subtab="expressions"')
-    expect(actionsHtml).toContain('data-profile-subtab="citations"')
+    expect(actionsHtml).toContain('data-profile-subtab="problems"')
+    expect(actionsHtml).not.toContain('data-profile-subtab="citations"')
     expect(actionsHtml).toContain('data-profile-subtab="actions"')
     expect(actionsHtml).toMatch(/data-active="true"[^>]*data-profile-subtab="actions"|data-profile-subtab="actions"[^>]*data-active="true"/)
     expect(actionsHtml).toContain('data-profile-subtab="graphs"')
@@ -250,7 +251,7 @@ describe('PublicProfile', () => {
     expect(actionsHtml).toMatch(/data-state="inactive"[^>]*><div class="pt-4"><header/)
     expect(actionsHtml).toMatch(/<span class="max-w-36 truncate font-medium text-ink">乔<\/span>/)
 
-    const citationsHtml = renderToStaticMarkup(
+    const problemsHtml = renderToStaticMarkup(
       createElement(
         ToastProvider,
         null,
@@ -261,7 +262,7 @@ describe('PublicProfile', () => {
           users: [baseProfile],
           graphs: [],
           actions: [],
-          tab: 'citations',
+          tab: 'problems',
           active: true,
           onSetUserFollow: () => false,
           onOpenGraph() {},
@@ -269,68 +270,51 @@ describe('PublicProfile', () => {
         }),
       ),
     )
-    expect(citationsHtml).toContain('placeholder="搜索引用人或被引用人"')
-    expect(citationsHtml).toContain('data-profile-citation-filters="true"')
-    expect(citationsHtml).toContain('h-10 w-full px-3')
-    expect(citationsHtml).toContain('!h-10')
-    expect(citationsHtml).toContain('title="引用态度"')
-    expect(citationsHtml).toContain('全部')
+    expect(problemsHtml).toContain('placeholder="搜索问题标题或规则"')
+    expect(problemsHtml).toContain('h-10 w-full px-3')
+    expect(problemsHtml).toContain('还没有发起过问题')
   })
 
-  test('renders outgoing and incoming citations together', () => {
-    const otherUser = { ...baseProfile, uuid: 'user-2', name: '林' }
-    const graph = {
-      uuid: 'graph-1',
-      title: '行动研究',
-      description: '',
-      ownerUuid: 'user-1',
-      createdAt: '2026-12-01T08:00:00Z',
-    }
-    const actions = [
-      {
-        uuid: 'other-source', graphUuid: 'graph-1', parentUuid: null, authorUuid: 'user-2',
-        markdown: '别人先做的事', expressionTitle: '他人的思路', expressionMarkdown: '他人的表达内容',
-        images: [], createdAt: '2026-12-01T08:00:00Z', number: 1, code: '000001', branchOrder: 1,
-      },
-      {
-        uuid: 'my-target', graphUuid: 'graph-1', parentUuid: null, mergedParentUuids: ['other-source'], authorUuid: 'user-1',
-        markdown: '我引用了他人', citations: [{ sourceUuid: 'other-source', stance: 'adopt', opinion: '非常认同对方的思路', snapshot: '他人的表达内容' }],
-        images: [], createdAt: '2026-12-02T08:00:00Z', number: 2, code: '000002', branchOrder: 1,
-      },
-      {
-        uuid: 'my-source', graphUuid: 'graph-1', parentUuid: null, authorUuid: 'user-1',
-        markdown: '我提出的方法', expressionTitle: '我的原创方法', expressionMarkdown: '我的表达内容',
-        images: [], createdAt: '2026-12-03T08:00:00Z', number: 3, code: '000003', branchOrder: 1,
-      },
-      {
-        uuid: 'other-target', graphUuid: 'graph-1', parentUuid: null, mergedParentUuids: ['my-source'], authorUuid: 'user-2',
-        markdown: '别人引用了我', citations: [{ sourceUuid: 'my-source', stance: 'doubt', opinion: '这里还有待商榷', snapshot: '我的表达内容' }],
-        images: [], createdAt: '2026-12-04T08:00:00Z', number: 4, code: '000004', branchOrder: 1,
-      },
-    ]
-
+  test('renders authored problems list in the problems subtab', () => {
     const html = renderToStaticMarkup(
       createElement(
         ToastProvider,
         null,
         createElement(PublicProfile, {
           profile: baseProfile,
-          currentUserUuid: 'viewer-2',
+          currentUserUuid: 'user-1',
           following: false,
-          users: [baseProfile, otherUser],
-          graphs: [graph],
-          actions,
-          tab: 'citations',
+          users: [baseProfile],
+          graphs: [],
+          actions: [],
+          problems: [
+            {
+              uuid: 'prob-1',
+              graphUuid: 'graph-1',
+              graphTitle: '一锅番茄面的复盘与引用',
+              authorUuid: 'user-1',
+              title: '如何把番茄面的汤底熬浓又不糊锅',
+              ruleText: '结合真实下锅复盘，说明火候控制变量。',
+              bestGeneration: 2,
+              answerCount: 3,
+              version: 1,
+              lastActivityAt: '2026-12-08T12:45:00+08:00',
+              createdAt: '2026-12-08T12:00:00+08:00',
+              updatedAt: '2026-12-08T12:45:00+08:00',
+            },
+          ],
+          tab: 'problems',
           active: true,
           onSetUserFollow: () => false,
           onOpenGraph() {},
           onOpenNode() {},
+          onOpenProblem() {},
         }),
       ),
     )
-    expect(html).toContain('非常认同对方的思路')
-    expect(html).toContain('这里还有待商榷')
-    expect(html).not.toContain('data-citation-direction=')
+    expect(html).toContain('如何把番茄面的汤底熬浓又不糊锅')
+    expect(html).toContain('一锅番茄面的复盘与引用')
+    expect(html).toContain('3 条有效回答')
   })
 
   test('shows New Graph tool and empty state for owner, hides it for visitors, and shows skeleton while loading', () => {

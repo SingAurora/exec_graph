@@ -39,6 +39,15 @@ func (s *Service) List(ctx context.Context, graphID string, page, size int) (Pro
 	return s.store.ListProblems(ctx, graphID, page, size)
 }
 
+// ListByAuthor 分页读取指定用户发起的公开问题列表，支持关键词过滤。
+func (s *Service) ListByAuthor(ctx context.Context, authorID, keyword string, page, size int) (ProblemPage, error) {
+	if !id.Valid(authorID) {
+		return ProblemPage{}, fault.New(fault.Invalid, "用户标识不合法")
+	}
+	page, size = normalizePage(page, size, constants.ProblemPageSize)
+	return s.store.ListByAuthor(ctx, authorID, strings.TrimSpace(keyword), page, size)
+}
+
 // ListFeed 分页读取发现页跨图问题流，支持排序和关键词过滤。
 func (s *Service) ListFeed(ctx context.Context, keyword, sort string, page, size int) (ProblemPage, error) {
 	sort = strings.TrimSpace(sort)

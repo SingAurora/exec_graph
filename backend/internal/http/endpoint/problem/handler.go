@@ -38,6 +38,21 @@ func (h *Handler) List(c *gin.Context) {
 	common.Reply(c, out)
 }
 
+// ProfileList 分页返回指定用户发起的问题列表。
+func (h *Handler) ProfileList(c *gin.Context) {
+	userID, keyword, page, size, err := pagedSearchQuery(c, "userUuid", constants.ProblemPageSize)
+	if err != nil {
+		common.Fail(c, err)
+		return
+	}
+	out, err := h.service.ListByAuthor(c.Request.Context(), userID, keyword, page, size)
+	if err != nil {
+		common.Fail(c, err)
+		return
+	}
+	common.Reply(c, out)
+}
+
 // FeedList 分页返回发现页跨图问题列表。
 func (h *Handler) FeedList(c *gin.Context) {
 	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
@@ -106,24 +121,33 @@ func (h *Handler) ListAnswers(c *gin.Context) {
 }
 
 func pagedQuery(c *gin.Context, requiredKey string, defaultSize int) (string, int, int, error) {
+	required, _, page, size, err := parsePagedQuery(c, requiredKey, false, defaultSize)
+	return required, page, size, err
+}
+
+func pagedSearchQuery(c *gin.Context, requiredKey string, defaultSize int) (string, string, int, int, error) {
+	return parsePagedQuery(c, requiredKey, true, defaultSize)
+}
+
+func parsePagedQuery(c *gin.Context, requiredKey string, allowKeyword bool, defaultSize int) (string, string, int, int, error) {
 	values := c.Request.URL.Query()
 	for key, list := range values {
 		if len(list) != 1 {
-			return "", 0, 0, fault.New(fault.Invalid, "查询参数不合法")
+			return "", "", 0, 0, fault.New(fault.Invalid, "查询参数不合法")
 		}
-		if key != requiredKey && key != "page" && key != "pageSize" {
-			return "", 0, 0, fault.New(fault.Invalid, "查询参数不合法")
+		if key != requiredKey && key != "page" && key != "pageSize" && (!allowKeyword || key != "keyword") {
+			return "", "", 0, 0, fault.New(fault.Invalid, "查询参数不合法")
 		}
 	}
 	required := values.Get(requiredKey)
 	if required == "" {
-		return "", 0, 0, fault.New(fault.Invalid, "查询参数不合法")
+		return "", "", 0, 0, fault.New(fault.Invalid, "查询参数不合法")
 	}
 	page := 1
 	if rawPage := values.Get("page"); rawPage != "" {
 		parsed, err := strconv.Atoi(rawPage)
 		if err != nil {
-			return "", 0, 0, fault.New(fault.Invalid, "查询参数不合法")
+			return "", "", 0, 0, fault.New(fault.Invalid, "查询参数不合法")
 		}
 		page = parsed
 	}
@@ -131,11 +155,11 @@ func pagedQuery(c *gin.Context, requiredKey string, defaultSize int) (string, in
 	if rawSize := values.Get("pageSize"); rawSize != "" {
 		parsed, err := strconv.Atoi(rawSize)
 		if err != nil {
-			return "", 0, 0, fault.New(fault.Invalid, "查询参数不合法")
+			return "", "", 0, 0, fault.New(fault.Invalid, "查询参数不合法")
 		}
 		size = parsed
 	}
-	return required, page, size, nil
+	return required, values.Get("keyword"), page, size, nil
 }
 
 // Create 发起行动图下的问题。

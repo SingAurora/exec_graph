@@ -51,6 +51,20 @@ func (m *memoryProblemStore) ListProblems(_ context.Context, graphID string, pag
 	return ProblemPage{Items: items, Total: int64(len(items)), Page: page, PageSize: size}, nil
 }
 
+func (m *memoryProblemStore) ListByAuthor(_ context.Context, authorID, keyword string, page, size int) (ProblemPage, error) {
+	var items []ProblemView
+	for _, p := range m.problems {
+		if p.AuthorUUID != authorID {
+			continue
+		}
+		if keyword != "" && !strings.Contains(p.Title+p.RuleText, keyword) {
+			continue
+		}
+		items = append(items, m.hydrateView(p))
+	}
+	return ProblemPage{Items: items, Total: int64(len(items)), Page: page, PageSize: size}, nil
+}
+
 func (m *memoryProblemStore) ListFeed(_ context.Context, keyword, sort string, page, size int) (ProblemPage, error) {
 	var items []ProblemView
 	for _, p := range m.problems {

@@ -1,4 +1,4 @@
-export type SearchableGraphTab = 'expressions' | 'citations' | 'facts'
+export type SearchableGraphTab = 'expressions' | 'facts'
 
 export type GraphTabSearchState = {
   drafts: Record<SearchableGraphTab, string>
@@ -7,11 +7,10 @@ export type GraphTabSearchState = {
 
 const emptyQueries = (): Record<SearchableGraphTab, string> => ({
   expressions: '',
-  citations: '',
   facts: '',
 })
 
-/** 初始化图详情三个列表栏目的搜索草稿与已提交关键词。 */
+/** 初始化图详情列表栏目的搜索草稿与已提交关键词。 */
 export function createGraphTabSearchState(): GraphTabSearchState {
   return {
     drafts: emptyQueries(),

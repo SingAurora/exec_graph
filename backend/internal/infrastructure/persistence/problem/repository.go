@@ -65,6 +65,52 @@ func (r *Repository) ListProblems(ctx context.Context, graphID string, page, siz
 	}, nil
 }
 
+// ListByAuthor 按最近演进倒序分页读取指定用户发起的问题列表，排除已删除图。
+func (r *Repository) ListByAuthor(ctx context.Context, authorID, keyword string, page, size int) (app.ProblemPage, error) {
+	db := r.db.WithContext(ctx)
+	base := db.Table("graph_problems AS p").
+		Joins("JOIN graphs g ON g.uuid = p.graph_uuid AND g.deleted_at IS NULL").
+		Where("p.author_uuid = ?", authorID)
+
+	terms := strings.Fields(keyword)
+	var firstLike string
+	for _, term := range terms {
+		like := "%" + escapeLike(term) + "%"
+		if firstLike == "" {
+			firstLike = like
+		}
+		base = base.Where("(p.title LIKE ? OR p.rule_text LIKE ? OR g.title LIKE ?)", like, like, like)
+	}
+
+	var total int64
+	if err := base.Count(&total).Error; err != nil {
+		return app.ProblemPage{}, err
+	}
+	if total == 0 {
+		return app.ProblemPage{Items: []app.ProblemView{}, Total: 0, Page: page, PageSize: size, HasMore: false}, nil
+	}
+
+	query := base.Select("p.*")
+	if firstLike != "" {
+		query = query.Order(gorm.Expr("CASE WHEN p.title LIKE ? THEN 0 ELSE 1 END ASC", firstLike))
+	}
+	var rows []model.GraphProblem
+	if err := query.Order("p.last_activity_at DESC, p.id DESC").Offset((page - 1) * size).Limit(size).Find(&rows).Error; err != nil {
+		return app.ProblemPage{}, err
+	}
+	views, err := hydrateProblems(db, rows, false)
+	if err != nil {
+		return app.ProblemPage{}, err
+	}
+	return app.ProblemPage{
+		Items:    views,
+		Total:    total,
+		Page:     page,
+		PageSize: size,
+		HasMore:  int64(page*size) < total,
+	}, nil
+}
+
 // ListFeed 跨公开行动图分页读取发现页问题列表，支持多词关键词检索和最近演进/回答数/最新发起排序。
 func (r *Repository) ListFeed(ctx context.Context, keyword, sort string, page, size int) (app.ProblemPage, error) {
 	db := r.db.WithContext(ctx)

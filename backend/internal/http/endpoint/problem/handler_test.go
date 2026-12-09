@@ -24,6 +24,10 @@ func (stubProblemStore) ListProblems(_ context.Context, _ string, page, size int
 	return app.ProblemPage{Items: []app.ProblemView{}, Page: page, PageSize: size}, nil
 }
 
+func (stubProblemStore) ListByAuthor(_ context.Context, _, _ string, page, size int) (app.ProblemPage, error) {
+	return app.ProblemPage{Items: []app.ProblemView{}, Page: page, PageSize: size}, nil
+}
+
 func (stubProblemStore) ListFeed(_ context.Context, _, _ string, page, size int) (app.ProblemPage, error) {
 	return app.ProblemPage{Items: []app.ProblemView{}, Page: page, PageSize: size}, nil
 }
@@ -46,6 +50,7 @@ func TestHandlerPagedListEndpointsAcceptPageParams(t *testing.T) {
 	engine.Use(middleware.Boundary(slog.Default()))
 	h := New(app.New(stubProblemStore{}, nil), nil)
 	engine.GET("/api/commands/problems/getList", h.List)
+	engine.GET("/api/commands/profiles/problem/getList", h.ProfileList)
 	engine.GET("/api/commands/problems/answer/getList", h.ListAnswers)
 
 	const validID = "e157d035-de80-4d9e-90cd-25bd80fab02d"
@@ -60,6 +65,18 @@ func TestHandlerPagedListEndpointsAcceptPageParams(t *testing.T) {
 			url:        "/api/commands/problems/getList?graphUuid=" + validID + "&page=1&pageSize=20",
 			wantStatus: http.StatusOK,
 			wantCode:   0,
+		},
+		{
+			name:       "profile problems list with keyword and page params",
+			url:        "/api/commands/profiles/problem/getList?userUuid=" + validID + "&keyword=番茄&page=1&pageSize=50",
+			wantStatus: http.StatusOK,
+			wantCode:   0,
+		},
+		{
+			name:       "profile problems list missing userUuid",
+			url:        "/api/commands/profiles/problem/getList?page=1&pageSize=20",
+			wantStatus: http.StatusBadRequest,
+			wantCode:   10001,
 		},
 		{
 			name:       "problem answers list with page params",

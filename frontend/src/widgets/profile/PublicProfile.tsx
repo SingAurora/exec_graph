@@ -1,8 +1,8 @@
 import type { ComponentProps } from 'react'
 import { getPublishedExpressions } from '../../entities/action/lib/published'
-import type { ActionReference } from '../../entities/action/lib/references'
 import type { ActionDocumentMode, ActionNode } from '../../entities/action/model/types'
 import type { Graph } from '../../entities/graph/model/types'
+import type { ProblemView } from '../../entities/problem/model/types'
 import type { ProfileStats } from '../../entities/profile/api/profiles'
 import type { UserProfile } from '../../entities/profile/model/types'
 import { ProfileCover } from '../../entities/profile/ui/ProfileCover'
@@ -20,22 +20,23 @@ import { ProfileHome } from './ProfileHome'
 import { ProfileHighlights } from './ProfileHighlights'
 
 /** 本人与他人共用的公开主页，组织主页展示（精选表达与时间线）以及内容明细栏目。 */
-export function PublicProfile({ profile, currentUserUuid, following, users, graphs, actions, highlightItems, highlightActions, highlightGraphs, active, activityTabRequest, tab, onTabChange, citationsLoading, graphsLoading, graphsLoaded, stats, onCreateGraph, onSetUserFollow, onOpenGraph, onOpenNode, onOpenReference }: {
+export function PublicProfile({ profile, currentUserUuid, following, users, graphs, actions, problems = [], highlightItems, highlightActions, highlightGraphs, active, activityTabRequest, tab, onTabChange, problemsLoading, problemsLoaded, graphsLoading, graphsLoaded, stats, onCreateGraph, onSetUserFollow, onOpenGraph, onOpenNode, onOpenProblem }: {
   profile: UserProfile; currentUserUuid: string; following: boolean; users: UserProfile[]
-  graphs: Graph[]; actions: ActionNode[]
+  graphs: Graph[]; actions: ActionNode[]; problems?: ProblemView[]
   highlightItems?: ActionNode[]; highlightActions?: ActionNode[]; highlightGraphs?: Graph[]
   active?: boolean
   activityTabRequest?: ComponentProps<typeof ActivityFeed>['tabRequest']
   tab?: ActivityTab
   onTabChange?: (tab: ActivityTab) => void
-  citationsLoading?: boolean
+  problemsLoading?: boolean
+  problemsLoaded?: boolean
   graphsLoading?: boolean
   graphsLoaded?: boolean
   stats?: ProfileStats
   onCreateGraph?: (input: CreateGraphInput) => void
   onSetUserFollow: (id: string, following: boolean) => boolean | Promise<boolean>; onOpenGraph: (id: string) => void
   onOpenNode: (node: ActionNode, mode: ActionDocumentMode) => void
-  onOpenReference?: (reference: ActionReference) => void
+  onOpenProblem?: (graphUuid: string, problemUuid: string) => void
 }) {
   const authorActions = actions.filter((node) => node.authorUuid === profile.uuid)
   const related = graphs.filter((graph) => graph.ownerUuid === profile.uuid)
@@ -55,11 +56,12 @@ export function PublicProfile({ profile, currentUserUuid, following, users, grap
         users={users}
         authorUuids={[profile.uuid]}
         graphItems={related}
+        problemItems={problems}
         active={active}
         tabRequest={activityTabRequest}
         tab={tab}
         onTabChange={onTabChange}
-        citationsLoading={citationsLoading}
+        problemsLoading={problemsLoading}
         graphsLoading={graphsLoading}
         contentHeaderTrailing={!self ? (
           <span className="inline-flex min-w-0 items-center gap-2 pb-1 text-xs text-muted">
@@ -97,8 +99,9 @@ export function PublicProfile({ profile, currentUserUuid, following, users, grap
         )}
         graphCreateAction={self && onCreateGraph ? <CreateGraphButton onCreate={onCreateGraph} /> : undefined}
         graphEmptyTitle={self && graphsLoaded ? '你还没有创建过行动图' : undefined}
+        problemEmptyTitle={self && problemsLoaded ? '你还没有发起过问题' : undefined}
         onOpenNode={onOpenNode}
-        onOpenReference={onOpenReference}
+        onOpenProblem={onOpenProblem}
         onOpenGraph={onOpenGraph}
       />
     </section>

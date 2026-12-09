@@ -1,80 +1,75 @@
-import { Footprints, Home, Layers, Link2, MessageCircle, Network } from 'lucide-react'
+import { Footprints, Home, Layers, MessageCircle, Network, Target } from 'lucide-react'
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { getGraphActivity } from '../../entities/graph/lib/activity'
 import { searchGraphs } from '../../entities/graph/lib/search'
 import { GraphContextLink } from '../../entities/graph/ui/GraphContextLink'
 import { getPublishedExpressions } from '../../entities/action/lib/published'
-import { getActionReferences, type ActionReference } from '../../entities/action/lib/references'
-import { filterCitations } from '../../entities/action/lib/citation-filter'
 import { sortActionsNewestFirst } from '../../entities/action/lib/expressions'
 import { sortExpressions } from '../../entities/action/lib/sort-expressions'
 import { searchActions, searchExpressions } from '../../entities/action/lib/search'
-import type { ActionDocumentMode, ActionNode, CitationStance } from '../../entities/action/model/types'
-import { CitationStanceFilter } from '../../entities/action/ui/CitationStanceFilter'
+import type { ActionDocumentMode, ActionNode } from '../../entities/action/model/types'
 import { ExpressionSortFilter, type ExpressionSort } from '../../entities/action/ui/ExpressionSortFilter'
 import type { Graph } from '../../entities/graph/model/types'
+import type { ProblemView } from '../../entities/problem/model/types'
+import { ProblemListRow } from '../../entities/problem/ui/ProblemListRow'
 import type { UserProfile } from '../../entities/profile/model/types'
+import { rankSearchFields } from '../../shared/lib/search'
 import { EmptyState } from '../../shared/ui/empty-state/EmptyState'
 import { ListSkeleton } from '../../shared/ui/ListSkeleton'
 import { SearchInput } from '../../shared/ui/SearchInput'
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from '../../shared/ui/tabs/Tabs'
 import { ActionPostList } from '../action-posts/ui/ActionPostList'
 import { GraphList } from '../graphs/GraphList'
-import { CitationList } from '../citation-list/ui/CitationList'
 import { getRetainedTabScrollTop } from '../../shared/lib/tab-scroll'
 
-export type ActivityTab = 'home' | 'expressions' | 'citations' | 'actions' | 'graphs'
+export type ActivityTab = 'home' | 'expressions' | 'problems' | 'actions' | 'graphs'
 
 type ActivityPrimaryTab = 'home' | 'content'
 type ActivityDetailTab = Exclude<ActivityTab, 'home'>
-type SearchableDetailTab = 'expressions' | 'actions' | 'graphs'
+type SearchableDetailTab = ActivityDetailTab
 
 const detailTabs: Array<{ value: ActivityDetailTab; label: string; icon: typeof MessageCircle }> = [
   { value: 'expressions', label: '表达', icon: MessageCircle },
-  { value: 'citations', label: '引用', icon: Link2 },
+  { value: 'problems', label: '问题', icon: Target },
   { value: 'actions', label: '行动', icon: Footprints },
   { value: 'graphs', label: '图', icon: Network },
 ]
 
 const searchConfigs: Record<SearchableDetailTab, { label: string; placeholder: string; unit: string }> = {
   expressions: { label: '表达', placeholder: '搜索表达标题或正文', unit: '条' },
+  problems: { label: '问题', placeholder: '搜索问题标题或规则', unit: '个' },
   actions: { label: '行动', placeholder: '搜索行动正文或节点编号', unit: '条' },
   graphs: { label: '图', placeholder: '搜索图名称或简介', unit: '个' },
 }
 
 const emptySearchMap: Record<SearchableDetailTab, string> = {
   expressions: '',
+  problems: '',
   actions: '',
   graphs: '',
 }
 
-function isSearchableTab(tab: ActivityDetailTab): tab is SearchableDetailTab {
-  return tab === 'expressions' || tab === 'actions' || tab === 'graphs'
-}
-
 /** Retains the public profile's two-level tabs, detail subtabs and reading positions. */
-export function ActivityFeed({ actions, allActions = actions, users, graphs, authorUuids, graphItems, active = true, compactTabs = false, tabRequest, tab: controlledTab, onTabChange, citationsLoading = false, graphsLoading = false, home, contentHeaderTrailing, graphCreateAction, graphEmptyTitle, onOpenNode, onOpenReference, onOpenGraph }: {
+export function ActivityFeed({ actions, allActions = actions, users, graphs, authorUuids, graphItems, problemItems = [], active = true, compactTabs = false, tabRequest, tab: controlledTab, onTabChange, problemsLoading = false, graphsLoading = false, home, contentHeaderTrailing, graphCreateAction, graphEmptyTitle, problemEmptyTitle, onOpenNode, onOpenProblem, onOpenGraph }: {
   actions: ActionNode[]; allActions?: ActionNode[]; users: UserProfile[]; graphs: Graph[]; authorUuids?: string[]
-  graphItems?: Graph[]; active?: boolean; compactTabs?: boolean
+  graphItems?: Graph[]; problemItems?: ProblemView[]; active?: boolean; compactTabs?: boolean
   tabRequest?: { value: ActivityTab }
   tab?: ActivityTab
   onTabChange?: (tab: ActivityTab) => void
-  citationsLoading?: boolean
+  problemsLoading?: boolean
   graphsLoading?: boolean
   home?: (active: boolean) => ReactNode
   contentHeaderTrailing?: ReactNode
   graphCreateAction?: ReactNode
   graphEmptyTitle?: string
+  problemEmptyTitle?: string
   onOpenNode: (node: ActionNode, mode: ActionDocumentMode) => void
-  onOpenReference?: (reference: ActionReference) => void
+  onOpenProblem?: (graphUuid: string, problemUuid: string) => void
   onOpenGraph: (id: string) => void
 
 }) {
   const [internalTab, setInternalTab] = useState<ActivityTab>(home ? 'home' : 'expressions')
   const [lastDetailTab, setLastDetailTab] = useState<ActivityDetailTab>(() => (controlledTab && controlledTab !== 'home' ? controlledTab : 'expressions'))
-  const [citationStance, setCitationStance] = useState<CitationStance | ''>('')
-  const [citationQuery, setCitationQuery] = useState('')
-  const [submittedCitationQuery, setSubmittedCitationQuery] = useState('')
   const [searchDrafts, setSearchDrafts] = useState(emptySearchMap)
   const [submittedQueries, setSubmittedQueries] = useState(emptySearchMap)
   const [expressionSort, setExpressionSort] = useState<ExpressionSort>('latest')
@@ -140,28 +135,40 @@ export function ActivityFeed({ actions, allActions = actions, users, graphs, aut
     () => graphItems ? (submittedQueries.graphs ? searchGraphs(graphItems, submittedQueries.graphs) : graphItems) : undefined,
     [graphItems, submittedQueries.graphs],
   )
+  const visibleProblems = useMemo(() => {
+    const query = submittedQueries.problems
+    if (!query) return problemItems
+    return problemItems
+      .map((item) => ({
+        item,
+        rank: rankSearchFields([item.title], [item.ruleText, item.graphTitle ?? ''], query),
+      }))
+      .filter((entry) => entry.rank !== -1)
+      .sort((a, b) => a.rank - b.rank)
+      .map((entry) => entry.item)
+  }, [problemItems, submittedQueries.problems])
   const context = (node: ActionNode) => <GraphContextLink id={node.graphUuid} title={graphs.find((graph) => graph.uuid === node.graphUuid)?.title} onOpen={onOpenGraph} />
-  const citationReferences = useMemo(() => (
-    filterCitations(getActionReferences(allActions), users, { stance: citationStance, query: submittedCitationQuery })
-      .filter((reference) => !authorUuids || authorUuids.includes(reference.source.authorUuid) || authorUuids.includes(reference.target.authorUuid))
-      .sort((a, b) => (Date.parse(b.target.createdAt) || 0) - (Date.parse(a.target.createdAt) || 0) || b.target.number - a.target.number)
-  ), [allActions, authorUuids, citationStance, users, submittedCitationQuery])
-  const citationContext = (reference: ReturnType<typeof getActionReferences>[number]) => <GraphContextLink id={reference.target.graphUuid} title={graphs.find((graph) => graph.uuid === reference.target.graphUuid)?.title} onOpen={onOpenGraph} />
+  const handleOpenProblem = (graphUuid: string, problemUuid: string) => {
+    if (onOpenProblem) {
+      onOpenProblem(graphUuid, problemUuid)
+      return
+    }
+    window.location.hash = 'problem?' + new URLSearchParams({ graphUuid, problemUuid }).toString()
+  }
   const visibleDetailTabs = detailTabs.filter(({ value }) => value !== 'graphs' || Boolean(graphItems))
-  const searchableTab = isSearchableTab(detailTab) ? detailTab : undefined
-  const activeSearchConfig = searchableTab ? searchConfigs[searchableTab] : undefined
+  const activeSearchConfig = searchConfigs[detailTab]
   const showGraphTools = detailTab === 'graphs' && Boolean(graphCreateAction)
-  const detailSearch = searchableTab && activeSearchConfig && (
+  const detailSearch = (
     <SearchInput
       label={activeSearchConfig.label}
       placeholder={activeSearchConfig.placeholder}
-      value={searchDrafts[searchableTab]}
+      value={searchDrafts[detailTab]}
       size="wide"
-      onChange={(next) => setSearchDrafts((current) => ({ ...current, [searchableTab]: next }))}
-      onSubmit={() => setSubmittedQueries((current) => ({ ...current, [searchableTab]: searchDrafts[searchableTab].trim() }))}
+      onChange={(next) => setSearchDrafts((current) => ({ ...current, [detailTab]: next }))}
+      onSubmit={() => setSubmittedQueries((current) => ({ ...current, [detailTab]: searchDrafts[detailTab].trim() }))}
       onClear={() => {
-        setSearchDrafts((current) => ({ ...current, [searchableTab]: '' }))
-        setSubmittedQueries((current) => ({ ...current, [searchableTab]: '' }))
+        setSearchDrafts((current) => ({ ...current, [detailTab]: '' }))
+        setSubmittedQueries((current) => ({ ...current, [detailTab]: '' }))
       }}
     />
   )
@@ -191,23 +198,7 @@ export function ActivityFeed({ actions, allActions = actions, users, graphs, aut
         )}
       </div>
       <div className="mt-2.5 flex flex-wrap items-center gap-2.5">
-        {detailTab === 'citations' && (
-          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2.5" data-profile-citation-filters="true">
-            <div className="min-w-0 flex-1">
-              <SearchInput
-                label="引用"
-                placeholder="搜索引用人或被引用人"
-                value={citationQuery}
-                size="wide"
-                onChange={setCitationQuery}
-                onSubmit={() => setSubmittedCitationQuery(citationQuery.trim())}
-                onClear={() => { setCitationQuery(''); setSubmittedCitationQuery('') }}
-              />
-            </div>
-            <CitationStanceFilter value={citationStance} onChange={setCitationStance} size="wide" />
-          </div>
-        )}
-        {detailSearch && <div className="min-w-0 flex-1">{detailSearch}</div>}
+        <div className="min-w-0 flex-1">{detailSearch}</div>
         {detailTab === 'expressions' && <ExpressionSortFilter value={expressionSort} onChange={setExpressionSort} size="wide" />}
       </div>
     </div>
@@ -218,11 +209,27 @@ export function ActivityFeed({ actions, allActions = actions, users, graphs, aut
         {submittedQueries.expressions && <p className="pt-2 text-xs leading-5 text-muted">找到 {visibleExpressions.length} {searchConfigs.expressions.unit}{searchConfigs.expressions.label}</p>}
         <ActionPostList nodes={visibleExpressions} actions={allActions} users={users} mode="expression" searchQuery={submittedQueries.expressions} infinite active={active && tab === 'expressions'} onExplore={onOpenNode} renderContext={context} />
       </div>
-      <div hidden={detailTab !== 'citations'}>
-        {submittedCitationQuery && <p className="pt-2 text-xs leading-5 text-muted">找到 {citationReferences.length} 条引用</p>}
-        {citationsLoading
-          ? <div className="pt-4"><ListSkeleton rows={3} /></div>
-          : <CitationList references={citationReferences} users={users} active={active && tab === 'citations'} infinite={false} showEnd searchQuery={submittedCitationQuery} filtered={Boolean(submittedCitationQuery || citationStance)} onExplore={(reference) => onOpenReference ? onOpenReference(reference) : onOpenNode(reference.target, 'expression')} onOpenSource={(reference) => onOpenNode(reference.source, 'expression')} renderContext={citationContext} />}
+      <div hidden={detailTab !== 'problems'}>
+        {submittedQueries.problems && <p className="pt-2 text-xs leading-5 text-muted">找到 {visibleProblems.length} {searchConfigs.problems.unit}{searchConfigs.problems.label}</p>}
+        {problemsLoading ? (
+          <div className="pt-4"><ListSkeleton rows={3} /></div>
+        ) : !visibleProblems.length ? (
+          submittedQueries.problems
+            ? <EmptyState compact title="没有找到匹配的问题" description="换个关键词试试" />
+            : <EmptyState title={problemEmptyTitle ?? '还没有发起过问题'} />
+        ) : (
+          <section className="divide-y divide-line/60">
+            {visibleProblems.map((problem) => (
+              <ProblemListRow
+                key={problem.uuid}
+                problem={problem}
+                searchQuery={submittedQueries.problems}
+                onOpen={() => handleOpenProblem(problem.graphUuid, problem.uuid)}
+                onOpenGraph={onOpenGraph}
+              />
+            ))}
+          </section>
+        )}
       </div>
       <div hidden={detailTab !== 'actions'}>
         {submittedQueries.actions && <p className="pt-2 text-xs leading-5 text-muted">找到 {visibleFacts.length} {searchConfigs.actions.unit}{searchConfigs.actions.label}</p>}

@@ -194,16 +194,6 @@ func (s *Service) FeedUserPage(ctx context.Context, keyword, sort string, page, 
 	return FeedUserPageView{Items: items, Page: page, PageSize: size, Total: total, HasMore: page*size < total}, nil
 }
 
-// ProfileCitationPage 读取指定用户发起和收到的引用。
-func (s *Service) ProfileCitationPage(ctx context.Context, userUUID string, page, size int) (ActionPageView, error) {
-	page, size = normalizePage(page, size)
-	ids, total, err := s.repository.ProfileCitationTargetIDs(ctx, userUUID, (page-1)*size, size)
-	if err != nil {
-		return ActionPageView{}, err
-	}
-	return s.citationActionPage(ctx, ids, total, page, size)
-}
-
 func (s *Service) citationActionPage(ctx context.Context, ids []string, total, page, size int) (ActionPageView, error) {
 	targets, err := s.repository.NodeContext(ctx, ids)
 	if err != nil {

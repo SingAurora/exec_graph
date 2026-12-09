@@ -2,7 +2,7 @@ import { useLayoutEffect, useMemo, useRef, useState, type ComponentProps } from 
 import { useQuery } from '@tanstack/react-query'
 import { PublicProfile } from '../widgets/profile/PublicProfile'
 import type { ActivityTab } from '../widgets/feed/ActivityFeed'
-import { profileStatsKey, profileTabKeys, readProfileActions, readProfileCitations, readProfileExpressions, readProfileGraphs, readProfileHighlights, readProfileInfo, readProfileStats } from '../entities/profile/api/profiles'
+import { profileStatsKey, profileTabKeys, readProfileActions, readProfileExpressions, readProfileGraphs, readProfileHighlights, readProfileInfo, readProfileProblems, readProfileStats } from '../entities/profile/api/profiles'
 import { ListSkeleton } from '../shared/ui/ListSkeleton'
 import { firstLevelPageCache, useRefreshOnActivate } from '../shared/lib/query-cache'
 
@@ -11,7 +11,7 @@ function readProfileRoute(currentUserUuid: string) {
   const view = window.location.hash.split('?')[0]
   const query = new URLSearchParams(window.location.hash.split('?')[1])
   const tab = query.get('tab')
-  const activityTabRequest: ComponentProps<typeof PublicProfile>['activityTabRequest'] = tab === 'home' || tab === 'actions' || tab === 'expressions' || tab === 'citations' || tab === 'graphs' ? { value: tab } : undefined
+  const activityTabRequest: ComponentProps<typeof PublicProfile>['activityTabRequest'] = tab === 'home' || tab === 'actions' || tab === 'expressions' || tab === 'problems' || tab === 'graphs' ? { value: tab } : undefined
   return { userUuid: view === '#profile' ? query.get('userUuid') ?? '' : currentUserUuid, activityTabRequest }
 }
 
@@ -32,16 +32,16 @@ function ProfileSlot({ userUuid, followingIds, request, active, ...props }: Prof
   const highlights = useQuery({ queryKey: profileTabKeys.highlights(userUuid), queryFn: ({ signal }) => readProfileHighlights(userUuid, signal), enabled: active && Boolean(userUuid) && tab === 'home', ...firstLevelPageCache })
   const graphList = useQuery({ queryKey: profileTabKeys.graphs(userUuid), queryFn: ({ signal }) => readProfileGraphs(userUuid, 50, signal), enabled: active && Boolean(userUuid) && tab === 'graphs', ...firstLevelPageCache })
   const expressions = useQuery({ queryKey: profileTabKeys.expressions(userUuid), queryFn: ({ signal }) => readProfileExpressions(userUuid, signal), enabled: active && Boolean(userUuid) && tab === 'expressions', ...firstLevelPageCache })
-  const citations = useQuery({ queryKey: profileTabKeys.citations(userUuid), queryFn: ({ signal }) => readProfileCitations(userUuid, signal), enabled: active && Boolean(userUuid) && tab === 'citations', ...firstLevelPageCache })
+  const problems = useQuery({ queryKey: profileTabKeys.problems(userUuid), queryFn: ({ signal }) => readProfileProblems(userUuid, signal, { pageSize: 50 }), enabled: active && Boolean(userUuid) && tab === 'problems', ...firstLevelPageCache })
   const actions = useQuery({ queryKey: profileTabKeys.actions(userUuid), queryFn: ({ signal }) => readProfileActions(userUuid, signal), enabled: active && Boolean(userUuid) && (tab === 'home' || tab === 'actions'), ...firstLevelPageCache })
 
   useRefreshOnActivate(active && Boolean(userUuid), (client) => {
     void client.invalidateQueries({ queryKey: ['profiles', userUuid] })
   })
 
-  const tabData = tab === 'expressions' ? expressions.data : tab === 'citations' ? citations.data : actions.data
-  const tabActions = useMemo(() => tab === 'graphs' ? [] : (tabData?.actions ?? []), [tab, tabData])
-  const tabGraphs = useMemo(() => tab === 'graphs' ? (graphList.data?.items ?? []) : (tabData?.graphs ?? []), [tab, tabData, graphList.data?.items])
+  const tabData = tab === 'expressions' ? expressions.data : actions.data
+  const tabActions = useMemo(() => (tab === 'graphs' || tab === 'problems') ? [] : (tabData?.actions ?? []), [tab, tabData])
+  const tabGraphs = useMemo(() => tab === 'graphs' ? (graphList.data?.items ?? []) : (tab === 'problems' ? [] : (tabData?.graphs ?? [])), [tab, tabData, graphList.data?.items])
   const users = useMemo(() => {
     if (!info.data) return []
     const byId = new Map([[info.data.uuid, info.data]])
@@ -58,16 +58,18 @@ function ProfileSlot({ userUuid, followingIds, request, active, ...props }: Prof
       users={users}
       graphs={tabGraphs}
       actions={tabActions}
+      problems={problems.data?.items}
       highlightItems={highlights.data?.items}
       highlightActions={highlights.data?.actions}
       highlightGraphs={highlights.data?.graphs}
       stats={stats.data}
+      problemsLoaded={problems.isSuccess}
       graphsLoaded={graphList.isSuccess}
       active={active}
       activityTabRequest={request}
       tab={tab}
       onTabChange={setTab}
-      citationsLoading={tab === 'citations' && citations.isLoading}
+      problemsLoading={tab === 'problems' && problems.isLoading}
       graphsLoading={tab === 'graphs' && graphList.isLoading}
       following={followingIds.includes(userUuid)}
     />
@@ -85,7 +87,7 @@ export function ProfilePage({ followingIds, ...props }: ProfilePageProps) {
       const nextView = window.location.hash.split('?')[0]
       if (nextView === '#profile' || nextView === '#my') {
         const next = readProfileRoute(props.currentUserUuid)
-        const returningFromGraph = ['#graph', '#publish', '#action-archive'].includes(previousView) && lastProfileHash.current === window.location.hash
+        const returningFromGraph = ['#graph', '#problem', '#publish', '#action-archive'].includes(previousView) && lastProfileHash.current === window.location.hash
         setProfileRoute(next)
         setVisited((current) => {
           if (current.has(next.userUuid) && (returningFromGraph || !next.activityTabRequest)) return current

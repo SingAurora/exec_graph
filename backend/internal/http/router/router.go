@@ -64,7 +64,8 @@ func New(auth *identity.Handler, read *catalogue.Handler, drafts *draft.Handler,
 	group.GET("/profiles/highlight/getList", read.ProfileHighlightList)
 	group.GET("/profiles/expression/getList", read.ProfileExpressionList)
 	group.GET("/profiles/action/getList", read.ProfileActionList)
-	group.GET("/profiles/citation/getList", read.ProfileCitationList)
+	// 读取用户发起的问题列表。
+	group.GET("/profiles/problem/getList", problems.ProfileList)
 	group.GET("/profiles/graph/getList", read.ProfileGraphList)
 	group.GET("/profiles/stats/getInfo", read.ProfileStats)
 	// 关注页资源。

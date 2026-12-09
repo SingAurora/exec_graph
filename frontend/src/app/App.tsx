@@ -351,7 +351,7 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
         <ProfilePage
           currentUserUuid={profile.uuid} followingIds={followingIds} active={personalAreaActive}
           onCreateGraph={createGraph} onSetUserFollow={setUserFollow}
-          onOpenGraph={openGraph} onOpenNode={openNode} onOpenReference={openReference}
+          onOpenGraph={openGraph} onOpenNode={openNode} onOpenProblem={openProblem}
         />
       </div>
       <div hidden={route !== 'home'}>

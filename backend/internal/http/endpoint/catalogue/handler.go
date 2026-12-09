@@ -168,23 +168,6 @@ func (h *Handler) FeedUserList(c *gin.Context) {
 	common.Reply(c, out)
 }
 
-// ProfileCitationList 读取用户发起和收到的引用列表。
-func (h *Handler) ProfileCitationList(c *gin.Context) {
-	uuid := c.Query("userUuid")
-	if uuid == "" {
-		common.Fail(c, fault.New(fault.Invalid, "缺少用户 UUID"))
-		return
-	}
-	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
-	size, _ := strconv.Atoi(c.DefaultQuery("pageSize", "20"))
-	out, err := h.service.ProfileCitationPage(c.Request.Context(), uuid, page, size)
-	if err != nil {
-		common.Fail(c, err)
-		return
-	}
-	common.Reply(c, out)
-}
-
 // ProfileHighlightList 读取用户精选表达列表。
 func (h *Handler) ProfileHighlightList(c *gin.Context) {
 	uuid, err := common.Query(c, "userUuid")

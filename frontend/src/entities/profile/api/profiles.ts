@@ -4,6 +4,7 @@ import { API_ERROR_CODES } from '../../../shared/api/contracts'
 import { clearAuthToken } from '../../../shared/api/auth-token'
 import type { UserProfile } from '../model/types'
 import type { GraphView } from '../../graph/api/graphs'
+import type { ProblemPage } from '../../problem/model/types'
 import { actionFromView, type ActionContextNode, type VersionedAction } from '../../action/api/context'
 
 /** 当前账户资料及版本，包含本人邮箱，仅由会话接口返回。 */
@@ -45,8 +46,8 @@ export type ProfileGraphPage = { items: GraphView[]; total: number; hasMore: boo
 export const profileTabKeys = {
   highlights: (userUuid: string) => ['profiles', userUuid, 'highlights'] as const,
   expressions: (userUuid: string) => ['profiles', userUuid, 'expressions'] as const,
+  problems: (userUuid: string) => ['profiles', userUuid, 'problems'] as const,
   actions: (userUuid: string) => ['profiles', userUuid, 'actions'] as const,
-  citations: (userUuid: string) => ['profiles', userUuid, 'citations'] as const,
   graphs: (userUuid: string) => ['profiles', userUuid, 'graphs'] as const,
 }
 
@@ -91,8 +92,19 @@ export function readProfileActions(userUuid: string, signal?: AbortSignal): Prom
   return actionPage('/api/commands/profiles/action/getList', userUuid, signal)
 }
 
-export function readProfileCitations(userUuid: string, signal?: AbortSignal): Promise<ProfileActionPage> {
-  return actionPage('/api/commands/profiles/citation/getList', userUuid, signal)
+export function readProfileProblems(
+  userUuid: string,
+  signal?: AbortSignal,
+  options?: { keyword?: string; page?: number; pageSize?: number },
+): Promise<ProblemPage> {
+  const query: Record<string, string | number | undefined> = {
+    userUuid,
+    page: options?.page ?? 1,
+    pageSize: options?.pageSize ?? 50,
+  }
+  const keyword = options?.keyword?.trim()
+  if (keyword) query.keyword = keyword
+  return getAPI('/api/commands/profiles/problem/getList', query, { signal })
 }
 
 export function readProfileGraphs(userUuid: string, pageSize: number, signal?: AbortSignal): Promise<ProfileGraphPage> {
