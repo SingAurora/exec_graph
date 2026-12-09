@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { MessageSquare, Trophy } from 'lucide-react'
+import { MessageSquare } from 'lucide-react'
 import { GraphContextLink } from '../../../entities/graph/ui/GraphContextLink'
 import { PROBLEM_CITATION_RULE_LABELS, type ProblemView } from '../../../entities/problem/model/types'
 import type { UserProfile } from '../../../entities/profile/model/types'
@@ -91,10 +91,6 @@ export function DiscoveryProblemList({
                 {best ? (
                   <div className="mt-2.5 rounded-lg bg-soft/60 px-3 py-2">
                     <div className="flex flex-wrap items-center gap-2 text-xs leading-5">
-                      <span className="inline-flex items-center gap-1 font-medium text-signal">
-                        <Trophy size={12} />
-                        第 {problem.bestGeneration} 代最佳
-                      </span>
                       <span className="inline-flex items-center gap-1.5 text-ink">
                         <Avatar
                           profile={best.author}
@@ -114,7 +110,7 @@ export function DiscoveryProblemList({
                         <HighlightedText text={introExcerpt} query={searchQuery} />
                       </p>
                     )}
-                    <p className="mt-1.5 text-xs leading-5 text-muted">暂无回答 · 成为第 1 代最佳</p>
+                    <p className="mt-1.5 text-xs leading-5 text-muted">暂无回答</p>
                   </div>
                 )}
 

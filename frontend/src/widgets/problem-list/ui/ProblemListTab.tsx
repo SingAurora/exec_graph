@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { MessageSquare, Plus, Target, Trophy } from 'lucide-react'
+import { MessageSquare, Plus, Target } from 'lucide-react'
 import { useRef, useState } from 'react'
 import {
   createProblem,
@@ -89,7 +89,7 @@ export function ProblemListTab({
         <div className="rounded-xl border border-dashed border-line bg-surface/60 px-6 py-12 text-center">
           <Target size={24} className="mx-auto text-muted" />
           <p className="mt-3 text-sm font-medium text-ink">这张行动图还没有发起问题</p>
-          <p className="mt-1 text-xs leading-5 text-muted">你可以发起一个明确命题与演进规则，第 1 条合规回答将成为第 1 代最佳。</p>
+          <p className="mt-1 text-xs leading-5 text-muted">你可以发起一个明确命题与演进规则，邀请大家用本图的行动与表达来回应。</p>
           <button type="button" className="primary-button mt-4" onClick={handleOpenCreate}>
             <Plus size={15} />
             发起第一个问题
@@ -128,10 +128,6 @@ export function ProblemListTab({
 
                 {best ? (
                   <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-line/80 bg-paper px-3 py-2 text-xs">
-                    <span className="inline-flex items-center gap-1 rounded bg-signal-soft px-2 py-0.5 font-medium text-signal">
-                      <Trophy size={12} />
-                      第 {problem.bestGeneration} 代最佳
-                    </span>
                     <span className="inline-flex items-center gap-1.5 text-ink">
                       <Avatar
                         profile={best.author}
@@ -144,7 +140,7 @@ export function ProblemListTab({
                     <span className="min-w-0 flex-1 truncate text-copy">{bestPreview}</span>
                   </div>
                 ) : (
-                  <p className="mt-3 text-xs text-muted">暂无回答，首位合规回答将成为第 1 代最佳。</p>
+                  <p className="mt-3 text-xs text-muted">暂无回答。</p>
                 )}
 
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-xs text-muted">
