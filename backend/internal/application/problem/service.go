@@ -78,7 +78,7 @@ func (s *Service) ListAnswers(ctx context.Context, problemID, viewerID string, p
 // Create 在公开行动图下创建新问题，支持幂等提交键。
 func (s *Service) Create(ctx context.Context, actor identity.Actor, key string, input CreateInput) (ProblemView, error) {
 	var out ProblemView
-	title, rule, err := validateProblemFields(input.Title, input.CitationRule, input.RuleText)
+	title, rule, err := validateProblemFields(input.Title, input.RuleText)
 	if err != nil || !id.Valid(input.GraphID) {
 		if err != nil {
 			return out, err
@@ -94,13 +94,12 @@ func (s *Service) Create(ctx context.Context, actor identity.Actor, key string, 
 			now := time.Now().UTC()
 			problemID := id.New()
 			if err := tx.CreateProblem(CreateRecord{
-				ID:           problemID,
-				GraphID:      input.GraphID,
-				ActorID:      actor.UserID,
-				Title:        title,
-				CitationRule: input.CitationRule,
-				RuleText:     rule,
-				Now:          now,
+				ID:       problemID,
+				GraphID:  input.GraphID,
+				ActorID:  actor.UserID,
+				Title:    title,
+				RuleText: rule,
+				Now:      now,
 			}); err != nil {
 				return ProblemView{}, err
 			}
@@ -117,7 +116,7 @@ func (s *Service) Update(ctx context.Context, actor identity.Actor, input Update
 	if !id.Valid(input.ProblemID) || input.ExpectedVersion == 0 {
 		return out, fault.New(fault.Invalid, "问题标识或版本号不合法")
 	}
-	title, rule, err := validateProblemFields(input.Title, input.CitationRule, input.RuleText)
+	title, rule, err := validateProblemFields(input.Title, input.RuleText)
 	if err != nil {
 		return out, err
 	}
@@ -127,7 +126,6 @@ func (s *Service) Update(ctx context.Context, actor identity.Actor, input Update
 			ActorID:         actor.UserID,
 			ExpectedVersion: input.ExpectedVersion,
 			Title:           title,
-			CitationRule:    input.CitationRule,
 			RuleText:        rule,
 			Now:             time.Now().UTC(),
 		}); err != nil {
@@ -187,10 +185,6 @@ func (s *Service) SubmitAnswer(ctx context.Context, actor identity.Actor, key st
 		return *replayed, nil
 	}
 
-	if err := validateCitationRule(candidate); err != nil {
-		return out, err
-	}
-
 	decision, err := s.reviewer.Review(ctx, candidate)
 	if err != nil {
 		return out, err
@@ -212,6 +206,8 @@ func (s *Service) SubmitAnswer(ctx context.Context, actor identity.Actor, key st
 				ActorID:                actor.UserID,
 				ExpressionSnapshot:     candidate.Candidate.ExpressionMarkdown,
 				ComparedBestAnswerUUID: comparedBestID,
+				ProblemVersion:         candidate.Problem.Version,
+				PreviousAnswerCount:    candidate.Problem.AnswerCount,
 				Decision:               decision,
 				Now:                    time.Now().UTC(),
 			})
@@ -221,55 +217,16 @@ func (s *Service) SubmitAnswer(ctx context.Context, actor identity.Actor, key st
 	return out, err
 }
 
-func validateProblemFields(rawTitle, citationRule, rawRule string) (string, string, error) {
+func validateProblemFields(rawTitle, rawRule string) (string, string, error) {
 	title := strings.TrimSpace(rawTitle)
 	rule := strings.TrimSpace(rawRule)
 	if title == "" || utf8.RuneCountInString(title) > constants.ProblemTitleLimit {
 		return "", "", fault.New(fault.Invalid, fmt.Sprintf("问题标题不能为空且不能超过 %d 字", constants.ProblemTitleLimit))
 	}
-	if !ValidCitationRule(citationRule) {
-		return "", "", fault.New(fault.Invalid, "问题引用规则不合法")
-	}
 	if rule == "" || utf8.RuneCountInString(rule) > constants.ProblemRuleLimit {
 		return "", "", fault.New(fault.Invalid, fmt.Sprintf("回应规则与评优标准不能为空且不能超过 %d 字", constants.ProblemRuleLimit))
 	}
 	return title, rule, nil
-}
-
-func validateCitationRule(candidate SubmissionCandidate) error {
-	if candidate.Problem.AnswerCount == 0 {
-		return nil
-	}
-	hasCite := func(targetNodeID string) bool {
-		if targetNodeID == "" {
-			return false
-		}
-		for _, cite := range candidate.Citations {
-			if cite.SourceNodeUUID == targetNodeID {
-				return true
-			}
-		}
-		return false
-	}
-	switch candidate.Problem.CitationRule {
-	case CitationRuleCiteBest:
-		if !hasCite(candidate.Problem.BestNodeUUID) {
-			label := candidate.BestNodeCode
-			if label == "" {
-				label = candidate.Problem.BestNodeUUID
-			}
-			return fault.New(fault.Invalid, fmt.Sprintf("该问题要求必须引用当前最佳回答（节点 %s），请先在表达中添加引用后再提交", label))
-		}
-	case CitationRuleCiteLatest:
-		if !hasCite(candidate.LatestNodeID) {
-			label := candidate.LatestNodeCode
-			if label == "" {
-				label = candidate.LatestNodeID
-			}
-			return fault.New(fault.Invalid, fmt.Sprintf("该问题要求必须引用上一条有效回答（节点 %s），请先在表达中添加引用后再提交", label))
-		}
-	}
-	return nil
 }
 
 func normalizePage(page, size, defaultSize int) (int, int) {

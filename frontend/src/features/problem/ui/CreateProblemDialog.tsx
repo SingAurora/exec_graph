@@ -1,21 +1,15 @@
 import { useState, type RefObject } from 'react'
 import {
-  PROBLEM_CITATION_RULE_DESCRIPTIONS,
-  PROBLEM_CITATION_RULE_LABELS,
   PROBLEM_RULE_LIMIT,
   PROBLEM_TITLE_LIMIT,
   validateProblemRuleText,
   validateProblemTitle,
-  type ProblemCitationRule,
   type ProblemView,
 } from '../../../entities/problem/model/types'
 import { Dialog } from '../../../shared/ui/dialog/Dialog'
 
-const citationRuleOptions: ProblemCitationRule[] = ['cite_best', 'cite_latest', 'open']
-
 export type ProblemFormValues = {
   title: string
-  citationRule: ProblemCitationRule
   ruleText: string
 }
 
@@ -30,8 +24,9 @@ type CreateProblemDialogProps = {
 export function CreateProblemForm({ problem, onClose, onSubmit }: Omit<CreateProblemDialogProps, 'returnFocusRef'>) {
   const isEdit = Boolean(problem)
   const [title, setTitle] = useState(problem?.title ?? '')
-  const [citationRule, setCitationRule] = useState<ProblemCitationRule>(problem?.citationRule ?? 'cite_best')
   const [ruleText, setRuleText] = useState(problem?.ruleText ?? '')
+  const [importingRule, setImportingRule] = useState(false)
+  const [importError, setImportError] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
@@ -39,7 +34,23 @@ export function CreateProblemForm({ problem, onClose, onSubmit }: Omit<CreatePro
   const ruleError = validateProblemRuleText(ruleText)
   const titleLength = [...title.trim()].length
   const ruleLength = [...ruleText.trim()].length
-  const canSubmit = Boolean(title.trim() && ruleText.trim() && !titleError && !ruleError && !saving)
+  const canSubmit = Boolean(title.trim() && ruleText.trim() && !titleError && !ruleError && !saving && !importingRule)
+
+  const importRule = async (file: File) => {
+    setImportingRule(true)
+    setImportError('')
+    try {
+      if (!/\.(md|markdown)$/i.test(file.name)) throw new Error('请选择 .md 或 .markdown 文件')
+      const markdown = (await file.text()).trim()
+      const invalid = validateProblemRuleText(markdown)
+      if (!markdown || invalid) throw new Error(invalid || 'Markdown 文件没有内容')
+      setRuleText(markdown)
+    } catch (failure) {
+      setImportError(failure instanceof Error ? failure.message : '无法读取 Markdown 文件')
+    } finally {
+      setImportingRule(false)
+    }
+  }
 
   const handleSubmit = async () => {
     if (!canSubmit) return
@@ -48,7 +59,6 @@ export function CreateProblemForm({ problem, onClose, onSubmit }: Omit<CreatePro
     try {
       await onSubmit({
         title: title.trim(),
-        citationRule,
         ruleText: ruleText.trim(),
       })
     } catch (failure) {
@@ -88,31 +98,6 @@ export function CreateProblemForm({ problem, onClose, onSubmit }: Omit<CreatePro
         </div>
 
         <div className="grid gap-1.5">
-          <span className="text-sm font-medium text-ink">引用演进规则</span>
-          <div className="grid gap-2">
-            {citationRuleOptions.map((option) => (
-              <label
-                key={option}
-                data-selected={citationRule === option ? 'true' : undefined}
-                className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-line bg-paper px-3 py-2.5 text-sm transition data-[selected=true]:border-signal data-[selected=true]:bg-signal-soft/50"
-              >
-                <input
-                  className="mt-1 accent-signal"
-                  type="radio"
-                  name="problem-citation-rule"
-                  checked={citationRule === option}
-                  onChange={() => setCitationRule(option)}
-                />
-                <span className="grid gap-0.5">
-                  <span className="font-medium text-ink">{PROBLEM_CITATION_RULE_LABELS[option]}</span>
-                  <span className="text-xs leading-5 text-muted">{PROBLEM_CITATION_RULE_DESCRIPTIONS[option]}</span>
-                </span>
-              </label>
-            ))}
-          </div>
-        </div>
-
-        <div className="grid gap-1.5">
           <div className="flex items-center justify-between text-sm font-medium">
             <label htmlFor="problem-rule-text">
               回应与评优标准 <span className="text-xs font-normal text-muted">支持 Markdown</span>
@@ -126,11 +111,26 @@ export function CreateProblemForm({ problem, onClose, onSubmit }: Omit<CreatePro
             className="form-input min-h-28 resize-y leading-6"
             rows={4}
             required
+            readOnly={importingRule}
             value={ruleText}
             onChange={(event) => setRuleText(event.target.value)}
-            placeholder="向 AI 与参与者说明：有效回答需要满足什么实操条件，什么情况下算超越当前最佳（例如给出准确时长、可复现参数或对照证明）。"
+            placeholder="写明有效回答需要满足什么条件、是否需要引用已有表达，以及怎样判断回答更好。"
           />
+          <label className="grid gap-1 text-xs text-muted">
+            导入 Markdown 文件（替换当前规则）
+            <input
+              type="file"
+              accept=".md,.markdown,text/markdown"
+              disabled={importingRule}
+              onChange={(event) => {
+                const file = event.currentTarget.files?.[0]
+                event.currentTarget.value = ''
+                if (file) void importRule(file)
+              }}
+            />
+          </label>
           <p className="text-xs leading-5 text-muted">可用 Markdown 插入图片链接。AI 评审时会跳过图片。</p>
+          {importError && <span className="text-xs text-coral">{importError}</span>}
           {ruleError && <span className="text-xs text-coral">{ruleError}</span>}
         </div>
 
@@ -153,7 +153,7 @@ export function CreateProblemDialog({ problem, returnFocusRef, onClose, onSubmit
     <Dialog
       open
       title={isEdit ? '编辑问题规则' : '发起问题'}
-      description="设定一个明确命题与演进规则，之后所有人都可以提交本图内的行动与表达来攻关此问题。"
+      description="用 Markdown 写明规则。AI 会按这份规则评审本图内提交的回答。"
       className="max-h-[min(86dvh,720px)] w-[min(calc(100%-32px),560px)] overflow-y-auto rounded-lg p-[26px]"
       returnFocusRef={returnFocusRef}
       onOpenChange={(open) => {

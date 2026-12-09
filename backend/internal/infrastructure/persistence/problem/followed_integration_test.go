@@ -140,7 +140,7 @@ func TestFollowedProblemUpdates(t *testing.T) {
 	if first.UnreadAnswerCount != 1 || !first.BestUpdated || first.RuleUpdated || first.LatestUpdateUUID == "" {
 		t.Fatalf("新回答状态错误: %+v", first)
 	}
-	_, err = problems.Update(ctx, author, appproblem.UpdateInput{ProblemID: p.UUID, ExpectedVersion: 1, Title: p.Title, CitationRule: "open", RuleText: "补充参数"})
+	_, err = problems.Update(ctx, author, appproblem.UpdateInput{ProblemID: p.UUID, ExpectedVersion: 1, Title: p.Title, RuleText: "补充参数"})
 	requireOK(err)
 	both := topic()
 	if both.UnreadAnswerCount != 1 || !both.BestUpdated || !both.RuleUpdated || both.LatestUpdateUUID == first.LatestUpdateUUID {

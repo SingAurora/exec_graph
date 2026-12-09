@@ -694,6 +694,21 @@ func Migrate(ctx context.Context, db *gorm.DB) error {
 				return fmt.Errorf("记录话题关注迁移版本: %w", err)
 			}
 		}
+		if applied < 38 {
+			if conn.Migrator().HasConstraint(&model.GraphProblem{}, "ck_graph_problems_citation_rule") {
+				if err := conn.Migrator().DropConstraint(&model.GraphProblem{}, "ck_graph_problems_citation_rule"); err != nil {
+					return fmt.Errorf("移除结构化问题引用规则约束: %w", err)
+				}
+			}
+			if conn.Migrator().HasColumn(&model.GraphProblem{}, "citation_rule") {
+				if err := conn.Migrator().DropColumn(&model.GraphProblem{}, "citation_rule"); err != nil {
+					return fmt.Errorf("移除结构化问题引用规则: %w", err)
+				}
+			}
+			if err := conn.Create(&model.SchemaVersion{Version: 38, AppliedAt: time.Now().UTC()}).Error; err != nil {
+				return fmt.Errorf("记录问题 Markdown 规则迁移版本: %w", err)
+			}
+		}
 		return Check(ctx, conn)
 	})
 }

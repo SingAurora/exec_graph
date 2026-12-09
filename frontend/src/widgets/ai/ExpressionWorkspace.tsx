@@ -9,7 +9,6 @@ import { getActionExpressionContext } from '../../entities/action/lib/expression
 import { getActionParentUuids } from '../../entities/action/lib/graph'
 import { getNodeCode } from '../../entities/action/lib/node-code'
 import { problemKeys, readProblem } from '../../entities/problem/api/problems'
-import { PROBLEM_CITATION_RULE_LABELS } from '../../entities/problem/model/types'
 import type { CitationInput } from '../../features/action/api/commands'
 import { expressionStanceKeys, listExpressionStances, type ExpressionStanceList } from '../../features/expression-stance/api/stances'
 import { applyStancePrefill, findUserExpressionStance } from '../../features/expression-stance/model/rules'
@@ -25,6 +24,7 @@ import type { DraftScope } from '../../entities/draft/api/drafts'
 import { LocalDraftControls } from '../../shared/ui/LocalDraftControls'
 import { appendWorkspaceError, appendWorkspaceNotice, createWorkspaceView, isExpressionWorkspaceDraft, normalizeGenerationRequest, reconcileWorkspaceDraft, type ExpressionWorkspaceDraft } from './model/workspace-draft'
 import { BusinessRequestError } from '../../shared/api/errors'
+import { MarkdownContent } from '../../shared/ui/MarkdownContent'
 
 type DraftCitation = CitationInput & { source: ActionNode; touched?: boolean }
 
@@ -101,9 +101,6 @@ export function ExpressionWorkspace({ node, draftScope, problemUuid, actions, pr
     enabled: Boolean(problemUuid),
   })
   const respondingProblem = problemQuery.data
-  const requiredCitationNode = respondingProblem?.requiredCitationNodeUuid
-    ? actions.find((item) => item.uuid === respondingProblem.requiredCitationNodeUuid)
-    : undefined
 
   const citationInputs = useMemo<CitationInput[]>(() => citations.map(({ sourceUuid, version, stance, opinion }) => ({
     sourceUuid,
@@ -185,45 +182,6 @@ export function ExpressionWorkspace({ node, draftScope, problemUuid, actions, pr
   }
   const removeCitation = (sourceUuid: string) => setCitations((current) => current.filter((citation) => citation.sourceUuid !== sourceUuid))
 
-  const prefilledProblemRef = useRef('')
-  useEffect(() => {
-    const targetUuid = respondingProblem?.requiredCitationNodeUuid
-    if (!problemUuid || !targetUuid || !local.ready) return
-    const key = `${problemUuid}:${targetUuid}`
-    if (prefilledProblemRef.current === key) return
-    prefilledProblemRef.current = key
-    const target = actions.find((item) => item.uuid === targetUuid)
-    if (!target || !target.version || target.uuid === node.uuid || descendants.has(target.uuid) || !target.expressionMarkdown?.trim()) {
-      return
-    }
-    const cached = queryClient.getQueryData<ExpressionStanceList>(expressionStanceKeys.list(target.uuid))
-    const prefill = findUserExpressionStance(cached, profileUuid)
-    setCitations((current) => {
-      if (current.some((citation) => citation.sourceUuid === target.uuid)) return current
-      return [
-        ...current,
-        {
-          sourceUuid: target.uuid,
-          version: target.version!,
-          source: target,
-          stance: prefill?.stance ?? 'adopt',
-          opinion: prefill?.opinion ?? '',
-          touched: false,
-        },
-      ]
-    })
-    if (cached) return
-    void queryClient.fetchQuery({
-      queryKey: expressionStanceKeys.list(target.uuid),
-      queryFn: ({ signal }) => listExpressionStances(target.uuid, signal),
-    }).then((list) => {
-      if (!mountedRef.current) return
-      const nextPrefill = findUserExpressionStance(list, profileUuid)
-      if (!nextPrefill) return
-      setCitations((current) => applyStancePrefill(current, target.uuid, nextPrefill))
-    }).catch(() => {})
-  }, [actions, descendants, local.ready, node.uuid, problemUuid, profileUuid, queryClient, respondingProblem?.requiredCitationNodeUuid])
-
   const viewingDocument = local.value.view.tab === 'expression'
   const applyGeneration = (result: GenerationView) => {
     update({ generation: result })
@@ -301,17 +259,16 @@ export function ExpressionWorkspace({ node, draftScope, problemUuid, actions, pr
       {respondingProblem && (
         <div className="rounded-lg border border-signal/35 bg-signal-soft/50 px-3.5 py-2.5 text-xs leading-5 text-ink">
           <div className="font-medium text-signal">
-            正在回应问题「{respondingProblem.title}」（{PROBLEM_CITATION_RULE_LABELS[respondingProblem.citationRule]}）
+            正在回应问题「{respondingProblem.title}」
           </div>
-          {requiredCitationNode && (
-            <p className="mt-1 text-muted">
-              已为你预填必引节点 {getNodeCode(requiredCitationNode)}，请补充引用观点后由 AI 生成表达；发布后将自动提交 AI 评审。
-            </p>
-          )}
+          <details className="mt-1">
+            <summary className="cursor-pointer text-muted">查看问题规则</summary>
+            <MarkdownContent markdown={respondingProblem.ruleText} className="mt-2" />
+          </details>
         </div>
       )}
       <div className="flex items-baseline justify-between gap-3">
-        <h3 className="flex items-center gap-2 text-sm font-semibold text-ink"><Link2 size={15} />引用已有表达 <span className="text-xs font-normal text-muted">可选</span></h3>
+        <h3 className="flex items-center gap-2 text-sm font-semibold text-ink"><Link2 size={15} />引用已有表达 <span className="text-xs font-normal text-muted">{problemUuid ? '按问题规则选择' : '可选'}</span></h3>
         <span className="text-xs text-muted">{citations.length} 条</span>
       </div>
       <p className="text-xs leading-5 text-muted">表达可以引用图内本人或其他作者的已有表达，AI 会对照这些观点推理你的表达；修改引用后请再让 AI 整理一轮再发布。</p>

@@ -37,7 +37,6 @@ type demoProblemSpec struct {
 	AuthorUUID         string
 	AuthorFromNodeUUID string
 	Title              string
-	CitationRule       string
 	RuleText           string
 	MinutesOffset      int
 	Answers            []demoAnswerSpec
@@ -88,7 +87,6 @@ func SeedDemoProblems(ctx context.Context, db *gorm.DB) (SeedDemoProblemsReport,
 					GraphUUID:      spec.GraphUUID,
 					AuthorUUID:     authorUUID,
 					Title:          spec.Title,
-					CitationRule:   spec.CitationRule,
 					RuleText:       spec.RuleText,
 					BestGeneration: 0,
 					AnswerCount:    0,
@@ -253,8 +251,7 @@ func buildDemoProblemSpecs() []demoProblemSpec {
 			GraphUUID:     "e157d035-de80-4d9e-90cd-25bd80fab02d",
 			AuthorUUID:    "d643b1f0-8372-4c68-9ce3-fc085d0f7843",
 			Title:         "如何把番茄面的汤底熬浓又不糊锅",
-			CitationRule:  "cite_best",
-			RuleText:      "1. 回应需结合实际下锅操作或复盘经验，不能只给抽象概念。\n2. 明确说明番茄处理方式、关键时间点或火候控制变量。\n3. 评优标准：条件交代越具体、别人越容易直接复现而不翻车，排序越优。",
+			RuleText:      "1. 回应需结合实际下锅操作或复盘经验，不能只给抽象概念。\n2. 明确说明番茄处理方式、关键时间点或火候控制变量。\n3. 评优标准：条件交代越具体、别人越容易直接复现而不翻车，排序越优。\n4. 已有有效回答时，须显式引用当前最佳回答，并说明如何在其基础上推进。",
 			MinutesOffset: 0,
 			Answers: []demoAnswerSpec{
 				{
@@ -265,7 +262,7 @@ func buildDemoProblemSpecs() []demoProblemSpec {
 					MinutesOffset:  15,
 					ReviewSummary:  "首条合规回答：清楚提出保留核心步骤并替换不合手环节的复现思路，自动成为第 1 代最佳。",
 					ReviewReasoningRaw: `### 第一步：规则合规检查
-- **引用规则**：本问题设置为要求引用当前最佳回答（` + "`cite_best`" + `），当前为第 1 条有效回答，按规则豁免前置引用。
+- **引用规则**：本问题设置为要求引用当前最佳回答，当前为第 1 条有效回答，按规则豁免前置引用。
 - **文本要求校验**：表达来自真实做面复盘，强调先稳住出沙炒底的关键步骤再按自家锅具调整，符合“结合实操复盘并指出关键变量”的要求。
 
 ### 第二步：最佳回答评选
@@ -297,8 +294,7 @@ func buildDemoProblemSpecs() []demoProblemSpec {
 			GraphUUID:     "e157d035-de80-4d9e-90cd-25bd80fab02d",
 			AuthorUUID:    "46863d2e-a547-479b-a820-b5e3b25d0ac4",
 			Title:         "复现别人的菜谱时，哪些变量最值得记录",
-			CitationRule:  "cite_latest",
-			RuleText:      "1. 结合具体菜谱复现案例，列出至少一类容易被忽略的环境变量（火候、顺序、锅具、水量等）。\n2. 评优标准：区分“必须对齐的关键约束”和“可弹性替换的习惯”，越有指导价值越优。",
+			RuleText:      "1. 结合具体菜谱复现案例，列出至少一类容易被忽略的环境变量（火候、顺序、锅具、水量等）。\n2. 评优标准：区分“必须对齐的关键约束”和“可弹性替换的习惯”，越有指导价值越优。\n3. 已有有效回答时，须显式引用最近一条有效回答。",
 			MinutesOffset: 60,
 			Answers: []demoAnswerSpec{
 				{
@@ -309,7 +305,7 @@ func buildDemoProblemSpecs() []demoProblemSpec {
 					MinutesOffset:  75,
 					ReviewSummary:  "首条合规回答：从加班后煮面的可控感出发提炼关键变量清单，确立为第 1 代最佳。",
 					ReviewReasoningRaw: `### 第一步：规则合规检查
-- **引用规则**：本问题采用接力引用规则（` + "`cite_latest`" + `），首条回答直接进入合规评审。
+- **引用规则**：本问题采用接力引用规则，首条回答直接进入合规评审。
 - **文本要求校验**：表达清晰拆解了影响下班煮面成败的几个可控动作，满足实操案例与关键变量要求。
 
 ### 第二步：最佳回答评选
@@ -324,7 +320,7 @@ func buildDemoProblemSpecs() []demoProblemSpec {
 					MinutesOffset:     110,
 					ReviewSummary:     "满足接力引用与火候观察要求，作为有效视角保留；但在变量体系完整度上暂未超越第 1 代最佳。",
 					ReviewReasoningRaw: `### 第一步：规则合规检查
-- **引用规则**：已引用上一条有效回答（节点 #1），满足 ` + "`cite_latest`" + ` 链条要求。
+- **引用规则**：已引用上一条有效回答（节点 #1），符合规则中的引用要求。
 - **文本要求校验**：指出了“火候比固定下锅顺序更决定结果”的反直觉经验，论点扎实且合规。
 
 ### 第二步：与第 1 代最佳逐项对比
@@ -341,7 +337,6 @@ func buildDemoProblemSpecs() []demoProblemSpec {
 			GraphUUID:     "e157d035-de80-4d9e-90cd-25bd80fab02d",
 			AuthorUUID:    "d643b1f0-8372-4c68-9ce3-fc085d0f7843",
 			Title:         "下班后半小时快手煮面的最小步骤",
-			CitationRule:  "open",
 			RuleText:      "1. 聚焦省时、低洗碗负担且真实做过的方案。\n2. 评优标准：前置条件透明、失败率低、能明确告诉后来者在什么条件下可以照做或跳过哪一步。",
 			MinutesOffset: 130,
 			Answers: []demoAnswerSpec{
@@ -353,7 +348,7 @@ func buildDemoProblemSpecs() []demoProblemSpec {
 					MinutesOffset:  145,
 					ReviewSummary:  "首条合规回答：优先盘点并用完手边快过期食材的一锅煮方案，省事省心，成为第 1 代最佳。",
 					ReviewReasoningRaw: `### 第一步：规则合规检查
-- **引用规则**：开放讨论规则（` + "`open`" + `），无强制指定引用。
+- **引用规则**：开放讨论规则，无强制指定引用。
 - **文本要求校验**：结合实际下班清理冰箱剩菜与快手煮面经历，落实了省时和低洗碗负担的要求。
 
 ### 第二步：最佳回答评选
@@ -368,7 +363,7 @@ func buildDemoProblemSpecs() []demoProblemSpec {
 					MinutesOffset:     180,
 					ReviewSummary:     "接续清库存思路并补齐了复现条件不对齐时的边界处理，防止照搬翻车，晋升第 2 代最佳。",
 					ReviewReasoningRaw: `### 第一步：规则合规检查
-- **引用规则**：开放讨论规则（` + "`open`" + `），合规通过。
+- **引用规则**：开放讨论规则，合规通过。
 - **文本要求校验**：指出当厨房条件与原方案不一致时，不应把偏离条件的尝试直接算作复现失败，贴合“前置条件透明”要求。
 
 ### 第二步：与第 1 代最佳逐项对比
@@ -384,8 +379,7 @@ func buildDemoProblemSpecs() []demoProblemSpec {
 			GraphUUID:          "77b4fb1c-d024-44d7-8103-968adc5510c3",
 			AuthorFromNodeUUID: "4ac3206b-757b-421d-95e7-d469a68e3542",
 			Title:              "夏季扦插迷迭香发软发黑怎么抢救",
-			CitationRule:       "cite_best",
-			RuleText:           "1. 必须基于真实养护与抢救记录，交代光照、通风、基质湿度调整顺序。\n2. 评优标准：判断信号明确、避免盲目换盆加重损伤。",
+			RuleText:           "1. 必须基于真实养护与抢救记录，交代光照、通风、基质湿度调整顺序。\n2. 评优标准：判断信号明确、避免盲目换盆加重损伤。\n3. 已有有效回答时，须显式引用当前最佳回答。",
 			MinutesOffset:      200,
 			Answers: []demoAnswerSpec{
 				{
@@ -396,7 +390,7 @@ func buildDemoProblemSpecs() []demoProblemSpec {
 					MinutesOffset:  215,
 					ReviewSummary:  "首条合规回答：给出了扦插发软后先调光水而非盲目丢弃的稳定处置顺序，成为第 1 代最佳。",
 					ReviewReasoningRaw: `### 第一步：规则合规检查
-- **引用规则**：要求引用当前最佳回答（` + "`cite_best`" + `），本回答为首条记录，豁免前置引用。
+- **引用规则**：要求引用当前最佳回答，本回答为首条记录，豁免前置引用。
 - **文本要求校验**：详细总结了发软初期优先调整光水环境、暂缓丢弃并观察恢复信号的判断方式，完全符合题目要求。
 
 ### 第二步：最佳回答评选
@@ -409,7 +403,6 @@ func buildDemoProblemSpecs() []demoProblemSpec {
 			GraphUUID:          "976b3a33-5788-4441-bfef-5b857a928cc4",
 			AuthorFromNodeUUID: "ebb66c8c-3566-4670-8550-df0c32534b8c",
 			Title:              "通勤车骑行异响如何按步骤排查",
-			CitationRule:       "open",
 			RuleText:           "1. 需按排查顺序说明如何定位异响来源（踩踏/滑行/特定齿比）。\n2. 评优标准：普通工具即可完成、能减少误拆误换零件。",
 			MinutesOffset:      240,
 			Answers: []demoAnswerSpec{
@@ -421,7 +414,7 @@ func buildDemoProblemSpecs() []demoProblemSpec {
 					MinutesOffset:  255,
 					ReviewSummary:  "首条合规回答：提出“先排查异响工况来源再动手拆修”的原则，避免无效返工，成为第 1 代最佳。",
 					ReviewReasoningRaw: `### 第一步：规则合规检查
-- **引用规则**：开放规则（` + "`open`" + `），合规通过。
+- **引用规则**：开放规则，合规通过。
 - **文本要求校验**：从实际通勤修车经历总结出先定位声源再调整的顺序，有效降低误判成本。
 
 ### 第二步：最佳回答评选
@@ -434,8 +427,7 @@ func buildDemoProblemSpecs() []demoProblemSpec {
 			GraphUUID:          "85e289de-06fd-4634-a224-7e3f499d50a7",
 			AuthorFromNodeUUID: "44bc94c2-1914-4fcd-a1ba-a438c2849057",
 			Title:              "带饭第二天复热怎么避免青菜发黄变软",
-			CitationRule:       "cite_best",
-			RuleText:           "1. 需结合真实做便当与复热体验，说明菜品选择或焯水/装盒细节。\n2. 评优标准：第二天口感仍脆爽、操作不增加过多早起负担。",
+			RuleText:           "1. 需结合真实做便当与复热体验，说明菜品选择或焯水/装盒细节。\n2. 评优标准：第二天口感仍脆爽、操作不增加过多早起负担。\n3. 已有有效回答时，须显式引用当前最佳回答。",
 			MinutesOffset:      280,
 			Answers:            nil,
 		},

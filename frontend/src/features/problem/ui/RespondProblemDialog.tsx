@@ -1,8 +1,8 @@
-import { ArrowRight, CheckCircle2, FileEdit, Sparkles } from 'lucide-react'
+import { ArrowRight, Sparkles } from 'lucide-react'
 import { useState } from 'react'
 import { getNodeCode } from '../../../entities/action/lib/node-code'
 import type { ActionNode } from '../../../entities/action/model/types'
-import { PROBLEM_CITATION_RULE_LABELS, type ProblemView } from '../../../entities/problem/model/types'
+import type { ProblemView } from '../../../entities/problem/model/types'
 import { getMarkdownSummary } from '../../../shared/lib/markdownSummary'
 import { Dialog } from '../../../shared/ui/dialog/Dialog'
 
@@ -16,7 +16,6 @@ type RespondProblemDialogProps = {
   onClose: () => void
   onStartNewAction: (parentUuid?: string) => void
   onSubmitExistingNode: (nodeUuid: string) => void | Promise<void>
-  onEditExpressionForProblem: (node: ActionNode) => void
 }
 
 /** 回应问题弹窗内部的双入口主体。 */
@@ -28,19 +27,13 @@ export function RespondProblemBody({
   onClose,
   onStartNewAction,
   onSubmitExistingNode,
-  onEditExpressionForProblem,
 }: RespondProblemDialogProps) {
-  const defaultParentUuid = problem.requiredCitationNodeUuid || actions[actions.length - 1]?.uuid || ''
+  const defaultParentUuid = actions[actions.length - 1]?.uuid || ''
   const [mode, setMode] = useState<RespondMode>('new-action')
   const [parentUuid, setParentUuid] = useState(defaultParentUuid)
   const myExpressionNodes = actions.filter(
     (item) => item.authorUuid === currentUserUuid && Boolean(item.expressionMarkdown?.trim()),
   )
-  const requiredTargetUuid = problem.requiredCitationNodeUuid
-  const requiredTargetNode = requiredTargetUuid
-    ? actions.find((item) => item.uuid === requiredTargetUuid)
-    : undefined
-
   return (
     <div className="mt-4 grid gap-4">
       <div className="grid grid-cols-2 gap-2 rounded-lg border border-line bg-paper p-1">
@@ -82,9 +75,7 @@ export function RespondProblemBody({
                 ))}
               </select>
               <p className="text-xs leading-5 text-muted">
-                创建并保存行动后会自动进入生成表达页面
-                {requiredTargetNode ? `，并为你预填必引节点 ${getNodeCode(requiredTargetNode)}` : ''}
-                ；发布表达后将自动提交 AI 评审。
+                保存行动后会进入生成表达页面。发布表达后，AI 将按问题规则评审。
               </p>
             </div>
           ) : (
@@ -114,7 +105,6 @@ export function RespondProblemBody({
             myExpressionNodes.map((node) => {
               const attachedProblem = node.problem
               const isAttachedToCurrent = attachedProblem?.uuid === problem.uuid
-              const hasRequiredCite = !requiredTargetUuid || (node.citations ?? []).some((cite) => cite.sourceUuid === requiredTargetUuid)
               const summary = node.expressionTitle || getMarkdownSummary(node.expressionMarkdown ?? '') || `节点 ${getNodeCode(node)}`
               return (
                 <div
@@ -124,17 +114,9 @@ export function RespondProblemBody({
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
                       <span className="font-medium text-ink">节点 {getNodeCode(node)}</span>
-                      {attachedProblem ? (
+                      {attachedProblem && (
                         <span className="truncate text-muted">
                           {isAttachedToCurrent ? '已回应本问题' : `已关联：# ${attachedProblem.title}`}
-                        </span>
-                      ) : hasRequiredCite ? (
-                        <span className="inline-flex items-center gap-1 text-emerald-700">
-                          <CheckCircle2 size={12} />满足引用要求
-                        </span>
-                      ) : (
-                        <span className="text-coral">
-                          缺少对节点 {requiredTargetNode ? getNodeCode(requiredTargetNode) : ''} 的引用
                         </span>
                       )}
                     </div>
@@ -145,7 +127,7 @@ export function RespondProblemBody({
                       <span className="text-xs text-muted">
                         {isAttachedToCurrent ? '已提交' : '每条表达最多关联一个问题'}
                       </span>
-                    ) : hasRequiredCite ? (
+                    ) : (
                       <button
                         type="button"
                         className="primary-button"
@@ -156,16 +138,6 @@ export function RespondProblemBody({
                       >
                         <Sparkles size={14} />
                         {submitting ? 'AI 评审中…' : '提交评审'}
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        className="quiet-button"
-                        disabled={submitting}
-                        onClick={() => onEditExpressionForProblem(node)}
-                      >
-                        <FileEdit size={14} />
-                        去补齐引用
                       </button>
                     )}
                   </div>
@@ -181,16 +153,13 @@ export function RespondProblemBody({
 
 /** 点击「回应此问题」弹窗：支持新建行动推进或从自己在本图已有含表达节点直接提交评审。 */
 export function RespondProblemDialog(props: RespondProblemDialogProps) {
-  const { problem, actions, submitting = false, onClose } = props
-  const requiredTargetNode = problem.requiredCitationNodeUuid
-    ? actions.find((item) => item.uuid === problem.requiredCitationNodeUuid)
-    : undefined
+  const { submitting = false, onClose } = props
 
   return (
     <Dialog
       open
       title="回应此问题"
-      description={`规则：${PROBLEM_CITATION_RULE_LABELS[problem.citationRule]}${requiredTargetNode ? `（需引用节点 ${getNodeCode(requiredTargetNode)}）` : ''}`}
+      description="AI 将按问题的 Markdown 规则检查所选表达和实际提交的引用。"
       className="max-h-[min(84dvh,680px)] w-[min(calc(100%-32px),560px)] overflow-y-auto rounded-lg p-[26px]"
       onOpenChange={(open) => {
         if (!open && !submitting) onClose()

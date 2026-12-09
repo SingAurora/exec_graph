@@ -10,7 +10,6 @@ import {
   Trophy,
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { getNodeCode } from '../../../entities/action/lib/node-code'
 import { followingTabKeys } from '../../../entities/following/api/following'
 import { readProblemNotifications } from '../../../entities/notification/api/notifications'
 import type { ActionDocumentMode, ActionNode } from '../../../entities/action/model/types'
@@ -22,7 +21,6 @@ import {
   updateProblem,
 } from '../../../entities/problem/api/problems'
 import {
-  PROBLEM_CITATION_RULE_LABELS,
   type ProblemAnswerPage,
   type ProblemAnswerView,
   type ProblemView,
@@ -203,9 +201,6 @@ export function ProblemDetailContent({
   onPageChange,
 }: ProblemDetailContentProps) {
   const isProblemAuthor = Boolean(currentUserUuid && currentUserUuid === problem.authorUuid)
-  const requiredNode = problem.requiredCitationNodeUuid
-    ? actions.find((item) => item.uuid === problem.requiredCitationNodeUuid)
-    : undefined
   const rejectedAnswer = latestResult?.reviewStatus === 'rejected'
     ? latestResult
     : answers.myRejected
@@ -220,13 +215,6 @@ export function ProblemDetailContent({
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
-              <span className="rounded-full bg-signal-soft px-2.5 py-0.5 font-medium text-signal">
-                {PROBLEM_CITATION_RULE_LABELS[problem.citationRule]}
-              </span>
-              {requiredNode && (
-                <span>当前必引：节点 {getNodeCode(requiredNode)}</span>
-              )}
-              <span>·</span>
               <span>发起人 {problem.author?.name ?? problem.authorUuid}</span>
               <span>·</span>
               <span>{problem.answerCount} 条有效回答</span>
@@ -566,10 +554,6 @@ export function ProblemDetail({
           }}
           onSubmitExistingNode={async (nodeUuid) => {
             await submitMutation.mutateAsync(nodeUuid)
-          }}
-          onEditExpressionForProblem={(node) => {
-            setRespondOpen(false)
-            onEditExpressionForProblem(problem.uuid, node)
           }}
         />
       )}

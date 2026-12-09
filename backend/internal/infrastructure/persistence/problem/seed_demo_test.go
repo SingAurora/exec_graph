@@ -27,9 +27,7 @@ func TestBuildDemoProblemSpecsConstraints(t *testing.T) {
 		if n := utf8.RuneCountInString(spec.Title); n == 0 || n > 64 {
 			t.Fatalf("问题标题长度越界 (%s): %d", spec.Alias, n)
 		}
-		if spec.CitationRule != "cite_best" && spec.CitationRule != "cite_latest" && spec.CitationRule != "open" {
-			t.Fatalf("非法引用规则 (%s): %s", spec.Alias, spec.CitationRule)
-		}
+
 		if len(spec.Answers) == 0 {
 			hasEmpty = true
 			continue

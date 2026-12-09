@@ -86,14 +86,12 @@ const sampleProblem = {
   authorUuid: 'alice',
   author: { uuid: 'alice', name: '乔', avatar: '' },
   title: '如何稳定做出溏心蛋？',
-  citationRule: 'cite_best',
   ruleText: '### 实验要求\n\n- 记录 **时间与温度**。\n- 提供[对照样本](https://example.com/experiment)。\n\n![实验示意图](https://example.com/setup.jpg)',
   bestAnswerUuid: 'ans-2',
   bestNodeUuid: 'node-2',
   bestGeneration: 2,
   answerCount: 2,
   version: 1,
-  requiredCitationNodeUuid: 'node-2',
   bestAnswer,
   lastActivityAt: '2026-12-08T11:05:00+08:00',
   createdAt: '2026-12-08T09:00:00+08:00',
@@ -135,8 +133,7 @@ describe('graph problem workbench & routing', () => {
     }))
 
     expect(html).toContain('如何稳定做出溏心蛋？')
-    expect(html).toContain('须引用当前最佳')
-    expect(html).toContain('当前必引：节点 Xyz789')
+    expect(html).not.toContain('须引用当前最佳')
     expect(html).toContain('编辑规则')
     expect(html).toContain('回应此问题')
     expect(html).toContain('<h3>实验要求</h3>')
@@ -159,7 +156,6 @@ describe('graph problem workbench & routing', () => {
       bestNodeUuid: undefined,
       bestGeneration: 0,
       answerCount: 0,
-      requiredCitationNodeUuid: undefined,
       bestAnswer: undefined,
     }
     const html = renderToStaticMarkup(createElement(ProblemDetailContent, {
@@ -177,15 +173,14 @@ describe('graph problem workbench & routing', () => {
     expect(html).not.toContain('编辑规则')
   })
 
-  test('CreateProblemForm and RespondProblemBody render rule choices and node citation readiness', () => {
+  test('CreateProblemForm and RespondProblemBody show Markdown rules and submit responses for AI review', () => {
     const createHtml = renderToStaticMarkup(createElement(CreateProblemForm, {
       onClose() {},
       onSubmit() {},
     }))
     expect(createHtml).toContain('发起问题')
-    expect(createHtml).toContain('须引用当前最佳')
-    expect(createHtml).toContain('须引用上一条回答')
-    expect(createHtml).toContain('自由引用')
+    expect(createHtml).toContain('导入 Markdown 文件')
+    expect(createHtml).not.toContain('引用演进规则')
     expect(createHtml).toContain('回应与评优标准 <span class="text-xs font-normal text-muted">支持 Markdown</span>')
     expect(createHtml).not.toContain('背景说明')
 
@@ -206,7 +201,6 @@ describe('graph problem workbench & routing', () => {
       onEditExpressionForProblem() {},
     }))
     expect(respondHtml).toContain('新建行动并生成表达')
-    expect(respondHtml).toContain('并为你预填必引节点 Xyz789')
     expect(respondHtml).toContain('选择本图已有表达（1）')
     expect(respondHtml).toContain('下一步：填写行动')
   })

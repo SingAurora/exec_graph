@@ -43,11 +43,17 @@ func TestProblemRuleOnlyMigration(t *testing.T) {
 	if err := db.Create(&problem).Error; err != nil {
 		t.Fatal(err)
 	}
-	// 为隔离库恢复第 35 版的背景列与版本记录，验证升级会保留规则原文。
+	// 在隔离库恢复旧背景和独立引用规则列，验证升级会保留 Markdown 原文。
 	if err := db.Exec("ALTER TABLE graph_problems ADD COLUMN description_markdown TEXT NOT NULL").Error; err != nil {
 		t.Fatal(err)
 	}
 	if err := db.Model(&problem).Update("description_markdown", "曾经的问题背景").Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Exec("ALTER TABLE graph_problems ADD COLUMN citation_rule VARCHAR(16) NOT NULL DEFAULT 'cite_best'").Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Exec("ALTER TABLE graph_problems ADD CONSTRAINT ck_graph_problems_citation_rule CHECK (citation_rule IN ('cite_best', 'cite_latest', 'open'))").Error; err != nil {
 		t.Fatal(err)
 	}
 	if err := db.Delete(&model.SchemaVersion{}, "version >= ?", 36).Error; err != nil {
@@ -58,6 +64,9 @@ func TestProblemRuleOnlyMigration(t *testing.T) {
 	}
 	if db.Migrator().HasColumn(&model.GraphProblem{}, "description_markdown") {
 		t.Fatal("背景列应已移除")
+	}
+	if db.Migrator().HasColumn(&model.GraphProblem{}, "citation_rule") {
+		t.Fatal("独立引用规则列应已移除")
 	}
 	var stored model.GraphProblem
 	if err := db.Take(&stored, "uuid = ?", problem.UUID).Error; err != nil {

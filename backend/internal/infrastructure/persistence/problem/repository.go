@@ -143,7 +143,6 @@ func (t *problemTransaction) CreateProblem(record app.CreateRecord) error {
 		GraphUUID:      record.GraphID,
 		AuthorUUID:     record.ActorID,
 		Title:          record.Title,
-		CitationRule:   record.CitationRule,
 		RuleText:       record.RuleText,
 		Version:        1,
 		LastActivityAt: record.Now,
@@ -171,18 +170,17 @@ func (t *problemTransaction) UpdateProblem(record app.UpdateRecord) error {
 	if row.Version != record.ExpectedVersion {
 		return fault.New(fault.Conflict, "问题内容已变化，请刷新后重试")
 	}
-	ruleChanged := row.CitationRule != record.CitationRule || row.RuleText != record.RuleText
+	ruleChanged := row.RuleText != record.RuleText
 	if !ruleChanged && row.Title == record.Title {
 		return nil
 	}
 	res := t.DB.Model(&model.GraphProblem{}).
 		Where("uuid = ? AND version = ?", record.ProblemID, record.ExpectedVersion).
 		Updates(map[string]any{
-			"title":         record.Title,
-			"citation_rule": record.CitationRule,
-			"rule_text":     record.RuleText,
-			"version":       record.ExpectedVersion + 1,
-			"updated_at":    record.Now,
+			"title":      record.Title,
+			"rule_text":  record.RuleText,
+			"version":    record.ExpectedVersion + 1,
+			"updated_at": record.Now,
 		})
 	if res.Error != nil {
 		return res.Error
@@ -222,15 +220,12 @@ func hydrateProblems(db *gorm.DB, rows []model.GraphProblem, includeCitations bo
 	}
 	userIDs := make([]string, 0, len(rows)*2)
 	bestAnswerIDs := make([]string, 0, len(rows))
-	latestProblemIDs := make([]string, 0, len(rows))
 	for _, row := range rows {
 		userIDs = append(userIDs, row.AuthorUUID)
 		if row.BestAnswerUUID != nil && *row.BestAnswerUUID != "" {
 			bestAnswerIDs = append(bestAnswerIDs, *row.BestAnswerUUID)
 		}
-		if row.CitationRule == app.CitationRuleCiteLatest && row.AnswerCount > 0 {
-			latestProblemIDs = append(latestProblemIDs, row.UUID)
-		}
+
 	}
 
 	bestByID := map[string]app.AnswerView{}
@@ -246,18 +241,6 @@ func hydrateProblems(db *gorm.DB, rows []model.GraphProblem, includeCitations bo
 		for _, item := range hydratedBest {
 			item.IsCurrentBest = true
 			bestByID[item.UUID] = item
-		}
-	}
-
-	latestNodeByProblem := map[string]string{}
-	for _, problemID := range latestProblemIDs {
-		var latest model.ProblemAnswer
-		err := db.Select("node_uuid").
-			Where("problem_uuid = ? AND review_status = ?", problemID, app.ReviewStatusAccepted).
-			Order("created_at DESC, id DESC").
-			Take(&latest).Error
-		if err == nil {
-			latestNodeByProblem[problemID] = latest.NodeUUID
 		}
 	}
 
@@ -284,7 +267,6 @@ func hydrateProblems(db *gorm.DB, rows []model.GraphProblem, includeCitations bo
 			AuthorUUID:     row.AuthorUUID,
 			Author:         profiles[row.AuthorUUID],
 			Title:          row.Title,
-			CitationRule:   row.CitationRule,
 			RuleText:       row.RuleText,
 			BestGeneration: row.BestGeneration,
 			AnswerCount:    row.AnswerCount,
@@ -302,14 +284,6 @@ func hydrateProblems(db *gorm.DB, rows []model.GraphProblem, includeCitations bo
 		}
 		if row.BestNodeUUID != nil {
 			view.BestNodeUUID = *row.BestNodeUUID
-		}
-		if row.AnswerCount > 0 {
-			switch row.CitationRule {
-			case app.CitationRuleCiteBest:
-				view.RequiredCitationNodeUUID = view.BestNodeUUID
-			case app.CitationRuleCiteLatest:
-				view.RequiredCitationNodeUUID = latestNodeByProblem[row.UUID]
-			}
 		}
 		out = append(out, view)
 	}

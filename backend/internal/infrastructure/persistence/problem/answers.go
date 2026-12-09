@@ -107,41 +107,37 @@ func (t *problemTransaction) LoadSubmissionCandidate(actorID, problemID, nodeID 
 	}
 
 	var bestNode *app.CandidateNode
-	bestCode := ""
 	if prob.BestNodeUUID != "" {
 		loadedBest, err := loadCandidateNode(t.DB, prob.BestNodeUUID)
 		if err != nil {
 			return zero, err
 		}
 		bestNode = &loadedBest
-		bestCode = loadedBest.NodeCode
 	}
 
-	latestID := ""
-	latestCode := ""
+	var latestAnswer *app.AnswerView
 	if prob.AnswerCount > 0 {
-		var latestAnswer model.ProblemAnswer
-		err := t.DB.Select("node_uuid").
+		var latest model.ProblemAnswer
+		err := t.DB.
 			Where("problem_uuid = ? AND review_status = ?", problemID, app.ReviewStatusAccepted).
 			Order("created_at DESC, id DESC").
-			Take(&latestAnswer).Error
-		if err == nil {
-			latestID = latestAnswer.NodeUUID
-			var latestNode model.ActionNode
-			if err := t.DB.Select("node_code").Where("uuid = ?", latestID).Take(&latestNode).Error; err == nil {
-				latestCode = latestNode.Code
-			}
+			Take(&latest).Error
+		if err != nil {
+			return zero, err
 		}
+		views, err := hydrateAnswers(t.DB, []model.ProblemAnswer{latest}, nil, false)
+		if err != nil {
+			return zero, err
+		}
+		latestAnswer = &views[0]
 	}
 
 	return app.SubmissionCandidate{
-		Problem:        prob,
-		BestNodeCode:   bestCode,
-		BestNode:       bestNode,
-		LatestNodeID:   latestID,
-		LatestNodeCode: latestCode,
-		Candidate:      candidate,
-		Citations:      citations[nodeID],
+		Problem:      prob,
+		BestNode:     bestNode,
+		LatestAnswer: latestAnswer,
+		Candidate:    candidate,
+		Citations:    citations[nodeID],
 	}, nil
 }
 
@@ -157,6 +153,13 @@ func (t *problemTransaction) CommitAnswer(record app.SaveAnswerRecord) (app.Answ
 	}
 	if err != nil {
 		return app.AnswerView{}, err
+	}
+	currentBest := ""
+	if prob.BestAnswerUUID != nil {
+		currentBest = *prob.BestAnswerUUID
+	}
+	if prob.Version != record.ProblemVersion || currentBest != record.ComparedBestAnswerUUID || prob.AnswerCount != record.PreviousAnswerCount {
+		return app.AnswerView{}, fault.New(fault.Conflict, "评审期间规则或回答已更新，请重新提交评审")
 	}
 
 	if err := ensureNodeNotAcceptedForAnyProblem(t.DB, record.ProblemID, record.NodeID); err != nil {

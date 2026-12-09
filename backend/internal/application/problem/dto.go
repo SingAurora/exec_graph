@@ -11,13 +11,6 @@ import (
 )
 
 const (
-	// CitationRuleCiteBest 要求后续回答引用当前最佳回答。
-	CitationRuleCiteBest = "cite_best"
-	// CitationRuleCiteLatest 要求后续回答引用最新一条有效回答。
-	CitationRuleCiteLatest = "cite_latest"
-	// CitationRuleOpen 允许自由选择或不引用图内已有表达。
-	CitationRuleOpen = "open"
-
 	// ReviewStatusAccepted 表示回答通过规则合规校验。
 	ReviewStatusAccepted = "accepted"
 	// ReviewStatusRejected 表示回答暂不满足问题文字规则。
@@ -31,17 +24,11 @@ const (
 	FeedSortLatest = "latest"
 )
 
-// ValidCitationRule 校验结构化引用规则枚举值。
-func ValidCitationRule(rule string) bool {
-	return rule == CitationRuleCiteBest || rule == CitationRuleCiteLatest || rule == CitationRuleOpen
-}
-
 // CreateInput 发起一个行动图下的问题。
 type CreateInput struct {
-	GraphID      string `json:"graphUuid"`
-	Title        string `json:"title"`
-	CitationRule string `json:"citationRule"`
-	RuleText     string `json:"ruleText"`
+	GraphID  string `json:"graphUuid"`
+	Title    string `json:"title"`
+	RuleText string `json:"ruleText"`
 }
 
 // UpdateInput 允许问题发起人更新标题与演进规则。
@@ -49,7 +36,6 @@ type UpdateInput struct {
 	ProblemID       string `json:"problemUuid"`
 	ExpectedVersion uint32 `json:"expectedVersion"`
 	Title           string `json:"title"`
-	CitationRule    string `json:"citationRule"`
 	RuleText        string `json:"ruleText"`
 }
 
@@ -93,26 +79,24 @@ type AnswerView struct {
 	CreatedAt               time.Time              `json:"createdAt"`
 }
 
-// ProblemView 展示问题元信息、当前最佳快照与下一跳必引节点提示。
+// ProblemView 展示问题规则与当前最佳快照。
 type ProblemView struct {
-	UUID                     string                 `json:"uuid"`
-	GraphUUID                string                 `json:"graphUuid"`
-	GraphTitle               string                 `json:"graphTitle,omitempty"`
-	AuthorUUID               string                 `json:"authorUuid"`
-	Author                   *catalogue.ProfileView `json:"author,omitempty"`
-	Title                    string                 `json:"title"`
-	CitationRule             string                 `json:"citationRule"`
-	RuleText                 string                 `json:"ruleText"`
-	BestAnswerUUID           string                 `json:"bestAnswerUuid,omitempty"`
-	BestNodeUUID             string                 `json:"bestNodeUuid,omitempty"`
-	BestGeneration           uint32                 `json:"bestGeneration"`
-	AnswerCount              uint32                 `json:"answerCount"`
-	Version                  uint32                 `json:"version"`
-	RequiredCitationNodeUUID string                 `json:"requiredCitationNodeUuid,omitempty"`
-	BestAnswer               *AnswerView            `json:"bestAnswer,omitempty"`
-	LastActivityAt           time.Time              `json:"lastActivityAt"`
-	CreatedAt                time.Time              `json:"createdAt"`
-	UpdatedAt                time.Time              `json:"updatedAt"`
+	UUID           string                 `json:"uuid"`
+	GraphUUID      string                 `json:"graphUuid"`
+	GraphTitle     string                 `json:"graphTitle,omitempty"`
+	AuthorUUID     string                 `json:"authorUuid"`
+	Author         *catalogue.ProfileView `json:"author,omitempty"`
+	Title          string                 `json:"title"`
+	RuleText       string                 `json:"ruleText"`
+	BestAnswerUUID string                 `json:"bestAnswerUuid,omitempty"`
+	BestNodeUUID   string                 `json:"bestNodeUuid,omitempty"`
+	BestGeneration uint32                 `json:"bestGeneration"`
+	AnswerCount    uint32                 `json:"answerCount"`
+	Version        uint32                 `json:"version"`
+	BestAnswer     *AnswerView            `json:"bestAnswer,omitempty"`
+	LastActivityAt time.Time              `json:"lastActivityAt"`
+	CreatedAt      time.Time              `json:"createdAt"`
+	UpdatedAt      time.Time              `json:"updatedAt"`
 }
 
 // ProblemPage 返回图下分页的问题列表。
@@ -164,16 +148,13 @@ type CandidateNode struct {
 	ExpressionMarkdown string
 }
 
-// SubmissionCandidate 聚合评审所需的问题规则、必引约束目标与当前最佳对照。
+// SubmissionCandidate 聚合评审所需的问题规则、实际引用及已有回答的对照信息。
 type SubmissionCandidate struct {
-	Problem          ProblemView
-	BestNodeCode     string
-	BestNode         *CandidateNode
-	LatestNodeID     string
-	LatestNodeCode   string
-	Candidate        CandidateNode
-	Citations        []CitationSummary
-	HasBestOrInitial bool
+	Problem      ProblemView
+	BestNode     *CandidateNode
+	LatestAnswer *AnswerView
+	Candidate    CandidateNode
+	Citations    []CitationSummary
 }
 
 // ReviewDecision 是 AI 评审的结构化结果。
@@ -187,13 +168,12 @@ type ReviewDecision struct {
 
 // CreateRecord 是落库新问题的数据。
 type CreateRecord struct {
-	ID           string
-	GraphID      string
-	ActorID      string
-	Title        string
-	CitationRule string
-	RuleText     string
-	Now          time.Time
+	ID       string
+	GraphID  string
+	ActorID  string
+	Title    string
+	RuleText string
+	Now      time.Time
 }
 
 // UpdateRecord 是更新问题规则的数据。
@@ -202,7 +182,6 @@ type UpdateRecord struct {
 	ActorID         string
 	ExpectedVersion uint32
 	Title           string
-	CitationRule    string
 	RuleText        string
 	Now             time.Time
 }
@@ -216,6 +195,8 @@ type SaveAnswerRecord struct {
 	ActorID                string
 	ExpressionSnapshot     string
 	ComparedBestAnswerUUID string
+	ProblemVersion         uint32
+	PreviousAnswerCount    uint32
 	Decision               ReviewDecision
 	Now                    time.Time
 }

@@ -2,7 +2,6 @@ import { getAPI, postAPI, type BusinessRequestOptions } from '../../../shared/ap
 import type {
   ProblemAnswerPage,
   ProblemAnswerView,
-  ProblemCitationRule,
   ProblemFeedSort,
   ProblemPage,
   ProblemView,
@@ -11,7 +10,6 @@ import type {
 export type CreateProblemInput = {
   graphUuid: string
   title: string
-  citationRule: ProblemCitationRule
   ruleText: string
 }
 
@@ -19,7 +17,6 @@ export type UpdateProblemInput = {
   problemUuid: string
   expectedVersion: number
   title: string
-  citationRule: ProblemCitationRule
   ruleText: string
 }
 
