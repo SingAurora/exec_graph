@@ -227,7 +227,7 @@ type Transaction interface {
 // Store 定义问题域的只读列表与事务边界。
 type Store interface {
 	ListFollowed(context.Context, string, int, int) (FollowedProblemPage, error)
-	ListProblems(ctx context.Context, graphID string, page, size int) (ProblemPage, error)
+	ListProblems(ctx context.Context, graphID, keyword string, page, size int) (ProblemPage, error)
 	ListByAuthor(ctx context.Context, authorID, keyword string, page, size int) (ProblemPage, error)
 	ListFeed(ctx context.Context, keyword, sort string, page, size int) (ProblemPage, error)
 	GetProblem(ctx context.Context, problemID string) (ProblemView, error)

@@ -125,6 +125,7 @@ export function GraphDetail({
     const handledExternalFocus = useRef<string | undefined>(undefined)
     const navAnchorRef = useRef<HTMLDivElement>(null)
     const headerRef = useRef<HTMLDivElement>(null)
+    const createProblemButtonRef = useRef<HTMLButtonElement>(null)
     const [headerHeight, setHeaderHeight] = useState(44)
     const tabScroll = useRef<Partial<Record<GraphTab, number>>>({})
     const pendingScroll = useRef<number | undefined>(undefined)
@@ -132,6 +133,7 @@ export function GraphDetail({
     const wasActive = useRef(active)
     const leavingPage = useRef(false)
     const [activeTab, setActiveTab] = useState<GraphTab>('expressions')
+    const [createProblemOpen, setCreateProblemOpen] = useState(false)
     const [exploreOpen, setExploreOpen] = useState(false)
     const [focusRequest, setFocusRequest] = useState(0)
     const [nodeLocateRequest, setNodeLocateRequest] = useState(0)
@@ -242,6 +244,13 @@ export function GraphDetail({
     const createAction = () => {
         rememberPagePosition()
         onCreateAction(graph.uuid)
+    }
+    const openCreateProblem = () => {
+        if (!currentUserUuid) {
+            onRequireLogin?.()
+            return
+        }
+        setCreateProblemOpen(true)
     }
     const continueAction = (node: ActionNode) => {
         rememberPagePosition()
@@ -358,7 +367,7 @@ export function GraphDetail({
                             <Sparkles size={14}/>探索
                         </button>
                     </div>
-                    {(activeTab === 'expressions' || activeTab === 'facts') && (
+                    {(activeTab === 'expressions' || activeTab === 'problems' || activeTab === 'facts') && (
                         <div className="mt-3 grid grid-cols-[minmax(0,1fr)_220px] gap-7 max-[800px]:grid-cols-1">
                             <div className="flex flex-wrap items-center gap-2.5">
                                 {activeTab === 'expressions' && (
@@ -375,6 +384,30 @@ export function GraphDetail({
                                             />
                                         </div>
                                         <ExpressionSortFilter value={expressionSort} onChange={setExpressionSort} size="wide" />
+                                    </>
+                                )}
+                                {activeTab === 'problems' && (
+                                    <>
+                                        <div className="min-w-0 flex-1">
+                                            <SearchInput
+                                                label="问题"
+                                                placeholder="搜索问题标题或规则"
+                                                value={tabSearch.drafts.problems}
+                                                onChange={(value) => setTabSearch((current) => updateGraphTabDraft(current, 'problems', value))}
+                                                onSubmit={() => setTabSearch((current) => submitGraphTabSearch(current, 'problems'))}
+                                                onClear={() => setTabSearch((current) => clearGraphTabSearch(current, 'problems'))}
+                                                size="wide"
+                                            />
+                                        </div>
+                                        <button
+                                            ref={createProblemButtonRef}
+                                            type="button"
+                                            className="header-action h-10 shrink-0 font-semibold"
+                                            onClick={openCreateProblem}
+                                        >
+                                            <Plus size={15} />
+                                            发起问题
+                                        </button>
                                     </>
                                 )}
                                 {activeTab === 'facts' && (
@@ -406,12 +439,15 @@ export function GraphDetail({
                         <ProblemListTab
                             graphUuid={graph.uuid}
                             active={active && activeTab === 'problems'}
-                            signedIn={Boolean(currentUserUuid)}
+                            searchQuery={tabSearch.submitted.problems}
+                            createOpen={createProblemOpen}
+                            createButtonRef={createProblemButtonRef}
+                            onOpenCreate={openCreateProblem}
+                            onCloseCreate={() => setCreateProblemOpen(false)}
                             onOpenProblem={(problemUuid) => {
                                 rememberPagePosition()
                                 onOpenProblem?.(problemUuid)
                             }}
-                            onRequireLogin={onRequireLogin}
                         />
                     </GraphListPanel>
                 </TabsContent>

@@ -23,14 +23,14 @@ func New(service *app.Service, auth *identity.Service) *Handler {
 	return &Handler{service: service, auth: auth}
 }
 
-// List 分页返回行动图下的问题列表。
+// List 分页返回行动图下的问题列表，支持可选关键词过滤。
 func (h *Handler) List(c *gin.Context) {
-	graphID, page, size, err := pagedQuery(c, "graphUuid", constants.ProblemPageSize)
+	graphID, keyword, page, size, err := pagedSearchQuery(c, "graphUuid", constants.ProblemPageSize)
 	if err != nil {
 		common.Fail(c, err)
 		return
 	}
-	out, err := h.service.List(c.Request.Context(), graphID, page, size)
+	out, err := h.service.List(c.Request.Context(), graphID, keyword, page, size)
 	if err != nil {
 		common.Fail(c, err)
 		return

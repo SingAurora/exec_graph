@@ -141,7 +141,7 @@ export function ActivityFeed({ actions, allActions = actions, users, graphs, aut
     return problemItems
       .map((item) => ({
         item,
-        rank: rankSearchFields([item.title], [item.ruleText, item.graphTitle ?? ''], query),
+        rank: rankSearchFields([item.title], [item.ruleText], query),
       }))
       .filter((entry) => entry.rank !== -1)
       .sort((a, b) => a.rank - b.rank)

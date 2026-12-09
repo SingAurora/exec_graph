@@ -1,4 +1,4 @@
-export type SearchableGraphTab = 'expressions' | 'facts'
+export type SearchableGraphTab = 'expressions' | 'problems' | 'facts'
 
 export type GraphTabSearchState = {
   drafts: Record<SearchableGraphTab, string>
@@ -7,6 +7,7 @@ export type GraphTabSearchState = {
 
 const emptyQueries = (): Record<SearchableGraphTab, string> => ({
   expressions: '',
+  problems: '',
   facts: '',
 })
 

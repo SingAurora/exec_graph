@@ -33,8 +33,8 @@ func (r *Repository) Within(ctx context.Context, actor identity.Actor, run func(
 	})
 }
 
-// ListProblems 按最近活跃倒序分页返回图下问题列表。
-func (r *Repository) ListProblems(ctx context.Context, graphID string, page, size int) (app.ProblemPage, error) {
+// ListProblems 按最近活跃倒序分页返回图下问题列表，支持标题和规则关键词检索。
+func (r *Repository) ListProblems(ctx context.Context, graphID, keyword string, page, size int) (app.ProblemPage, error) {
 	db := r.db.WithContext(ctx)
 	var graph model.Graph
 	if err := db.Select("uuid").Where("uuid = ? AND deleted_at IS NULL", graphID).Take(&graph).Error; err != nil {
@@ -44,12 +44,28 @@ func (r *Repository) ListProblems(ctx context.Context, graphID string, page, siz
 		return app.ProblemPage{}, err
 	}
 	base := db.Model(&model.GraphProblem{}).Where("graph_uuid = ?", graphID)
+	terms := strings.Fields(keyword)
+	var firstLike string
+	for _, term := range terms {
+		like := "%" + escapeLike(term) + "%"
+		if firstLike == "" {
+			firstLike = like
+		}
+		base = base.Where("(title LIKE ? OR rule_text LIKE ?)", like, like)
+	}
 	var total int64
 	if err := base.Count(&total).Error; err != nil {
 		return app.ProblemPage{}, err
 	}
+	if total == 0 {
+		return app.ProblemPage{Items: []app.ProblemView{}, Total: 0, Page: page, PageSize: size, HasMore: false}, nil
+	}
+	query := base
+	if firstLike != "" {
+		query = query.Order(gorm.Expr("CASE WHEN title LIKE ? THEN 0 ELSE 1 END ASC", firstLike))
+	}
 	var rows []model.GraphProblem
-	if err := base.Order("last_activity_at DESC, id DESC").Offset((page - 1) * size).Limit(size).Find(&rows).Error; err != nil {
+	if err := query.Order("last_activity_at DESC, id DESC").Offset((page - 1) * size).Limit(size).Find(&rows).Error; err != nil {
 		return app.ProblemPage{}, err
 	}
 	views, err := hydrateProblems(db, rows, false)
@@ -79,7 +95,7 @@ func (r *Repository) ListByAuthor(ctx context.Context, authorID, keyword string,
 		if firstLike == "" {
 			firstLike = like
 		}
-		base = base.Where("(p.title LIKE ? OR p.rule_text LIKE ? OR g.title LIKE ?)", like, like, like)
+		base = base.Where("(p.title LIKE ? OR p.rule_text LIKE ?)", like, like)
 	}
 
 	var total int64
@@ -124,7 +140,7 @@ func (r *Repository) ListFeed(ctx context.Context, keyword, sort string, page, s
 		if firstLike == "" {
 			firstLike = like
 		}
-		base = base.Where("(p.title LIKE ? OR p.rule_text LIKE ? OR g.title LIKE ?)", like, like, like)
+		base = base.Where("(p.title LIKE ? OR p.rule_text LIKE ?)", like, like)
 	}
 
 	var total int64

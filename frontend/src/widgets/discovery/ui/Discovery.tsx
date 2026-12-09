@@ -249,7 +249,7 @@ export function Discovery({
     const enriched = problems
       .map((item) => {
         const graphTitle = item.graphTitle ?? graphsById.get(item.graphUuid)?.title
-        const rank = rankSearchFields([item.title], [item.ruleText, graphTitle ?? ''], submittedProblemQuery)
+        const rank = rankSearchFields([item.title], [item.ruleText], submittedProblemQuery)
         return { rank, item: graphTitle && !item.graphTitle ? { ...item, graphTitle } : item }
       })
       .filter((entry) => entry.rank !== -1)
