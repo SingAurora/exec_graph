@@ -6,6 +6,7 @@ import { BackButton } from '../shared/ui/navigation/BackButton'
 import { SiteFooter } from '../shared/ui/SiteFooter'
 import { Discovery } from '../widgets/discovery/ui/Discovery'
 import { GraphPage } from '../pages/GraphPage'
+import { ProblemPage } from '../pages/ProblemPage'
 import type { ActionDocumentMode, ActionNode } from '../entities/action/model/types'
 import { useGraphContext } from './model/useGraphContext'
 
@@ -16,9 +17,13 @@ export function GuestApp({ remoteFeed = false }: GuestAppProps) {
   const [route, navigate] = useHashRoute('home', isAppView)
   const query = new URLSearchParams(window.location.hash.split('?')[1])
   const graphUuid = query.get('graphUuid') ?? ''
-  const { graph: selectedGraph, actions: selectedActions, users } = useGraphContext('public', graphUuid, route === 'graph')
+  const problemUuid = route === 'problem' ? (query.get('problemUuid') ?? '') : ''
+  const { graph: selectedGraph, actions: selectedActions, users } = useGraphContext('public', graphUuid, route === 'graph' || route === 'problem')
   const login = () => { window.location.hash = 'login' }
   const openGraph = (id: string) => { window.location.hash = 'graph?graphUuid=' + encodeURIComponent(id) }
+  const openProblem = (id: string, targetProblemUuid: string) => {
+    window.location.hash = 'problem?' + new URLSearchParams({ graphUuid: id, problemUuid: targetProblemUuid }).toString()
+  }
   const openNode = (node: Pick<ActionNode, 'graphUuid' | 'uuid'>, mode: ActionDocumentMode) => {
     window.location.hash = 'graph?' + new URLSearchParams({ graphUuid: node.graphUuid, nodeUuid: node.uuid, document: mode }).toString()
   }
@@ -55,7 +60,28 @@ export function GuestApp({ remoteFeed = false }: GuestAppProps) {
       </aside>
       {/* ── 主内容区 ── */}
       <main className={'relative min-w-0 ' + (selectedGraph ? 'pt-[30px] pb-0' : 'pt-[18px] pb-20')} id="top">
-        {selectedGraph ? (
+        {route === 'problem' && problemUuid ? (
+          <>
+            {selectedGraph && (
+              <div className="absolute -left-[38px] top-[30px] z-10">
+                <BackButton label="返回行动图" onBack={() => openGraph(selectedGraph.uuid)} />
+              </div>
+            )}
+            <ProblemPage
+              graph={selectedGraph}
+              problemUuid={problemUuid}
+              actions={selectedActions}
+              users={users}
+              currentUserUuid=""
+              onOpenNode={(uuid, mode = 'expression') => {
+                if (graphUuid) openNode({ graphUuid, uuid }, mode)
+              }}
+              onStartNewActionForProblem={() => login()}
+              onEditExpressionForProblem={() => login()}
+              onRequireLogin={login}
+            />
+          </>
+        ) : selectedGraph ? (
           <>
             <div className="absolute -left-[38px] top-[30px] z-10">
               <BackButton label="返回发现" onBack={() => navigate('home')} />
@@ -78,6 +104,8 @@ export function GuestApp({ remoteFeed = false }: GuestAppProps) {
               onDeleteGraph={() => { login(); return false }}
               following={false}
               onSetGraphFollow={() => { login(); return false }}
+              onOpenProblem={(targetProblemUuid) => openProblem(selectedGraph.uuid, targetProblemUuid)}
+              onRequireLogin={login}
             />
           </>
         ) : (

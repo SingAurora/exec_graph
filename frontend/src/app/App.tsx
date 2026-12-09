@@ -24,6 +24,7 @@ import { FeedPage } from '../pages/FeedPage'
 import { GraphSearchResultsPage } from '../pages/GraphSearchResultsPage'
 import { ProfilePage } from '../pages/ProfilePage'
 import { GraphPage } from '../pages/GraphPage'
+import { ProblemPage } from '../pages/ProblemPage'
 import { AuthScreen } from '../widgets/auth/AuthScreen'
 import { GuestApp } from './GuestApp'
 import { WorkspaceOutlet } from './ui/WorkspaceOutlet'
@@ -155,14 +156,17 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
   const workspaceRoute = route === 'publish' ? readActionWorkspaceRoute(query) : undefined
   const workspaceMode = workspaceRoute?.mode ?? 'action'
   const workspaceGraphUuid = workspaceRoute?.graphUuid
+  const workspaceProblemUuid = workspaceRoute?.problemUuid
   const workspaceParentUuid = workspaceRoute?.mode === 'action' ? workspaceRoute.parentUuid : undefined
   const workspaceActionUuid = workspaceRoute?.mode === 'expression' || workspaceRoute?.mode === 'action-edit'
     ? workspaceRoute.nodeUuid
     : undefined
   const [archiveActionId, setArchiveActionId] = useState<string>()
-  const selectedGraphUuid = route === 'graph' ? query.get('graphUuid') ?? lastGraphUuid : lastGraphUuid
+  const problemUuid = route === 'problem' ? (query.get('problemUuid') ?? '') : ''
+  const submitNodeUuid = route === 'problem' ? (query.get('submitNodeUuid') || undefined) : undefined
+  const selectedGraphUuid = (route === 'graph' || route === 'problem') ? query.get('graphUuid') ?? lastGraphUuid : lastGraphUuid
   const graphContextUuid = route === 'publish' ? workspaceGraphUuid ?? '' : selectedGraphUuid
-  const graphEnabled = route === 'graph' || route === 'publish' || route === 'action-archive'
+  const graphEnabled = route === 'graph' || route === 'publish' || route === 'problem' || route === 'action-archive'
   const { graph: selectedGraph, graphs, actions, users, loading: graphLoading } = useGraphContext(profile.uuid, graphContextUuid, graphEnabled, route === 'graph')
   const selectedGraphActions = useMemo(() => actions.filter((action) => action.graphUuid === selectedGraphUuid), [actions, selectedGraphUuid])
   const workspaceParent = actions.find((node) => node.uuid === workspaceParentUuid && node.graphUuid === workspaceGraphUuid)
@@ -185,7 +189,7 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
   }, [hash, query, route, revision])
 
   useEffect(() => {
-    if (route === 'graph' && query.get('graphUuid')) {
+    if ((route === 'graph' || route === 'problem') && query.get('graphUuid')) {
       setLastGraphUuid(query.get('graphUuid')!)
     }
   }, [route, query])
@@ -195,6 +199,12 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
   const openGraph = (graphUuid: string) => {
     setLastGraphUuid(graphUuid)
     navigate('graph?graphUuid=' + encodeURIComponent(graphUuid))
+  }
+  const openProblem = (graphUuid: string, targetProblemUuid: string, targetSubmitNodeUuid?: string) => {
+    setLastGraphUuid(graphUuid)
+    const params = new URLSearchParams({ graphUuid, problemUuid: targetProblemUuid })
+    if (targetSubmitNodeUuid) params.set('submitNodeUuid', targetSubmitNodeUuid)
+    navigate('problem?' + params.toString())
   }
   const openGraphSearch = (keyword: string, page = 1) => navigate('graph-search?' + new URLSearchParams({ query: keyword.trim(), page: String(page) }).toString())
   const openNode = (node: Pick<ActionNode, 'graphUuid' | 'uuid'>, mode: ActionDocumentMode) => {
@@ -206,13 +216,13 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
     navigate('graph?graphUuid=' + encodeURIComponent(reference.target.graphUuid) + '&referenceUuid=' + encodeURIComponent(reference.uuid))
   }
 
-  const startAction = (graphUuid: string, parent?: ActionNode) => {
+  const startAction = (graphUuid: string, parent?: ActionNode, targetProblemUuid?: string) => {
     const nodes = actions.filter((node) => node.graphUuid === graphUuid)
     if (!graphs.some((graph) => graph.uuid === graphUuid) || (parent && !nodes.some((node) => node.uuid === parent.uuid))) {
       return
     }
     setLastGraphUuid(graphUuid)
-    navigate(actionWorkspaceHash({ mode: 'action', graphUuid, parentUuid: parent?.uuid }))
+    navigate(actionWorkspaceHash({ mode: 'action', graphUuid, parentUuid: parent?.uuid, problemUuid: targetProblemUuid }))
   }
   const createGraph = async (input: CreateGraphInput) => {
     const graph = await commands.graphCreate.mutateAsync(input)
@@ -225,12 +235,12 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
     setLastGraphUuid(node.graphUuid)
     navigate(actionWorkspaceHash({ mode: 'action-edit', graphUuid: node.graphUuid, nodeUuid: node.uuid }))
   }
-  const startExpression = (node: ActionNode) => {
+  const startExpression = (node: ActionNode, targetProblemUuid?: string) => {
     if (!actions.some((item) => item.uuid === node.uuid) || node.authorUuid !== profile.uuid) {
       return
     }
     setLastGraphUuid(node.graphUuid)
-    navigate(actionWorkspaceHash({ mode: 'expression', graphUuid: node.graphUuid, nodeUuid: node.uuid }))
+    navigate(actionWorkspaceHash({ mode: 'expression', graphUuid: node.graphUuid, nodeUuid: node.uuid, problemUuid: targetProblemUuid }))
   }
   // ── 写操作 ──
   // mutateAsync 等待服务确认后才返回成功；expectedVersion 防止覆盖已被别人修改的版本。
@@ -244,7 +254,11 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
     }
     if (input.nodeUuid !== node.uuid) return false
     await commands.expressionUpdate.mutateAsync(input)
-    openGraph(workspaceGraphUuid)
+    if (workspaceProblemUuid) {
+      openProblem(workspaceGraphUuid, workspaceProblemUuid, node.uuid)
+    } else {
+      openGraph(workspaceGraphUuid)
+    }
     return true
   }
   const updateGraph = async (graphUuid: string, patch: Pick<Graph, 'title' | 'description' | 'descriptionMarkdown' | 'avatar' | 'backgroundImage' | 'expressionPrompt'>) => {
@@ -273,7 +287,17 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
     }
     if (input.graphUuid !== workspaceGraph.uuid || input.parentUuid !== workspaceParent?.uuid) return false
     const action = await commands.actionCreate.mutateAsync(input)
-    openNode({ ...action, graphUuid: action.graphUuid }, 'objective')
+    if (workspaceProblemUuid) {
+      setLastGraphUuid(action.graphUuid)
+      navigate(actionWorkspaceHash({
+        mode: 'expression',
+        graphUuid: action.graphUuid,
+        nodeUuid: action.uuid,
+        problemUuid: workspaceProblemUuid,
+      }))
+    } else {
+      openNode({ ...action, graphUuid: action.graphUuid }, 'objective')
+    }
     return true
   }
   const confirmActionEdit = async (input: UpdateActionInput) => {
@@ -315,9 +339,10 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
       backAction={
         route === 'graph-search' ? { label: '返回发现', onBack: () => navigate('home') }
             : route === 'graph' ? { label: '返回列表', onBack: () => navigate(graphBackHash) }
-              : route === 'profile' && (!viewingOwnProfile || profileBackHash !== 'my')
-                ? { label: profileReturnGraph ? '返回行动图' : '返回', onBack: profileReturn }
-                : undefined
+              : route === 'problem' && selectedGraphUuid ? { label: '返回行动图', onBack: () => openGraph(selectedGraphUuid) }
+                : route === 'profile' && (!viewingOwnProfile || profileBackHash !== 'my')
+                  ? { label: profileReturnGraph ? '返回行动图' : '返回', onBack: profileReturn }
+                  : undefined
       }
       onLogout={onLogout}
     >
@@ -368,8 +393,42 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
             onClearExpression={async (node) => { await commands.expressionClear.mutateAsync({ nodeUuid: node.uuid, expectedVersion: node.version ?? 0 }) }}
             onDeleteGraph={deleteGraph}
             following={followingGraphUuids.includes(selectedGraph.uuid)} onSetGraphFollow={setGraphFollow}
+            onOpenProblem={(targetProblemUuid) => openProblem(selectedGraph.uuid, targetProblemUuid)}
           />
         </div>
+      )}
+      {route === 'problem' && (
+        graphLoading ? <div className="pt-6"><ListSkeleton rows={4} /></div> : problemUuid ? (
+          <ProblemPage
+            graph={selectedGraph}
+            problemUuid={problemUuid}
+            submitNodeUuid={submitNodeUuid}
+            actions={selectedGraphActions}
+            users={users}
+            currentUserUuid={profile.uuid}
+            onOpenNode={(nodeUuid, mode = 'expression') => {
+              if (selectedGraphUuid) openNode({ graphUuid: selectedGraphUuid, uuid: nodeUuid }, mode)
+            }}
+            onStartNewActionForProblem={(targetProblemUuid, parentUuid) => {
+              if (!selectedGraphUuid) return
+              const parentNode = parentUuid ? selectedGraphActions.find((item) => item.uuid === parentUuid) : undefined
+              startAction(selectedGraphUuid, parentNode, targetProblemUuid)
+            }}
+            onEditExpressionForProblem={(targetProblemUuid, node) => {
+              startExpression(node, targetProblemUuid)
+            }}
+            onConsumeSubmitNode={() => {
+              if (selectedGraphUuid && problemUuid && submitNodeUuid) {
+                openProblem(selectedGraphUuid, problemUuid)
+              }
+            }}
+          />
+        ) : (
+          <div className="empty-state">
+            <p>请选择具体问题查看详情</p>
+            <a className="quiet-button" href="#home">浏览发现</a>
+          </div>
+        )
       )}
       {route === 'publish' && (
         graphLoading ? <div className="pt-6"><ListSkeleton rows={4} /></div> : <WorkspaceOutlet
@@ -377,11 +436,14 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
           graph={workspaceGraph}
           parent={workspaceParent}
           parentUuid={workspaceParentUuid}
+          problemUuid={workspaceProblemUuid}
           node={expressionAction}
           actions={actions}
           profile={profile}
           users={users}
-          onBack={openGraph}
+          onBack={(targetGraphUuid, targetProblemUuid) => (
+            targetProblemUuid ? openProblem(targetGraphUuid, targetProblemUuid) : openGraph(targetGraphUuid)
+          )}
           onConfirmAction={confirmAction}
           onConfirmActionEdit={confirmActionEdit}
           onConfirmExpression={confirmExpression}

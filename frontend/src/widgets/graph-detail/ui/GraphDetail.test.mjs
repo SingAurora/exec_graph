@@ -96,6 +96,7 @@ describe('GraphDetail natural scroll & floating explore modal', () => {
 
     const tablistHtml = html.match(/<div role="tablist"[\s\S]*?<\/div>/)?.[0] ?? ''
     expect(tablistHtml).not.toContain('探索')
+    expect(tablistHtml).toContain('问题')
     expect(html).not.toContain('-trigger-explore"')
     expect(html).toContain('sticky top-[var(--graph-sticky-top)]')
     expect(html).toContain('data-tooltip="1 人参与"')

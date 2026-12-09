@@ -3,13 +3,14 @@ import { getAPI, postAPI } from '../../../shared/api/client'
 export type NotificationActor = { uuid: string; name: string; avatar: string }
 export type NotificationView = {
   uuid: string
-  type: 'expression_published' | 'citation_created'
+  type: 'expression_published' | 'citation_created' | 'problem_best_replaced'
   read: boolean
   actor?: NotificationActor
   graphUuid: string
   nodeUuid: string
   expressionVersionUuid?: string
   sourceNodeUuid?: string
+  problemUuid?: string
   title: string
   excerpt: string
   createdAt: string
@@ -25,6 +26,6 @@ export function setNotificationRead(notificationUuid: string, read: boolean): Pr
   return postAPI('/api/commands/notifications/set', { notificationUuid, read })
 }
 
-export function readAllNotifications(type: 'expression_published' | 'citation_created'): Promise<unknown> {
+export function readAllNotifications(type: 'expression_published' | 'citation_created' | 'problem_best_replaced'): Promise<unknown> {
   return postAPI('/api/commands/notifications/read-all', { type })
 }

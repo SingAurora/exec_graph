@@ -1,4 +1,4 @@
-import {Footprints, Link2, MessageCircle, Plus, Settings2, Sparkles} from 'lucide-react'
+import {Footprints, Link2, MessageCircle, Plus, Settings2, Sparkles, Target} from 'lucide-react'
 import {type CSSProperties, type ReactNode, useCallback, useLayoutEffect, useMemo, useRef, useState} from 'react'
 import type {ActionDocumentMode, ActionNode, BranchMode, CitationStance} from '../../../entities/action/model/types'
 import {getActionParentUuids, getAncestors} from '../../../entities/action/lib/graph'
@@ -12,6 +12,7 @@ import {sortExpressions} from '../../../entities/action/lib/sort-expressions'
 import {ExpressionSortFilter, type ExpressionSort} from '../../../entities/action/ui/ExpressionSortFilter'
 import {ActionDetail} from '../../action-detail/ui/ActionDetail'
 import {ActionReferenceDetail} from '../../action-reference/ui/ActionReferenceDetail'
+import {ProblemListTab} from '../../problem-list/ui/ProblemListTab'
 import type {Graph} from '../../../entities/graph/model/types'
 import type {UserProfile} from '../../../entities/profile/model/types'
 import {TabsContent, TabsList, TabsRoot, TabsTrigger} from '../../../shared/ui/tabs/Tabs'
@@ -53,10 +54,12 @@ export type GraphDetailProps = {
     onDeleteGraph: (graphUuid: string, expectedNodeCount: number) => boolean | Promise<boolean>
     following: boolean
     onSetGraphFollow: (graphUuid: string, following: boolean) => boolean | Promise<boolean>
+    onOpenProblem?: (problemUuid: string) => void
+    onRequireLogin?: () => void
 }
 
 type GraphSelection = { kind: 'node' | 'reference'; id: string }
-type GraphTab = 'expressions' | 'citations' | 'facts' | 'settings'
+type GraphTab = 'expressions' | 'citations' | 'facts' | 'problems' | 'settings'
 
 /** 图详情各列表 Tab 共用的两栏布局：左侧内容随页面自然滚动，右侧图信息随视口吸顶。 */
 const listLayoutClass = 'grid grid-cols-[minmax(0,1fr)_220px] items-start gap-7 max-[800px]:grid-cols-1'
@@ -117,6 +120,8 @@ export function GraphDetail({
                                 onDeleteGraph,
                                 following,
                                 onSetGraphFollow,
+                                onOpenProblem,
+                                onRequireLogin,
                             }: GraphDetailProps) {
     const showActionGraphLegend = useAppearanceStore((state) => state.showActionGraphLegend)
     const graphBackground = useAppearanceStore((state) => state.graphBackground)
@@ -353,6 +358,8 @@ export function GraphDetail({
                                     size={16}/>引用</span></TabsTrigger>
                                 <TabsTrigger value="facts"><span className="inline-flex items-center gap-1.5"><Footprints
                                     size={16}/>行动</span></TabsTrigger>
+                                <TabsTrigger value="problems"><span className="inline-flex items-center gap-1.5"><Target
+                                    size={16}/>问题</span></TabsTrigger>
                                 {canAccessSettings && <TabsTrigger value="settings"><span className="inline-flex items-center gap-1.5"><Settings2
                                     size={16}/>设置</span></TabsTrigger>}
                             </TabsList>
@@ -438,6 +445,20 @@ export function GraphDetail({
                         {tabSearch.submitted.facts && <p className="pb-2 text-xs leading-5 text-muted">找到 {visibleFacts.length} 条行动</p>}
                         <ActionPostList nodes={visibleFacts} actions={actions} users={users} mode="objective" infinite searchQuery={tabSearch.submitted.facts}
                                         active={active && activeTab === 'facts'} onExplore={openInExplore}/>
+                    </GraphListPanel>
+                </TabsContent>
+                <TabsContent value="problems" keepMounted>
+                    <GraphListPanel graph={graph} participantUuids={participantUuids} users={users}>
+                        <ProblemListTab
+                            graphUuid={graph.uuid}
+                            active={active && activeTab === 'problems'}
+                            signedIn={Boolean(currentUserUuid)}
+                            onOpenProblem={(problemUuid) => {
+                                rememberPagePosition()
+                                onOpenProblem?.(problemUuid)
+                            }}
+                            onRequireLogin={onRequireLogin}
+                        />
                     </GraphListPanel>
                 </TabsContent>
                 {canAccessSettings &&

@@ -16,24 +16,25 @@ type WorkspaceOutletProps = {
   graph?: Graph
   parent?: ActionNode
   parentUuid?: string
+  problemUuid?: string
   node?: ActionNode & { version: number }
   actions: ActionNode[]
   profile: AccountProfile
   users: UserProfile[]
-  onBack: (graphUuid: string) => void
+  onBack: (graphUuid: string, problemUuid?: string) => void
   onConfirmAction: (input: CreateActionInput) => Promise<boolean>
   onConfirmActionEdit: (input: UpdateActionInput) => Promise<boolean>
   onConfirmExpression: (input: NonNullable<GenerationView['updateExpression']>) => Promise<boolean>
 }
 
 /** 发布页保留创建行动、修改行动和生成／修改表达三个工作区。 */
-export function WorkspaceOutlet({ mode, graph, parent, parentUuid, node, actions, profile, users, onBack, onConfirmAction, onConfirmActionEdit, onConfirmExpression }: WorkspaceOutletProps) {
+export function WorkspaceOutlet({ mode, graph, parent, parentUuid, problemUuid, node, actions, profile, users, onBack, onConfirmAction, onConfirmActionEdit, onConfirmExpression }: WorkspaceOutletProps) {
   const graphActions = graph ? actions.filter((item) => item.graphUuid === graph.uuid) : []
 
   if (mode === 'action-edit') {
     if (!node || node.authorUuid !== profile.uuid) {
       return (
-        <WorkspaceFallback onBack={graph ? () => onBack(graph.uuid) : undefined} />
+        <WorkspaceFallback onBack={graph ? () => onBack(graph.uuid, problemUuid) : undefined} />
       )
     }
     return (
@@ -41,7 +42,7 @@ export function WorkspaceOutlet({ mode, graph, parent, parentUuid, node, actions
         key={`${profile.uuid}:action-edit-${node.uuid}`}
         draftScope={{ type: 'action', graphUuid: node.graphUuid, nodeUuid: node.uuid } satisfies DraftScope}
         node={node}
-        onBack={() => onBack(node.graphUuid)}
+        onBack={() => onBack(node.graphUuid, problemUuid)}
         onConfirm={onConfirmActionEdit}
       />
     )
@@ -54,16 +55,17 @@ export function WorkspaceOutlet({ mode, graph, parent, parentUuid, node, actions
         draftScope={{ type: 'expression', graphUuid: node.graphUuid, nodeUuid: node.uuid } satisfies DraftScope}
         key={profile.uuid + ':expression-' + node.uuid}
         node={node}
+        problemUuid={problemUuid}
         actions={graphActions}
         profileName={profile.name} profileUuid={profile.uuid} profile={profile} users={users}
-        onBack={() => onBack(node.graphUuid)} onConfirm={onConfirmExpression}
+        onBack={() => onBack(node.graphUuid, problemUuid)} onConfirm={onConfirmExpression}
       />
     )
   }
 
   if (!graph || (parentUuid && !parent) || (graphActions.length > 0 && !parent)) {
     return (
-      <WorkspaceFallback onBack={graph ? () => onBack(graph.uuid) : undefined} />
+      <WorkspaceFallback onBack={graph ? () => onBack(graph.uuid, problemUuid) : undefined} />
     )
   }
 
@@ -75,7 +77,7 @@ export function WorkspaceOutlet({ mode, graph, parent, parentUuid, node, actions
       parent={parent}
       users={users}
       profile={profile}
-      onBack={() => onBack(graph.uuid)}
+      onBack={() => onBack(graph.uuid, problemUuid)}
       onConfirm={onConfirmAction}
     />
   )

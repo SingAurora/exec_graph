@@ -64,7 +64,7 @@ type DocumentUpdate =
 
 - `update` 正文必须非空，最多 100000 个字符；`inherit`／`clear` 不附带 Markdown。
 - 只允许节点作者修改，版本过期或节点已变化返回 409；节点被接续后仍可随时通过 AI 补充或修改表达。
-- 正式引用（`CitationInput`）发生在**表达 → 表达**之间，最多 50 条：随表达生成请求提交并由 AI 对话推理使用，确认 `/expressions/update` 时同步替换本节点发出的正式引用关系；不允许引用节点自身、接续父节点或后代节点（防循环），每条引用必须指向同图其他人的非空表达并填写非空 `opinion`（`adopt` / `doubt` / `reject`）。
+- 正式引用（`CitationInput`）发生在**表达 → 表达**之间，最多 50 条：随表达生成请求提交并由 AI 对话推理使用，确认 `/expressions/update` 时同步替换本节点发出的正式引用关系；不允许引用当前节点自身或后代节点（防循环），允许引用图内本人其他节点的表达或直接接续父节点，每条引用必须指向同图内的非空表达并填写非空 `opinion`（`adopt` / `doubt` / `reject`）。
 - 表达修改不重新判定已有他人对本节点的引用；他人引用保存的是引用当时的快照和态度。
 - 任意登录用户均可通过 `/expressions/stance/set` 在他人已有非空表达下方发表一条轻表态（`adopt` / `doubt` / `reject`，附带说明均选填、最多 256 字，不可对自己的表达表态，每人每条表达保留最新一条，可随时更新或撤回；轻表态与表达中的正式引用快照互不锁定，但生成表达添加引用时可自动预填已有轻表态），不要求先创建行动节点。
 
@@ -75,7 +75,20 @@ type DocumentUpdate =
 | `/expressions/stance/set` | `nodeUuid`、`stance`（`adopt`/`doubt`/`reject`）、可选 `opinion`（选填，最多 256 字） | `ExpressionStanceList` |
 | `/expressions/stance/delete` | `nodeUuid` | `ExpressionStanceList` |
 | `/notifications/set` | `notificationUuid`、`read` 布尔值 | 空结果 |
-| `/notifications/read-all` | `type`：`expression_published` 或 `citation_created` | 空结果 |
+| `/notifications/read-all` | `type`：`expression_published`、`citation_created` 或 `problem_best_replaced` | 空结果 |
+
+## 图下问题与演进评审
+
+| 路径 | 请求 | 成功 data |
+| --- | --- | --- |
+| `/problems/create` | `title`（最多 64 字）、`descriptionMarkdown`（最多 2048 字）、`citationRule`（`cite_best` / `cite_latest` / `open`）、`ruleText`（最多 2048 字），需携带 `Idempotency-Key` | 新建的 `ProblemView` |
+| `/problems/update` | `problemUuid`、`expectedVersion`、`title`、`descriptionMarkdown`、`citationRule`、`ruleText` | 更新后的 `ProblemView` |
+| `/problems/answer/create` | `problemUuid`、`nodeUuid`（需属于同图本人含非空表达节点），需携带 `Idempotency-Key` | `ProblemAnswerView`（含合规状态、最佳代数与 `reviewReasoningMarkdown`） |
+
+- 任意登录用户可在公开行动图下发起问题；仅有问题发起人可修改问题规则（需匹配 `expectedVersion`）。
+- 存在有效回答后，`cite_best` 要求回答节点已显式引用当前最佳回答，`cite_latest` 要求已显式引用上一条有效回答；不满足时服务端拒绝。
+- 首条通过规则校验的合规回答自动成为第 1 代最佳；后续合规回答由平台分析 AI 对照问题规则与当前最佳回答生成公开透明的中文推理链（`reviewReasoningMarkdown`），判定超越时递增 `bestGeneration` 并向原擂主写入 `problem_best_replaced` 通知（本人自刷不发）。
+- 未通过规则校验的提交记录为 `rejected`，保留拒绝理由与推理链供作者修改表达后重新提交。
 
 ## 资料、精选与关注
 

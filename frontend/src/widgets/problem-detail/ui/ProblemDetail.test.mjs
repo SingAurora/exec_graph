@@ -1,0 +1,229 @@
+import { describe, expect, test } from 'bun:test'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { actionWorkspaceHash, readActionWorkspaceRoute } from '../../../app/model/action-workspace-route.ts'
+import { CreateProblemForm } from '../../../features/problem/ui/CreateProblemDialog.tsx'
+import { RespondProblemBody } from '../../../features/problem/ui/RespondProblemDialog.tsx'
+import { ProblemDetailContent } from './ProblemDetail.tsx'
+
+const actions = [
+  {
+    uuid: 'node-1',
+    graphUuid: 'graph-1',
+    number: 1,
+    code: 'Abc123',
+    version: 2,
+    authorUuid: 'alice',
+    title: '初版行动',
+    expressionTitle: '第 1 版方法',
+    expressionMarkdown: '水开后煮 6 分钟。',
+    markdown: '煮蛋记录',
+    objectiveMarkdown: '煮蛋记录',
+    images: [],
+    citations: [],
+    conversation: [],
+    createdAt: '2026-12-08T10:00:00+08:00',
+  },
+  {
+    uuid: 'node-2',
+    graphUuid: 'graph-1',
+    number: 2,
+    code: 'Xyz789',
+    version: 3,
+    authorUuid: 'bob',
+    title: '二次行动',
+    expressionTitle: '90 秒控温方法',
+    expressionMarkdown: '提前温锅 90 秒后冰水激冷。',
+    markdown: '冰水对照实验',
+    objectiveMarkdown: '冰水对照实验',
+    images: [],
+    citations: [{
+      uuid: 'ref-1',
+      sourceUuid: 'node-1',
+      sourceVersion: 2,
+      stance: 'adopt',
+      opinion: '在初版基础上缩短过熟段并增加冰水对照',
+      snapshot: '水开后煮 6 分钟。',
+      createdAt: '2026-12-08T11:00:00+08:00',
+    }],
+    conversation: [],
+    createdAt: '2026-12-08T11:00:00+08:00',
+  },
+]
+
+const bestAnswer = {
+  uuid: 'ans-2',
+  problemUuid: 'prob-1',
+  graphUuid: 'graph-1',
+  nodeUuid: 'node-2',
+  nodeCode: 'Xyz789',
+  nodeNumber: 2,
+  authorUuid: 'bob',
+  author: { uuid: 'bob', name: '林深', avatar: '' },
+  expressionTitle: '90 秒控温方法',
+  expressionSnapshot: '提前温锅 90 秒后冰水激冷。',
+  citations: [{
+    sourceUuid: 'node-1',
+    sourceCode: 'Abc123',
+    sourceNumber: 1,
+    stance: 'adopt',
+    opinion: '在初版基础上缩短过熟段并增加冰水对照',
+    snapshot: '水开后煮 6 分钟。',
+  }],
+  reviewStatus: 'accepted',
+  reviewSummary: '补充了可复现温控与冰水对比，稳定性优于第 1 代',
+  reviewReasoningMarkdown: '### 规则核验\n- 给出明确参数与对照\n### 对比结论\n- 比第 1 代更稳定，升级为第 2 代最佳',
+  reviewModel: 'deepseek-reasoner',
+  comparedBestAnswerUuid: 'ans-1',
+  bestGeneration: 2,
+  isCurrentBest: true,
+  createdAt: '2026-12-08T11:05:00+08:00',
+}
+
+const sampleProblem = {
+  uuid: 'prob-1',
+  graphUuid: 'graph-1',
+  authorUuid: 'alice',
+  author: { uuid: 'alice', name: '乔', avatar: '' },
+  title: '如何稳定做出溏心蛋？',
+  descriptionMarkdown: '追求蛋黄流动、蛋白凝固的稳定复现做法。',
+  citationRule: 'cite_best',
+  ruleText: '必须包含时间与温度参数，并用对比样本说明为何优于现有最佳。',
+  bestAnswerUuid: 'ans-2',
+  bestNodeUuid: 'node-2',
+  bestGeneration: 2,
+  answerCount: 2,
+  version: 1,
+  requiredCitationNodeUuid: 'node-2',
+  bestAnswer,
+  lastActivityAt: '2026-12-08T11:05:00+08:00',
+  createdAt: '2026-12-08T09:00:00+08:00',
+  updatedAt: '2026-12-08T11:05:00+08:00',
+}
+
+describe('graph problem workbench & routing', () => {
+  test('ProblemDetailContent highlights best answer, expandable AI reasoning chain, and rejected draft feedback', () => {
+    const answers = {
+      items: [bestAnswer],
+      total: 1,
+      page: 1,
+      pageSize: 30,
+      hasMore: false,
+      myRejected: {
+        ...bestAnswer,
+        uuid: 'ans-rej',
+        nodeUuid: 'node-1',
+        nodeCode: 'Abc123',
+        nodeNumber: 1,
+        authorUuid: 'alice',
+        reviewStatus: 'rejected',
+        reviewSummary: '缺少冰水对照结果',
+        reviewReasoningMarkdown: '未提供对照组说明，请补充后再试。',
+        bestGeneration: 0,
+        isCurrentBest: false,
+      },
+    }
+
+    const html = renderToStaticMarkup(createElement(ProblemDetailContent, {
+      problem: sampleProblem,
+      answers,
+      actions,
+      currentUserUuid: 'alice',
+      onEditRule() {},
+      onOpenRespond() {},
+      onOpenNode() {},
+      onEditExpressionForProblem() {},
+    }))
+
+    expect(html).toContain('如何稳定做出溏心蛋？')
+    expect(html).toContain('须引用当前最佳')
+    expect(html).toContain('当前必引：节点 Xyz789')
+    expect(html).toContain('编辑规则')
+    expect(html).toContain('回应此问题')
+    expect(html).toContain('第 2 代当前最佳')
+    expect(html).toContain('90 秒控温方法')
+    expect(html).toContain('补充了可复现温控与冰水对比，稳定性优于第 1 代')
+    expect(html).toContain('模型：deepseek-reasoner')
+    expect(html).toContain('规则核验')
+    expect(html).toContain('你最近提交的节点 Abc123 暂未通过规则评审')
+    expect(html).toContain('修改表达后重新提交')
+  })
+
+  test('ProblemDetailContent renders empty state cleanly when problem has no answers yet', () => {
+    const emptyProblem = {
+      ...sampleProblem,
+      bestAnswerUuid: undefined,
+      bestNodeUuid: undefined,
+      bestGeneration: 0,
+      answerCount: 0,
+      requiredCitationNodeUuid: undefined,
+      bestAnswer: undefined,
+    }
+    const html = renderToStaticMarkup(createElement(ProblemDetailContent, {
+      problem: emptyProblem,
+      answers: { items: [], total: 0, page: 1, pageSize: 30, hasMore: false },
+      actions: [],
+      currentUserUuid: 'bob',
+      onOpenRespond() {},
+      onOpenNode() {},
+      onEditExpressionForProblem() {},
+    }))
+
+    expect(html).toContain('暂无最佳回答')
+    expect(html).toContain('第 1 条通过问题规则校验的回答将自动成为第 1 代最佳')
+    expect(html).not.toContain('编辑规则')
+  })
+
+  test('CreateProblemForm and RespondProblemBody render rule choices and node citation readiness', () => {
+    const createHtml = renderToStaticMarkup(createElement(CreateProblemForm, {
+      onClose() {},
+      onSubmit() {},
+    }))
+    expect(createHtml).toContain('发起问题')
+    expect(createHtml).toContain('须引用当前最佳')
+    expect(createHtml).toContain('须引用上一条回答')
+    expect(createHtml).toContain('自由引用')
+
+    const respondHtml = renderToStaticMarkup(createElement(RespondProblemBody, {
+      problem: sampleProblem,
+      actions,
+      currentUserUuid: 'bob',
+      onClose() {},
+      onStartNewAction() {},
+      onSubmitExistingNode() {},
+      onEditExpressionForProblem() {},
+    }))
+    expect(respondHtml).toContain('新建行动并生成表达')
+    expect(respondHtml).toContain('并为你预填必引节点 Xyz789')
+    expect(respondHtml).toContain('选择本图已有表达（1）')
+    expect(respondHtml).toContain('下一步：填写行动')
+  })
+
+  test('actionWorkspaceHash preserves optional problemUuid across action and expression modes', () => {
+    const actionHash = actionWorkspaceHash({
+      mode: 'action',
+      graphUuid: 'graph-1',
+      parentUuid: 'node-2',
+      problemUuid: 'prob-1',
+    })
+    expect(readActionWorkspaceRoute(new globalThis.URLSearchParams(actionHash.split('?')[1]))).toEqual({
+      mode: 'action',
+      graphUuid: 'graph-1',
+      parentUuid: 'node-2',
+      problemUuid: 'prob-1',
+    })
+
+    const expressionHash = actionWorkspaceHash({
+      mode: 'expression',
+      graphUuid: 'graph-1',
+      nodeUuid: 'node-3',
+      problemUuid: 'prob-1',
+    })
+    expect(readActionWorkspaceRoute(new globalThis.URLSearchParams(expressionHash.split('?')[1]))).toEqual({
+      mode: 'expression',
+      graphUuid: 'graph-1',
+      nodeUuid: 'node-3',
+      problemUuid: 'prob-1',
+    })
+  })
+})
