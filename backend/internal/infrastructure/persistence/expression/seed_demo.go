@@ -503,7 +503,91 @@ func SeedPaperDemo(ctx context.Context, db *gorm.DB) (SeedPaperDemoReport, error
 		}).Error; err != nil {
 			return err
 		}
-		report.Problems = 1
+
+		// 第二个演示问题（挂接在 g1 下，同样由「乔」关注，关联 e6/e7/e9）
+		var prob2 model.GraphProblem
+		if err := tx.Where("graph_uuid = ?", g1.UUID).Order("id ASC").First(&prob2).Error; err != nil {
+			prob2 = model.GraphProblem{
+				UUID:           id.Demo("paper-prob", "p2"),
+				GraphUUID:      g1.UUID,
+				AuthorUUID:     u1,
+				Title:          "工作日如何兼顾做饭效率、洗碗成本与次日带饭体验？",
+				RuleText:       "请基于真实工作日连续记录或带饭复热测试，给出可长期坚持的耗时、损耗与清洗边界。",
+				Version:        1,
+				LastActivityAt: now.Add(-10 * time.Hour),
+				CreatedAt:      now.Add(-36 * time.Hour),
+				UpdatedAt:      now.Add(-10 * time.Hour),
+			}
+			if err := tx.Create(&prob2).Error; err != nil {
+				return err
+			}
+		}
+		ans4ID := id.Demo("paper-ans", "ans4")
+		ans5ID := id.Demo("paper-ans", "ans5")
+		ans6ID := id.Demo("paper-ans", "ans6")
+		answers2 := []model.ProblemAnswer{
+			{
+				UUID:                    ans4ID,
+				ProblemUUID:             prob2.UUID,
+				GraphUUID:               g1.UUID,
+				NodeUUID:                exprID["e6"],
+				AuthorUUID:              u0,
+				ExpressionSnapshot:      exprSpecs[5].markdown,
+				ReviewStatus:            "accepted",
+				ReviewSummary:           "以单锅、15 分钟与清洗 1 分钟三条硬约束确立第 1 代最佳回答。",
+				ReviewReasoningMarkdown: "1. 规则校验：具备 5 天晚间实录、清洗实测与动线计时，合规。\n2. 评优结论：首条合规回答，成为第 1 代最佳。",
+				ReviewModel:             "deepseek-reasoner",
+				BestGeneration:          1,
+				CreatedAt:               now.Add(-25 * time.Hour),
+			},
+			{
+				UUID:                    ans5ID,
+				ProblemUUID:             prob2.UUID,
+				GraphUUID:               g1.UUID,
+				NodeUUID:                exprID["e7"],
+				AuthorUUID:              u1,
+				ExpressionSnapshot:      exprSpecs[6].markdown,
+				ReviewStatus:            "accepted",
+				ReviewSummary:           "在现煮公式外补齐次日带饭青菜锁色方案，晋升第 2 代最佳。",
+				ReviewReasoningMarkdown: "1. 规则校验：包含 40 秒焯水滴油与 90 秒微波复热对照，合规。\n2. 对比第 1 代最佳：补足了午间带饭场景短板，晋升第 2 代最佳。",
+				ReviewModel:             "deepseek-reasoner",
+				ComparedBestAnswerUUID:  &ans4ID,
+				BestGeneration:          2,
+				CreatedAt:               now.Add(-13 * time.Hour),
+			},
+			{
+				UUID:                    ans6ID,
+				ProblemUUID:             prob2.UUID,
+				GraphUUID:               g1.UUID,
+				NodeUUID:                exprID["e9"],
+				AuthorUUID:              u2,
+				ExpressionSnapshot:      exprSpecs[7].markdown,
+				ReviewStatus:            "accepted",
+				ReviewSummary:           "提出周末集中分装替代每日现煮的反对视角，作为有效探索记录保留。",
+				ReviewReasoningMarkdown: "1. 规则校验：附带一周采购损耗与单餐成本数据，合规。\n2. 对比第 2 代最佳：对单人周损耗控制突出，但未覆盖绿叶菜复热口感，暂未超越第 2 代最佳。",
+				ReviewModel:             "deepseek-reasoner",
+				ComparedBestAnswerUUID:  &ans5ID,
+				BestGeneration:          0,
+				CreatedAt:               now.Add(-9 * time.Hour),
+			},
+		}
+		for _, ans := range answers2 {
+			if err := tx.Create(&ans).Error; err != nil {
+				return err
+			}
+		}
+		best2ID := ans5ID
+		best2Expr := exprID["e7"]
+		if err := tx.Model(&model.GraphProblem{}).Where("uuid = ?", prob2.UUID).Updates(map[string]any{
+			"best_answer_uuid": best2ID,
+			"best_node_uuid":   best2Expr,
+			"best_generation":  2,
+			"answer_count":     3,
+			"last_activity_at": now.Add(-9 * time.Hour),
+		}).Error; err != nil {
+			return err
+		}
+		report.Problems = 2
 
 		// 4. 给「乔」设置 3 条精选表达（跨 2 张图）
 		for i, eid := range []string{exprID["e5"], exprID["e2"], exprID["e6"]} {
@@ -535,41 +619,45 @@ func SeedPaperDemo(ctx context.Context, db *gorm.DB) (SeedPaperDemoReport, error
 				_ = tx.Create(&model.GraphFollow{UserUUID: u0, GraphUUID: gid, CreatedAt: now}).Error
 			}
 		}
-		var probFollowCnt int64
-		tx.Model(&model.ProblemFollow{}).Where("user_uuid = ? AND problem_uuid = ?", u0, prob.UUID).Count(&probFollowCnt)
-		if probFollowCnt == 0 {
-			_ = tx.Create(&model.ProblemFollow{UserUUID: u0, ProblemUUID: prob.UUID, CreatedAt: now}).Error
+		for _, pid := range []string{prob.UUID, prob2.UUID} {
+			var probFollowCnt int64
+			tx.Model(&model.ProblemFollow{}).Where("user_uuid = ? AND problem_uuid = ?", u0, pid).Count(&probFollowCnt)
+			if probFollowCnt == 0 {
+				_ = tx.Create(&model.ProblemFollow{UserUUID: u0, ProblemUUID: pid, CreatedAt: now}).Error
+			}
 		}
 
-		// 6. 为「乔」生成关注页全量未读通知（覆盖表达、问题与引用 Tab），方便直接查看未读视觉与已读交互效果
-		probExprKeys := map[string]bool{"e1": true, "e2": true, "e5": true}
-		followedGraphs := map[string]bool{g0.UUID: true, g1.UUID: true}
-		followedUsers := map[string]bool{u1: true, u2: true, u3: true}
+		// 6. 为「乔」生成关注页全量未读通知：
+		//    - 表达通知（problem_answer_accepted）严格仅针对已关注问题下通过评审的 6 篇表达
+		//    - 引用通知（citation_created）覆盖他人引用乔或所关注作者发出的 4 条引用
+		problemByExprKey := map[string]string{
+			"e1": prob.UUID,
+			"e2": prob.UUID,
+			"e5": prob.UUID,
+			"e6": prob2.UUID,
+			"e7": prob2.UUID,
+			"e9": prob2.UUID,
+		}
 		for _, sp := range exprSpecs {
-			if !followedGraphs[sp.graphUUID] && !followedUsers[sp.author] {
-				continue
-			}
 			nodeID := exprID[sp.key]
 			ts := now.Add(-time.Duration(sp.hoursAgo) * time.Hour)
-			var probID *string
-			if probExprKeys[sp.key] {
-				pid := prob.UUID
-				probID = &pid
-			}
-			if err := tx.Create(&model.Notification{
-				UUID:          id.Demo("paper-notif-expr", sp.key),
-				RecipientUUID: u0,
-				ActorUUID:     sp.author,
-				Type:          "problem_answer_accepted",
-				GraphUUID:     sp.graphUUID,
-				NodeUUID:      &nodeID,
-				ProblemUUID:   probID,
-				Title:         excerpt(sp.title, 100),
-				Excerpt:       excerpt(sp.markdown, 180),
-				DedupeKey:     fmt.Sprintf("paper-demo:expr:%s", sp.key),
-				CreatedAt:     ts,
-			}).Error; err != nil {
-				return err
+			if pid, ok := problemByExprKey[sp.key]; ok {
+				probID := pid
+				if err := tx.Create(&model.Notification{
+					UUID:          id.Demo("paper-notif-expr", sp.key),
+					RecipientUUID: u0,
+					ActorUUID:     sp.author,
+					Type:          "problem_answer_accepted",
+					GraphUUID:     sp.graphUUID,
+					NodeUUID:      &nodeID,
+					ProblemUUID:   &probID,
+					Title:         excerpt(sp.title, 100),
+					Excerpt:       excerpt(sp.markdown, 180),
+					DedupeKey:     fmt.Sprintf("paper-demo:expr:%s", sp.key),
+					CreatedAt:     ts,
+				}).Error; err != nil {
+					return err
+				}
 			}
 			for _, cite := range sp.cites {
 				if sp.author == u0 {
@@ -592,22 +680,6 @@ func SeedPaperDemo(ctx context.Context, db *gorm.DB) (SeedPaperDemoReport, error
 					return err
 				}
 			}
-		}
-		// 补充一条关注问题的规则更新未读通知，使「问题」Tab 同时展示新回答、最佳更新与规则更新未读态
-		pid := prob.UUID
-		if err := tx.Create(&model.Notification{
-			UUID:          id.Demo("paper-notif-prob-rule", "p1"),
-			RecipientUUID: u0,
-			ActorUUID:     u1,
-			Type:          "problem_rule_updated",
-			GraphUUID:     g0.UUID,
-			ProblemUUID:   &pid,
-			Title:         excerpt(prob.Title, 100),
-			Excerpt:       "已补充：请尽量附带连续工作日的清洗耗时与复热体验数据。",
-			DedupeKey:     "paper-demo:prob-rule:p1",
-			CreatedAt:     now.Add(-6 * time.Hour),
-		}).Error; err != nil {
-			return err
 		}
 
 		return nil

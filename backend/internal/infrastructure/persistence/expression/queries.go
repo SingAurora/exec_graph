@@ -124,15 +124,17 @@ func (r *Repository) ListHighlights(ctx context.Context, userUUID string) ([]app
 	return r.hydrateExpressions(ctx, rows)
 }
 
-// ListFollowingExpressions 分页查询当前用户关注的用户或关注的图下发布的表达。
+// ListFollowingExpressions 分页查询当前用户已关注问题下通过评审的表达。
 func (r *Repository) ListFollowingExpressions(ctx context.Context, userUUID string, offset, limit int) ([]app.StoredExpression, int64, error) {
 	base := r.db.WithContext(ctx).Table("expressions AS e").
 		Joins("INNER JOIN graphs AS g ON g.uuid = e.graph_uuid AND g.deleted_at IS NULL").
 		Where("e.deleted_at IS NULL").
-		Where(`(
-			e.author_uuid IN (SELECT followed_user_uuid FROM user_follows WHERE follower_uuid = ?)
-			OR e.graph_uuid IN (SELECT graph_uuid FROM graph_follows WHERE user_uuid = ?)
-		)`, userUUID, userUUID)
+		Where(`EXISTS (
+			SELECT 1 FROM problem_answers AS pa
+			INNER JOIN graph_problems AS p ON p.uuid = pa.problem_uuid
+			INNER JOIN problem_follows AS pf ON pf.problem_uuid = p.uuid AND pf.user_uuid = ?
+			WHERE pa.node_uuid = e.uuid AND pa.review_status = 'accepted'
+		)`, userUUID)
 	return r.queryExpressionPage(ctx, base, "", "latest", offset, limit)
 }
 
