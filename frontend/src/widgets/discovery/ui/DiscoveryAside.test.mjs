@@ -81,6 +81,8 @@ describe('RecentUsersAside', () => {
     expect(html).toContain('title="展开查看全部用户"')
     expect(html).toContain('data-tooltip="累计被引用 12 次"')
     expect(html).toContain('data-state="closed"')
+    // 简介段落位于 ProfilePreview 触发链接之外，避免阅读简介时误触资料浮层
+    expect(html).toContain('<p class="mt-1 line-clamp-2')
   })
 })
 

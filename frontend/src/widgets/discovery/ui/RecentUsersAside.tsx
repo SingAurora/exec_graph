@@ -228,36 +228,52 @@ export function RecentUsersAside({ items, active = true, remote = false }: Props
           {recentItems.slice(0, SIDEBAR_LIMIT).map((user) => {
             const bio = getMarkdownSummary(user.bio)
             const previewStats = { expressions: user.expressionCount, actions: user.actionCount, citations: user.citationCount }
+            const profileHref = `#profile?userUuid=${encodeURIComponent(user.uuid)}`
             return (
-              <ProfilePreview
+              <div
                 key={user.uuid}
-                profile={user}
-                userUuid={user.uuid}
-                stats={previewStats}
-                className="group flex w-full min-w-0 items-start gap-3 overflow-hidden rounded-lg px-2.5 py-2.5 transition-colors hover:bg-soft/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+                className="group relative isolate flex w-full min-w-0 items-start gap-3 overflow-hidden rounded-lg px-2.5 py-2.5 transition-colors hover:bg-soft/80"
               >
-                <span className="mt-0.5 shrink-0">
+                <a
+                  href={profileHref}
+                  title={`查看 ${user.name} 的主页`}
+                  className="absolute inset-0 z-0 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+                />
+                <ProfilePreview
+                  profile={user}
+                  userUuid={user.uuid}
+                  href={profileHref}
+                  stats={previewStats}
+                  className="relative z-10 mt-0.5 inline-flex shrink-0 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+                >
                   <Avatar profile={user} size="compact" shape="circle" />
-                </span>
-                <span className="min-w-0 flex-1 overflow-hidden">
-                  <span className="flex min-w-0 items-center justify-between gap-2">
-                    <span className="min-w-0 flex-1 truncate text-sm font-semibold leading-5 text-ink transition-colors group-hover:text-signal">
-                      {user.name}
-                    </span>
-                    <span
-                      className="inline-flex shrink-0 items-center gap-1 rounded-full bg-soft px-2 py-0.5 text-[11px] font-medium whitespace-nowrap tabular-nums text-muted"
-                      title={`累计被引用 ${user.citationCount} 次`}
-                      data-tooltip={`累计被引用 ${user.citationCount} 次`}
+                </ProfilePreview>
+                <div className="pointer-events-none relative min-w-0 flex-1 overflow-hidden">
+                  <div className="flex min-w-0 items-center justify-between gap-2">
+                    <ProfilePreview
+                      profile={user}
+                      userUuid={user.uuid}
+                      href={profileHref}
+                      stats={previewStats}
+                      className="pointer-events-auto relative z-10 min-w-0 truncate rounded-sm text-sm font-semibold leading-5 text-ink transition-colors hover:text-signal group-hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
                     >
-                      <Link2 size={11} />
-                      {user.citationCount}
-                    </span>
-                  </span>
-                  <span className="mt-1 line-clamp-2 text-xs leading-[1.6] wrap-break-word text-copy transition-colors group-hover:text-ink">
+                      {user.name}
+                    </ProfilePreview>
+                    <Tooltip content={`累计被引用 ${user.citationCount} 次`}>
+                      <span
+                        className="pointer-events-auto relative z-10 inline-flex shrink-0 items-center gap-1 rounded-full bg-soft px-2 py-0.5 text-[11px] font-medium whitespace-nowrap tabular-nums text-muted"
+                        data-tooltip={`累计被引用 ${user.citationCount} 次`}
+                      >
+                        <Link2 size={11} />
+                        {user.citationCount}
+                      </span>
+                    </Tooltip>
+                  </div>
+                  <p className="mt-1 line-clamp-2 text-xs leading-[1.6] wrap-break-word text-copy transition-colors group-hover:text-ink">
                     {bio || '暂无简介'}
-                  </span>
-                </span>
-              </ProfilePreview>
+                  </p>
+                </div>
+              </div>
             )
           })}
         </div>
