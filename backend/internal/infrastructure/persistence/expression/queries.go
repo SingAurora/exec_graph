@@ -136,13 +136,16 @@ func (r *Repository) ListFollowingExpressions(ctx context.Context, userUUID stri
 	return r.queryExpressionPage(ctx, base, "", "latest", offset, limit)
 }
 
-// ListFollowingCitations 分页查询他人引用当前用户表达的引文记录。
+// ListFollowingCitations 分页查询他人引用当前用户表达或所关注用户发出的引文记录。
 func (r *Repository) ListFollowingCitations(ctx context.Context, userUUID string, offset, limit int) ([]app.CitationView, int64, error) {
 	base := r.db.WithContext(ctx).Table("expression_citations AS ec").
 		Joins("INNER JOIN graphs AS g ON g.uuid = ec.graph_uuid AND g.deleted_at IS NULL").
 		Joins("INNER JOIN expressions AS se ON se.uuid = ec.source_expression_uuid AND se.deleted_at IS NULL").
 		Joins("INNER JOIN expressions AS te ON te.uuid = ec.target_expression_uuid AND te.deleted_at IS NULL").
-		Where("se.author_uuid = ?", userUUID)
+		Where(`(
+			se.author_uuid = ?
+			OR te.author_uuid IN (SELECT followed_user_uuid FROM user_follows WHERE follower_uuid = ?)
+		)`, userUUID, userUUID)
 	var total int64
 	if err := base.Count(&total).Error; err != nil {
 		return nil, 0, err
@@ -335,11 +338,17 @@ func (r *Repository) hydrateCitations(ctx context.Context, rows []model.Expressi
 	}
 	exprMap := make(map[string]model.Expression, len(exprRows))
 	authorSet := map[string]struct{}{}
+	graphSet := map[string]struct{}{}
 	for _, e := range exprRows {
 		exprMap[e.UUID] = e
 		authorSet[e.AuthorUUID] = struct{}{}
+		graphSet[e.GraphUUID] = struct{}{}
 	}
 	authors, err := r.loadAuthors(ctx, mapKeys(authorSet))
+	if err != nil {
+		return nil, err
+	}
+	graphTitles, err := r.loadGraphTitles(ctx, mapKeys(graphSet))
 	if err != nil {
 		return nil, err
 	}
@@ -352,6 +361,8 @@ func (r *Repository) hydrateCitations(ctx context.Context, rows []model.Expressi
 		}
 		out = append(out, app.CitationView{
 			UUID:                  row.UUID,
+			GraphUUID:             row.GraphUUID,
+			GraphTitle:            graphTitles[row.GraphUUID],
 			SourceExpressionUUID:  row.SourceExpressionUUID,
 			SourceTitle:           src.Title,
 			SourceMarkdownExcerpt: excerpt(src.Markdown, 140),
@@ -363,6 +374,21 @@ func (r *Repository) hydrateCitations(ctx context.Context, rows []model.Expressi
 			Opinion:               row.Opinion,
 			CreatedAt:             timezone.InChina(row.CreatedAt).Format(time.RFC3339),
 		})
+	}
+	return out, nil
+}
+
+func (r *Repository) loadGraphTitles(ctx context.Context, uuids []string) (map[string]string, error) {
+	if len(uuids) == 0 {
+		return map[string]string{}, nil
+	}
+	var graphs []model.Graph
+	if err := r.db.WithContext(ctx).Where("uuid IN ?", uuids).Find(&graphs).Error; err != nil {
+		return nil, err
+	}
+	out := make(map[string]string, len(graphs))
+	for _, g := range graphs {
+		out[g.UUID] = g.Title
 	}
 	return out, nil
 }

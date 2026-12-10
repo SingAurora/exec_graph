@@ -80,6 +80,8 @@ type EvidenceActionView struct {
 // CitationView 是表达引用或被引用的关系条目。
 type CitationView struct {
 	UUID                  string         `json:"uuid"`
+	GraphUUID             string         `json:"graphUuid,omitempty"`
+	GraphTitle            string         `json:"graphTitle,omitempty"`
 	SourceExpressionUUID  string         `json:"sourceExpressionUuid"`
 	SourceTitle           string         `json:"sourceTitle"`
 	SourceMarkdownExcerpt string         `json:"sourceMarkdownExcerpt,omitempty"`

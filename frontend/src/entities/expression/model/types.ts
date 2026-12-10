@@ -26,6 +26,8 @@ export type CitationInput = {
 
 export type ExpressionCitationView = {
   uuid: string
+  graphUuid?: string
+  graphTitle?: string
   sourceExpressionUuid: string
   sourceTitle: string
   sourceMarkdownExcerpt?: string

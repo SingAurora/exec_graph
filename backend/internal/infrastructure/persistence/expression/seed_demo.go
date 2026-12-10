@@ -107,6 +107,7 @@ func SeedPaperDemo(ctx context.Context, db *gorm.DB) (SeedPaperDemoReport, error
 			&model.PersonalAction{},
 			&model.ProblemAnswer{},
 			&model.ProfileHighlight{},
+			&model.Notification{},
 		} {
 			if err := tx.Where("1 = 1").Delete(tbl).Error; err != nil {
 				return err
@@ -162,7 +163,7 @@ func SeedPaperDemo(ctx context.Context, db *gorm.DB) (SeedPaperDemoReport, error
 			turns                                   []chatTurn
 			hoursAgo                                int
 		}
-		exprKeys := []string{"e1", "e2", "e3", "e4", "e5", "e6", "e7", "e8"}
+		exprKeys := []string{"e1", "e2", "e3", "e4", "e5", "e6", "e7", "e8", "e9"}
 		exprID := map[string]string{}
 		for _, k := range exprKeys {
 			exprID[k] = id.Demo("paper-expr", k)
@@ -274,6 +275,21 @@ func SeedPaperDemo(ctx context.Context, db *gorm.DB) (SeedPaperDemoReport, error
 					{"承接乔的现煮底线公式，用我的青菜焯水过油实验补充次日带饭方案。", "已作为午间带饭补位方案与现煮公式衔接，完整保留 40 秒与 90 秒复热参数。"},
 				},
 				hoursAgo: 14,
+			},
+			{
+				key:       "e9",
+				graphUUID: g1.UUID,
+				author:    u2,
+				title:     "单锅 15 分钟现煮仍放大晚间决策疲劳，不如周末集中分装半成品",
+				markdown:  "针对「单锅 15 分钟内即可坚持工作日做饭」的公式，连续周采购盘点显示真正消耗精力的是每天下班后的现做决策与反复清洗。将食材按周收束为固定组合并提前分装，损耗率从 28% 降至 6%，单餐 9.2 元，比天天现煮更能抵御周三后的疲惫。",
+				actions:   []string{actID["a9"]},
+				cites: []app.CitationInput{
+					{SourceExpressionUUID: exprID["e6"], Stance: "reject", Opinion: "反对把坚持做饭归结为单锅 15 分钟：真正摩擦在每天现做决策与食材损耗，应改用周末集中分装"},
+				},
+				turns: []chatTurn{
+					{"结合我的一周食材损耗盘点，反驳乔的 15 分钟现煮公式，提出周末分装方案。", "已基于你的 28%→6% 损耗与 9.2 元单餐数据展开反驳，聚焦决策疲劳与周度成本。"},
+				},
+				hoursAgo: 10,
 			},
 			{
 				key:       "e8",
@@ -523,6 +539,75 @@ func SeedPaperDemo(ctx context.Context, db *gorm.DB) (SeedPaperDemoReport, error
 		tx.Model(&model.ProblemFollow{}).Where("user_uuid = ? AND problem_uuid = ?", u0, prob.UUID).Count(&probFollowCnt)
 		if probFollowCnt == 0 {
 			_ = tx.Create(&model.ProblemFollow{UserUUID: u0, ProblemUUID: prob.UUID, CreatedAt: now}).Error
+		}
+
+		// 6. 为「乔」生成关注页全量未读通知（覆盖表达、问题与引用 Tab），方便直接查看未读视觉与已读交互效果
+		probExprKeys := map[string]bool{"e1": true, "e2": true, "e5": true}
+		followedGraphs := map[string]bool{g0.UUID: true, g1.UUID: true}
+		followedUsers := map[string]bool{u1: true, u2: true, u3: true}
+		for _, sp := range exprSpecs {
+			if !followedGraphs[sp.graphUUID] && !followedUsers[sp.author] {
+				continue
+			}
+			nodeID := exprID[sp.key]
+			ts := now.Add(-time.Duration(sp.hoursAgo) * time.Hour)
+			var probID *string
+			if probExprKeys[sp.key] {
+				pid := prob.UUID
+				probID = &pid
+			}
+			if err := tx.Create(&model.Notification{
+				UUID:          id.Demo("paper-notif-expr", sp.key),
+				RecipientUUID: u0,
+				ActorUUID:     sp.author,
+				Type:          "problem_answer_accepted",
+				GraphUUID:     sp.graphUUID,
+				NodeUUID:      &nodeID,
+				ProblemUUID:   probID,
+				Title:         excerpt(sp.title, 100),
+				Excerpt:       excerpt(sp.markdown, 180),
+				DedupeKey:     fmt.Sprintf("paper-demo:expr:%s", sp.key),
+				CreatedAt:     ts,
+			}).Error; err != nil {
+				return err
+			}
+			for _, cite := range sp.cites {
+				if sp.author == u0 {
+					continue
+				}
+				srcID := cite.SourceExpressionUUID
+				if err := tx.Create(&model.Notification{
+					UUID:           id.Demo("paper-notif-cite", sp.key+"->"+srcID),
+					RecipientUUID:  u0,
+					ActorUUID:      sp.author,
+					Type:           "citation_created",
+					GraphUUID:      sp.graphUUID,
+					NodeUUID:       &nodeID,
+					SourceNodeUUID: &srcID,
+					Title:          excerpt(sp.title, 100),
+					Excerpt:        excerpt(cite.Opinion, 180),
+					DedupeKey:      fmt.Sprintf("paper-demo:cite:%s:%s", sp.key, srcID),
+					CreatedAt:      ts.Add(2 * time.Minute),
+				}).Error; err != nil {
+					return err
+				}
+			}
+		}
+		// 补充一条关注问题的规则更新未读通知，使「问题」Tab 同时展示新回答、最佳更新与规则更新未读态
+		pid := prob.UUID
+		if err := tx.Create(&model.Notification{
+			UUID:          id.Demo("paper-notif-prob-rule", "p1"),
+			RecipientUUID: u0,
+			ActorUUID:     u1,
+			Type:          "problem_rule_updated",
+			GraphUUID:     g0.UUID,
+			ProblemUUID:   &pid,
+			Title:         excerpt(prob.Title, 100),
+			Excerpt:       "已补充：请尽量附带连续工作日的清洗耗时与复热体验数据。",
+			DedupeKey:     "paper-demo:prob-rule:p1",
+			CreatedAt:     now.Add(-6 * time.Hour),
+		}).Error; err != nil {
+			return err
 		}
 
 		return nil

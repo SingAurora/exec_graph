@@ -78,13 +78,27 @@ export function readFollowingProblems(page: number, signal?: AbortSignal): Promi
 export async function readFollowingCitations(signal?: AbortSignal): Promise<FollowingActionPage> {
   const data = await getAPI<ExpressionCitationPage>('/api/commands/following/citation/getList', { page: 1, pageSize: 50 }, { signal })
   const actionsMap = new Map<string, VersionedAction>()
+  const graphMap = new Map<string, GraphView>()
   const targets: VersionedAction[] = []
   let seq = 1
   for (const cite of data.items) {
+    const graphUuid = cite.graphUuid ?? ''
+    if (graphUuid && !graphMap.has(graphUuid)) {
+      graphMap.set(graphUuid, {
+        uuid: graphUuid,
+        ownerUuid: cite.sourceAuthor?.uuid ?? '',
+        participantUuids: [],
+        title: cite.graphTitle || '行动图',
+        description: '',
+        version: 1,
+        createdAt: cite.createdAt,
+        updatedAt: cite.createdAt,
+      })
+    }
     if (!actionsMap.has(cite.sourceExpressionUuid)) {
       actionsMap.set(cite.sourceExpressionUuid, {
         uuid: cite.sourceExpressionUuid,
-        graphUuid: '',
+        graphUuid,
         number: seq++,
         authorUuid: cite.sourceAuthor?.uuid ?? '',
         author: cite.sourceAuthor ? { uuid: cite.sourceAuthor.uuid, name: cite.sourceAuthor.name, email: '', gender: 'unknown', bio: '', avatar: cite.sourceAuthor.avatar, activeDays: 0 } : undefined,
@@ -109,11 +123,16 @@ export async function readFollowingCitations(signal?: AbortSignal): Promise<Foll
       createdAt: cite.createdAt,
     }
     if (existingTarget) {
+      const merged = existingTarget.mergedParentUuids ?? []
+      if (!merged.includes(cite.sourceExpressionUuid)) {
+        existingTarget.mergedParentUuids = [...merged, cite.sourceExpressionUuid]
+      }
       existingTarget.citations = [...(existingTarget.citations ?? []), citationEntry]
     } else {
       const target: VersionedAction = {
         uuid: cite.targetExpressionUuid,
-        graphUuid: '',
+        graphUuid,
+        mergedParentUuids: [cite.sourceExpressionUuid],
         number: seq++,
         authorUuid: cite.targetAuthor?.uuid ?? '',
         author: cite.targetAuthor ? { uuid: cite.targetAuthor.uuid, name: cite.targetAuthor.name, email: '', gender: 'unknown', bio: '', avatar: cite.targetAuthor.avatar, activeDays: 0 } : undefined,
@@ -130,7 +149,7 @@ export async function readFollowingCitations(signal?: AbortSignal): Promise<Foll
       targets.push(target)
     }
   }
-  return { items: targets, actions: [...actionsMap.values()], graphs: [], total: data.total, hasMore: data.hasMore }
+  return { items: targets, actions: [...actionsMap.values()], graphs: [...graphMap.values()], total: data.total, hasMore: data.hasMore }
 }
 
 export function readFollowingGraphs(signal?: AbortSignal): Promise<FollowingGraphPage> {
