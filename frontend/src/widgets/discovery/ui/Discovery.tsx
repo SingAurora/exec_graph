@@ -295,7 +295,7 @@ export function Discovery({
               <TabsContent value="problems" keepMounted><DiscoveryProblemList problems={visibleProblems} searchQuery={submittedProblemQuery} active={active && tab === 'problems'} hasMore={remoteFeed ? Boolean(hasMoreProblems) : false} loadingMore={remoteFeed ? loadingMoreProblems : false} onLoadMore={remoteFeed ? () => { void fetchMoreProblems() } : undefined} onOpenProblem={handleOpenProblem} onOpenGraph={onOpenGraph} /></TabsContent>
             </div>
             {showAside && (
-              <aside className="sticky top-(--discovery-sticky-top) flex flex-col gap-4 pt-2 max-[800px]:static max-[800px]:pt-4">
+              <aside className="sticky top-(--discovery-sticky-top) flex min-w-0 flex-col gap-4 pt-2 max-[800px]:static max-[800px]:pt-4">
                 <RecentGraphsAside items={graphActivities} active={active} remote={remoteFeed} onOpen={onOpenGraph} />
                 <RecentUsersAside items={localRecentUsers} active={active} remote={remoteFeed} />
               </aside>

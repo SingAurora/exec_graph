@@ -92,8 +92,8 @@ export function RecentGraphsAside({ items, active = true, remote = false, onOpen
   }
 
   return (
-    <section className="rounded-xl border border-line/80 bg-surface p-4">
-      <div className="flex items-center justify-between gap-2">
+    <section className="min-w-0 overflow-hidden rounded-xl border border-line/80 bg-surface p-4">
+      <div className="flex min-w-0 items-center justify-between gap-2">
         <h2 className="inline-flex items-center gap-1.5 text-[13px] font-semibold tracking-[.01em] text-ink">
           <Bookmark size={14} className="shrink-0 text-muted" />
           参与最多的图
@@ -218,18 +218,18 @@ export function RecentGraphsAside({ items, active = true, remote = false, onOpen
       {loadingSidebar ? (
         <ListSkeleton rows={SIDEBAR_LIMIT} compact className="mt-3" />
       ) : recentItems.length ? (
-        <div className="-mx-2 mt-2.5 grid gap-0.5">
+        <div className="-mx-2 mt-2.5 flex min-w-0 flex-col gap-0.5">
           {recentItems.slice(0, SIDEBAR_LIMIT).map(({ graph, participantCount }) => {
             const summary = graph.description ? getMarkdownSummary(graph.description) : ''
             return (
               <button
                 key={graph.uuid}
                 type="button"
-                className="group flex w-full cursor-pointer items-center gap-2.5 rounded-lg border-0 bg-transparent px-2 py-2 text-left transition-colors hover:bg-soft/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+                className="group flex w-full min-w-0 cursor-pointer items-center gap-2.5 overflow-hidden rounded-lg border-0 bg-transparent px-2 py-2 text-left transition-colors hover:bg-soft/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
                 onClick={() => onOpen(graph.uuid)}
               >
                 <GraphAvatar graph={graph} size="inline" />
-                <span className="min-w-0 flex-1">
+                <span className="min-w-0 flex-1 overflow-hidden">
                   <span className="block truncate text-[13px] font-medium leading-5 text-ink transition-colors group-hover:text-signal">
                     {graph.title}
                   </span>
