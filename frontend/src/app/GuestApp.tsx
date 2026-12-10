@@ -114,7 +114,6 @@ export function GuestApp({ remoteFeed = false }: GuestAppProps) {
             graphs={[]}
             users={users}
             active={route !== 'graph' && route !== 'problem'}
-            showRecentGraphs={false}
             compactTop
             remoteFeed={remoteFeed}
             onOpenNode={openNode}
