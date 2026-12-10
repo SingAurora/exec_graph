@@ -47,7 +47,7 @@ const actions = [{
 }]
 
 describe('GraphDetail natural scroll & floating explore modal', () => {
-  test('renders 4 document tabs on the left, standalone 探索 button on the right, two-row search, and sticky aside', () => {
+  test('renders 3 journal tabs (表达/问题/设置) on the left, 写表达/发起问题/探索 buttons on the right, and two-row search', () => {
     const client = new QueryClient()
     const html = renderToStaticMarkup(createElement(
       QueryClientProvider,
@@ -80,14 +80,16 @@ describe('GraphDetail natural scroll & floating explore modal', () => {
 
     const exprTabPos = html.indexOf('role="tab"')
     const settingsPos = html.indexOf('设置')
-    const exploreBtnPos = html.indexOf('title="打开悬浮画布探索节点关系"')
+    const writeExprPos = html.indexOf('写表达')
+    const exploreBtnPos = html.indexOf('title="打开悬浮引文画布探索表达引用关系"')
     const secondRowPos = html.indexOf('mt-3 grid grid-cols-[minmax(0,1fr)_220px]')
     const searchPos = html.indexOf('placeholder="搜索表达标题或正文"')
     const sortSelectPos = html.indexOf('title="表达排序"')
 
     expect(exprTabPos).toBeGreaterThan(-1)
     expect(settingsPos).toBeGreaterThan(exprTabPos)
-    expect(exploreBtnPos).toBeGreaterThan(settingsPos)
+    expect(writeExprPos).toBeGreaterThan(settingsPos)
+    expect(exploreBtnPos).toBeGreaterThan(writeExprPos)
     expect(secondRowPos).toBeGreaterThan(exploreBtnPos)
     expect(searchPos).toBeGreaterThan(secondRowPos)
     expect(sortSelectPos).toBeGreaterThan(searchPos)
@@ -95,54 +97,12 @@ describe('GraphDetail natural scroll & floating explore modal', () => {
     expect(html).toContain('!h-10 !min-w-[104px]')
 
     const tablistHtml = html.match(/<div role="tablist"[\s\S]*?<\/div>/)?.[0] ?? ''
-    expect(tablistHtml).not.toContain('探索')
+    expect(tablistHtml).toContain('表达')
     expect(tablistHtml).toContain('问题')
-    expect(html).not.toContain('-trigger-explore"')
+    expect(tablistHtml).not.toContain('行动')
+    expect(tablistHtml).not.toContain('探索')
     expect(html).toContain('sticky top-[var(--graph-sticky-top)]')
-    expect(html).toContain('data-tooltip="1 人参与"')
-    expect(html).toContain('data-tooltip="1 条表达"')
-    expect(html).toContain('data-tooltip="0 条引用"')
-    expect(html).toContain('data-tooltip="1 条行动"')
-    expect(html).not.toContain('图主')
-    expect(html).toContain('最近活跃')
-    expect(html).toContain('h-10 w-full px-3')
-    expect(html).not.toContain('重新铺满')
-    expect(html).not.toContain('在此滚动页面')
-    expect(html).not.toContain('overflow-y-auto overscroll-contain pr-2')
     expect(html).not.toContain('创建行动')
-  })
-
-  test('renders 创建行动 in GraphHeader only when the graph has no nodes', () => {
-    const client = new QueryClient()
-    const html = renderToStaticMarkup(createElement(
-      QueryClientProvider,
-      { client },
-      createElement(
-        ToastProvider,
-        null,
-        createElement(
-          TooltipProvider,
-          null,
-          createElement(GraphDetail, {
-            graph,
-            active: true,
-            currentUserUuid: 'user-1',
-            users,
-            actions: [],
-            following: false,
-            onCreateAction() {},
-            onContinueAction() {},
-            onOpenActionArchive() {},
-            onUpdateGraph() {},
-            onEditExpression() {},
-            onDeleteNode: async () => {},
-            onDeleteGraph: async () => true,
-            onSetGraphFollow: () => true,
-          }),
-        ),
-      ),
-    ))
-    expect(html).toContain('创建行动')
   })
 
   test('GraphHeader renders separated 5:1 banner and paper footer with rounded-square graph avatar', () => {

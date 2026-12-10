@@ -2,9 +2,15 @@ import { useCallback, useLayoutEffect, useMemo, useRef, useState, type Component
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { PublicProfile } from '../widgets/profile/PublicProfile'
 import type { ActivityDetailTab, ActivityTab } from '../widgets/feed/ActivityFeed'
+import type { ActionNode } from '../entities/action/model/types'
 import type { ExpressionSort } from '../entities/action/ui/ExpressionSortFilter'
+import { expressionKeys, readProfileExpressionPage, readProfileHighlightExpressions } from '../entities/expression/api/expressions'
+import type { ExpressionView } from '../entities/expression/model/types'
+import type { Graph } from '../entities/graph/model/types'
+import { personalActionKeys, readProfilePersonalActions } from '../entities/personal-action/api/personal-actions'
+import type { PersonalActionView } from '../entities/personal-action/model/types'
 import type { ProblemFeedSort } from '../entities/problem/model/types'
-import { profileStatsKey, profileTabKeys, readProfileActions, readProfileExpressions, readProfileGraphs, readProfileHighlights, readProfileInfo, readProfileProblems, readProfileStats } from '../entities/profile/api/profiles'
+import { profileStatsKey, profileTabKeys, readProfileGraphs, readProfileInfo, readProfileProblems, readProfileStats } from '../entities/profile/api/profiles'
 import { ListSkeleton } from '../shared/ui/ListSkeleton'
 import { firstLevelPageCache, useRefreshOnActivate } from '../shared/lib/query-cache'
 
@@ -28,6 +34,36 @@ function dedupeByUuid<T extends { uuid: string }>(lists: T[][]): T[] {
     }
   }
   return result
+}
+
+function personalActionToTimelineNode(item: PersonalActionView, index: number): ActionNode {
+  return {
+    uuid: item.uuid,
+    graphUuid: '',
+    number: index + 1,
+    authorUuid: item.authorUuid,
+    markdown: item.markdown,
+    objectiveMarkdown: item.title ? `${item.title}\n\n${item.markdown}` : item.markdown,
+    images: item.images,
+    conversation: [],
+    createdAt: item.createdAt,
+  }
+}
+
+function highlightToNode(item: ExpressionView, index: number): ActionNode {
+  return {
+    uuid: item.uuid,
+    graphUuid: item.graphUuid,
+    number: index + 1,
+    authorUuid: item.authorUuid,
+    markdown: item.markdown,
+    expressionTitle: item.title,
+    expressionMarkdown: item.markdown,
+    citationCount: item.citationCount,
+    images: [],
+    conversation: [],
+    createdAt: item.createdAt,
+  }
 }
 
 // “我的”和用户主页共用界面；URL 可指定用户及直接打开的栏目。
@@ -60,12 +96,12 @@ function ProfileSlot({ userUuid, followingIds, request, active, ...props }: Prof
 
   const info = useQuery({ queryKey: ['profiles', userUuid, 'info'], queryFn: ({ signal }) => readProfileInfo(userUuid, signal), enabled: active && Boolean(userUuid), ...firstLevelPageCache })
   const stats = useQuery({ queryKey: profileStatsKey(userUuid), queryFn: ({ signal }) => readProfileStats(userUuid, signal), enabled: active && Boolean(userUuid), ...firstLevelPageCache })
-  const highlights = useQuery({ queryKey: profileTabKeys.highlights(userUuid), queryFn: ({ signal }) => readProfileHighlights(userUuid, signal), enabled: active && Boolean(userUuid) && tab === 'home', ...firstLevelPageCache })
-  const homeActions = useQuery({ queryKey: ['profiles', userUuid, 'home-actions'], queryFn: ({ signal }) => readProfileActions(userUuid, signal, { page: 1, pageSize: 50 }), enabled: active && Boolean(userUuid) && tab === 'home', ...firstLevelPageCache })
+  const highlights = useQuery({ queryKey: expressionKeys.highlights(userUuid), queryFn: ({ signal }) => readProfileHighlightExpressions(userUuid, signal), enabled: active && Boolean(userUuid) && tab === 'home', ...firstLevelPageCache })
+  const homeActions = useQuery({ queryKey: ['profiles', userUuid, 'home-personal-actions'], queryFn: ({ signal }) => readProfilePersonalActions(userUuid, { page: 1, pageSize: 50, signal }), enabled: active && Boolean(userUuid) && tab === 'home', ...firstLevelPageCache })
 
   const expressions = useInfiniteQuery({
-    queryKey: profileTabKeys.expressions(userUuid, queries.expressions, expressionSort),
-    queryFn: ({ pageParam, signal }) => readProfileExpressions(userUuid, signal, { keyword: queries.expressions, sort: expressionSort, page: pageParam, pageSize: PROFILE_PAGE_SIZE }),
+    queryKey: expressionKeys.profileList(userUuid, queries.expressions, expressionSort),
+    queryFn: ({ pageParam, signal }) => readProfileExpressionPage(userUuid, { keyword: queries.expressions, sort: expressionSort, page: pageParam, pageSize: PROFILE_PAGE_SIZE, signal }),
     initialPageParam: 1,
     getNextPageParam: (lastPage, allPages) => lastPage.hasMore ? allPages.length + 1 : undefined,
     enabled: active && Boolean(userUuid) && tab === 'expressions',
@@ -80,8 +116,8 @@ function ProfileSlot({ userUuid, followingIds, request, active, ...props }: Prof
     ...firstLevelPageCache,
   })
   const actions = useInfiniteQuery({
-    queryKey: profileTabKeys.actions(userUuid, queries.actions),
-    queryFn: ({ pageParam, signal }) => readProfileActions(userUuid, signal, { keyword: queries.actions, page: pageParam, pageSize: PROFILE_PAGE_SIZE }),
+    queryKey: personalActionKeys.profileList(userUuid, queries.actions),
+    queryFn: ({ pageParam, signal }) => readProfilePersonalActions(userUuid, { keyword: queries.actions, page: pageParam, pageSize: PROFILE_PAGE_SIZE, signal }),
     initialPageParam: 1,
     getNextPageParam: (lastPage, allPages) => lastPage.hasMore ? allPages.length + 1 : undefined,
     enabled: active && Boolean(userUuid) && tab === 'actions',
@@ -98,13 +134,15 @@ function ProfileSlot({ userUuid, followingIds, request, active, ...props }: Prof
 
   useRefreshOnActivate(active && Boolean(userUuid), (client) => {
     void client.invalidateQueries({ queryKey: ['profiles', userUuid] })
+    void client.invalidateQueries({ queryKey: expressionKeys.all })
+    void client.invalidateQueries({ queryKey: personalActionKeys.all })
   })
 
-  const expressionItems = useMemo(
+  const paperExpressions = useMemo(
     () => dedupeByUuid((expressions.data?.pages ?? []).map((page) => page.items)),
     [expressions.data?.pages],
   )
-  const actionItems = useMemo(
+  const personalActions = useMemo(
     () => dedupeByUuid((actions.data?.pages ?? []).map((page) => page.items)),
     [actions.data?.pages],
   )
@@ -116,28 +154,33 @@ function ProfileSlot({ userUuid, followingIds, request, active, ...props }: Prof
     () => dedupeByUuid((graphList.data?.pages ?? []).map((page) => page.items)),
     [graphList.data?.pages],
   )
-  const contextActions = useMemo(
-    () => dedupeByUuid([
-      ...(expressions.data?.pages ?? []).map((page) => page.actions),
-      ...(actions.data?.pages ?? []).map((page) => page.actions),
-    ]),
-    [expressions.data?.pages, actions.data?.pages],
+  const homeTimelineNodes = useMemo(
+    () => (homeActions.data?.items ?? []).map(personalActionToTimelineNode),
+    [homeActions.data?.items],
   )
-  const contextGraphs = useMemo(
-    () => dedupeByUuid([
-      ...(expressions.data?.pages ?? []).map((page) => page.graphs),
-      ...(actions.data?.pages ?? []).map((page) => page.graphs),
-      graphItems,
-    ]),
-    [expressions.data?.pages, actions.data?.pages, graphItems],
+  const highlightNodes = useMemo(
+    () => (highlights.data?.items ?? []).map(highlightToNode),
+    [highlights.data?.items],
   )
-  const users = useMemo(() => {
-    if (!info.data) return []
-    const byId = new Map([[info.data.uuid, info.data]])
-    for (const node of contextActions) if (node.author && !byId.has(node.author.uuid)) byId.set(node.author.uuid, node.author)
-    for (const node of homeActions.data?.actions ?? []) if (node.author && !byId.has(node.author.uuid)) byId.set(node.author.uuid, node.author)
-    return [...byId.values()]
-  }, [info.data, contextActions, homeActions.data?.actions])
+  const highlightGraphs = useMemo<Graph[]>(() => {
+    const seen = new Set<string>()
+    const out: Graph[] = []
+    for (const item of highlights.data?.items ?? []) {
+      if (seen.has(item.graphUuid)) continue
+      seen.add(item.graphUuid)
+      out.push({
+        uuid: item.graphUuid,
+        title: item.graphTitle || '行动图',
+        description: '',
+        ownerUuid: item.authorUuid,
+        participantUuids: [],
+        createdAt: item.createdAt,
+        updatedAt: item.updatedAt,
+      })
+    }
+    return out
+  }, [highlights.data?.items])
+  const users = useMemo(() => (info.data ? [info.data] : []), [info.data])
 
   const totals = useMemo(() => ({
     expressions: expressions.data?.pages[0]?.total,
@@ -200,17 +243,17 @@ function ProfileSlot({ userUuid, followingIds, request, active, ...props }: Prof
       remote
       profile={info.data}
       users={users}
-      graphs={contextGraphs}
-      actions={contextActions}
-      expressionItems={expressionItems}
-      actionItems={actionItems}
+      graphs={graphItems}
+      actions={[]}
+      paperExpressions={paperExpressions}
+      personalActions={personalActions}
       graphItems={graphItems}
-      homeActions={homeActions.data?.actions ?? []}
-      homeGraphs={homeActions.data?.graphs ?? []}
+      homeActions={homeTimelineNodes}
+      homeGraphs={graphItems}
       problems={problemItems}
-      highlightItems={highlights.data?.items}
-      highlightActions={highlights.data?.actions}
-      highlightGraphs={highlights.data?.graphs}
+      highlightItems={highlightNodes}
+      highlightActions={highlightNodes}
+      highlightGraphs={highlightGraphs}
       stats={stats.data}
       submittedQueries={queries}
       onSearchSubmit={handleSearchSubmit}

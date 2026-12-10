@@ -2,8 +2,8 @@ import { useQuery } from '@tanstack/react-query'
 import { Check, Plus } from 'lucide-react'
 import { useMemo, useRef, useState, type ReactNode } from 'react'
 import type { ProfileHighlightEntry } from '../../../entities/action/lib/profile-highlights'
+import { readProfileExpressionPage } from '../../../entities/expression/api/expressions'
 import type { Graph } from '../../../entities/graph/model/types'
-import { readProfileExpressions } from '../../../entities/profile/api/profiles'
 import { ListEmptyState } from '../../../shared/ui/empty-state/EmptyState'
 import { ListSkeleton } from '../../../shared/ui/ListSkeleton'
 import { Pagination } from '../../../shared/ui/Pagination'
@@ -27,17 +27,49 @@ export function HighlightCandidates({ userUuid, active, selectedIds, full, onAdd
 
   const query = useQuery({
     queryKey: ['profiles', userUuid, 'highlight-candidates', keyword, page],
-    queryFn: ({ signal }) => readProfileExpressions(userUuid, signal, { keyword, page, pageSize: candidatePageSize }),
+    queryFn: ({ signal }) => readProfileExpressionPage(userUuid, { keyword, page, pageSize: candidatePageSize, signal }),
     enabled: active && Boolean(userUuid),
   })
 
   const entries = useMemo<ProfileHighlightEntry[]>(() => (
     (query.data?.items ?? [])
-      .map((node) => ({ node, markdown: node.expressionMarkdown ?? '' }))
+      .map((expr, idx) => ({
+        node: {
+          uuid: expr.uuid,
+          graphUuid: expr.graphUuid,
+          number: idx + 1,
+          authorUuid: expr.authorUuid,
+          markdown: expr.markdown,
+          expressionTitle: expr.title,
+          expressionMarkdown: expr.markdown,
+          citationCount: expr.citationCount,
+          images: [],
+          conversation: [],
+          createdAt: expr.createdAt,
+          branchOrder: 1,
+        },
+        markdown: expr.markdown,
+      }))
       .filter(({ markdown }) => Boolean(markdown.trim()))
   ), [query.data?.items])
 
-  const graphsById = useMemo(() => new Map((query.data?.graphs ?? []).map((graph) => [graph.uuid, graph])), [query.data?.graphs])
+  const graphsById = useMemo(() => {
+    const map = new Map<string, Graph>()
+    for (const expr of query.data?.items ?? []) {
+      if (!map.has(expr.graphUuid)) {
+        map.set(expr.graphUuid, {
+          uuid: expr.graphUuid,
+          title: expr.graphTitle || '行动图',
+          description: '',
+          ownerUuid: expr.authorUuid,
+          participantUuids: [],
+          createdAt: expr.createdAt,
+          updatedAt: expr.updatedAt,
+        })
+      }
+    }
+    return map
+  }, [query.data?.items])
   const total = query.data?.total ?? 0
   const pageCount = Math.max(1, Math.ceil(total / candidatePageSize))
   const currentPage = Math.min(page, pageCount)

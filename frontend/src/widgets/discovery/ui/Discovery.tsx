@@ -1,21 +1,26 @@
 import { MessageCircle, Target, UsersRound } from 'lucide-react'
 import { useInfiniteQuery } from '@tanstack/react-query'
-import { type CSSProperties, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { type CSSProperties, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { getActionExpression } from '../../../entities/action/lib/expressions'
 import { getPublishedExpressions } from '../../../entities/action/lib/published'
 import type { ActionDocumentMode, ActionNode } from '../../../entities/action/model/types'
 import { sortExpressions } from '../../../entities/action/lib/sort-expressions'
 import { ExpressionSortFilter, type ExpressionSort } from '../../../entities/action/ui/ExpressionSortFilter'
+import { expressionKeys, readFeedExpressions } from '../../../entities/expression/api/expressions'
+import { ExpressionListRow } from '../../../entities/expression/ui/ExpressionListRow'
 import { getActiveGraphActivities } from '../../../entities/graph/lib/activity'
-import { feedKeys, readFeed } from '../../../entities/action/api/feed'
 import { problemKeys, readDiscoveryProblems } from '../../../entities/problem/api/problems'
 import type { ProblemFeedSort, ProblemView } from '../../../entities/problem/model/types'
 import { ProblemSortFilter } from '../../../entities/problem/ui/ProblemSortFilter'
 import { discoveryUserKeys, readDiscoveryUsers, type DiscoveryUser, type DiscoveryUserSort, type DiscoveryUserTopExpression } from '../../../entities/profile/api/profiles'
 import { UserSortFilter } from '../../../entities/profile/ui/UserSortFilter'
+import { useAuthStore } from '../../../features/auth/model/auth-store'
+import { EmptyState } from '../../../shared/ui/empty-state/EmptyState'
+import { ListEnd } from '../../../shared/ui/ListEnd'
 import { ListSkeleton } from '../../../shared/ui/ListSkeleton'
 import { firstLevelPageCache, useRefreshOnActivate } from '../../../shared/lib/query-cache'
 import { rankSearchFields } from '../../../shared/lib/search'
+import { observeListEnd } from '../../../shared/lib/useInfiniteList'
 import { GraphContextLink } from '../../../entities/graph/ui/GraphContextLink'
 import { searchDiscoveryExpressions } from '../../../features/search-discovery/lib/search'
 import { DiscoverySearch } from '../../../features/search-discovery/ui/DiscoverySearch'
@@ -23,6 +28,7 @@ import type { Graph } from '../../../entities/graph/model/types'
 import type { UserProfile } from '../../../entities/profile/model/types'
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from '../../../shared/ui/tabs/Tabs'
 import { ActionPostList } from '../../action-posts/ui/ActionPostList'
+import { ExpressionDetailModal } from '../../expression-detail/ui/ExpressionDetailModal'
 import { RecentGraphsAside } from './RecentGraphsAside'
 import { DiscoveryProblemList } from './DiscoveryProblemList'
 import { DiscoveryUserList } from './DiscoveryUserList'
@@ -67,13 +73,25 @@ export function Discovery({
   const [problemSort, setProblemSort] = useState<ProblemFeedSort>('recent')
   const [userQuery, setUserQuery] = useState('')
   const [submittedUserQuery, setSubmittedUserQuery] = useState('')
+  const currentUserUuid = useAuthStore((state) => state.user?.uuid ?? '')
+  const [readingExprUuid, setReadingExprUuid] = useState<string | null>(null)
+  const exprEndRef = useRef<HTMLParagraphElement>(null)
   const [userSort, setUserSort] = useState<DiscoveryUserSort>('citations')
 
-  const { data: feed, isLoading, error, hasNextPage: hasMoreExpressions } = useInfiniteQuery({
-    queryKey: feedKeys.feed('expressions', remoteFeed ? submittedQuery : '', remoteFeed ? expressionSort : 'citations'),
-    queryFn: ({ pageParam, signal }) => readFeed('expressions', pageParam, {
+  const {
+    data: feed,
+    isLoading,
+    error,
+    hasNextPage: hasMoreExpressions,
+    isFetchingNextPage: loadingMoreExpressions,
+    fetchNextPage: fetchMoreExpressions,
+  } = useInfiniteQuery({
+    queryKey: expressionKeys.feed(remoteFeed ? submittedQuery : '', remoteFeed ? expressionSort : 'citations'),
+    queryFn: ({ pageParam, signal }) => readFeedExpressions({
       keyword: submittedQuery || undefined,
       sort: expressionSort,
+      page: pageParam,
+      pageSize: 20,
       signal,
     }),
     initialPageParam: 1,
@@ -81,6 +99,11 @@ export function Discovery({
     enabled: remoteFeed && active && tab === 'expressions',
     ...firstLevelPageCache,
   })
+  useEffect(() => observeListEnd(
+    exprEndRef.current,
+    remoteFeed && active && tab === 'expressions' && Boolean(hasMoreExpressions) && !loadingMoreExpressions,
+    () => { void fetchMoreExpressions() },
+  ), [remoteFeed, active, tab, hasMoreExpressions, loadingMoreExpressions, fetchMoreExpressions])
   const {
     data: problemFeed,
     isLoading: problemsLoading,
@@ -121,35 +144,39 @@ export function Discovery({
   })
 
   useRefreshOnActivate(remoteFeed && active, (client) => {
+    void client.invalidateQueries({ queryKey: expressionKeys.all })
     void client.invalidateQueries({ queryKey: ['feed'] })
     void client.invalidateQueries({ queryKey: ['graphs', 'discovery'] })
   })
 
-  const feedActions = useMemo(() => [...new Map((feed?.pages ?? []).flatMap((page) => page.actions).map((node) => [node.uuid, node])).values()], [feed?.pages])
-  const feedItems = useMemo(() => [...new Map((feed?.pages ?? []).flatMap((page) => page.items).map((node) => [node.uuid, node])).values()], [feed?.pages])
-  const feedGraphs = useMemo(() => [...new Map((feed?.pages ?? []).flatMap((page) => page.graphs).map((graph) => [graph.uuid, graph])).values()], [feed?.pages])
+  const remotePaperExpressions = useMemo(() => {
+    const seen = new Set<string>()
+    const out = []
+    for (const page of feed?.pages ?? []) {
+      for (const item of page.items) {
+        if (seen.has(item.uuid)) continue
+        seen.add(item.uuid)
+        out.push(item)
+      }
+    }
+    return out
+  }, [feed?.pages])
   const remoteUsers = useMemo(() => [...new Map((userFeed?.pages ?? []).flatMap((page) => page.items).map((user) => [user.uuid, user])).values()], [userFeed?.pages])
   const remoteProblems = useMemo(() => [...new Map((problemFeed?.pages ?? []).flatMap((page) => page.items).map((item) => [item.uuid, item])).values()], [problemFeed?.pages])
 
-  const sourceActions = remoteFeed ? feedActions : actions
-  const sourceGraphs = remoteFeed ? feedGraphs : graphs
+  const sourceActions = actions
+  const sourceGraphs = graphs
   const graphsById = useMemo(() => new Map(sourceGraphs.map((graph) => [graph.uuid, graph])), [sourceGraphs])
 
   const publicActions = useMemo(() => sourceActions.filter((node) => graphsById.has(node.graphUuid)), [sourceActions, graphsById])
-  const sourceUsers = useMemo(() => {
-    if (!remoteFeed) return users
-    const byId = new Map(users.map((user) => [user.uuid, user]))
-    for (const node of publicActions) if (node.author && !byId.has(node.author.uuid)) byId.set(node.author.uuid, node.author)
-    return [...byId.values()]
-  }, [publicActions, remoteFeed, users])
+  const sourceUsers = users
 
-  const remoteExpressions = useMemo(() => feedItems.length ? feedItems.filter((node) => graphsById.has(node.graphUuid)) : getPublishedExpressions(publicActions), [feedItems, graphsById, publicActions])
   const localExpressions = useMemo(() => {
     const filtered = searchDiscoveryExpressions(getPublishedExpressions(publicActions), publicActions, submittedQuery)
     return sortExpressions(filtered, publicActions, expressionSort)
   }, [publicActions, submittedQuery, expressionSort])
-  const visibleExpressions = remoteFeed ? remoteExpressions : localExpressions
-  const expressionTotal = remoteFeed ? (feed?.pages[0]?.total ?? visibleExpressions.length) : visibleExpressions.length
+  const visibleExpressions = localExpressions
+  const expressionTotal = remoteFeed ? (feed?.pages[0]?.total ?? remotePaperExpressions.length) : visibleExpressions.length
 
   const localDiscoveryUsers = useMemo<DiscoveryUser[]>(() => {
     if (remoteFeed) return []
@@ -364,7 +391,34 @@ export function Discovery({
         {(!remoteFeed || !activeTabLoading) && (
           <div className={showRecentGraphs ? "mt-1 grid grid-cols-[minmax(0,1fr)_220px] items-start gap-7 max-[800px]:grid-cols-1" : "mt-1 grid grid-cols-1"}>
             <div className="min-w-0">
-              <TabsContent value="expressions" keepMounted><ActionPostList key={`${submittedQuery}:${expressionSort}`} nodes={visibleExpressions} actions={publicActions} users={sourceUsers} mode="expression" searchQuery={submittedQuery} infinite={!remoteFeed} showEnd={!remoteFeed || !hasMoreExpressions} active={active && tab === 'expressions'} onExplore={onOpenNode} renderContext={context} /></TabsContent>
+              <TabsContent value="expressions" keepMounted>
+                {remoteFeed ? (
+                  remotePaperExpressions.length === 0 ? (
+                    submittedQuery ? (
+                      <EmptyState compact title="没有找到匹配的表达" description="换个关键词试试" />
+                    ) : (
+                      <EmptyState title="还没有公开的表达" />
+                    )
+                  ) : (
+                    <div className="min-w-0">
+                      <section className="divide-y divide-line/60">
+                        {remotePaperExpressions.map((expr) => (
+                          <ExpressionListRow
+                            key={expr.uuid}
+                            expression={expr}
+                            searchQuery={submittedQuery}
+                            onOpen={(item) => setReadingExprUuid(item.uuid)}
+                            onOpenGraph={onOpenGraph}
+                          />
+                        ))}
+                      </section>
+                      <ListEnd ref={exprEndRef} hasMore={Boolean(hasMoreExpressions)} className="py-7" />
+                    </div>
+                  )
+                ) : (
+                  <ActionPostList key={`${submittedQuery}:${expressionSort}`} nodes={visibleExpressions} actions={publicActions} users={sourceUsers} mode="expression" searchQuery={submittedQuery} infinite showEnd active={active && tab === 'expressions'} onExplore={onOpenNode} renderContext={context} />
+                )}
+              </TabsContent>
               <TabsContent value="problems" keepMounted><DiscoveryProblemList problems={visibleProblems} searchQuery={submittedProblemQuery} active={active && tab === 'problems'} hasMore={remoteFeed ? Boolean(hasMoreProblems) : false} loadingMore={remoteFeed ? loadingMoreProblems : false} onLoadMore={remoteFeed ? () => { void fetchMoreProblems() } : undefined} onOpenProblem={handleOpenProblem} onOpenGraph={onOpenGraph} /></TabsContent>
               <TabsContent value="users" keepMounted><DiscoveryUserList users={visibleUsers} searchQuery={submittedUserQuery} active={active && tab === 'users'} hasMore={remoteFeed ? Boolean(hasMoreUsers) : false} loadingMore={remoteFeed ? loadingMoreUsers : false} onLoadMore={remoteFeed ? () => { void fetchMoreUsers() } : undefined} onOpenExpression={handleOpenExpression} /></TabsContent>
             </div>
@@ -372,6 +426,15 @@ export function Discovery({
           </div>
         )}
       </TabsRoot>
+      {readingExprUuid && (
+        <ExpressionDetailModal
+          expressionUuid={readingExprUuid}
+          currentUserUuid={currentUserUuid}
+          onClose={() => setReadingExprUuid(null)}
+          onOpenExpression={(uuid) => setReadingExprUuid(uuid)}
+          onOpenGraph={onOpenGraph}
+        />
+      )}
     </section>
   )
 }

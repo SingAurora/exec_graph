@@ -9,7 +9,10 @@ import { sortExpressions } from '../../entities/action/lib/sort-expressions'
 import { searchActions, searchExpressions } from '../../entities/action/lib/search'
 import type { ActionDocumentMode, ActionNode } from '../../entities/action/model/types'
 import { ExpressionSortFilter, type ExpressionSort } from '../../entities/action/ui/ExpressionSortFilter'
+import type { ExpressionView } from '../../entities/expression/model/types'
+import { ExpressionListRow } from '../../entities/expression/ui/ExpressionListRow'
 import type { Graph } from '../../entities/graph/model/types'
+import type { PersonalActionView } from '../../entities/personal-action/model/types'
 import type { ProblemFeedSort, ProblemView } from '../../entities/problem/model/types'
 import { ProblemListRow } from '../../entities/problem/ui/ProblemListRow'
 import { ProblemSortFilter } from '../../entities/problem/ui/ProblemSortFilter'
@@ -22,7 +25,9 @@ import { ListSkeleton } from '../../shared/ui/ListSkeleton'
 import { SearchInput } from '../../shared/ui/SearchInput'
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from '../../shared/ui/tabs/Tabs'
 import { ActionPostList } from '../action-posts/ui/ActionPostList'
+import { ExpressionDetailModal } from '../expression-detail/ui/ExpressionDetailModal'
 import { GraphList } from '../graphs/GraphList'
+import { PersonalActionList } from '../personal-action-list/ui/PersonalActionList'
 import { getRetainedTabScrollTop } from '../../shared/lib/tab-scroll'
 
 export type ActivityTab = 'home' | 'expressions' | 'problems' | 'actions' | 'graphs'
@@ -70,8 +75,10 @@ function compareProblemsLocally(a: ProblemView, b: ProblemView, sort: ProblemFee
 }
 
 /** Retains the public profile's two-level tabs, detail subtabs and reading positions. */
-export function ActivityFeed({ actions, allActions = actions, expressionItems, actionItems, users, graphs, authorUuids, graphItems, problemItems = [], active = true, compactTabs = false, remote = false, tabRequest, tab: controlledTab, onTabChange, submittedQueries: controlledQueries, onSearchSubmit, expressionSort: controlledExpressionSort, onExpressionSortChange, problemSort: controlledProblemSort, onProblemSortChange, totals, expressionsLoading = false, actionsLoading = false, problemsLoading = false, graphsLoading = false, hasMore, loadingMore, onLoadMore, home, contentHeaderTrailing, graphCreateAction, graphEmptyTitle, problemEmptyTitle, onOpenNode, onOpenProblem, onOpenGraph }: {
+export function ActivityFeed({ actions, allActions = actions, expressionItems, actionItems, paperExpressions, personalActions, self = false, currentUserUuid = '', users, graphs, authorUuids, graphItems, problemItems = [], active = true, compactTabs = false, remote = false, tabRequest, tab: controlledTab, onTabChange, submittedQueries: controlledQueries, onSearchSubmit, expressionSort: controlledExpressionSort, onExpressionSortChange, problemSort: controlledProblemSort, onProblemSortChange, totals, expressionsLoading = false, actionsLoading = false, problemsLoading = false, graphsLoading = false, hasMore, loadingMore, onLoadMore, home, contentHeaderTrailing, actionCreateAction, graphCreateAction, graphEmptyTitle, problemEmptyTitle, onOpenNode, onOpenProblem, onOpenGraph }: {
   actions: ActionNode[]; allActions?: ActionNode[]; expressionItems?: ActionNode[]; actionItems?: ActionNode[]
+  paperExpressions?: ExpressionView[]; personalActions?: PersonalActionView[]
+  self?: boolean; currentUserUuid?: string
   users: UserProfile[]; graphs: Graph[]; authorUuids?: string[]
   graphItems?: Graph[]; problemItems?: ProblemView[]; active?: boolean; compactTabs?: boolean; remote?: boolean
   tabRequest?: { value: ActivityTab }
@@ -93,6 +100,7 @@ export function ActivityFeed({ actions, allActions = actions, expressionItems, a
   onLoadMore?: Partial<Record<SearchableDetailTab, () => void>>
   home?: (active: boolean) => ReactNode
   contentHeaderTrailing?: ReactNode
+  actionCreateAction?: ReactNode
   graphCreateAction?: ReactNode
   graphEmptyTitle?: string
   problemEmptyTitle?: string
@@ -100,6 +108,8 @@ export function ActivityFeed({ actions, allActions = actions, expressionItems, a
   onOpenProblem?: (graphUuid: string, problemUuid: string) => void
   onOpenGraph: (id: string) => void
 }) {
+  const [readingExprUuid, setReadingExprUuid] = useState<string | null>(null)
+  const exprEndRef = useRef<HTMLParagraphElement>(null)
   const [internalTab, setInternalTab] = useState<ActivityTab>(home ? 'home' : 'expressions')
   const [lastDetailTab, setLastDetailTab] = useState<ActivityDetailTab>(() => (controlledTab && controlledTab !== 'home' ? controlledTab : 'expressions'))
   const [searchDrafts, setSearchDrafts] = useState<Record<SearchableDetailTab, string>>(() => ({
@@ -152,6 +162,16 @@ export function ActivityFeed({ actions, allActions = actions, expressionItems, a
     // Restore after the new panel is laid out, before the browser paints its changed height.
     window.scrollTo({ top, behavior: 'instant' })
   }, [tab, active])
+  const expressionsLoadMore = onLoadMore?.expressions
+  const expressionsHasMore = Boolean(hasMore?.expressions)
+  const expressionsLoadingMore = Boolean(loadingMore?.expressions)
+  useEffect(() => observeListEnd(
+    exprEndRef.current,
+    active && tab === 'expressions' && Boolean(paperExpressions) && Boolean(expressionsLoadMore) && expressionsHasMore && !expressionsLoadingMore,
+    () => {
+      expressionsLoadMore?.()
+    },
+  ), [active, tab, paperExpressions, expressionsHasMore, expressionsLoadingMore, expressionsLoadMore])
   const problemsLoadMore = onLoadMore?.problems
   const problemsHasMore = Boolean(hasMore?.problems)
   const problemsLoadingMore = Boolean(loadingMore?.problems)
@@ -228,9 +248,10 @@ export function ActivityFeed({ actions, allActions = actions, expressionItems, a
   const visibleDetailTabs = detailTabs.filter(({ value }) => value !== 'graphs' || Boolean(graphItems))
   const activeSearchConfig = searchConfigs[detailTab]
   const showGraphTools = detailTab === 'graphs' && Boolean(graphCreateAction)
-  const expressionTotal = remote ? (totals?.expressions ?? visibleExpressions.length) : visibleExpressions.length
+  const showActionTools = detailTab === 'actions' && Boolean(actionCreateAction)
+  const expressionTotal = remote ? (totals?.expressions ?? (paperExpressions ? paperExpressions.length : visibleExpressions.length)) : visibleExpressions.length
   const problemTotal = remote ? (totals?.problems ?? visibleProblems.length) : visibleProblems.length
-  const actionTotal = remote ? (totals?.actions ?? visibleFacts.length) : visibleFacts.length
+  const actionTotal = remote ? (totals?.actions ?? (personalActions ? personalActions.length : visibleFacts.length)) : visibleFacts.length
   const graphTotal = remote ? (totals?.graphs ?? visibleGraphs?.length ?? 0) : (visibleGraphs?.length ?? 0)
   const detailSearch = (
     <SearchInput
@@ -267,6 +288,9 @@ export function ActivityFeed({ actions, allActions = actions, expressionItems, a
             )
           })}
         </div>
+        {showActionTools && (
+          <div className="ml-auto flex shrink-0 whitespace-nowrap">{actionCreateAction}</div>
+        )}
         {showGraphTools && (
           <div className="ml-auto flex shrink-0 whitespace-nowrap">{graphCreateAction}</div>
         )}
@@ -284,6 +308,27 @@ export function ActivityFeed({ actions, allActions = actions, expressionItems, a
         {submittedQueries.expressions && !expressionsLoading && <p className="pt-2 text-xs leading-5 text-muted">找到 {expressionTotal} {searchConfigs.expressions.unit}{searchConfigs.expressions.label}</p>}
         {expressionsLoading ? (
           <div className="pt-4"><ListSkeleton rows={3} /></div>
+        ) : paperExpressions ? (
+          paperExpressions.length === 0 ? (
+            submittedQueries.expressions
+              ? <EmptyState compact title="没有找到匹配的表达" description="换个关键词试试" />
+              : <EmptyState title="还没有发布过表达" />
+          ) : (
+            <div className="min-w-0">
+              <section className="divide-y divide-line/60">
+                {paperExpressions.map((expr) => (
+                  <ExpressionListRow
+                    key={expr.uuid}
+                    expression={expr}
+                    searchQuery={submittedQueries.expressions}
+                    onOpen={(item) => setReadingExprUuid(item.uuid)}
+                    onOpenGraph={onOpenGraph}
+                  />
+                ))}
+              </section>
+              {expressionsLoadMore && <ListEnd ref={exprEndRef} hasMore={expressionsHasMore} className="py-7" />}
+            </div>
+          )
         ) : (
           <ActionPostList
             nodes={visibleExpressions}
@@ -330,6 +375,17 @@ export function ActivityFeed({ actions, allActions = actions, expressionItems, a
         {submittedQueries.actions && !actionsLoading && <p className="pt-2 text-xs leading-5 text-muted">找到 {actionTotal} {searchConfigs.actions.unit}{searchConfigs.actions.label}</p>}
         {actionsLoading ? (
           <div className="pt-4"><ListSkeleton rows={3} /></div>
+        ) : personalActions ? (
+          <PersonalActionList
+            items={personalActions}
+            self={self}
+            searchQuery={submittedQueries.actions}
+            active={active && tab === 'actions'}
+            hasMore={Boolean(hasMore?.actions)}
+            loadingMore={Boolean(loadingMore?.actions)}
+            onLoadMore={onLoadMore?.actions}
+            onOpenExpression={(_graphUuid, exprUuid) => setReadingExprUuid(exprUuid)}
+          />
         ) : (
           <ActionPostList
             nodes={visibleFacts}
@@ -347,6 +403,15 @@ export function ActivityFeed({ actions, allActions = actions, expressionItems, a
           />
         )}
       </div>
+      {readingExprUuid && (
+        <ExpressionDetailModal
+          expressionUuid={readingExprUuid}
+          currentUserUuid={currentUserUuid}
+          onClose={() => setReadingExprUuid(null)}
+          onOpenExpression={(uuid) => setReadingExprUuid(uuid)}
+          onOpenGraph={onOpenGraph}
+        />
+      )}
       {visibleGraphs && (
         <div hidden={detailTab !== 'graphs'}>
           {submittedQueries.graphs && !graphsLoading && <p className="pt-3 text-xs leading-5 text-muted">找到 {graphTotal} {searchConfigs.graphs.unit}{searchConfigs.graphs.label}</p>}

@@ -1,8 +1,11 @@
-import type { ComponentProps } from 'react'
+import { Plus } from 'lucide-react'
+import { useState, type ComponentProps } from 'react'
 import { getPublishedExpressions } from '../../entities/action/lib/published'
 import type { ActionDocumentMode, ActionNode } from '../../entities/action/model/types'
 import type { ExpressionSort } from '../../entities/action/ui/ExpressionSortFilter'
+import type { ExpressionView } from '../../entities/expression/model/types'
 import type { Graph } from '../../entities/graph/model/types'
+import type { PersonalActionView } from '../../entities/personal-action/model/types'
 import type { ProblemFeedSort, ProblemView } from '../../entities/problem/model/types'
 import type { ProfileStats } from '../../entities/profile/api/profiles'
 import type { UserProfile } from '../../entities/profile/model/types'
@@ -17,14 +20,16 @@ import { ActivityFeed, type ActivityDetailTab, type ActivityTab } from '../feed/
 import { FollowButton } from '../../features/follow/ui/FollowButton'
 import { CreateGraphButton } from '../../features/graph/ui/CreateGraphButton'
 import type { CreateGraphInput } from '../../features/graph/model/types'
+import { PersonalActionEditorDialog } from '../../features/personal-action/ui/PersonalActionEditorDialog'
 import { ProfileHome } from './ProfileHome'
 import { ProfileHighlights } from './ProfileHighlights'
 
 /** 本人与他人共用的公开主页，组织主页展示（精选表达与时间线）以及内容明细栏目。 */
-export function PublicProfile({ profile, currentUserUuid, following, users, graphs, actions, expressionItems, actionItems, graphItems, homeActions, homeGraphs, problems = [], highlightItems, highlightActions, highlightGraphs, active, remote = false, activityTabRequest, tab, onTabChange, submittedQueries, onSearchSubmit, expressionSort, onExpressionSortChange, problemSort, onProblemSortChange, totals, expressionsLoading, actionsLoading, problemsLoading, problemsLoaded, graphsLoading, graphsLoaded, hasMore, loadingMore, onLoadMore, stats, onCreateGraph, onSetUserFollow, onOpenGraph, onOpenNode, onOpenProblem }: {
+export function PublicProfile({ profile, currentUserUuid, following, users, graphs, actions, expressionItems, actionItems, paperExpressions, personalActions, graphItems, homeActions, homeGraphs, problems = [], highlightItems, highlightActions, highlightGraphs, active, remote = false, activityTabRequest, tab, onTabChange, submittedQueries, onSearchSubmit, expressionSort, onExpressionSortChange, problemSort, onProblemSortChange, totals, expressionsLoading, actionsLoading, problemsLoading, problemsLoaded, graphsLoading, graphsLoaded, hasMore, loadingMore, onLoadMore, stats, onCreateGraph, onSetUserFollow, onOpenGraph, onOpenNode, onOpenProblem }: {
   profile: UserProfile; currentUserUuid: string; following: boolean; users: UserProfile[]
   graphs: Graph[]; actions: ActionNode[]
   expressionItems?: ActionNode[]; actionItems?: ActionNode[]; graphItems?: Graph[]
+  paperExpressions?: ExpressionView[]; personalActions?: PersonalActionView[]
   homeActions?: ActionNode[]; homeGraphs?: Graph[]
   problems?: ProblemView[]
   highlightItems?: ActionNode[]; highlightActions?: ActionNode[]; highlightGraphs?: Graph[]
@@ -55,6 +60,7 @@ export function PublicProfile({ profile, currentUserUuid, following, users, grap
   onOpenNode: (node: ActionNode, mode: ActionDocumentMode) => void
   onOpenProblem?: (graphUuid: string, problemUuid: string) => void
 }) {
+  const [createActionOpen, setCreateActionOpen] = useState(false)
   const effectiveHomeActions = homeActions ?? actions
   const effectiveHomeGraphs = homeGraphs ?? graphs
   const authorActions = effectiveHomeActions.filter((node) => node.authorUuid === profile.uuid)
@@ -73,6 +79,10 @@ export function PublicProfile({ profile, currentUserUuid, following, users, grap
         actions={actions}
         expressionItems={expressionItems}
         actionItems={actionItems}
+        paperExpressions={paperExpressions}
+        personalActions={personalActions}
+        self={self}
+        currentUserUuid={currentUserUuid}
         graphs={graphs}
         users={users}
         authorUuids={[profile.uuid]}
@@ -131,6 +141,16 @@ export function PublicProfile({ profile, currentUserUuid, following, users, grap
             <ProfileHome userUuid={profile.uuid} actions={effectiveHomeActions} graphs={effectiveHomeGraphs} active={homeActive} onOpenNode={onOpenNode} onOpenGraph={onOpenGraph} />
           </div>
         )}
+        actionCreateAction={self && personalActions ? (
+          <button
+            type="button"
+            onClick={() => setCreateActionOpen(true)}
+            className="inline-flex items-center gap-1.5 rounded-full bg-signal px-3 py-1 text-xs font-medium text-white transition hover:opacity-90"
+          >
+            <Plus size={13} />
+            记录行动
+          </button>
+        ) : undefined}
         graphCreateAction={self && onCreateGraph ? <CreateGraphButton onCreate={onCreateGraph} /> : undefined}
         graphEmptyTitle={self && graphsLoaded ? '你还没有创建过行动图' : undefined}
         problemEmptyTitle={self && problemsLoaded ? '你还没有发起过问题' : undefined}
@@ -138,6 +158,9 @@ export function PublicProfile({ profile, currentUserUuid, following, users, grap
         onOpenProblem={onOpenProblem}
         onOpenGraph={onOpenGraph}
       />
+      {self && personalActions && (
+        <PersonalActionEditorDialog open={createActionOpen} onOpenChange={setCreateActionOpen} />
+      )}
     </section>
   )
 }

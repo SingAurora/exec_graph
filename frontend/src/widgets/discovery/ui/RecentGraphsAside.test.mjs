@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { feedKeys } from '../../../entities/action/api/feed.ts'
+import { expressionKeys } from '../../../entities/expression/api/expressions.ts'
 import { Discovery } from './Discovery.tsx'
 import { AllGraphsPanel, RecentGraphsAside } from './RecentGraphsAside.tsx'
 
@@ -118,31 +118,26 @@ describe('AllGraphsPanel', () => {
 describe('Discovery expressions list end', () => {
   test('renders shared 没有更多了 marker when remote expression feed has no more pages', () => {
     const client = new QueryClient()
-    const node = {
-      uuid: 'node-1',
+    const expr = {
+      uuid: 'expr-1',
       graphUuid: 'graph-1',
-      number: 1,
+      graphTitle: '行动图 1',
       authorUuid: 'user-1',
-      title: '行动 1',
-      expressionTitle: '表达标题 1',
-      expressionMarkdown: '这是发现页的一条已发布表达',
-      markdown: '行动 1',
-      images: [],
-      conversation: [],
+      author: { uuid: 'user-1', name: '作者甲', avatar: '' },
+      title: '表达标题 1',
+      markdown: '这是发现页的一条已发布表达',
+      model: 'deepseek-reasoner',
+      evidenceCount: 1,
+      citationCount: 2,
+      version: 1,
       createdAt: '2026-10-01T10:00:00+08:00',
+      updatedAt: '2026-10-01T10:00:00+08:00',
     }
-    client.setQueryData(feedKeys.feed('expressions'), {
+    client.setQueryData(expressionKeys.feed('', 'citations'), {
       pages: [{
-        items: [node],
-        actions: [node],
-        graphs: [{
-          uuid: 'graph-1',
-          version: 1,
-          ownerUuid: 'user-1',
-          title: '行动图 1',
-          description: '',
-          avatar: '',
-        }],
+        items: [expr],
+        page: 1,
+        pageSize: 20,
         total: 1,
         hasMore: false,
       }],
