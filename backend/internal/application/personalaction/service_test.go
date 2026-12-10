@@ -1,0 +1,142 @@
+package personalaction
+
+import (
+	"context"
+	"errors"
+	"testing"
+	"time"
+
+	"github.com/singaurora/exec-graph/backend/internal/shared/fault"
+	"github.com/singaurora/exec-graph/backend/internal/shared/id"
+)
+
+type fakeRepo struct {
+	items   map[string]Record
+	deleted map[string]bool
+	linked  map[string][]LinkedExpressionSummary
+}
+
+func newFakeRepo() *fakeRepo {
+	return &fakeRepo{
+		items:   map[string]Record{},
+		deleted: map[string]bool{},
+		linked:  map[string][]LinkedExpressionSummary{},
+	}
+}
+
+func (f *fakeRepo) Create(_ context.Context, record Record, images []ImageInput) (Record, error) {
+	record.Images = make([]ImageView, 0, len(images))
+	for _, img := range images {
+		record.Images = append(record.Images, ImageView{AssetUUID: img.AssetUUID, URL: img.ExternalURL, Alt: img.AltText})
+	}
+	f.items[record.UUID] = record
+	return record, nil
+}
+
+func (f *fakeRepo) Update(_ context.Context, actionUUID, authorUUID, title, markdown string, expectedVersion uint32, _ []ImageInput) (Record, error) {
+	rec, ok := f.items[actionUUID]
+	if !ok || f.deleted[actionUUID] {
+		return Record{}, fault.New(fault.NotFound, "行动不存在")
+	}
+	if rec.AuthorUUID != authorUUID {
+		return Record{}, fault.New(fault.Forbidden, "只能修改自己的行动")
+	}
+	if rec.Version != expectedVersion {
+		return Record{}, fault.New(fault.Conflict, "行动已更新，请刷新后重试")
+	}
+	rec.Title = title
+	rec.Markdown = markdown
+	rec.Version++
+	rec.UpdatedAt = time.Now()
+	f.items[actionUUID] = rec
+	return rec, nil
+}
+
+func (f *fakeRepo) SoftDelete(_ context.Context, actionUUID, authorUUID string) error {
+	rec, ok := f.items[actionUUID]
+	if !ok || f.deleted[actionUUID] {
+		return fault.New(fault.NotFound, "行动不存在")
+	}
+	if rec.AuthorUUID != authorUUID {
+		return fault.New(fault.Forbidden, "只能删除自己的行动")
+	}
+	f.deleted[actionUUID] = true
+	return nil
+}
+
+func (f *fakeRepo) FindByUUID(_ context.Context, actionUUID string) (Record, error) {
+	rec, ok := f.items[actionUUID]
+	if !ok || f.deleted[actionUUID] {
+		return Record{}, fault.New(fault.NotFound, "行动不存在")
+	}
+	return rec, nil
+}
+
+func (f *fakeRepo) ListByAuthor(_ context.Context, authorUUID, _ string, _, _ int) ([]Record, int64, error) {
+	var out []Record
+	for _, rec := range f.items {
+		if rec.AuthorUUID == authorUUID && !f.deleted[rec.UUID] {
+			out = append(out, rec)
+		}
+	}
+	return out, int64(len(out)), nil
+}
+
+func (f *fakeRepo) ListLinkedExpressions(_ context.Context, actionUUID string) ([]LinkedExpressionSummary, error) {
+	return f.linked[actionUUID], nil
+}
+
+func TestPersonalActionLifecycle(t *testing.T) {
+	repo := newFakeRepo()
+	svc := New(repo)
+	author := id.New()
+	other := id.New()
+
+	created, err := svc.Create(context.Background(), author, CreateInput{
+		Title:    "周二晨跑 5 公里实测",
+		Markdown: "配速 5:40，前 2 公里心率偏高，热身延长 5 分钟后改善明显。",
+	})
+	if err != nil {
+		t.Fatalf("create failed: %v", err)
+	}
+	if created.Version != 1 || created.AuthorUUID != author {
+		t.Fatalf("unexpected created action: %+v", created)
+	}
+
+	if _, err := svc.Update(context.Background(), other, UpdateInput{
+		ActionUUID: created.UUID,
+		Title:      "篡改",
+		Markdown:   "越权修改",
+		Version:    1,
+	}); err == nil {
+		t.Fatalf("expected forbidden error for other user")
+	} else {
+		var fe *fault.Error
+		if !errors.As(err, &fe) || fe.Code != fault.Forbidden {
+			t.Fatalf("expected forbidden fault, got %v", err)
+		}
+	}
+
+	updated, err := svc.Update(context.Background(), author, UpdateInput{
+		ActionUUID: created.UUID,
+		Title:      "周二晨跑 5 公里（补充心率）",
+		Markdown:   "平均心率 148，热身延长 5 分钟后前 2 公里明显更稳。",
+		Version:    1,
+	})
+	if err != nil || updated.Version != 2 {
+		t.Fatalf("update failed: %+v, %v", updated, err)
+	}
+
+	repo.linked[created.UUID] = []LinkedExpressionSummary{{UUID: id.New(), GraphUUID: id.New(), GraphTitle: "跑步训练", Title: "热身时长与前程心率的关系"}}
+	info, err := svc.GetInfo(context.Background(), created.UUID)
+	if err != nil || len(info.LinkedExpressions) != 1 {
+		t.Fatalf("get info failed: %+v, %v", info, err)
+	}
+
+	if err := svc.Delete(context.Background(), author, DeleteInput{ActionUUID: created.UUID}); err != nil {
+		t.Fatalf("delete failed: %v", err)
+	}
+	if _, err := svc.GetInfo(context.Background(), created.UUID); err == nil {
+		t.Fatalf("expected deleted action to be not found")
+	}
+}

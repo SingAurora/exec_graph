@@ -1,0 +1,222 @@
+// Package expression 实现论文式表达（三前提 + 固定 AI 推理对话 + 引文网络）的核心用例。
+package expression
+
+import "time"
+
+// CitationInput 表示作者勾选引用的一条同图他人表达及立场。
+type CitationInput struct {
+	SourceExpressionUUID string `json:"sourceExpressionUuid"`
+	Stance               string `json:"stance"`
+	Opinion              string `json:"opinion,omitempty"`
+}
+
+// GenerateInput 是发起或继续与平台固定 AI 推理对话的请求体。
+type GenerateInput struct {
+	GraphUUID        string          `json:"graphUuid"`
+	ExpressionUUID   string          `json:"expressionUuid,omitempty"`
+	ConversationUUID string          `json:"conversationUuid,omitempty"`
+	RequestKey       string          `json:"requestKey"`
+	ActionUUIDs      []string        `json:"actionUuids"`
+	Citations        []CitationInput `json:"citations"`
+	Message          string          `json:"message"`
+}
+
+// GenerateResult 返回本轮 AI 推理对话回复与最新生成的最终表达候选。
+type GenerateResult struct {
+	ConversationUUID string          `json:"conversationUuid"`
+	GenerationUUID   string          `json:"generationUuid"`
+	Model            string          `json:"model"`
+	Reply            string          `json:"reply"`
+	Title            string          `json:"title"`
+	Markdown         string          `json:"markdown"`
+	Messages         []MessageView   `json:"messages"`
+	ActionUUIDs      []string        `json:"actionUuids"`
+	Citations        []CitationInput `json:"citations"`
+}
+
+// CreateInput 确认某次 AI 生成结果并发布新表达。
+type CreateInput struct {
+	GenerationUUID string `json:"generationUuid"`
+}
+
+// UpdateInput 确认某次 AI 继续对话生成结果并更新已有表达。
+type UpdateInput struct {
+	ExpressionUUID string `json:"expressionUuid"`
+	GenerationUUID string `json:"generationUuid"`
+	Version        uint32 `json:"version"`
+}
+
+// DeleteInput 删除作者本人的表达。
+type DeleteInput struct {
+	ExpressionUUID string `json:"expressionUuid"`
+}
+
+// DeleteResult 删除表达的响应结构。
+type DeleteResult struct {
+	Deleted bool `json:"deleted"`
+}
+
+// AuthorSummary 是表达或行动中的作者摘要。
+type AuthorSummary struct {
+	UUID   string `json:"uuid"`
+	Name   string `json:"name"`
+	Avatar string `json:"avatar"`
+}
+
+// ProblemTagSummary 表示表达挂接的问题摘要。
+type ProblemTagSummary struct {
+	UUID  string `json:"uuid"`
+	Title string `json:"title"`
+}
+
+// EvidenceActionView 是表达依据的个人行动展示结构（已删除行动不返回）。
+type EvidenceActionView struct {
+	UUID      string `json:"uuid"`
+	Title     string `json:"title"`
+	Markdown  string `json:"markdown"`
+	CreatedAt string `json:"createdAt"`
+}
+
+// CitationView 是表达引用或被引用的关系条目。
+type CitationView struct {
+	UUID                  string         `json:"uuid"`
+	SourceExpressionUUID  string         `json:"sourceExpressionUuid"`
+	SourceTitle           string         `json:"sourceTitle"`
+	SourceMarkdownExcerpt string         `json:"sourceMarkdownExcerpt,omitempty"`
+	SourceAuthor          *AuthorSummary `json:"sourceAuthor,omitempty"`
+	TargetExpressionUUID  string         `json:"targetExpressionUuid"`
+	TargetTitle           string         `json:"targetTitle,omitempty"`
+	TargetAuthor          *AuthorSummary `json:"targetAuthor,omitempty"`
+	Stance                string         `json:"stance"`
+	Opinion               string         `json:"opinion"`
+	CreatedAt             string         `json:"createdAt"`
+}
+
+// MessageView 是表达推理对话中的单条消息。
+type MessageView struct {
+	UUID           string `json:"uuid"`
+	SequenceNumber uint32 `json:"sequenceNumber"`
+	Speaker        string `json:"speaker"`
+	Body           string `json:"body"`
+	CreatedAt      string `json:"createdAt"`
+}
+
+// ExpressionView 是列表中展示的表达摘要，突出最终观点文本与核心指标。
+type ExpressionView struct {
+	UUID          string             `json:"uuid"`
+	GraphUUID     string             `json:"graphUuid"`
+	GraphTitle    string             `json:"graphTitle,omitempty"`
+	AuthorUUID    string             `json:"authorUuid"`
+	Author        *AuthorSummary     `json:"author,omitempty"`
+	Title         string             `json:"title"`
+	Markdown      string             `json:"markdown"`
+	Model         string             `json:"model"`
+	EvidenceCount int                `json:"evidenceCount"`
+	CitationCount int                `json:"citationCount"`
+	Problem       *ProblemTagSummary `json:"problem,omitempty"`
+	Version       uint32             `json:"version"`
+	CreatedAt     string             `json:"createdAt"`
+	UpdatedAt     string             `json:"updatedAt"`
+}
+
+// ExpressionDetailView 是表达详情页完整响应：默认突出最终文本，次级返回依据行动、引用与 AI 对话记录。
+type ExpressionDetailView struct {
+	ExpressionView
+	ConversationUUID string               `json:"conversationUuid,omitempty"`
+	EvidenceActions  []EvidenceActionView `json:"evidenceActions"`
+	Citations        []CitationView       `json:"citations"`
+	CitedBy          []CitationView       `json:"citedBy"`
+	Messages         []MessageView        `json:"messages"`
+}
+
+// ExpressionPage 是分页表达列表。
+type ExpressionPage struct {
+	Items    []ExpressionView `json:"items"`
+	Page     int              `json:"page"`
+	PageSize int              `json:"pageSize"`
+	Total    int64            `json:"total"`
+	HasMore  bool             `json:"hasMore"`
+}
+
+// GraphNetworkView 是图详情「探索」引文画布数据：节点为表达，边为他人引用。
+type GraphNetworkView struct {
+	GraphUUID   string           `json:"graphUuid"`
+	Expressions []ExpressionView `json:"expressions"`
+	Citations   []CitationView   `json:"citations"`
+}
+
+// GraphMeta 是生成或校验表达时所需的图元数据。
+type GraphMeta struct {
+	UUID             string
+	Title            string
+	ExpressionPrompt string
+}
+
+// ActionPremise 是送入固定 AI 推理的个人行动前提。
+type ActionPremise struct {
+	UUID       string
+	AuthorUUID string
+	Title      string
+	Markdown   string
+	CreatedAt  time.Time
+}
+
+// CitationPremise 是送入固定 AI 推理的同图他人表达前提。
+type CitationPremise struct {
+	UUID       string
+	GraphUUID  string
+	AuthorUUID string
+	AuthorName string
+	Title      string
+	Markdown   string
+	Stance     string
+	Opinion    string
+}
+
+// StoredMessage 是仓储中的对话消息。
+type StoredMessage struct {
+	UUID           string
+	SequenceNumber uint32
+	Speaker        string
+	AuthorUUID     *string
+	Body           string
+	ConfirmedAt    *time.Time
+	CreatedAt      time.Time
+}
+
+// StoredGeneration 是仓储中的单轮 AI 生成记录。
+type StoredGeneration struct {
+	UUID                 string
+	ConversationUUID     string
+	GraphUUID            string
+	ExpressionUUID       *string
+	RequestedByUUID      string
+	RequestKey           string
+	Status               string
+	InputThroughSequence uint32
+	ActionUUIDs          []string
+	Citations            []CitationInput
+	Model                string
+	GeneratedTitle       string
+	GeneratedMarkdown    string
+	ConfirmedAt          *time.Time
+}
+
+// StoredExpression 是仓储返回的表达持久化记录。
+type StoredExpression struct {
+	UUID             string
+	GraphUUID        string
+	GraphTitle       string
+	AuthorUUID       string
+	Author           *AuthorSummary
+	Title            string
+	Markdown         string
+	Model            string
+	ConversationUUID string
+	EvidenceCount    int
+	CitationCount    int
+	Problem          *ProblemTagSummary
+	Version          uint32
+	CreatedAt        time.Time
+	UpdatedAt        time.Time
+}

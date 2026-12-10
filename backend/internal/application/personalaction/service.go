@@ -1,0 +1,194 @@
+package personalaction
+
+import (
+	"context"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/singaurora/exec-graph/backend/internal/shared/constants"
+	"github.com/singaurora/exec-graph/backend/internal/shared/fault"
+	"github.com/singaurora/exec-graph/backend/internal/shared/id"
+	"github.com/singaurora/exec-graph/backend/internal/shared/textinput"
+	"github.com/singaurora/exec-graph/backend/internal/shared/timezone"
+)
+
+const (
+	maxActionTitleRunes    = 120
+	maxActionMarkdownRunes = 20000
+	maxActionImages        = 9
+	defaultActionPageSize  = 20
+)
+
+// Repository 定义个人行动库所需的数据访问能力。
+type Repository interface {
+	Create(ctx context.Context, record Record, images []ImageInput) (Record, error)
+	Update(ctx context.Context, actionUUID, authorUUID, title, markdown string, expectedVersion uint32, images []ImageInput) (Record, error)
+	SoftDelete(ctx context.Context, actionUUID, authorUUID string) error
+	FindByUUID(ctx context.Context, actionUUID string) (Record, error)
+	ListByAuthor(ctx context.Context, authorUUID, keyword string, offset, limit int) ([]Record, int64, error)
+	ListLinkedExpressions(ctx context.Context, actionUUID string) ([]LinkedExpressionSummary, error)
+}
+
+// Service 实现个人行动库业务规则。
+type Service struct {
+	repo Repository
+}
+
+// New 创建个人行动库应用服务。
+func New(repo Repository) *Service {
+	return &Service{repo: repo}
+}
+
+// Create 新建一条个人行动，无需绑定行动图。
+func (s *Service) Create(ctx context.Context, authorUUID string, input CreateInput) (ActionView, error) {
+	if !id.Valid(authorUUID) {
+		return ActionView{}, fault.New(fault.Unauthenticated, "请先登录")
+	}
+	title, markdown, images, err := validateContent(input.Title, input.Markdown, input.Images)
+	if err != nil {
+		return ActionView{}, err
+	}
+	now := timezone.InChina(time.Now())
+	created, err := s.repo.Create(ctx, Record{
+		UUID:       id.New(),
+		AuthorUUID: authorUUID,
+		Title:      title,
+		Markdown:   markdown,
+		Version:    1,
+		CreatedAt:  now,
+		UpdatedAt:  now,
+	}, images)
+	if err != nil {
+		return ActionView{}, err
+	}
+	return toView(created, nil), nil
+}
+
+// Update 修改作者本人的一条行动，使用版本检查防覆盖冲突。
+func (s *Service) Update(ctx context.Context, authorUUID string, input UpdateInput) (ActionView, error) {
+	if !id.Valid(authorUUID) {
+		return ActionView{}, fault.New(fault.Unauthenticated, "请先登录")
+	}
+	if !id.Valid(input.ActionUUID) {
+		return ActionView{}, fault.New(fault.Invalid, "行动标识无效")
+	}
+	if input.Version == 0 {
+		return ActionView{}, fault.New(fault.Invalid, "行动版本无效")
+	}
+	title, markdown, images, err := validateContent(input.Title, input.Markdown, input.Images)
+	if err != nil {
+		return ActionView{}, err
+	}
+	updated, err := s.repo.Update(ctx, input.ActionUUID, authorUUID, title, markdown, input.Version, images)
+	if err != nil {
+		return ActionView{}, err
+	}
+	return toView(updated, nil), nil
+}
+
+// Delete 逻辑删除作者本人的行动；已发布的表达不受影响，读取时自动忽略已删依据。
+func (s *Service) Delete(ctx context.Context, authorUUID string, input DeleteInput) error {
+	if !id.Valid(authorUUID) {
+		return fault.New(fault.Unauthenticated, "请先登录")
+	}
+	if !id.Valid(input.ActionUUID) {
+		return fault.New(fault.Invalid, "行动标识无效")
+	}
+	return s.repo.SoftDelete(ctx, input.ActionUUID, authorUUID)
+}
+
+// GetInfo 读取单条公开行动及其关联的公开表达摘要。
+func (s *Service) GetInfo(ctx context.Context, actionUUID string) (ActionView, error) {
+	if !id.Valid(actionUUID) {
+		return ActionView{}, fault.New(fault.Invalid, "行动标识无效")
+	}
+	record, err := s.repo.FindByUUID(ctx, actionUUID)
+	if err != nil {
+		return ActionView{}, err
+	}
+	linked, err := s.repo.ListLinkedExpressions(ctx, actionUUID)
+	if err != nil {
+		return ActionView{}, err
+	}
+	return toView(record, linked), nil
+}
+
+// ListByAuthor 分页读取指定用户的公开行动库，支持关键词检索。
+func (s *Service) ListByAuthor(ctx context.Context, authorUUID, keyword string, page, pageSize int) (ActionPage, error) {
+	if !id.Valid(authorUUID) {
+		return ActionPage{}, fault.New(fault.Invalid, "用户标识无效")
+	}
+	if page < 1 {
+		page = 1
+	}
+	if pageSize <= 0 {
+		pageSize = defaultActionPageSize
+	}
+	if pageSize > constants.MaxPageSize {
+		pageSize = constants.MaxPageSize
+	}
+	offset := (page - 1) * pageSize
+	records, total, err := s.repo.ListByAuthor(ctx, authorUUID, strings.TrimSpace(keyword), offset, pageSize)
+	if err != nil {
+		return ActionPage{}, err
+	}
+	items := make([]ActionView, 0, len(records))
+	for _, record := range records {
+		items = append(items, toView(record, nil))
+	}
+	return ActionPage{
+		Items:    items,
+		Page:     page,
+		PageSize: pageSize,
+		Total:    total,
+		HasMore:  int64(offset+len(items)) < total,
+	}, nil
+}
+
+func validateContent(rawTitle, rawMarkdown string, rawImages []ImageInput) (string, string, []ImageInput, error) {
+	title := strings.TrimSpace(rawTitle)
+	if textinput.HasUnsafeCharacters(title) || utf8.RuneCountInString(title) > maxActionTitleRunes {
+		return "", "", nil, fault.New(fault.Invalid, "行动标题格式或长度不合法")
+	}
+	markdown := strings.TrimSpace(rawMarkdown)
+	if markdown == "" || utf8.RuneCountInString(markdown) > maxActionMarkdownRunes {
+		return "", "", nil, fault.New(fault.Invalid, "行动正文不能为空且不超过 20000 字")
+	}
+	if len(rawImages) > maxActionImages {
+		return "", "", nil, fault.New(fault.Invalid, "单条行动最多附带 9 张图片")
+	}
+	images := make([]ImageInput, 0, len(rawImages))
+	for _, img := range rawImages {
+		asset := strings.TrimSpace(img.AssetUUID)
+		ext := strings.TrimSpace(img.ExternalURL)
+		if (asset == "" && ext == "") || (asset != "" && ext != "") {
+			return "", "", nil, fault.New(fault.Invalid, "图片必须指定站内资产或外链地址之一")
+		}
+		if asset != "" && !id.Valid(asset) {
+			return "", "", nil, fault.New(fault.Invalid, "图片资产标识无效")
+		}
+		images = append(images, ImageInput{AssetUUID: asset, ExternalURL: ext, AltText: strings.TrimSpace(img.AltText)})
+	}
+	return title, markdown, images, nil
+}
+
+func toView(record Record, linked []LinkedExpressionSummary) ActionView {
+	images := record.Images
+	if images == nil {
+		images = []ImageView{}
+	}
+	return ActionView{
+		UUID:              record.UUID,
+		AuthorUUID:        record.AuthorUUID,
+		Author:            record.Author,
+		Title:             record.Title,
+		Markdown:          record.Markdown,
+		Images:            images,
+		ExpressionCount:   record.ExpressionCount,
+		LinkedExpressions: linked,
+		Version:           record.Version,
+		CreatedAt:         timezone.InChina(record.CreatedAt).Format(time.RFC3339),
+		UpdatedAt:         timezone.InChina(record.UpdatedAt).Format(time.RFC3339),
+	}
+}

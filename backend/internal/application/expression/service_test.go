@@ -1,0 +1,264 @@
+package expression
+
+import (
+	"context"
+	"errors"
+	"strings"
+	"testing"
+	"time"
+
+	appgen "github.com/singaurora/exec-graph/backend/internal/application/generation"
+	"github.com/singaurora/exec-graph/backend/internal/shared/fault"
+	"github.com/singaurora/exec-graph/backend/internal/shared/id"
+)
+
+type fakeAI struct {
+	model        string
+	lastMessages []appgen.Message
+	replyJSON    string
+}
+
+func (f *fakeAI) Model() string { return f.model }
+func (f *fakeAI) Complete(_ context.Context, messages []appgen.Message) (appgen.Completion, error) {
+	f.lastMessages = messages
+	return appgen.Completion{Content: f.replyJSON, InputTokens: 120, OutputTokens: 80}, nil
+}
+
+type fakeExprRepo struct {
+	graphs  map[string]GraphMeta
+	actions map[string]ActionPremise
+	exprs   map[string]StoredExpression
+	gens    map[string]StoredGeneration
+	msgs    map[string][]StoredMessage
+	cycles  map[string]bool
+}
+
+func newFakeExprRepo() *fakeExprRepo {
+	return &fakeExprRepo{
+		graphs:  map[string]GraphMeta{},
+		actions: map[string]ActionPremise{},
+		exprs:   map[string]StoredExpression{},
+		gens:    map[string]StoredGeneration{},
+		msgs:    map[string][]StoredMessage{},
+		cycles:  map[string]bool{},
+	}
+}
+
+func (r *fakeExprRepo) FindGraphMeta(_ context.Context, graphUUID string) (GraphMeta, error) {
+	g, ok := r.graphs[graphUUID]
+	if !ok {
+		return GraphMeta{}, fault.New(fault.NotFound, "图不存在")
+	}
+	return g, nil
+}
+
+func (r *fakeExprRepo) FindActionsByUUIDs(_ context.Context, authorUUID string, uuids []string) ([]ActionPremise, error) {
+	var out []ActionPremise
+	for _, u := range uuids {
+		if a, ok := r.actions[u]; ok && a.AuthorUUID == authorUUID {
+			out = append(out, a)
+		}
+	}
+	return out, nil
+}
+
+func (r *fakeExprRepo) FindExpressionsByUUIDs(_ context.Context, graphUUID string, uuids []string) ([]CitationPremise, error) {
+	var out []CitationPremise
+	for _, u := range uuids {
+		if e, ok := r.exprs[u]; ok && e.GraphUUID == graphUUID {
+			out = append(out, CitationPremise{UUID: e.UUID, GraphUUID: e.GraphUUID, AuthorUUID: e.AuthorUUID, AuthorName: "他人作者", Title: e.Title, Markdown: e.Markdown})
+		}
+	}
+	return out, nil
+}
+
+func (r *fakeExprRepo) HasCitationPath(_ context.Context, _, fromUUID, toUUID string) (bool, error) {
+	return r.cycles[fromUUID+"->"+toUUID], nil
+}
+
+func (r *fakeExprRepo) EnsureConversation(_ context.Context, _, _, convUUID string, _ *string) (string, []StoredMessage, error) {
+	if convUUID == "" {
+		convUUID = id.New()
+	}
+	return convUUID, r.msgs[convUUID], nil
+}
+
+func (r *fakeExprRepo) RecordGeneration(_ context.Context, p RecordGenerationParams) (StoredGeneration, []StoredMessage, error) {
+	seq := uint32(len(r.msgs[p.ConversationUUID]))
+	now := time.Now()
+	u := p.AuthorUUID
+	r.msgs[p.ConversationUUID] = append(r.msgs[p.ConversationUUID],
+		StoredMessage{UUID: id.New(), SequenceNumber: seq + 1, Speaker: "user", AuthorUUID: &u, Body: p.UserMessage, CreatedAt: now},
+		StoredMessage{UUID: id.New(), SequenceNumber: seq + 2, Speaker: "ai", Body: p.AIReply, CreatedAt: now},
+	)
+	g := StoredGeneration{
+		UUID:                 id.New(),
+		ConversationUUID:     p.ConversationUUID,
+		GraphUUID:            p.GraphUUID,
+		ExpressionUUID:       p.ExpressionUUID,
+		RequestedByUUID:      p.AuthorUUID,
+		RequestKey:           p.RequestKey,
+		Status:               "succeeded",
+		InputThroughSequence: seq + 1,
+		ActionUUIDs:          p.ActionUUIDs,
+		Citations:            p.Citations,
+		Model:                p.Model,
+		GeneratedTitle:       p.GeneratedTitle,
+		GeneratedMarkdown:    p.GeneratedMarkdown,
+	}
+	r.gens[g.UUID] = g
+	return g, r.msgs[p.ConversationUUID], nil
+}
+
+func (r *fakeExprRepo) FindGeneration(_ context.Context, generationUUID string) (StoredGeneration, error) {
+	g, ok := r.gens[generationUUID]
+	if !ok {
+		return StoredGeneration{}, fault.New(fault.NotFound, "生成记录不存在")
+	}
+	return g, nil
+}
+
+func (r *fakeExprRepo) ConfirmCreate(_ context.Context, gen StoredGeneration, authorUUID string) (StoredExpression, error) {
+	now := time.Now()
+	e := StoredExpression{
+		UUID:             id.New(),
+		GraphUUID:        gen.GraphUUID,
+		AuthorUUID:       authorUUID,
+		Title:            gen.GeneratedTitle,
+		Markdown:         gen.GeneratedMarkdown,
+		Model:            gen.Model,
+		ConversationUUID: gen.ConversationUUID,
+		EvidenceCount:    len(gen.ActionUUIDs),
+		Version:          1,
+		CreatedAt:        now,
+		UpdatedAt:        now,
+	}
+	r.exprs[e.UUID] = e
+	return e, nil
+}
+
+func (r *fakeExprRepo) ConfirmUpdate(_ context.Context, expressionUUID, authorUUID string, expectedVersion uint32, gen StoredGeneration) (StoredExpression, error) {
+	e := r.exprs[expressionUUID]
+	if e.Version != expectedVersion {
+		return StoredExpression{}, fault.New(fault.Conflict, "版本冲突")
+	}
+	e.Title = gen.GeneratedTitle
+	e.Markdown = gen.GeneratedMarkdown
+	e.Version++
+	e.UpdatedAt = time.Now()
+	r.exprs[expressionUUID] = e
+	return e, nil
+}
+
+func (r *fakeExprRepo) SoftDelete(_ context.Context, expressionUUID, authorUUID string) error {
+	e, ok := r.exprs[expressionUUID]
+	if !ok {
+		return fault.New(fault.NotFound, "表达不存在")
+	}
+	if e.AuthorUUID != authorUUID {
+		return fault.New(fault.Forbidden, "只能删除自己的表达")
+	}
+	delete(r.exprs, expressionUUID)
+	return nil
+}
+
+func (r *fakeExprRepo) FindExpressionByUUID(_ context.Context, expressionUUID string) (StoredExpression, error) {
+	e, ok := r.exprs[expressionUUID]
+	if !ok {
+		return StoredExpression{}, fault.New(fault.NotFound, "表达不存在")
+	}
+	return e, nil
+}
+
+func (r *fakeExprRepo) LoadDetailExtras(_ context.Context, expr StoredExpression) ([]EvidenceActionView, []CitationView, []CitationView, []StoredMessage, error) {
+	return nil, nil, nil, r.msgs[expr.ConversationUUID], nil
+}
+func (r *fakeExprRepo) ListByGraph(_ context.Context, _, _, _ string, _, _ int) ([]StoredExpression, int64, error) {
+	return nil, 0, nil
+}
+func (r *fakeExprRepo) ListByAuthor(_ context.Context, _, _, _ string, _, _ int) ([]StoredExpression, int64, error) {
+	return nil, 0, nil
+}
+func (r *fakeExprRepo) ListFeed(_ context.Context, _, _ string, _, _ int) ([]StoredExpression, int64, error) {
+	return nil, 0, nil
+}
+func (r *fakeExprRepo) LoadGraphNetwork(_ context.Context, _ string) ([]StoredExpression, []CitationView, error) {
+	return nil, nil, nil
+}
+
+func TestExpressionGenerateCreateUpdateAndNoSelfCitation(t *testing.T) {
+	repo := newFakeExprRepo()
+	ai := &fakeAI{
+		model:     "deepseek-reasoner",
+		replyJSON: `{"reply":"已结合你的晨跑实测和他人结论整理观点。","title":"热身延长 5 分钟可稳定前程心率","markdown":"结合实测数据，将动态热身从 3 分钟延长至 8 分钟后，前两公里心率波动下降明显。"}`,
+	}
+	svc := New(repo, ai)
+
+	graphID := id.New()
+	alice := id.New()
+	bob := id.New()
+	actID := id.New()
+	bobExprID := id.New()
+	aliceOwnExprID := id.New()
+
+	repo.graphs[graphID] = GraphMeta{UUID: graphID, Title: "跑步训练期刊", ExpressionPrompt: "必须给出具体配速或心率变量。"}
+	repo.actions[actID] = ActionPremise{UUID: actID, AuthorUUID: alice, Title: "周二晨跑 5 公里", Markdown: "热身 8 分钟后前 2 公里心率稳定在 145。"}
+	repo.exprs[bobExprID] = StoredExpression{UUID: bobExprID, GraphUUID: graphID, AuthorUUID: bob, Title: "前程压配速比热身更关键", Markdown: "直接慢跑起速即可。"}
+	repo.exprs[aliceOwnExprID] = StoredExpression{UUID: aliceOwnExprID, GraphUUID: graphID, AuthorUUID: alice, Title: "我自己的旧表达", Markdown: "旧内容"}
+
+	// 禁止引用自己的表达
+	if _, err := svc.Generate(context.Background(), alice, GenerateInput{
+		GraphUUID: graphID,
+		Citations: []CitationInput{{SourceExpressionUUID: aliceOwnExprID, Stance: "adopt"}},
+		Message:   "想引用我自己的旧表达",
+	}); err == nil {
+		t.Fatalf("expected self-citation to be rejected")
+	} else {
+		var fe *fault.Error
+		if !errors.As(err, &fe) || fe.Code != fault.Invalid {
+			t.Fatalf("expected invalid fault, got %v", err)
+		}
+	}
+
+	// 正常三前提生成 + 发布
+	gen, err := svc.Generate(context.Background(), alice, GenerateInput{
+		GraphUUID:   graphID,
+		ActionUUIDs: []string{actID},
+		Citations:   []CitationInput{{SourceExpressionUUID: bobExprID, Stance: "doubt", Opinion: "单纯慢跑起速心率仍会陡升"}},
+		Message:     "帮我反驳单纯压配速的说法，强调热身时长变量",
+	})
+	if err != nil {
+		t.Fatalf("generate failed: %v", err)
+	}
+	if !strings.Contains(ai.lastMessages[0].Content, "必须给出具体配速或心率变量") ||
+		!strings.Contains(ai.lastMessages[0].Content, "周二晨跑 5 公里") ||
+		!strings.Contains(ai.lastMessages[0].Content, "前程压配速比热身更关键") {
+		t.Fatalf("expected system prompt to include all 3 premises")
+	}
+	created, err := svc.Create(context.Background(), alice, CreateInput{GenerationUUID: gen.GenerationUUID})
+	if err != nil || created.Version != 1 || created.Title != "热身延长 5 分钟可稳定前程心率" {
+		t.Fatalf("create failed: %+v, %v", created, err)
+	}
+
+	// 继续对话修改
+	ai.replyJSON = `{"reply":"已按要求补充结论边界。","title":"热身延长 5 分钟可稳定前程心率（修正版）","markdown":"在低温天气下，8 分钟动态热身对稳定前两公里心率尤为明显。"}`
+	gen2, err := svc.Generate(context.Background(), alice, GenerateInput{
+		GraphUUID:        graphID,
+		ExpressionUUID:   created.UUID,
+		ConversationUUID: gen.ConversationUUID,
+		ActionUUIDs:      []string{actID},
+		Citations:        []CitationInput{{SourceExpressionUUID: bobExprID, Stance: "doubt", Opinion: "补充温度变量"}},
+		Message:          "加上低温天气这个前提边界",
+	})
+	if err != nil {
+		t.Fatalf("follow-up generate failed: %v", err)
+	}
+	updated, err := svc.Update(context.Background(), alice, UpdateInput{
+		ExpressionUUID: created.UUID,
+		GenerationUUID: gen2.GenerationUUID,
+		Version:        1,
+	})
+	if err != nil || updated.Version != 2 || !strings.Contains(updated.Title, "修正版") {
+		t.Fatalf("update failed: %+v, %v", updated, err)
+	}
+}

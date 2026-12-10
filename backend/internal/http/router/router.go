@@ -7,12 +7,14 @@ import (
 	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/action"
 	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/catalogue"
 	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/draft"
+	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/expression"
 	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/following"
 	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/generation"
 	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/graph"
 	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/identity"
 	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/media"
 	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/notification"
+	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/personalaction"
 	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/problem"
 	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/profile"
 	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/stance"
@@ -22,7 +24,7 @@ import (
 )
 
 // New 注册当前阶段已实现的接口，不为未实现业务返回伪成功。
-func New(auth *identity.Handler, read *catalogue.Handler, drafts *draft.Handler, graphs *graph.Handler, actions *action.Handler, stances *stance.Handler, problems *problem.Handler, profiles *profile.Handler, follows *following.Handler, images *media.Handler, ai *generation.Handler, accounts *account.Handler, notifications *notification.Handler, origins []string, logger *slog.Logger, frontend fs.FS) *gin.Engine {
+func New(auth *identity.Handler, read *catalogue.Handler, drafts *draft.Handler, graphs *graph.Handler, actions *action.Handler, personalActions *personalaction.Handler, expressions *expression.Handler, stances *stance.Handler, problems *problem.Handler, profiles *profile.Handler, follows *following.Handler, images *media.Handler, ai *generation.Handler, accounts *account.Handler, notifications *notification.Handler, origins []string, logger *slog.Logger, frontend fs.FS) *gin.Engine {
 	gin.SetMode(gin.ReleaseMode)
 	engine := gin.New()
 	_ = engine.SetTrustedProxies(nil)
@@ -55,15 +57,27 @@ func New(auth *identity.Handler, read *catalogue.Handler, drafts *draft.Handler,
 	// 图资源。
 	group.GET("/graphs/getList", read.GraphsPage)
 	group.GET("/graphs/getInfo", read.Graph)
-	// 行动资源。
-	group.GET("/actions/getInfo", read.Action)
-	group.GET("/actions/context/getInfo", read.Actions)
+	// 个人行动库资源（行动归属个人，可被多张图的表达复用）。
+	group.GET("/actions/getInfo", personalActions.GetInfo)
+	group.POST("/actions/create", personalActions.Create)
+	group.POST("/actions/update", personalActions.Update)
+	group.POST("/actions/delete", personalActions.Delete)
+	// 图下表达（论文）资源与固定 AI 三前提推理对话。
+	group.GET("/expressions/getInfo", expressions.GetInfo)
+	group.GET("/expressions/getList", expressions.List)
+	group.GET("/expressions/graph/getInfo", expressions.GraphNetwork)
+	group.POST("/expressions/chat/generate", expressions.Generate)
+	group.POST("/expressions/create", expressions.Create)
+	group.POST("/expressions/update", expressions.Update)
+	group.POST("/expressions/delete", expressions.Delete)
 	// 用户主页资源。
 	group.GET("/profiles/getInfo", read.ProfileInfo)
 	// 读取用户主页精选表达列表。
 	group.GET("/profiles/highlight/getList", read.ProfileHighlightList)
-	group.GET("/profiles/expression/getList", read.ProfileExpressionList)
-	group.GET("/profiles/action/getList", read.ProfileActionList)
+	// 读取指定作者发布的论文式表达列表。
+	group.GET("/profiles/expression/getList", expressions.ProfileList)
+	// 读取指定用户的公开个人行动库列表。
+	group.GET("/profiles/action/getList", personalActions.ProfileList)
 	// 读取用户发起的问题列表。
 	group.GET("/profiles/problem/getList", problems.ProfileList)
 	group.GET("/profiles/graph/getList", read.ProfileGraphList)
@@ -76,8 +90,8 @@ func New(auth *identity.Handler, read *catalogue.Handler, drafts *draft.Handler,
 	group.GET("/following/citation/getList", read.FollowingCitationList)
 	group.GET("/following/graph/getList", read.FollowingGraphList)
 	group.GET("/following/user/getList", read.FollowingUserList)
-	// 首页内容流。
-	group.GET("/feed/expression/getList", read.FeedExpressionList)
+	// 首页跨图表达流（论文式表达）。
+	group.GET("/feed/expression/getList", expressions.FeedList)
 	// 首页跨图问题流，支持按最近演进、回答数或最新发起排序及关键词搜索。
 	group.GET("/feed/problem/getList", problems.FeedList)
 	// 首页用户流。
@@ -98,8 +112,6 @@ func New(auth *identity.Handler, read *catalogue.Handler, drafts *draft.Handler,
 	group.POST("/ai/generate", ai.Generate)
 	// 在当前对话中继续生成或修订草稿。
 	group.POST("/ai/chat", ai.Chat)
-	// 删除作者尚未被接续的终端节点。
-	group.POST("/actions/delete", actions.Delete)
 	// 只对当前行动草稿放置图片，不改写正文。
 	group.POST("/ai/place-images", ai.PlaceImages)
 	// 读取图设置展示的默认提示词。
@@ -112,12 +124,6 @@ func New(auth *identity.Handler, read *catalogue.Handler, drafts *draft.Handler,
 	group.POST("/graphs/update", graphs.Update)
 	// 重新检查参与者、资料版本及行动数量后逻辑删除图。
 	group.POST("/graphs/delete", graphs.Delete)
-	// 确认服务端 AI 文稿，原子发布行动、文档、引用和形成过程。
-	group.POST("/actions/create", actions.Create)
-	// 允许作者单独修改行动正文，不影响已发布表达与引用。
-	group.POST("/actions/update", actions.Update)
-	// 保存节点通过 AI 对话生成的表达，允许随时补充或修改。
-	group.POST("/expressions/update", actions.Expression)
 	// 直接清空作者自己发布的表达，同步清理发出引用、轻表态和主页精选，不影响行动与他人引用快照。
 	group.POST("/expressions/clear", actions.ClearExpression)
 	// 读取指定表达下方任意人的轻表态列表及分态计数。

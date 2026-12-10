@@ -9,12 +9,14 @@ import (
 	appaction "github.com/singaurora/exec-graph/backend/internal/application/action"
 	appcatalogue "github.com/singaurora/exec-graph/backend/internal/application/catalogue"
 	appdraft "github.com/singaurora/exec-graph/backend/internal/application/draft"
+	appexpression "github.com/singaurora/exec-graph/backend/internal/application/expression"
 	appfollowing "github.com/singaurora/exec-graph/backend/internal/application/following"
 	appgeneration "github.com/singaurora/exec-graph/backend/internal/application/generation"
 	appgraph "github.com/singaurora/exec-graph/backend/internal/application/graph"
 	appidentity "github.com/singaurora/exec-graph/backend/internal/application/identity"
 	appmedia "github.com/singaurora/exec-graph/backend/internal/application/media"
 	appnotification "github.com/singaurora/exec-graph/backend/internal/application/notification"
+	apppersonalaction "github.com/singaurora/exec-graph/backend/internal/application/personalaction"
 	appproblem "github.com/singaurora/exec-graph/backend/internal/application/problem"
 	appprofile "github.com/singaurora/exec-graph/backend/internal/application/profile"
 	appstance "github.com/singaurora/exec-graph/backend/internal/application/stance"
@@ -22,12 +24,14 @@ import (
 	httpaction "github.com/singaurora/exec-graph/backend/internal/http/endpoint/action"
 	httpcatalogue "github.com/singaurora/exec-graph/backend/internal/http/endpoint/catalogue"
 	httpdraft "github.com/singaurora/exec-graph/backend/internal/http/endpoint/draft"
+	httpexpression "github.com/singaurora/exec-graph/backend/internal/http/endpoint/expression"
 	httpfollowing "github.com/singaurora/exec-graph/backend/internal/http/endpoint/following"
 	httpgeneration "github.com/singaurora/exec-graph/backend/internal/http/endpoint/generation"
 	httpgraph "github.com/singaurora/exec-graph/backend/internal/http/endpoint/graph"
 	httpidentity "github.com/singaurora/exec-graph/backend/internal/http/endpoint/identity"
 	httpmedia "github.com/singaurora/exec-graph/backend/internal/http/endpoint/media"
 	httpnotification "github.com/singaurora/exec-graph/backend/internal/http/endpoint/notification"
+	httppersonalaction "github.com/singaurora/exec-graph/backend/internal/http/endpoint/personalaction"
 	httpproblem "github.com/singaurora/exec-graph/backend/internal/http/endpoint/problem"
 	httpprofile "github.com/singaurora/exec-graph/backend/internal/http/endpoint/profile"
 	httpstance "github.com/singaurora/exec-graph/backend/internal/http/endpoint/stance"
@@ -38,12 +42,14 @@ import (
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/action"
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/catalogue"
 	draftpersist "github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/draft"
+	expressionpersist "github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/expression"
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/following"
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/generation"
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/graph"
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/identity"
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/media"
 	notificationpersist "github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/notification"
+	personalactionpersist "github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/personalaction"
 	problempersist "github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/problem"
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/profile"
 	stancepersist "github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/stance"
@@ -104,6 +110,8 @@ func HTTP(deps *Dependencies, logger *slog.Logger) http.Handler {
 		httpdraft.New(appdraft.New(draftpersist.New(deps.DB)), identityService),
 		httpgraph.New(appgraph.New(graph.New(deps.DB)), identityService),
 		httpaction.New(appaction.New(actionStore), identityService),
+		httppersonalaction.New(apppersonalaction.New(personalactionpersist.New(deps.DB)), identityService),
+		httpexpression.New(appexpression.New(expressionpersist.New(deps.DB), analysisProvider), identityService),
 		httpstance.New(appstance.New(stancepersist.New(deps.DB)), identityService),
 		httpproblem.New(appproblem.New(problempersist.New(deps.DB), appproblem.NewAIReviewer(problemAIClient{analysisProvider})), identityService),
 		httpprofile.New(appprofile.New(profile.New(deps.DB)), identityService),

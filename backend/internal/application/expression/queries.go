@@ -1,0 +1,153 @@
+package expression
+
+import (
+	"context"
+	"strings"
+
+	"github.com/singaurora/exec-graph/backend/internal/shared/constants"
+	"github.com/singaurora/exec-graph/backend/internal/shared/fault"
+	"github.com/singaurora/exec-graph/backend/internal/shared/id"
+)
+
+// GetInfo 读取单篇表达详情：突出最终观点文本，同时附带依据行动、引文、被引用列表和已确认 AI 对话记录。
+func (s *Service) GetInfo(ctx context.Context, expressionUUID string) (ExpressionDetailView, error) {
+	if !id.Valid(expressionUUID) {
+		return ExpressionDetailView{}, fault.New(fault.Invalid, "表达标识无效")
+	}
+	expr, err := s.repo.FindExpressionByUUID(ctx, expressionUUID)
+	if err != nil {
+		return ExpressionDetailView{}, err
+	}
+	evidence, citations, citedBy, messages, err := s.repo.LoadDetailExtras(ctx, expr)
+	if err != nil {
+		return ExpressionDetailView{}, err
+	}
+	if evidence == nil {
+		evidence = []EvidenceActionView{}
+	}
+	if citations == nil {
+		citations = []CitationView{}
+	}
+	if citedBy == nil {
+		citedBy = []CitationView{}
+	}
+	return ExpressionDetailView{
+		ExpressionView:   toExpressionView(expr),
+		ConversationUUID: expr.ConversationUUID,
+		EvidenceActions:  evidence,
+		Citations:        citations,
+		CitedBy:          citedBy,
+		Messages:         toMessageViews(messages),
+	}, nil
+}
+
+// ListByGraph 分页读取某张图下的表达列表，支持关键词与排序。
+func (s *Service) ListByGraph(ctx context.Context, graphUUID, keyword, sort string, page, pageSize int) (ExpressionPage, error) {
+	if !id.Valid(graphUUID) {
+		return ExpressionPage{}, fault.New(fault.Invalid, "图标识无效")
+	}
+	normSort, err := normalizeSort(sort, "latest")
+	if err != nil {
+		return ExpressionPage{}, err
+	}
+	page, pageSize, offset := normalizePagination(page, pageSize)
+	items, total, err := s.repo.ListByGraph(ctx, graphUUID, strings.TrimSpace(keyword), normSort, offset, pageSize)
+	if err != nil {
+		return ExpressionPage{}, err
+	}
+	return toExpressionPage(items, page, pageSize, offset, total), nil
+}
+
+// ListByAuthor 分页读取指定作者发布的表达列表，支持关键词与排序。
+func (s *Service) ListByAuthor(ctx context.Context, authorUUID, keyword, sort string, page, pageSize int) (ExpressionPage, error) {
+	if !id.Valid(authorUUID) {
+		return ExpressionPage{}, fault.New(fault.Invalid, "用户标识无效")
+	}
+	normSort, err := normalizeSort(sort, "latest")
+	if err != nil {
+		return ExpressionPage{}, err
+	}
+	page, pageSize, offset := normalizePagination(page, pageSize)
+	items, total, err := s.repo.ListByAuthor(ctx, authorUUID, strings.TrimSpace(keyword), normSort, offset, pageSize)
+	if err != nil {
+		return ExpressionPage{}, err
+	}
+	return toExpressionPage(items, page, pageSize, offset, total), nil
+}
+
+// ListFeed 分页读取发现页跨图表达流，默认按被引用次数排序。
+func (s *Service) ListFeed(ctx context.Context, keyword, sort string, page, pageSize int) (ExpressionPage, error) {
+	normSort, err := normalizeSort(sort, "citations")
+	if err != nil {
+		return ExpressionPage{}, err
+	}
+	page, pageSize, offset := normalizePagination(page, pageSize)
+	items, total, err := s.repo.ListFeed(ctx, strings.TrimSpace(keyword), normSort, offset, pageSize)
+	if err != nil {
+		return ExpressionPage{}, err
+	}
+	return toExpressionPage(items, page, pageSize, offset, total), nil
+}
+
+// GraphNetwork 读取某张图的完整引文关系网络（节点为表达，边为他人引用），用于「探索」画布。
+func (s *Service) GraphNetwork(ctx context.Context, graphUUID string) (GraphNetworkView, error) {
+	if !id.Valid(graphUUID) {
+		return GraphNetworkView{}, fault.New(fault.Invalid, "图标识无效")
+	}
+	exprs, cites, err := s.repo.LoadGraphNetwork(ctx, graphUUID)
+	if err != nil {
+		return GraphNetworkView{}, err
+	}
+	views := make([]ExpressionView, 0, len(exprs))
+	for _, e := range exprs {
+		views = append(views, toExpressionView(e))
+	}
+	if cites == nil {
+		cites = []CitationView{}
+	}
+	return GraphNetworkView{
+		GraphUUID:   graphUUID,
+		Expressions: views,
+		Citations:   cites,
+	}, nil
+}
+
+func normalizeSort(raw, fallback string) (string, error) {
+	s := strings.TrimSpace(raw)
+	if s == "" {
+		return fallback, nil
+	}
+	switch s {
+	case "latest", "citations", "recent":
+		return s, nil
+	default:
+		return "", fault.New(fault.Invalid, "排序方式不合法")
+	}
+}
+
+func normalizePagination(page, pageSize int) (int, int, int) {
+	if page < 1 {
+		page = 1
+	}
+	if pageSize <= 0 {
+		pageSize = defaultExprPageSize
+	}
+	if pageSize > constants.MaxPageSize {
+		pageSize = constants.MaxPageSize
+	}
+	return page, pageSize, (page - 1) * pageSize
+}
+
+func toExpressionPage(items []StoredExpression, page, pageSize, offset int, total int64) ExpressionPage {
+	views := make([]ExpressionView, 0, len(items))
+	for _, item := range items {
+		views = append(views, toExpressionView(item))
+	}
+	return ExpressionPage{
+		Items:    views,
+		Page:     page,
+		PageSize: pageSize,
+		Total:    total,
+		HasMore:  int64(offset+len(views)) < total,
+	}
+}

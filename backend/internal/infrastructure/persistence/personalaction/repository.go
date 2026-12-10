@@ -1,0 +1,335 @@
+// Package personalaction 实现个人行动库的 MySQL/GORM 持久化仓储。
+package personalaction
+
+import (
+	"context"
+	"errors"
+	"net/url"
+	"strings"
+	"time"
+
+	app "github.com/singaurora/exec-graph/backend/internal/application/personalaction"
+	"github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/model"
+	"github.com/singaurora/exec-graph/backend/internal/shared/fault"
+	"github.com/singaurora/exec-graph/backend/internal/shared/timezone"
+	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
+)
+
+// Repository 持有 GORM 数据库句柄。
+type Repository struct {
+	db *gorm.DB
+}
+
+// New 创建个人行动库仓储。
+func New(db *gorm.DB) *Repository {
+	return &Repository{db: db}
+}
+
+// Create 在事务内写入个人行动记录及其图片附件，并校验站内资产归属。
+func (r *Repository) Create(ctx context.Context, record app.Record, images []app.ImageInput) (app.Record, error) {
+	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		row := model.PersonalAction{
+			UUID:       record.UUID,
+			AuthorUUID: record.AuthorUUID,
+			Title:      record.Title,
+			Markdown:   record.Markdown,
+			Version:    1,
+			CreatedAt:  record.CreatedAt,
+			UpdatedAt:  record.UpdatedAt,
+		}
+		if err := tx.Create(&row).Error; err != nil {
+			return err
+		}
+		return replaceImages(tx, record.UUID, record.AuthorUUID, images)
+	})
+	if err != nil {
+		return app.Record{}, err
+	}
+	return r.FindByUUID(ctx, record.UUID)
+}
+
+// Update 在事务内校验归属与版本号，更新行动内容并替换图片附件。
+func (r *Repository) Update(ctx context.Context, actionUUID, authorUUID, title, markdown string, expectedVersion uint32, images []app.ImageInput) (app.Record, error) {
+	now := timezone.InChina(time.Now())
+	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		var row model.PersonalAction
+		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
+			Where("uuid = ? AND deleted_at IS NULL", actionUUID).
+			First(&row).Error; err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return fault.New(fault.NotFound, "行动不存在")
+			}
+			return err
+		}
+		if row.AuthorUUID != authorUUID {
+			return fault.New(fault.Forbidden, "只能修改自己的行动")
+		}
+		if row.Version != expectedVersion {
+			return fault.New(fault.Conflict, "行动已更新，请刷新后重试")
+		}
+		if err := tx.Model(&model.PersonalAction{}).
+			Where("id = ?", row.ID).
+			Updates(map[string]any{
+				"title":      title,
+				"markdown":   markdown,
+				"version":    row.Version + 1,
+				"updated_at": now,
+			}).Error; err != nil {
+			return err
+		}
+		return replaceImages(tx, actionUUID, authorUUID, images)
+	})
+	if err != nil {
+		return app.Record{}, err
+	}
+	return r.FindByUUID(ctx, actionUUID)
+}
+
+// SoftDelete 逻辑删除作者本人的行动，不触碰已发布表达。
+func (r *Repository) SoftDelete(ctx context.Context, actionUUID, authorUUID string) error {
+	now := timezone.InChina(time.Now())
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		var row model.PersonalAction
+		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
+			Where("uuid = ? AND deleted_at IS NULL", actionUUID).
+			First(&row).Error; err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return fault.New(fault.NotFound, "行动不存在")
+			}
+			return err
+		}
+		if row.AuthorUUID != authorUUID {
+			return fault.New(fault.Forbidden, "只能删除自己的行动")
+		}
+		return tx.Model(&model.PersonalAction{}).Where("id = ?", row.ID).Update("deleted_at", now).Error
+	})
+}
+
+// FindByUUID 读取单条未删除行动并装配作者、图片及被表达引用计数。
+func (r *Repository) FindByUUID(ctx context.Context, actionUUID string) (app.Record, error) {
+	var row model.PersonalAction
+	if err := r.db.WithContext(ctx).Where("uuid = ? AND deleted_at IS NULL", actionUUID).First(&row).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return app.Record{}, fault.New(fault.NotFound, "行动不存在")
+		}
+		return app.Record{}, err
+	}
+	records, err := r.hydrate(ctx, []model.PersonalAction{row})
+	if err != nil || len(records) == 0 {
+		return app.Record{}, err
+	}
+	return records[0], nil
+}
+
+// ListByAuthor 分页读取指定用户的公开行动库，支持多词关键词过滤且标题命中优先。
+func (r *Repository) ListByAuthor(ctx context.Context, authorUUID, keyword string, offset, limit int) ([]app.Record, int64, error) {
+	base := r.db.WithContext(ctx).Model(&model.PersonalAction{}).
+		Where("author_uuid = ? AND deleted_at IS NULL", authorUUID)
+	terms := searchTerms(keyword)
+	for _, term := range terms {
+		like := "%" + escapeLike(term) + "%"
+		base = base.Where("(title LIKE ? ESCAPE '\\\\' OR markdown LIKE ? ESCAPE '\\\\')", like, like)
+	}
+	var total int64
+	if err := base.Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+	if total == 0 {
+		return []app.Record{}, 0, nil
+	}
+	query := base
+	if len(terms) > 0 {
+		firstLike := "%" + escapeLike(terms[0]) + "%"
+		query = query.Order(clause.Expr{SQL: "CASE WHEN title LIKE ? ESCAPE '\\\\' THEN 0 ELSE 1 END ASC", Vars: []any{firstLike}})
+	}
+	var rows []model.PersonalAction
+	if err := query.Order("created_at DESC, id DESC").Offset(offset).Limit(limit).Find(&rows).Error; err != nil {
+		return nil, 0, err
+	}
+	records, err := r.hydrate(ctx, rows)
+	return records, total, err
+}
+
+// ListLinkedExpressions 读取将该行动作为依据的未删除公开表达摘要。
+func (r *Repository) ListLinkedExpressions(ctx context.Context, actionUUID string) ([]app.LinkedExpressionSummary, error) {
+	type linkedRow struct {
+		UUID       string    `gorm:"column:uuid"`
+		GraphUUID  string    `gorm:"column:graph_uuid"`
+		GraphTitle string    `gorm:"column:graph_title"`
+		Title      string    `gorm:"column:title"`
+		CreatedAt  time.Time `gorm:"column:created_at"`
+	}
+	var rows []linkedRow
+	err := r.db.WithContext(ctx).
+		Table("expression_actions AS ea").
+		Select("e.uuid, e.graph_uuid, g.title AS graph_title, e.title, e.created_at").
+		Joins("INNER JOIN expressions AS e ON e.uuid = ea.expression_uuid AND e.deleted_at IS NULL").
+		Joins("INNER JOIN graphs AS g ON g.uuid = e.graph_uuid AND g.deleted_at IS NULL").
+		Where("ea.action_uuid = ?", actionUUID).
+		Order("e.created_at DESC, e.id DESC").
+		Scan(&rows).Error
+	if err != nil {
+		return nil, err
+	}
+	out := make([]app.LinkedExpressionSummary, 0, len(rows))
+	for _, row := range rows {
+		out = append(out, app.LinkedExpressionSummary{
+			UUID:       row.UUID,
+			GraphUUID:  row.GraphUUID,
+			GraphTitle: row.GraphTitle,
+			Title:      row.Title,
+			CreatedAt:  timezone.InChina(row.CreatedAt).Format(time.RFC3339),
+		})
+	}
+	return out, nil
+}
+
+func (r *Repository) hydrate(ctx context.Context, rows []model.PersonalAction) ([]app.Record, error) {
+	if len(rows) == 0 {
+		return []app.Record{}, nil
+	}
+	actionIDs := make([]string, 0, len(rows))
+	authorSet := map[string]struct{}{}
+	for _, row := range rows {
+		actionIDs = append(actionIDs, row.UUID)
+		authorSet[row.AuthorUUID] = struct{}{}
+	}
+	authorIDs := make([]string, 0, len(authorSet))
+	for id := range authorSet {
+		authorIDs = append(authorIDs, id)
+	}
+	var users []model.User
+	if err := r.db.WithContext(ctx).Where("uuid IN ?", authorIDs).Find(&users).Error; err != nil {
+		return nil, err
+	}
+	userMap := make(map[string]*app.AuthorSummary, len(users))
+	for _, u := range users {
+		avatar := ""
+		if u.AvatarAssetUUID != nil && *u.AvatarAssetUUID != "" {
+			avatar = mediaURL(*u.AvatarAssetUUID)
+		}
+		userMap[u.UUID] = &app.AuthorSummary{UUID: u.UUID, Name: u.Name, Avatar: avatar}
+	}
+	var imgs []model.PersonalActionImage
+	if err := r.db.WithContext(ctx).Where("action_uuid IN ?", actionIDs).Order("position ASC").Find(&imgs).Error; err != nil {
+		return nil, err
+	}
+	imgMap := make(map[string][]app.ImageView, len(actionIDs))
+	for _, img := range imgs {
+		view := app.ImageView{Alt: img.AltText}
+		if img.AssetUUID != nil && *img.AssetUUID != "" {
+			view.AssetUUID = *img.AssetUUID
+			view.URL = mediaURL(*img.AssetUUID)
+		} else if img.ExternalURL != nil {
+			view.URL = *img.ExternalURL
+		}
+		imgMap[img.ActionUUID] = append(imgMap[img.ActionUUID], view)
+	}
+	type countRow struct {
+		ActionUUID string `gorm:"column:action_uuid"`
+		Total      int    `gorm:"column:total"`
+	}
+	var counts []countRow
+	if err := r.db.WithContext(ctx).
+		Table("expression_actions AS ea").
+		Select("ea.action_uuid, COUNT(*) AS total").
+		Joins("INNER JOIN expressions AS e ON e.uuid = ea.expression_uuid AND e.deleted_at IS NULL").
+		Where("ea.action_uuid IN ?", actionIDs).
+		Group("ea.action_uuid").
+		Scan(&counts).Error; err != nil {
+		return nil, err
+	}
+	countMap := make(map[string]int, len(counts))
+	for _, c := range counts {
+		countMap[c.ActionUUID] = c.Total
+	}
+	out := make([]app.Record, 0, len(rows))
+	for _, row := range rows {
+		out = append(out, app.Record{
+			UUID:            row.UUID,
+			AuthorUUID:      row.AuthorUUID,
+			Author:          userMap[row.AuthorUUID],
+			Title:           row.Title,
+			Markdown:        row.Markdown,
+			Images:          imgMap[row.UUID],
+			ExpressionCount: countMap[row.UUID],
+			Version:         row.Version,
+			CreatedAt:       row.CreatedAt,
+			UpdatedAt:       row.UpdatedAt,
+		})
+	}
+	return out, nil
+}
+
+func replaceImages(tx *gorm.DB, actionUUID, authorUUID string, images []app.ImageInput) error {
+	if err := tx.Where("action_uuid = ?", actionUUID).Delete(&model.PersonalActionImage{}).Error; err != nil {
+		return err
+	}
+	if len(images) == 0 {
+		return nil
+	}
+	var assetIDs []string
+	for _, img := range images {
+		if img.AssetUUID != "" {
+			assetIDs = append(assetIDs, img.AssetUUID)
+		}
+	}
+	if len(assetIDs) > 0 {
+		var assets []model.MediaAsset
+		if err := tx.Where("uuid IN ? AND uploader_uuid = ?", assetIDs, authorUUID).Find(&assets).Error; err != nil {
+			return err
+		}
+		found := make(map[string]struct{}, len(assets))
+		for _, a := range assets {
+			found[a.UUID] = struct{}{}
+		}
+		for _, id := range assetIDs {
+			if _, ok := found[id]; !ok {
+				return fault.New(fault.Forbidden, "只能使用本人上传的图片")
+			}
+		}
+	}
+	rows := make([]model.PersonalActionImage, 0, len(images))
+	for i, img := range images {
+		row := model.PersonalActionImage{ActionUUID: actionUUID, Position: uint16(i + 1), AltText: img.AltText}
+		if img.AssetUUID != "" {
+			v := img.AssetUUID
+			row.AssetUUID = &v
+		} else {
+			v := img.ExternalURL
+			row.ExternalURL = &v
+		}
+		rows = append(rows, row)
+	}
+	return tx.Create(&rows).Error
+}
+
+func mediaURL(assetUUID string) string {
+	return "/api/commands/media/file?assetUuid=" + url.QueryEscape(assetUUID)
+}
+
+func searchTerms(raw string) []string {
+	fields := strings.Fields(strings.ToLower(strings.TrimSpace(raw)))
+	if len(fields) == 0 {
+		return nil
+	}
+	seen := make(map[string]struct{}, len(fields))
+	terms := make([]string, 0, len(fields))
+	for _, f := range fields {
+		if _, ok := seen[f]; ok {
+			continue
+		}
+		seen[f] = struct{}{}
+		terms = append(terms, f)
+		if len(terms) >= 8 {
+			break
+		}
+	}
+	return terms
+}
+
+func escapeLike(value string) string {
+	r := strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
+	return r.Replace(value)
+}

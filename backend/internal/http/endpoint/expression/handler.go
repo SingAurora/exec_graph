@@ -1,0 +1,125 @@
+// Package expression 提供论文式表达、三前提 AI 推理与引文图谱的 HTTP 适配层。
+package expression
+
+import (
+	"context"
+	"strconv"
+	"strings"
+
+	"github.com/gin-gonic/gin"
+	app "github.com/singaurora/exec-graph/backend/internal/application/expression"
+	"github.com/singaurora/exec-graph/backend/internal/application/identity"
+	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/common"
+	"github.com/singaurora/exec-graph/backend/internal/shared/constants"
+)
+
+// Handler 持有表达应用服务与身份验证服务。
+type Handler struct {
+	service *app.Service
+	auth    *identity.Service
+}
+
+// New 创建表达 HTTP 处理器。
+func New(service *app.Service, auth *identity.Service) *Handler {
+	return &Handler{service: service, auth: auth}
+}
+
+// Generate 基于图规范、个人行动依据、他人引用与对话输入，调用平台固定 AI 推理生成候选表达。
+func (h *Handler) Generate(c *gin.Context) {
+	common.CommandWithTimeout(c, h.auth, constants.AITimeout+constants.HTTPRequestTimeout, func(ctx context.Context, actor identity.Actor, idempKey string, input app.GenerateInput) (app.GenerateResult, error) {
+		if strings.TrimSpace(input.RequestKey) == "" && strings.TrimSpace(idempKey) != "" {
+			input.RequestKey = strings.TrimSpace(idempKey)
+		}
+		return h.service.Generate(ctx, actor.UserID, input)
+	})
+}
+
+// Create 确认一轮成功的 AI 推理结果并正式发布新表达。
+func (h *Handler) Create(c *gin.Context) {
+	common.Mutation(c, h.auth, func(ctx context.Context, actor identity.Actor, input app.CreateInput) (app.ExpressionView, error) {
+		return h.service.Create(ctx, actor.UserID, input)
+	})
+}
+
+// Update 确认继续对话的新一轮 AI 生成结果并更新已有表达。
+func (h *Handler) Update(c *gin.Context) {
+	common.Mutation(c, h.auth, func(ctx context.Context, actor identity.Actor, input app.UpdateInput) (app.ExpressionView, error) {
+		return h.service.Update(ctx, actor.UserID, input)
+	})
+}
+
+// Delete 删除作者本人的表达。
+func (h *Handler) Delete(c *gin.Context) {
+	common.Mutation(c, h.auth, func(ctx context.Context, actor identity.Actor, input app.DeleteInput) (app.DeleteResult, error) {
+		if err := h.service.Delete(ctx, actor.UserID, input); err != nil {
+			return app.DeleteResult{}, err
+		}
+		return app.DeleteResult{Deleted: true}, nil
+	})
+}
+
+// GetInfo 读取单篇表达详情（最终文本 + 可展开的依据行动、引用、被引用及 AI 推理对话）。
+func (h *Handler) GetInfo(c *gin.Context) {
+	exprUUID := strings.TrimSpace(c.Query("expressionUuid"))
+	out, err := h.service.GetInfo(c.Request.Context(), exprUUID)
+	if err != nil {
+		common.Fail(c, err)
+		return
+	}
+	common.Reply(c, out)
+}
+
+// List 分页读取某张图下的表达列表。
+func (h *Handler) List(c *gin.Context) {
+	graphUUID := strings.TrimSpace(c.Query("graphUuid"))
+	keyword := c.Query("keyword")
+	sort := c.Query("sort")
+	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
+	pageSize, _ := strconv.Atoi(c.DefaultQuery("pageSize", "20"))
+	out, err := h.service.ListByGraph(c.Request.Context(), graphUUID, keyword, sort, page, pageSize)
+	if err != nil {
+		common.Fail(c, err)
+		return
+	}
+	common.Reply(c, out)
+}
+
+// ProfileList 分页读取指定作者的表达列表。
+func (h *Handler) ProfileList(c *gin.Context) {
+	userUUID := strings.TrimSpace(c.Query("userUuid"))
+	keyword := c.Query("keyword")
+	sort := c.Query("sort")
+	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
+	pageSize, _ := strconv.Atoi(c.DefaultQuery("pageSize", "20"))
+	out, err := h.service.ListByAuthor(c.Request.Context(), userUUID, keyword, sort, page, pageSize)
+	if err != nil {
+		common.Fail(c, err)
+		return
+	}
+	common.Reply(c, out)
+}
+
+// FeedList 分页读取发现页跨图表达流。
+func (h *Handler) FeedList(c *gin.Context) {
+	keyword := c.Query("keyword")
+	sort := c.Query("sort")
+	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
+	pageSize, _ := strconv.Atoi(c.DefaultQuery("pageSize", "20"))
+	out, err := h.service.ListFeed(c.Request.Context(), keyword, sort, page, pageSize)
+	if err != nil {
+		common.Fail(c, err)
+		return
+	}
+	common.Reply(c, out)
+}
+
+// GraphNetwork 读取某张图的完整引文关系网络，供「探索」画布展示。
+func (h *Handler) GraphNetwork(c *gin.Context) {
+	graphUUID := strings.TrimSpace(c.Query("graphUuid"))
+	out, err := h.service.GraphNetwork(c.Request.Context(), graphUUID)
+	if err != nil {
+		common.Fail(c, err)
+		return
+	}
+	common.Reply(c, out)
+}

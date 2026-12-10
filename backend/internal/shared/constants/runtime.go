@@ -48,6 +48,10 @@ const (
 	ProblemPageSize = 20
 	// ProblemAnswerPageSize 限制问题回答演进列表单页条数。
 	ProblemAnswerPageSize = 30
+	// MaxPageSize 限制列表分页单页最大条数。
+	MaxPageSize = 50
+	// ExpressionMaxTitleRunes 限制论文式表达标题的 Unicode 码点数。
+	ExpressionMaxTitleRunes = 64
 	// DependencyTimeout 限制启动探测和数据库连接等待。
 	DependencyTimeout = 5 * time.Second
 	// HTTPHeaderTimeout 限制请求头等待。
