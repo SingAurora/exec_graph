@@ -1,6 +1,6 @@
 import { MessageCircle, Target, UsersRound } from 'lucide-react'
 import { useInfiniteQuery } from '@tanstack/react-query'
-import { useMemo, useState } from 'react'
+import { type CSSProperties, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { getActionExpression } from '../../../entities/action/lib/expressions'
 import { getPublishedExpressions } from '../../../entities/action/lib/published'
 import type { ActionDocumentMode, ActionNode } from '../../../entities/action/model/types'
@@ -287,42 +287,74 @@ export function Discovery({
     if (found) onOpenNode(found, 'expression')
   }
 
+  const headerRef = useRef<HTMLDivElement>(null)
+  const [headerHeight, setHeaderHeight] = useState(104)
+  useLayoutEffect(() => {
+    const element = headerRef.current
+    if (!element) return
+    const update = () => setHeaderHeight(element.getBoundingClientRect().height)
+    update()
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', update)
+      return () => window.removeEventListener('resize', update)
+    }
+    const observer = new ResizeObserver(update)
+    observer.observe(element)
+    window.addEventListener('resize', update)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', update)
+    }
+  }, [tab, showRecentGraphs, compactTop])
+
   const activeTabLoading = tab === 'expressions' ? isLoading : tab === 'problems' ? problemsLoading : usersLoading
 
   return (
-    <section>
+    <section style={{ '--discovery-sticky-top': `${headerHeight + 4}px` } as CSSProperties}>
       <TabsRoot value={tab} onValueChange={(value) => setTab(value as 'expressions' | 'problems' | 'users')}>
-        <div className={compactTop
-          ? 'sticky top-0 z-20 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 bg-paper pt-3 pb-2'
-          : 'sticky top-0 z-20 mt-[23px] flex flex-wrap items-center justify-between gap-x-6 gap-y-2 bg-paper pb-1'}
+        <div
+          ref={headerRef}
+          className={compactTop
+            ? 'sticky top-0 z-20 bg-paper pt-3 pb-3'
+            : 'sticky top-0 z-20 mt-[23px] bg-paper pb-3'}
         >
           <TabsList showDivider={false} compact>
             <TabsTrigger value="expressions"><span className="inline-flex items-center gap-1.5"><MessageCircle size={16} />表达</span></TabsTrigger>
             <TabsTrigger value="problems"><span className="inline-flex items-center gap-1.5"><Target size={16} />问题</span></TabsTrigger>
             <TabsTrigger value="users"><span className="inline-flex items-center gap-1.5"><UsersRound size={16} />用户</span></TabsTrigger>
           </TabsList>
-          {tab === 'expressions' && (
+          <div className={showRecentGraphs ? 'mt-3 grid grid-cols-[minmax(0,1fr)_220px] gap-7 max-[800px]:grid-cols-1' : 'mt-3'}>
             <div className="flex flex-wrap items-center gap-2.5">
-              <ExpressionSortFilter value={expressionSort} onChange={setExpressionSort} />
-              <DiscoverySearch label="表达" placeholder="搜索表达标题或正文" value={query} onChange={setQuery} onSubmit={() => setSubmittedQuery(query.trim())} onClear={() => { setQuery(''); setSubmittedQuery('') }} />
+              {tab === 'expressions' && (
+                <>
+                  <div className="min-w-0 flex-1">
+                    <DiscoverySearch label="表达" placeholder="搜索表达标题或正文" value={query} size="wide" onChange={setQuery} onSubmit={() => setSubmittedQuery(query.trim())} onClear={() => { setQuery(''); setSubmittedQuery('') }} />
+                  </div>
+                  <ExpressionSortFilter value={expressionSort} onChange={setExpressionSort} size="wide" />
+                </>
+              )}
+              {tab === 'problems' && (
+                <>
+                  <div className="min-w-0 flex-1">
+                    <DiscoverySearch label="问题" placeholder="搜索问题标题或规则" value={problemQuery} size="wide" onChange={setProblemQuery} onSubmit={() => setSubmittedProblemQuery(problemQuery.trim())} onClear={() => { setProblemQuery(''); setSubmittedProblemQuery('') }} />
+                  </div>
+                  <ProblemSortFilter value={problemSort} onChange={setProblemSort} size="wide" />
+                </>
+              )}
+              {tab === 'users' && (
+                <>
+                  <div className="min-w-0 flex-1">
+                    <DiscoverySearch label="用户" placeholder="搜索用户昵称或简介" value={userQuery} size="wide" onChange={setUserQuery} onSubmit={() => setSubmittedUserQuery(userQuery.trim())} onClear={() => { setUserQuery(''); setSubmittedUserQuery('') }} />
+                  </div>
+                  <UserSortFilter value={userSort} onChange={setUserSort} size="wide" />
+                </>
+              )}
             </div>
-          )}
-          {tab === 'problems' && (
-            <div className="flex flex-wrap items-center gap-2.5">
-              <ProblemSortFilter value={problemSort} onChange={setProblemSort} />
-              <DiscoverySearch label="问题" placeholder="搜索问题标题或规则" value={problemQuery} onChange={setProblemQuery} onSubmit={() => setSubmittedProblemQuery(problemQuery.trim())} onClear={() => { setProblemQuery(''); setSubmittedProblemQuery('') }} />
-            </div>
-          )}
-          {tab === 'users' && (
-            <div className="flex flex-wrap items-center gap-2.5">
-              <UserSortFilter value={userSort} onChange={setUserSort} />
-              <DiscoverySearch label="用户" placeholder="搜索用户昵称或简介" value={userQuery} onChange={setUserQuery} onSubmit={() => setSubmittedUserQuery(userQuery.trim())} onClear={() => { setUserQuery(''); setSubmittedUserQuery('') }} />
-            </div>
-          )}
+          </div>
         </div>
-        {tab === 'expressions' && submittedQuery && !isLoading && <p className="mt-3 px-1 text-xs leading-5 text-muted">找到 {expressionTotal} 条表达</p>}
-        {tab === 'problems' && submittedProblemQuery && !problemsLoading && <p className="mt-3 px-1 text-xs leading-5 text-muted">找到 {problemTotal} 个问题</p>}
-        {tab === 'users' && submittedUserQuery && !usersLoading && <p className="mt-3 px-1 text-xs leading-5 text-muted">找到 {userTotal} 位用户</p>}
+        {tab === 'expressions' && submittedQuery && !isLoading && <p className="mt-1 px-1 text-xs leading-5 text-muted">找到 {expressionTotal} 条表达</p>}
+        {tab === 'problems' && submittedProblemQuery && !problemsLoading && <p className="mt-1 px-1 text-xs leading-5 text-muted">找到 {problemTotal} 个问题</p>}
+        {tab === 'users' && submittedUserQuery && !usersLoading && <p className="mt-1 px-1 text-xs leading-5 text-muted">找到 {userTotal} 位用户</p>}
         {tab === 'expressions' && remoteFeed && isLoading && <div className="pt-5"><ListSkeleton rows={3} /></div>}
         {tab === 'expressions' && remoteFeed && error && <p className="mt-4 px-1 text-sm text-coral">{error.message}</p>}
         {tab === 'problems' && remoteFeed && problemsLoading && <div className="pt-5"><ListSkeleton rows={3} /></div>}

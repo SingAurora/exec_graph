@@ -113,7 +113,7 @@ export function RecentGraphsAside({ items, active = true, remote = false, onOpen
   }
 
   return (
-    <aside className="sticky top-16 mt-4 min-w-0 rounded-lg bg-soft p-4">
+    <aside className="sticky top-[var(--discovery-sticky-top,4rem)] mt-2 min-w-0 rounded-lg bg-soft p-4 max-[800px]:static">
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-sm font-semibold leading-6" id="discovery-recent-graphs">近期活跃的图</h2>
         {(baseItems.length > 0 || totalCount > 0) && (

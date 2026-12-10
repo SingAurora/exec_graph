@@ -1,7 +1,9 @@
 import { describe, expect, test } from 'bun:test'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ProblemSortFilter } from '../../../entities/problem/ui/ProblemSortFilter.tsx'
+import { Discovery } from './Discovery.tsx'
 import { DiscoveryProblemList } from './DiscoveryProblemList.tsx'
 
 const makeBestAnswer = (overrides = {}) => ({
@@ -104,5 +106,30 @@ describe('DiscoveryProblemList', () => {
     expect(renderSort('recent')).toContain('最近演进')
     expect(renderSort('answers')).toContain('回答最多')
     expect(renderSort('latest')).toContain('最新发起')
+  })
+
+  test('renders Discovery search and sort on a dedicated row with search on the left and sort on the right', () => {
+    const html = renderToStaticMarkup(
+      createElement(
+        QueryClientProvider,
+        { client: new QueryClient() },
+        createElement(Discovery, {
+          actions: [],
+          problems: [],
+          graphs: [],
+          users: [],
+          active: true,
+          onOpenNode() {},
+          onOpenGraph() {},
+        }),
+      ),
+    )
+    const tabsEnd = html.indexOf('用户</span></button>')
+    const searchPos = html.indexOf('placeholder="搜索表达标题或正文"')
+    const sortPos = html.indexOf('title="表达排序"')
+    expect(tabsEnd).toBeGreaterThan(-1)
+    expect(searchPos).toBeGreaterThan(tabsEnd)
+    expect(sortPos).toBeGreaterThan(searchPos)
+    expect(html).toContain('h-10 w-full px-3')
   })
 })
