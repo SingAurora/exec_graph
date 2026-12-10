@@ -32,10 +32,11 @@ type Props = {
   onOpenReference?: (reference: ActionReference) => void
   onSetGraphFollow: (id: string, following: boolean) => boolean | Promise<boolean>
   onSetUserFollow: (id: string, following: boolean) => boolean | Promise<boolean>
+  onSetProblemFollow?: (id: string, following: boolean) => boolean | Promise<boolean>
 }
 
 /** 关注问题带来有效回答与规则更新，关注用户带来新引用。 */
-export function Following({ scope, active, initialTab = 'expressions', sources: sourcesProp, onOpenGraph, onOpenProblem, onOpenNode, onOpenReference, onSetGraphFollow, onSetUserFollow }: Props) {
+export function Following({ scope, active, initialTab = 'expressions', sources: sourcesProp, onOpenGraph, onOpenProblem, onOpenNode, onOpenReference, onSetGraphFollow, onSetUserFollow, onSetProblemFollow }: Props) {
   const [tab, setTab] = useState<FollowingTab>(initialTab)
   const client = useQueryClient()
   const scrollPositions = useRef<Partial<Record<FollowingTab, number>>>({})
@@ -229,7 +230,7 @@ export function Following({ scope, active, initialTab = 'expressions', sources: 
         {currentNotificationType && <button className="text-button text-xs" type="button" disabled={readAll.isPending || !currentUnread} onClick={handleReadAll}>全部已读</button>}
       </div>
       <TabsContent value="expressions" keepMounted className="pt-2">{loading(expressions) ?? <ActionPostList nodes={visibleExpressionNodes} actions={expressionActions} users={displayUsers} mode="expression" infinite={false} showEnd showMetrics={false} active={active && tab === 'expressions'} unreadNodeUuids={unreadExpressionNodes} onExplore={(node, mode) => { markNodeRead(node); onOpenNode(node, mode) }} renderPrimary={renderExpressionGraph} renderTrailing={renderExpressionTrailing} />}</TabsContent>
-      <TabsContent value="problems" keepMounted className="pt-2"><FollowedProblemList scope={scope} active={active && tab === 'problems'} onOpenGraph={onOpenGraph} onOpenProblem={onOpenProblem} /></TabsContent>
+      <TabsContent value="problems" keepMounted className="pt-2"><FollowedProblemList scope={scope} active={active && tab === 'problems'} followingProblemUuids={source.problemUuids} onOpenGraph={onOpenGraph} onOpenProblem={onOpenProblem} onSetProblemFollow={onSetProblemFollow} /></TabsContent>
       <TabsContent value="citations" keepMounted className="pt-2">{loading(citations) ?? <CitationList references={citationReferences} users={displayUsers} active={active && tab === 'citations'} infinite={false} showEnd unreadTargetUuids={unreadCitationNodes} onExplore={(reference) => { markCitationRead(reference); if (onOpenReference) onOpenReference(reference); else onOpenNode(reference.target, 'expression') }} onOpenSource={(reference) => { markCitationRead(reference); onOpenNode(reference.source, 'expression') }} renderContext={citationContext} renderTrailing={renderCitationTrailing} />}</TabsContent>
       <TabsContent value="graphs" keepMounted className="pt-2">{loading(graphsQuery) ?? <FollowedDirectory kind="graphs" graphs={graphsQuery.data?.items ?? []} users={followedUsers} actions={expressionActions} onOpenGraph={onOpenGraph} onSetGraphFollow={onSetGraphFollow} onSetUserFollow={onSetUserFollow} followingGraphUuids={source.graphUuids} followingUserUuids={source.userUuids} />}</TabsContent>
       <TabsContent value="users" keepMounted className="pt-2">{loading(usersQuery) ?? <FollowedDirectory kind="users" graphs={graphsQuery.data?.items ?? []} users={followedUsers} actions={expressionActions} onOpenGraph={onOpenGraph} onSetGraphFollow={onSetGraphFollow} onSetUserFollow={onSetUserFollow} followingGraphUuids={source.graphUuids} followingUserUuids={source.userUuids} />}</TabsContent>

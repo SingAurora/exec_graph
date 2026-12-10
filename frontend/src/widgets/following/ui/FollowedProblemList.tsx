@@ -1,7 +1,9 @@
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
 import { followingTabKeys, readFollowingProblems } from '../../../entities/following/api/following'
-import { ProblemListRow } from '../../../entities/problem/ui/ProblemListRow'
+import { GraphContextLink } from '../../../entities/graph/ui/GraphContextLink'
+import { FollowButton } from '../../../features/follow/ui/FollowButton'
+import { getMarkdownSummary } from '../../../shared/lib/markdownSummary'
 import { firstLevelPageCache } from '../../../shared/lib/query-cache'
 import { observeListEnd } from '../../../shared/lib/useInfiniteList'
 import { EmptyState } from '../../../shared/ui/empty-state/EmptyState'
@@ -11,12 +13,14 @@ import { ListSkeleton } from '../../../shared/ui/ListSkeleton'
 type Props = {
   scope: string
   active: boolean
+  followingProblemUuids?: string[]
   onOpenGraph: (graphUuid: string) => void
   onOpenProblem: (graphUuid: string, problemUuid: string, throughUpdateUuid?: string) => void
+  onSetProblemFollow?: (id: string, following: boolean) => boolean | Promise<boolean>
 }
 
-/** 展示当前账号关注的问题，滚动到底时读取下一页。 */
-export function FollowedProblemList({ scope, active, onOpenGraph, onOpenProblem }: Props) {
+/** 展示当前账号关注的问题，与关注用户／图列表保持一致的简洁结构。 */
+export function FollowedProblemList({ scope, active, followingProblemUuids = [], onOpenGraph, onOpenProblem, onSetProblemFollow }: Props) {
   const endRef = useRef<HTMLParagraphElement>(null)
   const { data, isLoading, isError, error, hasNextPage, isFetching, fetchNextPage, refetch } = useInfiniteQuery({
     queryKey: followingTabKeys.problems(scope),
@@ -50,25 +54,38 @@ export function FollowedProblemList({ scope, active, onOpenGraph, onOpenProblem 
     )
   }
   return (
-    <>
-      <section className="divide-y divide-line/60">
-        {items.map((problem) => (
-          <ProblemListRow
-            key={problem.uuid}
-            problem={problem}
-            onOpen={() => onOpenProblem(problem.graphUuid, problem.uuid, problem.latestUpdateUuid)}
-            onOpenGraph={onOpenGraph}
-            updates={problem.latestUpdateUuid && (
-              <>
-                {problem.unreadAnswerCount > 0 && <span>{problem.unreadAnswerCount} 条新回答</span>}
-                {problem.bestUpdated && <span>最佳已更新</span>}
-                {problem.ruleUpdated && <span>规则已更新</span>}
-              </>
-            )}
-          />
-        ))}
-      </section>
+    <section>
+      <ul className="divide-y divide-line/60">
+        {items.map((problem) => {
+          const rule = getMarkdownSummary(problem.ruleText)
+          return (
+            <li key={problem.uuid} className="flex items-center gap-4 py-4" data-problem-id={problem.uuid}>
+              <div className="grid min-w-0 flex-1 gap-1">
+                <button
+                  type="button"
+                  className="max-w-full cursor-pointer truncate rounded-sm border-0 bg-transparent p-0 text-left text-base font-semibold leading-6 text-ink transition-colors hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+                  onClick={() => onOpenProblem(problem.graphUuid, problem.uuid, problem.latestUpdateUuid)}
+                >
+                  {problem.title}
+                </button>
+                <p className="truncate text-sm leading-6 text-copy">{rule || '暂无规则'}</p>
+                <div className="pt-0.5">
+                  <GraphContextLink id={problem.graphUuid} title={problem.graphTitle} onOpen={onOpenGraph} />
+                </div>
+              </div>
+              {onSetProblemFollow && (
+                <FollowButton
+                  kind="problem"
+                  name={problem.title}
+                  following={followingProblemUuids.includes(problem.uuid)}
+                  onChange={(next) => onSetProblemFollow(problem.uuid, next)}
+                />
+              )}
+            </li>
+          )
+        })}
+      </ul>
       <ListEnd ref={endRef} hasMore={hasNextPage && !isFetching} className="py-7" />
-    </>
+    </section>
   )
 }

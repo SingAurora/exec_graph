@@ -379,6 +379,10 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
             navigate('problem?' + params.toString())
           }}
           onSetGraphFollow={setGraphFollow} onSetUserFollow={setUserFollow}
+          onSetProblemFollow={async (targetProblemUuid, following) => {
+            await commands.followUpdate.mutateAsync({ kind: 'problem', targetUuid: targetProblemUuid, following })
+            return true
+          }}
         />
       </div>
       {selectedGraph && (
