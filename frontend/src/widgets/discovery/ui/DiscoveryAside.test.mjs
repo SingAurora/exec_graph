@@ -37,7 +37,7 @@ const userItems = [1, 2, 3, 4].map((index) => ({
 }))
 
 describe('RecentGraphsAside', () => {
-  test('renders top 3 recent active graphs and expand trigger', () => {
+  test('renders top 3 graphs sorted by participant count and expand trigger', () => {
     const html = renderToStaticMarkup(
       createElement(
         QueryClientProvider,
@@ -51,17 +51,17 @@ describe('RecentGraphsAside', () => {
       ),
     )
 
-    expect(html).toContain('近期活跃的图')
-    expect(html).toContain('行动图标题 1')
-    expect(html).toContain('行动图标题 3')
-    expect(html).not.toContain('行动图标题 4')
+    expect(html).toContain('参与最多的图')
+    expect(html).toContain('行动图标题 4')
+    expect(html).toContain('行动图标题 2')
+    expect(html).not.toContain('行动图标题 1')
     expect(html).toContain('title="展开查看全部行动图"')
     expect(html).toContain('data-state="closed"')
   })
 })
 
 describe('RecentUsersAside', () => {
-  test('renders top 3 recent active users and expand trigger', () => {
+  test('renders top 3 users sorted by citations and expand trigger', () => {
     const html = renderToStaticMarkup(
       createElement(
         QueryClientProvider,
@@ -74,18 +74,18 @@ describe('RecentUsersAside', () => {
       ),
     )
 
-    expect(html).toContain('近期活跃的用户')
-    expect(html).toContain('作者 1')
-    expect(html).toContain('作者 3')
-    expect(html).not.toContain('作者 4')
+    expect(html).toContain('最多引用的用户')
+    expect(html).toContain('作者 4')
+    expect(html).toContain('作者 2')
+    expect(html).not.toContain('作者 1')
     expect(html).toContain('title="展开查看全部用户"')
-    expect(html).toContain('data-tooltip="累计被引用 3 次"')
+    expect(html).toContain('data-tooltip="累计被引用 12 次"')
     expect(html).toContain('data-state="closed"')
   })
 })
 
 describe('Discovery layout and tabs', () => {
-  test('keeps 表达 and 问题 in main tabs and places 近期活跃的图 and 近期活跃的用户 in the right sidebar', () => {
+  test('keeps 表达 and 问题 in main tabs and places 参与最多的图 and 最多引用的用户 in the right sidebar', () => {
     const client = new QueryClient()
     const expr = {
       uuid: 'expr-1',
@@ -135,8 +135,8 @@ describe('Discovery layout and tabs', () => {
     expect(tablistHtml).toContain('问题')
     expect(tablistHtml).not.toContain('用户')
     expect(tablistHtml).not.toContain('>图<')
-    expect(html).toContain('近期活跃的图')
-    expect(html).toContain('近期活跃的用户')
+    expect(html).toContain('参与最多的图')
+    expect(html).toContain('最多引用的用户')
     expect(html).toContain('表达标题 1')
     expect(html).toContain('没有更多了')
   })

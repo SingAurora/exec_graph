@@ -27,37 +27,39 @@ type Props = {
 const SIDEBAR_LIMIT = 3
 const PAGE_SIZE = 20
 
-/** 右侧栏「近期活跃的图」模块：收起态展示近期活跃前 3 张图，点击「全部」弹框搜索、排序并浏览全站行动图。 */
+/** 右侧栏「参与最多的图」模块：收起态展示参与人数最多的前 3 张图，点击「全部」弹框搜索、排序并浏览全站行动图。 */
 export function RecentGraphsAside({ items, active = true, remote = false, onOpen }: Props) {
   const [open, setOpen] = useState(false)
   const [keyword, setKeyword] = useState('')
   const [submittedKeyword, setSubmittedKeyword] = useState('')
-  const [sort, setSort] = useState<GraphSort>('activity')
+  const [sort, setSort] = useState<GraphSort>('participants')
 
   const recentQuery = useInfiniteQuery({
-    queryKey: ['graphs', 'discovery', 'recent'] as const,
-    queryFn: ({ pageParam, signal }) => readGraphPage({ page: pageParam, pageSize: PAGE_SIZE, filter: 'all', keyword: '', sort: 'activity' }, signal),
+    queryKey: ['graphs', 'discovery', 'participants'] as const,
+    queryFn: ({ pageParam, signal }) => readGraphPage({ page: pageParam, pageSize: PAGE_SIZE, filter: 'all', keyword: '', sort: 'participants' }, signal),
     initialPageParam: 1,
     getNextPageParam: (lastPage, allPages) => lastPage.hasMore ? allPages.length + 1 : undefined,
     enabled: remote && active,
     ...firstLevelPageCache,
   })
 
+  const useCustomPanel = Boolean(submittedKeyword) || sort !== 'participants'
   const panelQuery = useInfiniteQuery({
     queryKey: ['graphs', 'discovery', 'panel', submittedKeyword, sort] as const,
     queryFn: ({ pageParam, signal }) => readGraphPage({ page: pageParam, pageSize: PAGE_SIZE, filter: 'all', keyword: submittedKeyword, sort }, signal),
     initialPageParam: 1,
     getNextPageParam: (lastPage, allPages) => lastPage.hasMore ? allPages.length + 1 : undefined,
-    enabled: remote && active && open && (Boolean(submittedKeyword) || sort !== 'activity'),
+    enabled: remote && active && open && useCustomPanel,
   })
 
   const recentItems = useMemo(() => {
-    if (!remote) return items
+    if (!remote) {
+      return [...items].sort((a, b) => b.participantCount - a.participantCount || Date.parse(b.lastActionAt ?? '') - Date.parse(a.lastActionAt ?? ''))
+    }
     const unique = [...new Map((recentQuery.data?.pages ?? []).flatMap((p) => p.items).map((g) => [g.uuid, g])).values()]
     return unique.map((g) => getGraphActivity(g, []))
   }, [remote, items, recentQuery.data?.pages])
 
-  const useCustomPanel = Boolean(submittedKeyword) || sort !== 'activity'
   const panelItems = useMemo(() => {
     if (remote) {
       const source = useCustomPanel ? panelQuery.data?.pages : recentQuery.data?.pages
@@ -68,9 +70,10 @@ export function RecentGraphsAside({ items, active = true, remote = false, onOpen
     const filtered = lower
       ? items.filter(({ graph }) => graph.title.toLowerCase().includes(lower) || (graph.description ?? '').toLowerCase().includes(lower))
       : [...items]
+    if (sort === 'participants') return filtered.sort((a, b) => b.participantCount - a.participantCount || Date.parse(b.lastActionAt ?? '') - Date.parse(a.lastActionAt ?? ''))
     if (sort === 'created') return filtered.sort((a, b) => Date.parse(b.graph.createdAt ?? '') - Date.parse(a.graph.createdAt ?? ''))
     if (sort === 'name') return filtered.sort((a, b) => a.graph.title.localeCompare(b.graph.title, 'zh-CN'))
-    return filtered
+    return filtered.sort((a, b) => Date.parse(b.lastActionAt ?? '') - Date.parse(a.lastActionAt ?? ''))
   }, [remote, useCustomPanel, panelQuery.data?.pages, recentQuery.data?.pages, items, submittedKeyword, sort])
 
   const totalCount = remote ? (recentQuery.data?.pages[0]?.total ?? recentItems.length) : items.length
@@ -84,14 +87,14 @@ export function RecentGraphsAside({ items, active = true, remote = false, onOpen
     if (!next) {
       setKeyword('')
       setSubmittedKeyword('')
-      setSort('activity')
+      setSort('participants')
     }
   }
 
   return (
     <section>
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-[13px] font-semibold tracking-[.02em] text-muted">近期活跃的图</h2>
+        <h2 className="text-[13px] font-semibold tracking-[.02em] text-muted">参与最多的图</h2>
         {(totalCount > 0 || remote) && (
           <Popover.Root open={open} onOpenChange={handleOpenChange}>
             <Popover.Trigger asChild>

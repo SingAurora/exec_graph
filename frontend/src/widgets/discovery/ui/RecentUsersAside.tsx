@@ -24,23 +24,23 @@ type Props = {
 
 const SIDEBAR_LIMIT = 3
 
-/** 右侧栏「近期活跃的用户」模块：收起态展示近期活跃前 3 位作者，点击「全部」弹框搜索、排序并浏览全站用户。 */
+/** 右侧栏「最多引用的用户」模块：收起态展示累计被引用最多的前 3 位作者，点击「全部」弹框搜索、排序并浏览全站用户。 */
 export function RecentUsersAside({ items, active = true, remote = false }: Props) {
   const [open, setOpen] = useState(false)
   const [keyword, setKeyword] = useState('')
   const [submittedKeyword, setSubmittedKeyword] = useState('')
-  const [sort, setSort] = useState<DiscoveryUserSort>('recent')
+  const [sort, setSort] = useState<DiscoveryUserSort>('citations')
 
   const recentQuery = useInfiniteQuery({
-    queryKey: discoveryUserKeys.list('', 'recent'),
-    queryFn: ({ pageParam, signal }) => readDiscoveryUsers(pageParam, { sort: 'recent', signal }),
+    queryKey: discoveryUserKeys.list('', 'citations'),
+    queryFn: ({ pageParam, signal }) => readDiscoveryUsers(pageParam, { sort: 'citations', signal }),
     initialPageParam: 1,
     getNextPageParam: (lastPage, allPages) => lastPage.hasMore ? allPages.length + 1 : undefined,
     enabled: remote && active,
     ...firstLevelPageCache,
   })
 
-  const useCustomPanel = Boolean(submittedKeyword) || sort !== 'recent'
+  const useCustomPanel = Boolean(submittedKeyword) || sort !== 'citations'
   const panelQuery = useInfiniteQuery({
     queryKey: discoveryUserKeys.list(submittedKeyword, sort),
     queryFn: ({ pageParam, signal }) => readDiscoveryUsers(pageParam, {
@@ -54,7 +54,9 @@ export function RecentUsersAside({ items, active = true, remote = false }: Props
   })
 
   const recentItems = useMemo(() => {
-    if (!remote) return items
+    if (!remote) {
+      return [...items].sort((a, b) => b.citationCount - a.citationCount || b.expressionCount - a.expressionCount)
+    }
     return [...new Map((recentQuery.data?.pages ?? []).flatMap((p) => p.items).map((u) => [u.uuid, u])).values()]
   }, [remote, items, recentQuery.data?.pages])
 
@@ -83,14 +85,14 @@ export function RecentUsersAside({ items, active = true, remote = false }: Props
     if (!next) {
       setKeyword('')
       setSubmittedKeyword('')
-      setSort('recent')
+      setSort('citations')
     }
   }
 
   return (
     <section>
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-[13px] font-semibold tracking-[.02em] text-muted">近期活跃的用户</h2>
+        <h2 className="text-[13px] font-semibold tracking-[.02em] text-muted">最多引用的用户</h2>
         {(totalCount > 0 || remote) && (
           <Popover.Root open={open} onOpenChange={handleOpenChange}>
             <Popover.Trigger asChild>

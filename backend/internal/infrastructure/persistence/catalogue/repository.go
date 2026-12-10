@@ -174,7 +174,10 @@ func (r *Repository) GraphsPage(ctx context.Context, filter, keyword, order, use
 		query = query.Order(gorm.Expr("CASE WHEN graphs.title LIKE ? THEN 0 ELSE 1 END ASC", firstLike))
 	}
 	activity := "COALESCE((SELECT MAX(e.created_at) FROM expressions e WHERE e.graph_uuid = graphs.uuid AND e.deleted_at IS NULL), graphs.created_at)"
+	participants := "(SELECT COUNT(DISTINCT e.author_uuid) FROM expressions e WHERE e.graph_uuid = graphs.uuid AND e.deleted_at IS NULL)"
 	switch order {
+	case "participants":
+		query = query.Order(participants + " DESC, " + activity + " DESC, graphs.uuid DESC")
 	case "created":
 		query = query.Order("graphs.created_at DESC, graphs.uuid DESC")
 	case "name":
