@@ -4,9 +4,10 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { expressionKeys } from '../../../entities/expression/api/expressions.ts'
 import { Discovery } from './Discovery.tsx'
-import { DiscoveryGraphList } from './DiscoveryGraphList.tsx'
+import { RecentGraphsAside } from './RecentGraphsAside.tsx'
+import { RecentUsersAside } from './RecentUsersAside.tsx'
 
-const items = [1, 2, 3].map((index) => ({
+const graphItems = [1, 2, 3, 4].map((index) => ({
   graph: {
     uuid: `graph-${index}`,
     ownerUuid: 'user-1',
@@ -20,45 +21,71 @@ const items = [1, 2, 3].map((index) => ({
   lastActionAt: `2026-10-0${index}T10:00:00+08:00`,
 }))
 
-describe('DiscoveryGraphList', () => {
-  test('renders public graphs with title, clamped summary, metrics and list end', () => {
+const userItems = [1, 2, 3, 4].map((index) => ({
+  uuid: `user-${index}`,
+  name: `作者 ${index}`,
+  email: '',
+  avatar: '',
+  bio: `这是作者 ${index} 的简介`,
+  gender: 'unknown',
+  activeDays: index,
+  recentActionAt: `2026-10-0${index}T10:00:00+08:00`,
+  citationCount: index * 3,
+  expressionCount: index * 2,
+  actionCount: index * 4,
+  topExpressions: [],
+}))
+
+describe('RecentGraphsAside', () => {
+  test('renders top 3 recent active graphs and expand trigger', () => {
     const html = renderToStaticMarkup(
-      createElement(DiscoveryGraphList, {
-        items,
-        active: true,
-        hasMore: false,
-        onOpenGraph() {},
-      }),
+      createElement(
+        QueryClientProvider,
+        { client: new QueryClient() },
+        createElement(RecentGraphsAside, {
+          items: graphItems,
+          active: true,
+          remote: false,
+          onOpen() {},
+        }),
+      ),
     )
 
+    expect(html).toContain('近期活跃的图')
     expect(html).toContain('行动图标题 1')
-    expect(html).toContain('这是第 1 张图的简介说明')
     expect(html).toContain('行动图标题 3')
-    expect(html).toContain('data-tooltip="2 人参与"')
-    expect(html).toContain('data-tooltip="2 条表达"')
-    expect(html).toContain('最近活跃 ')
-    expect(html).toContain('line-clamp-2')
-    expect(html).toContain('没有更多了')
-    expect(html).not.toContain('aria-')
-  })
-
-  test('renders search empty state when keyword has no match', () => {
-    const html = renderToStaticMarkup(
-      createElement(DiscoveryGraphList, {
-        items: [],
-        searchQuery: '不存在的图',
-        active: true,
-        onOpenGraph() {},
-      }),
-    )
-
-    expect(html).toContain('没有找到匹配的行动图')
-    expect(html).toContain('换个关键词试试')
+    expect(html).not.toContain('行动图标题 4')
+    expect(html).toContain('title="展开查看全部行动图"')
+    expect(html).toContain('data-state="closed"')
   })
 })
 
-describe('Discovery tabs and expressions list end', () => {
-  test('places 图 tab to the right of 用户 without a separate sidebar and renders 没有更多了', () => {
+describe('RecentUsersAside', () => {
+  test('renders top 3 recent active users and expand trigger', () => {
+    const html = renderToStaticMarkup(
+      createElement(
+        QueryClientProvider,
+        { client: new QueryClient() },
+        createElement(RecentUsersAside, {
+          items: userItems,
+          active: true,
+          remote: false,
+        }),
+      ),
+    )
+
+    expect(html).toContain('近期活跃的用户')
+    expect(html).toContain('作者 1')
+    expect(html).toContain('作者 3')
+    expect(html).not.toContain('作者 4')
+    expect(html).toContain('title="展开查看全部用户"')
+    expect(html).toContain('data-tooltip="累计被引用 3 次"')
+    expect(html).toContain('data-state="closed"')
+  })
+})
+
+describe('Discovery layout and tabs', () => {
+  test('keeps 表达 and 问题 in main tabs and places 近期活跃的图 and 近期活跃的用户 in the right sidebar', () => {
     const client = new QueryClient()
     const expr = {
       uuid: 'expr-1',
@@ -106,12 +133,10 @@ describe('Discovery tabs and expressions list end', () => {
     const tablistHtml = html.match(/<div role="tablist"[\s\S]*?<\/div>/)?.[0] ?? ''
     expect(tablistHtml).toContain('表达')
     expect(tablistHtml).toContain('问题')
-    expect(tablistHtml).toContain('用户')
-    expect(tablistHtml).toContain('图')
-    expect(tablistHtml.indexOf('用户')).toBeLessThan(tablistHtml.indexOf('>图<'))
-    expect(html).not.toContain('近期活跃的图')
-    expect(html).toContain('title="表达排序"')
-    expect(html).toContain('最多引用')
+    expect(tablistHtml).not.toContain('用户')
+    expect(tablistHtml).not.toContain('>图<')
+    expect(html).toContain('近期活跃的图')
+    expect(html).toContain('近期活跃的用户')
     expect(html).toContain('表达标题 1')
     expect(html).toContain('没有更多了')
   })

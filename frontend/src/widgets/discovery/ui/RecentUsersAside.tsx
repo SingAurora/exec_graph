@@ -1,0 +1,262 @@
+import { useMemo, useState } from 'react'
+import { useInfiniteQuery } from '@tanstack/react-query'
+import { ArrowUpRight, Link2, Maximize2, MessageCircle, X } from 'lucide-react'
+import { Popover } from 'radix-ui'
+import { discoveryUserKeys, readDiscoveryUsers, type DiscoveryUser, type DiscoveryUserSort } from '../../../entities/profile/api/profiles'
+import { ProfilePreview } from '../../../entities/profile/ui/ProfilePreview'
+import { UserSortFilter } from '../../../entities/profile/ui/UserSortFilter'
+import { DiscoverySearch } from '../../../features/search-discovery/ui/DiscoverySearch'
+import { formatFullPublicationTime, formatPublicationTime } from '../../../shared/lib/date'
+import { getMarkdownSummary } from '../../../shared/lib/markdownSummary'
+import { firstLevelPageCache } from '../../../shared/lib/query-cache'
+import { getSearchExcerpt } from '../../../shared/lib/search'
+import { Avatar } from '../../../shared/ui/Avatar'
+import { ListEmptyState } from '../../../shared/ui/empty-state/EmptyState'
+import { HighlightedText } from '../../../shared/ui/HighlightedText'
+import { ListSkeleton } from '../../../shared/ui/ListSkeleton'
+import { Tooltip } from '../../../shared/ui/tooltip/Tooltip'
+
+type Props = {
+  items: DiscoveryUser[]
+  active?: boolean
+  remote?: boolean
+}
+
+const SIDEBAR_LIMIT = 3
+
+/** 右侧栏「近期活跃的用户」模块：收起态展示近期活跃前 3 位作者，点击「全部」弹框搜索、排序并浏览全站用户。 */
+export function RecentUsersAside({ items, active = true, remote = false }: Props) {
+  const [open, setOpen] = useState(false)
+  const [keyword, setKeyword] = useState('')
+  const [submittedKeyword, setSubmittedKeyword] = useState('')
+  const [sort, setSort] = useState<DiscoveryUserSort>('recent')
+
+  const recentQuery = useInfiniteQuery({
+    queryKey: discoveryUserKeys.list('', 'recent'),
+    queryFn: ({ pageParam, signal }) => readDiscoveryUsers(pageParam, { sort: 'recent', signal }),
+    initialPageParam: 1,
+    getNextPageParam: (lastPage, allPages) => lastPage.hasMore ? allPages.length + 1 : undefined,
+    enabled: remote && active,
+    ...firstLevelPageCache,
+  })
+
+  const useCustomPanel = Boolean(submittedKeyword) || sort !== 'recent'
+  const panelQuery = useInfiniteQuery({
+    queryKey: discoveryUserKeys.list(submittedKeyword, sort),
+    queryFn: ({ pageParam, signal }) => readDiscoveryUsers(pageParam, {
+      keyword: submittedKeyword || undefined,
+      sort,
+      signal,
+    }),
+    initialPageParam: 1,
+    getNextPageParam: (lastPage, allPages) => lastPage.hasMore ? allPages.length + 1 : undefined,
+    enabled: remote && active && open && useCustomPanel,
+  })
+
+  const recentItems = useMemo(() => {
+    if (!remote) return items
+    return [...new Map((recentQuery.data?.pages ?? []).flatMap((p) => p.items).map((u) => [u.uuid, u])).values()]
+  }, [remote, items, recentQuery.data?.pages])
+
+  const panelItems = useMemo(() => {
+    if (remote) {
+      const source = useCustomPanel ? panelQuery.data?.pages : recentQuery.data?.pages
+      return [...new Map((source ?? []).flatMap((p) => p.items).map((u) => [u.uuid, u])).values()]
+    }
+    const lower = submittedKeyword.toLowerCase()
+    const filtered = lower
+      ? items.filter((user) => user.name.toLowerCase().includes(lower) || (user.bio ?? '').toLowerCase().includes(lower))
+      : [...items]
+    if (sort === 'citations') return filtered.sort((a, b) => b.citationCount - a.citationCount || b.expressionCount - a.expressionCount)
+    if (sort === 'recent') return filtered.sort((a, b) => Date.parse(b.recentActionAt ?? '') - Date.parse(a.recentActionAt ?? ''))
+    return filtered
+  }, [remote, useCustomPanel, panelQuery.data?.pages, recentQuery.data?.pages, items, submittedKeyword, sort])
+
+  const totalCount = remote ? (recentQuery.data?.pages[0]?.total ?? recentItems.length) : items.length
+  const loadingSidebar = remote && recentQuery.isLoading
+  const panelLoading = remote && (useCustomPanel ? panelQuery.isLoading : recentQuery.isLoading)
+  const panelHasMore = remote && (useCustomPanel ? Boolean(panelQuery.hasNextPage) : Boolean(recentQuery.hasNextPage))
+  const panelLoadingMore = remote && (useCustomPanel ? panelQuery.isFetchingNextPage : recentQuery.isFetchingNextPage)
+
+  const handleOpenChange = (next: boolean) => {
+    setOpen(next)
+    if (!next) {
+      setKeyword('')
+      setSubmittedKeyword('')
+      setSort('recent')
+    }
+  }
+
+  return (
+    <section>
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-[13px] font-semibold tracking-[.02em] text-muted">近期活跃的用户</h2>
+        {(totalCount > 0 || remote) && (
+          <Popover.Root open={open} onOpenChange={handleOpenChange}>
+            <Popover.Trigger asChild>
+              <button
+                type="button"
+                title="展开查看全部用户"
+                className="inline-flex cursor-pointer items-center gap-1 rounded-sm border-0 bg-transparent px-1 py-0.5 text-xs font-medium text-muted transition-colors hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+              >
+                <span>全部</span>
+                <Maximize2 size={11} />
+              </button>
+            </Popover.Trigger>
+            <Popover.Portal>
+              <Popover.Content
+                side="bottom"
+                align="end"
+                sideOffset={8}
+                collisionPadding={16}
+                className="z-50 flex max-h-[min(78vh,620px)] w-[min(460px,calc(100vw-32px))] flex-col overflow-hidden rounded-xl border border-line bg-paper shadow-[0_16px_44px_-12px_rgba(15,23,42,0.18)] outline-none"
+              >
+                <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line px-4 py-3">
+                  <h3 className="text-sm font-semibold text-ink">全部用户</h3>
+                  <button
+                    type="button"
+                    title="收起"
+                    onClick={() => handleOpenChange(false)}
+                    className="inline-grid size-7 shrink-0 cursor-pointer place-items-center rounded-md border-0 bg-transparent text-muted transition-colors hover:bg-soft hover:text-ink"
+                  >
+                    <X size={15} />
+                  </button>
+                </div>
+                <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-line/70 px-4 py-2.5">
+                  <div className="min-w-0 flex-1">
+                    <DiscoverySearch
+                      label="用户"
+                      placeholder="搜索用户昵称或简介"
+                      value={keyword}
+                      onChange={setKeyword}
+                      onSubmit={() => setSubmittedKeyword(keyword.trim())}
+                      onClear={() => { setKeyword(''); setSubmittedKeyword('') }}
+                    />
+                  </div>
+                  <UserSortFilter value={sort} onChange={setSort} />
+                </div>
+                <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-2">
+                  {panelLoading ? (
+                    <ListSkeleton rows={4} compact className="py-2" />
+                  ) : panelItems.length ? (
+                    <div className="divide-y divide-line/60">
+                      {panelItems.map((user) => {
+                        const bio = getMarkdownSummary(user.bio)
+                        const excerpt = bio ? (submittedKeyword ? getSearchExcerpt(bio, submittedKeyword) : bio) : ''
+                        return (
+                          <a
+                            key={user.uuid}
+                            href={`#profile?userUuid=${encodeURIComponent(user.uuid)}`}
+                            onClick={() => handleOpenChange(false)}
+                            className="group block py-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+                          >
+                            <span className="flex min-w-0 items-center gap-2.5">
+                              <Avatar profile={user} size="compact" shape="circle" />
+                              <strong className="min-w-0 flex-1 truncate text-sm font-semibold leading-5 text-ink transition-colors group-hover:text-signal">
+                                <HighlightedText text={user.name} query={submittedKeyword} />
+                              </strong>
+                              <ArrowUpRight size={14} className="shrink-0 text-muted opacity-0 transition-opacity group-hover:opacity-100" />
+                            </span>
+                            {excerpt && (
+                              <span className="mt-1.5 line-clamp-2 text-xs leading-5 text-copy transition-colors group-hover:text-ink">
+                                <HighlightedText text={excerpt} query={submittedKeyword} />
+                              </span>
+                            )}
+                            <span className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] leading-4 text-muted">
+                              <Tooltip content={`${user.expressionCount} 条表达`}>
+                                <span className="inline-flex items-center gap-1 whitespace-nowrap tabular-nums" data-tooltip={`${user.expressionCount} 条表达`}>
+                                  <MessageCircle size={11} />{user.expressionCount}
+                                </span>
+                              </Tooltip>
+                              <Tooltip content={`累计被引用 ${user.citationCount} 次`}>
+                                <span className="inline-flex items-center gap-1 whitespace-nowrap tabular-nums" data-tooltip={`累计被引用 ${user.citationCount} 次`}>
+                                  <Link2 size={11} />{user.citationCount}
+                                </span>
+                              </Tooltip>
+                              {user.recentActionAt && (
+                                <time className="ml-auto" dateTime={user.recentActionAt} title={`最近活跃 ${formatFullPublicationTime(user.recentActionAt)}`}>
+                                  最近活跃 {formatPublicationTime(user.recentActionAt)}
+                                </time>
+                              )}
+                            </span>
+                          </a>
+                        )
+                      })}
+                    </div>
+                  ) : (
+                    <ListEmptyState compact />
+                  )}
+                  {panelHasMore && (
+                    <div className="py-3 text-center">
+                      <button
+                        type="button"
+                        disabled={panelLoadingMore}
+                        onClick={() => {
+                          if (useCustomPanel) void panelQuery.fetchNextPage()
+                          else void recentQuery.fetchNextPage()
+                        }}
+                        className="quiet-button text-xs"
+                      >
+                        {panelLoadingMore ? '加载中…' : '加载更多'}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </Popover.Content>
+            </Popover.Portal>
+          </Popover.Root>
+        )}
+      </div>
+
+      {loadingSidebar ? (
+        <ListSkeleton rows={SIDEBAR_LIMIT} compact className="mt-3.5" />
+      ) : recentItems.length ? (
+        <div className="mt-3 divide-y divide-line/50">
+          {recentItems.slice(0, SIDEBAR_LIMIT).map((user) => {
+            const bio = getMarkdownSummary(user.bio)
+            const previewStats = { expressions: user.expressionCount, actions: user.actionCount, citations: user.citationCount }
+            return (
+              <div key={user.uuid} className="py-3 first:pt-0 last:pb-0">
+                <ProfilePreview
+                  profile={user}
+                  userUuid={user.uuid}
+                  stats={previewStats}
+                  className="group block min-w-0 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+                >
+                  <span className="flex min-w-0 items-center gap-2">
+                    <Avatar profile={user} size="compact" shape="circle" />
+                    <strong className="min-w-0 flex-1 truncate text-[13px] font-semibold leading-5 text-ink transition-colors group-hover:text-signal">
+                      {user.name}
+                    </strong>
+                  </span>
+                  {bio && (
+                    <span className="mt-1 line-clamp-2 text-xs leading-[1.6] text-copy transition-colors group-hover:text-ink">
+                      {bio}
+                    </span>
+                  )}
+                </ProfilePreview>
+                <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] leading-4 text-muted">
+                  <Tooltip content={`累计被引用 ${user.citationCount} 次`}>
+                    <span className="inline-flex items-center gap-1 whitespace-nowrap tabular-nums" data-tooltip={`累计被引用 ${user.citationCount} 次`}>
+                      <Link2 size={11} />{user.citationCount}
+                    </span>
+                  </Tooltip>
+                  {user.recentActionAt && (
+                    <>
+                      <span>·</span>
+                      <time dateTime={user.recentActionAt} title={`最近活跃 ${formatFullPublicationTime(user.recentActionAt)}`}>
+                        {formatPublicationTime(user.recentActionAt)}
+                      </time>
+                    </>
+                  )}
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      ) : (
+        <ListEmptyState compact />
+      )}
+    </section>
+  )
+}

@@ -124,7 +124,7 @@ describe('DiscoveryProblemList', () => {
         }),
       ),
     )
-    const tabsEnd = html.indexOf('用户</span></button>')
+    const tabsEnd = html.indexOf('问题</span></button>')
     const searchPos = html.indexOf('placeholder="搜索表达标题或正文"')
     const sortPos = html.indexOf('title="表达排序"')
     expect(tabsEnd).toBeGreaterThan(-1)
