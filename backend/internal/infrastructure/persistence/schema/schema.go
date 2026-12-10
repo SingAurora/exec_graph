@@ -14,7 +14,23 @@ import (
 
 // Models 明确列出本版本所有持久化模型，不包含 ORM 关联。
 func Models() []any {
-	return append(initialModels(), &model.MediaRetention{}, &model.NodeDocument{}, &model.ExpressionStance{}, &model.GraphProblem{}, &model.ProblemAnswer{}, &model.ProblemFollow{})
+	return append(
+		initialModels(),
+		&model.MediaRetention{},
+		&model.NodeDocument{},
+		&model.ExpressionStance{},
+		&model.GraphProblem{},
+		&model.ProblemAnswer{},
+		&model.ProblemFollow{},
+		&model.PersonalAction{},
+		&model.PersonalActionImage{},
+		&model.Expression{},
+		&model.ExpressionAction{},
+		&model.ExpressionCitation{},
+		&model.ExpressionConversation{},
+		&model.ExpressionMessage{},
+		&model.ExpressionGeneration{},
+	)
 }
 
 func initialModels() []any {
@@ -707,6 +723,26 @@ func Migrate(ctx context.Context, db *gorm.DB) error {
 			}
 			if err := conn.Create(&model.SchemaVersion{Version: 38, AppliedAt: time.Now().UTC()}).Error; err != nil {
 				return fmt.Errorf("记录问题 Markdown 规则迁移版本: %w", err)
+			}
+		}
+		if applied < 39 {
+			paperModels := []any{
+				&model.PersonalAction{},
+				&model.PersonalActionImage{},
+				&model.Expression{},
+				&model.ExpressionAction{},
+				&model.ExpressionCitation{},
+				&model.ExpressionConversation{},
+				&model.ExpressionMessage{},
+				&model.ExpressionGeneration{},
+			}
+			for _, table := range paperModels {
+				if err := conn.Session(&gorm.Session{NewDB: true}).Set("gorm:table_options", "ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_as_cs").AutoMigrate(table); err != nil {
+					return fmt.Errorf("创建论文平台新模型表 %T: %w", table, err)
+				}
+			}
+			if err := conn.Create(&model.SchemaVersion{Version: 39, AppliedAt: time.Now().UTC()}).Error; err != nil {
+				return fmt.Errorf("记录论文平台模型迁移版本: %w", err)
 			}
 		}
 		return Check(ctx, conn)
