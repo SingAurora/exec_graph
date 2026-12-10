@@ -89,11 +89,17 @@ export function RecentUsersAside({ items, active = true, remote = false }: Props
     }
   }
 
+  const ignoreSelectOutside = (event: { target: EventTarget | null; preventDefault: () => void }) => {
+    if (event.target instanceof Element && event.target.closest('[data-select-content]')) {
+      event.preventDefault()
+    }
+  }
+
   return (
     <section className="min-w-0 overflow-hidden rounded-xl border border-line/80 bg-surface p-4">
       <div className="flex min-w-0 items-center justify-between gap-2">
-        <h2 className="inline-flex items-center gap-1.5 text-[13px] font-semibold tracking-[.01em] text-ink">
-          <UsersRound size={14} className="shrink-0 text-muted" />
+        <h2 className="inline-flex items-center gap-1.5 text-sm font-semibold tracking-[.01em] text-ink">
+          <UsersRound size={15} className="shrink-0 text-muted" />
           最多引用的用户
         </h2>
         {(totalCount > 0 || remote) && (
@@ -114,6 +120,8 @@ export function RecentUsersAside({ items, active = true, remote = false }: Props
                 align="end"
                 sideOffset={8}
                 collisionPadding={16}
+                onPointerDownOutside={ignoreSelectOutside}
+                onInteractOutside={ignoreSelectOutside}
                 className="z-50 flex max-h-[min(78vh,620px)] w-[min(460px,calc(100vw-32px))] flex-col overflow-hidden rounded-xl border border-line bg-paper shadow-[0_16px_44px_-12px_rgba(15,23,42,0.18)] outline-none"
               >
                 <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line px-4 py-3">
@@ -216,7 +224,7 @@ export function RecentUsersAside({ items, active = true, remote = false }: Props
       {loadingSidebar ? (
         <ListSkeleton rows={SIDEBAR_LIMIT} compact className="mt-3" />
       ) : recentItems.length ? (
-        <div className="-mx-2 mt-2.5 flex min-w-0 flex-col gap-0.5">
+        <div className="-mx-2.5 mt-3 flex min-w-0 flex-col gap-1">
           {recentItems.slice(0, SIDEBAR_LIMIT).map((user) => {
             const bio = getMarkdownSummary(user.bio)
             const previewStats = { expressions: user.expressionCount, actions: user.actionCount, citations: user.citationCount }
@@ -226,24 +234,28 @@ export function RecentUsersAside({ items, active = true, remote = false }: Props
                 profile={user}
                 userUuid={user.uuid}
                 stats={previewStats}
-                className="group flex w-full min-w-0 items-center gap-2.5 overflow-hidden rounded-lg px-2 py-2 transition-colors hover:bg-soft/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+                className="group flex w-full min-w-0 items-start gap-3 overflow-hidden rounded-lg px-2.5 py-2.5 transition-colors hover:bg-soft/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
               >
-                <Avatar profile={user} size="compact" shape="circle" />
+                <span className="mt-0.5 shrink-0">
+                  <Avatar profile={user} size="compact" shape="circle" />
+                </span>
                 <span className="min-w-0 flex-1 overflow-hidden">
-                  <span className="block truncate text-[13px] font-medium leading-5 text-ink transition-colors group-hover:text-signal">
-                    {user.name}
+                  <span className="flex min-w-0 items-center justify-between gap-2">
+                    <span className="min-w-0 flex-1 truncate text-sm font-semibold leading-5 text-ink transition-colors group-hover:text-signal">
+                      {user.name}
+                    </span>
+                    <span
+                      className="inline-flex shrink-0 items-center gap-1 rounded-full bg-soft px-2 py-0.5 text-[11px] font-medium whitespace-nowrap tabular-nums text-muted"
+                      title={`累计被引用 ${user.citationCount} 次`}
+                      data-tooltip={`累计被引用 ${user.citationCount} 次`}
+                    >
+                      <Link2 size={11} />
+                      {user.citationCount}
+                    </span>
                   </span>
-                  <span className="block truncate text-xs leading-4 text-muted">
+                  <span className="mt-1 line-clamp-2 text-xs leading-[1.6] wrap-break-word text-copy transition-colors group-hover:text-ink">
                     {bio || '暂无简介'}
                   </span>
-                </span>
-                <span
-                  className="inline-flex shrink-0 items-center gap-1 rounded-full bg-soft px-2 py-0.5 text-[11px] font-medium whitespace-nowrap tabular-nums text-muted"
-                  title={`累计被引用 ${user.citationCount} 次`}
-                  data-tooltip={`累计被引用 ${user.citationCount} 次`}
-                >
-                  <Link2 size={11} />
-                  {user.citationCount}
                 </span>
               </ProfilePreview>
             )

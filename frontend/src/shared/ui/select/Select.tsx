@@ -28,7 +28,7 @@ export function Select({ value, options, label, placeholder, className, disabled
         <SelectPrimitive.Icon asChild><ChevronDown size={14} /></SelectPrimitive.Icon>
       </SelectPrimitive.Trigger>
       <SelectPrimitive.Portal>
-        <SelectPrimitive.Content className="z-40 min-w-[var(--radix-select-trigger-width)] max-h-[min(320px,var(--radix-select-content-available-height))] overflow-hidden rounded-md border border-line bg-surface p-1 shadow-app" position="popper" sideOffset={5}>
+        <SelectPrimitive.Content data-select-content="" className="z-[80] min-w-[var(--radix-select-trigger-width)] max-h-[min(320px,var(--radix-select-content-available-height))] overflow-hidden rounded-md border border-line bg-surface p-1 shadow-app" position="popper" sideOffset={5}>
           <SelectPrimitive.Viewport className="max-h-[inherit] overflow-y-auto">
             {options.map((option) => <SelectPrimitive.Item className="relative flex min-h-8 items-center rounded px-[9px] pr-[30px] text-xs text-ink outline-none select-none data-[highlighted]:bg-soft data-[highlighted]:text-signal" value={option.value} key={option.value}>
               <SelectPrimitive.ItemText>{option.label}</SelectPrimitive.ItemText>

@@ -234,7 +234,7 @@ export function Discovery({
             <TabsTrigger value="expressions"><span className="inline-flex items-center gap-1.5"><MessageCircle size={16} />表达</span></TabsTrigger>
             <TabsTrigger value="problems"><span className="inline-flex items-center gap-1.5"><Target size={16} />问题</span></TabsTrigger>
           </TabsList>
-          <div className={showAside ? 'mt-3 grid grid-cols-[minmax(0,1fr)_256px] gap-7 max-[800px]:grid-cols-1' : 'mt-3'}>
+          <div className={showAside ? 'mt-3 grid grid-cols-[minmax(0,1fr)_276px] gap-7 max-[800px]:grid-cols-1' : 'mt-3'}>
             <div className="flex flex-wrap items-center gap-2.5">
               {tab === 'expressions' && (
                 <>
@@ -262,7 +262,7 @@ export function Discovery({
         {tab === 'problems' && remoteFeed && problemsLoading && <div className="pt-5"><ListSkeleton rows={3} /></div>}
         {tab === 'problems' && remoteFeed && problemsError && <p className="mt-4 px-1 text-sm text-coral">{problemsError.message}</p>}
         {(!remoteFeed || !activeTabLoading) && (
-          <div className={showAside ? 'mt-1 grid grid-cols-[minmax(0,1fr)_256px] items-start gap-7 max-[800px]:grid-cols-1' : 'mt-1 grid grid-cols-1'}>
+          <div className={showAside ? 'mt-1 grid grid-cols-[minmax(0,1fr)_276px] items-start gap-7 max-[800px]:grid-cols-1' : 'mt-1 grid grid-cols-1'}>
             <div className="min-w-0">
               <TabsContent value="expressions" keepMounted>
                 {remoteFeed ? (

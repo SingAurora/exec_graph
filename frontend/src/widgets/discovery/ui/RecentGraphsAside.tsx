@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useInfiniteQuery } from '@tanstack/react-query'
-import { ArrowUpRight, Bookmark, Maximize2, MessageCircle, UsersRound, X } from 'lucide-react'
+import { ArrowUpRight, Maximize2, MessageCircle, Network, UsersRound, X } from 'lucide-react'
 import { Popover } from 'radix-ui'
 import { readGraphPage } from '../../../entities/graph/api/graphs'
 import { getGraphActivity } from '../../../entities/graph/lib/activity'
@@ -91,11 +91,17 @@ export function RecentGraphsAside({ items, active = true, remote = false, onOpen
     }
   }
 
+  const ignoreSelectOutside = (event: { target: EventTarget | null; preventDefault: () => void }) => {
+    if (event.target instanceof Element && event.target.closest('[data-select-content]')) {
+      event.preventDefault()
+    }
+  }
+
   return (
     <section className="min-w-0 overflow-hidden rounded-xl border border-line/80 bg-surface p-4">
       <div className="flex min-w-0 items-center justify-between gap-2">
-        <h2 className="inline-flex items-center gap-1.5 text-[13px] font-semibold tracking-[.01em] text-ink">
-          <Bookmark size={14} className="shrink-0 text-muted" />
+        <h2 className="inline-flex items-center gap-1.5 text-sm font-semibold tracking-[.01em] text-ink">
+          <Network size={15} className="shrink-0 text-muted" />
           参与最多的图
         </h2>
         {(totalCount > 0 || remote) && (
@@ -116,6 +122,8 @@ export function RecentGraphsAside({ items, active = true, remote = false, onOpen
                 align="end"
                 sideOffset={8}
                 collisionPadding={16}
+                onPointerDownOutside={ignoreSelectOutside}
+                onInteractOutside={ignoreSelectOutside}
                 className="z-50 flex max-h-[min(78vh,620px)] w-[min(460px,calc(100vw-32px))] flex-col overflow-hidden rounded-xl border border-line bg-paper shadow-[0_16px_44px_-12px_rgba(15,23,42,0.18)] outline-none"
               >
                 <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line px-4 py-3">
@@ -218,34 +226,38 @@ export function RecentGraphsAside({ items, active = true, remote = false, onOpen
       {loadingSidebar ? (
         <ListSkeleton rows={SIDEBAR_LIMIT} compact className="mt-3" />
       ) : recentItems.length ? (
-        <div className="-mx-2 mt-2.5 flex min-w-0 flex-col gap-0.5">
+        <div className="-mx-2.5 mt-3 flex min-w-0 flex-col gap-1">
           {recentItems.slice(0, SIDEBAR_LIMIT).map(({ graph, participantCount }) => {
             const summary = graph.description ? getMarkdownSummary(graph.description) : ''
             return (
               <button
                 key={graph.uuid}
                 type="button"
-                className="group flex w-full min-w-0 cursor-pointer items-center gap-2.5 overflow-hidden rounded-lg border-0 bg-transparent px-2 py-2 text-left transition-colors hover:bg-soft/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+                className="group flex w-full min-w-0 cursor-pointer items-start gap-3 overflow-hidden rounded-lg border-0 bg-transparent px-2.5 py-2.5 text-left transition-colors hover:bg-soft/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
                 onClick={() => onOpen(graph.uuid)}
               >
-                <GraphAvatar graph={graph} size="inline" />
+                <span className="mt-0.5 shrink-0">
+                  <GraphAvatar graph={graph} size="inline" />
+                </span>
                 <span className="min-w-0 flex-1 overflow-hidden">
-                  <span className="block truncate text-[13px] font-medium leading-5 text-ink transition-colors group-hover:text-signal">
-                    {graph.title}
+                  <span className="flex min-w-0 items-center justify-between gap-2">
+                    <span className="min-w-0 flex-1 truncate text-sm font-semibold leading-5 text-ink transition-colors group-hover:text-signal">
+                      {graph.title}
+                    </span>
+                    <Tooltip content={`${participantCount} 人参与`}>
+                      <span
+                        className="inline-flex shrink-0 items-center gap-1 rounded-full bg-soft px-2 py-0.5 text-[11px] font-medium whitespace-nowrap tabular-nums text-muted"
+                        data-tooltip={`${participantCount} 人参与`}
+                      >
+                        <UsersRound size={11} />
+                        {participantCount}
+                      </span>
+                    </Tooltip>
                   </span>
-                  <span className="block truncate text-xs leading-4 text-muted">
+                  <span className="mt-1 line-clamp-2 text-xs leading-[1.6] wrap-break-word text-copy transition-colors group-hover:text-ink">
                     {summary || '暂无简介'}
                   </span>
                 </span>
-                <Tooltip content={`${participantCount} 人参与`}>
-                  <span
-                    className="inline-flex shrink-0 items-center gap-1 rounded-full bg-soft px-2 py-0.5 text-[11px] font-medium whitespace-nowrap tabular-nums text-muted"
-                    data-tooltip={`${participantCount} 人参与`}
-                  >
-                    <UsersRound size={11} />
-                    {participantCount}
-                  </span>
-                </Tooltip>
               </button>
             )
           })}
