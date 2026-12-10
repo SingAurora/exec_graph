@@ -107,6 +107,57 @@ func (r *Repository) ListFeed(ctx context.Context, keyword, sort string, offset,
 	return r.queryExpressionPage(ctx, base, keyword, sort, offset, limit)
 }
 
+// ListHighlights 按位置顺序读取指定用户主页置顶的精选表达。
+func (r *Repository) ListHighlights(ctx context.Context, userUUID string) ([]app.StoredExpression, error) {
+	var rows []model.Expression
+	err := r.db.WithContext(ctx).
+		Table("profile_highlights AS h").
+		Select("e.*").
+		Joins("INNER JOIN expressions AS e ON e.uuid = h.node_uuid AND e.deleted_at IS NULL").
+		Joins("INNER JOIN graphs AS g ON g.uuid = e.graph_uuid AND g.deleted_at IS NULL").
+		Where("h.user_uuid = ? AND e.author_uuid = ?", userUUID, userUUID).
+		Order("h.position ASC").
+		Find(&rows).Error
+	if err != nil {
+		return nil, err
+	}
+	return r.hydrateExpressions(ctx, rows)
+}
+
+// ListFollowingExpressions 分页查询当前用户关注的用户或关注的图下发布的表达。
+func (r *Repository) ListFollowingExpressions(ctx context.Context, userUUID string, offset, limit int) ([]app.StoredExpression, int64, error) {
+	base := r.db.WithContext(ctx).Table("expressions AS e").
+		Joins("INNER JOIN graphs AS g ON g.uuid = e.graph_uuid AND g.deleted_at IS NULL").
+		Where("e.deleted_at IS NULL").
+		Where(`(
+			e.author_uuid IN (SELECT followed_user_uuid FROM user_follows WHERE follower_uuid = ?)
+			OR e.graph_uuid IN (SELECT graph_uuid FROM graph_follows WHERE user_uuid = ?)
+		)`, userUUID, userUUID)
+	return r.queryExpressionPage(ctx, base, "", "latest", offset, limit)
+}
+
+// ListFollowingCitations 分页查询他人引用当前用户表达的引文记录。
+func (r *Repository) ListFollowingCitations(ctx context.Context, userUUID string, offset, limit int) ([]app.CitationView, int64, error) {
+	base := r.db.WithContext(ctx).Table("expression_citations AS ec").
+		Joins("INNER JOIN graphs AS g ON g.uuid = ec.graph_uuid AND g.deleted_at IS NULL").
+		Joins("INNER JOIN expressions AS se ON se.uuid = ec.source_expression_uuid AND se.deleted_at IS NULL").
+		Joins("INNER JOIN expressions AS te ON te.uuid = ec.target_expression_uuid AND te.deleted_at IS NULL").
+		Where("se.author_uuid = ?", userUUID)
+	var total int64
+	if err := base.Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+	if total == 0 {
+		return []app.CitationView{}, 0, nil
+	}
+	var rows []model.ExpressionCitation
+	if err := base.Select("ec.*").Order("ec.created_at DESC, ec.id DESC").Offset(offset).Limit(limit).Find(&rows).Error; err != nil {
+		return nil, 0, err
+	}
+	items, err := r.hydrateCitations(ctx, rows)
+	return items, total, err
+}
+
 // LoadGraphNetwork 读取某张图的完整引文网络（全部未删除表达及有效他人引用边）。
 func (r *Repository) LoadGraphNetwork(ctx context.Context, graphUUID string) ([]app.StoredExpression, []app.CitationView, error) {
 	var rows []model.Expression

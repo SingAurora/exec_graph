@@ -19,7 +19,7 @@ func main() {
 
 func run() error {
 	if len(os.Args) < 2 {
-		return fmt.Errorf("用法: manage check|migrate|verify|prune-media|seed-demo-problems [--create-database]")
+		return fmt.Errorf("用法: manage check|migrate|verify|prune-media|seed-demo-problems|seed-paper-demo [--create-database]")
 	}
 	command := os.Args[1]
 	flags := flag.NewFlagSet(command, flag.ContinueOnError)
@@ -30,7 +30,7 @@ func run() error {
 	if flags.NArg() != 0 {
 		return fmt.Errorf("不支持额外位置参数")
 	}
-	if command != "check" && command != "migrate" && command != "verify" && command != "prune-media" && command != "seed-demo-problems" {
+	if command != "check" && command != "migrate" && command != "verify" && command != "prune-media" && command != "seed-demo-problems" && command != "seed-paper-demo" {
 		return fmt.Errorf("未知管理命令")
 	}
 	if *create {
@@ -61,6 +61,13 @@ func run() error {
 		}
 		report, err := bootstrap.SeedDemoProblems(ctx, deps)
 		fmt.Printf("演示问题导入：新建问题 %d（跳过 %d），新建回答 %d（跳过 %d）\n", report.ProblemsCreated, report.ProblemsSkipped, report.AnswersCreated, report.AnswersSkipped)
+		return err
+	case "seed-paper-demo":
+		if err := schema.Check(ctx, deps.DB); err != nil {
+			return err
+		}
+		report, err := bootstrap.SeedPaperDemo(ctx, deps)
+		fmt.Printf("论文平台演示数据重建完成：个人行动 %d，表达 %d，引文 %d，关联问题 %d\n", report.Actions, report.Expressions, report.Citations, report.Problems)
 		return err
 	case "check":
 		fmt.Println("MySQL 与 Redis 连接可用；未修改表或清空数据")

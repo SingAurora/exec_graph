@@ -46,35 +46,32 @@ func (r *Repository) FeedUsersPage(ctx context.Context, keyword, sort string, of
 
 	// 按作者预聚合三个派生子表，避免多个一对多表直接 JOIN 造成计数放大并满足 ONLY_FULL_GROUP_BY。
 	citationSub := `SELECT
-		sn.author_uuid AS user_uuid,
-		COUNT(DISTINCT r.uuid) AS citation_count,
-		COUNT(DISTINCT CASE WHEN r.stance = 'adopt' THEN r.uuid END) AS adopt_count,
-		COUNT(DISTINCT CASE WHEN r.stance = 'doubt' THEN r.uuid END) AS doubt_count,
-		COUNT(DISTINCT CASE WHEN r.stance = 'reject' THEN r.uuid END) AS reject_count
-	FROM action_references r
-	JOIN graphs rg ON rg.uuid = r.graph_uuid AND rg.deleted_at IS NULL
-	JOIN action_nodes sn ON sn.uuid = r.source_node_uuid
-	JOIN graphs sg ON sg.uuid = sn.graph_uuid AND sg.deleted_at IS NULL
-	WHERE r.kind = 'citation'
-	GROUP BY sn.author_uuid`
+		se.author_uuid AS user_uuid,
+		COUNT(DISTINCT ec.uuid) AS citation_count,
+		COUNT(DISTINCT CASE WHEN ec.stance = 'adopt' THEN ec.uuid END) AS adopt_count,
+		COUNT(DISTINCT CASE WHEN ec.stance = 'doubt' THEN ec.uuid END) AS doubt_count,
+		COUNT(DISTINCT CASE WHEN ec.stance = 'reject' THEN ec.uuid END) AS reject_count
+	FROM expression_citations ec
+	JOIN graphs rg ON rg.uuid = ec.graph_uuid AND rg.deleted_at IS NULL
+	JOIN expressions se ON se.uuid = ec.source_expression_uuid AND se.deleted_at IS NULL
+	JOIN expressions te ON te.uuid = ec.target_expression_uuid AND te.deleted_at IS NULL
+	GROUP BY se.author_uuid`
 
 	expressionSub := `SELECT
-		n.author_uuid AS user_uuid,
-		COUNT(DISTINCT n.uuid) AS expression_count
-	FROM action_nodes n
-	JOIN graphs g ON g.uuid = n.graph_uuid AND g.deleted_at IS NULL
-	JOIN action_document_states s ON s.node_uuid = n.uuid AND s.kind = 'expression'
-	JOIN action_document_versions v ON v.uuid = s.effective_version_uuid
-	WHERE TRIM(v.markdown) <> ''
-	GROUP BY n.author_uuid`
+		e.author_uuid AS user_uuid,
+		COUNT(DISTINCT e.uuid) AS expression_count
+	FROM expressions e
+	JOIN graphs g ON g.uuid = e.graph_uuid AND g.deleted_at IS NULL
+	WHERE e.deleted_at IS NULL
+	GROUP BY e.author_uuid`
 
 	activitySub := `SELECT
-		n.author_uuid AS user_uuid,
-		COUNT(DISTINCT n.uuid) AS action_count,
-		MAX(n.created_at) AS recent_action_at
-	FROM action_nodes n
-	JOIN graphs g ON g.uuid = n.graph_uuid AND g.deleted_at IS NULL
-	GROUP BY n.author_uuid`
+		a.author_uuid AS user_uuid,
+		COUNT(DISTINCT a.uuid) AS action_count,
+		MAX(a.created_at) AS recent_action_at
+	FROM actions a
+	WHERE a.deleted_at IS NULL
+	GROUP BY a.author_uuid`
 
 	query := base.
 		Joins("LEFT JOIN (" + citationSub + ") c ON c.user_uuid = u.uuid").
@@ -125,16 +122,14 @@ func (r *Repository) FeedUsersPage(ctx context.Context, keyword, sort string, of
 	}
 
 	var topRows []feedUserTopExprRow
-	err = db.Table("action_nodes AS n").
-		Joins("JOIN graphs g ON g.uuid = n.graph_uuid AND g.deleted_at IS NULL").
-		Joins("JOIN action_references r ON r.source_node_uuid = n.uuid AND r.kind = 'citation'").
-		Joins("JOIN graphs rg ON rg.uuid = r.graph_uuid AND rg.deleted_at IS NULL").
-		Joins("LEFT JOIN action_document_states s ON s.node_uuid = n.uuid AND s.kind = 'expression'").
-		Joins("LEFT JOIN action_document_versions v ON v.uuid = s.effective_version_uuid").
-		Where("n.author_uuid IN ?", userIDs).
-		Select("n.uuid, n.graph_uuid, g.title AS graph_title, n.author_uuid, n.expression_title, COALESCE(v.markdown, '') AS expression_markdown, COUNT(DISTINCT r.uuid) AS citation_count").
-		Group("n.uuid, n.graph_uuid, g.title, n.author_uuid, n.expression_title, v.markdown").
-		Order("citation_count DESC, MAX(n.created_at) DESC, n.uuid DESC").
+	err = db.Table("expressions AS e").
+		Joins("JOIN graphs g ON g.uuid = e.graph_uuid AND g.deleted_at IS NULL").
+		Joins("JOIN expression_citations ec ON ec.source_expression_uuid = e.uuid").
+		Joins("JOIN expressions te ON te.uuid = ec.target_expression_uuid AND te.deleted_at IS NULL").
+		Where("e.author_uuid IN ? AND e.deleted_at IS NULL", userIDs).
+		Select("e.uuid, e.graph_uuid, g.title AS graph_title, e.author_uuid, e.title AS expression_title, e.markdown AS expression_markdown, COUNT(DISTINCT ec.uuid) AS citation_count").
+		Group("e.uuid, e.graph_uuid, g.title, e.author_uuid, e.title, e.markdown").
+		Order("citation_count DESC, MAX(e.created_at) DESC, e.uuid DESC").
 		Scan(&topRows).Error
 	if err != nil {
 		return nil, 0, err

@@ -43,6 +43,9 @@ type Repository interface {
 	ListByGraph(ctx context.Context, graphUUID, keyword, sort string, offset, limit int) ([]StoredExpression, int64, error)
 	ListByAuthor(ctx context.Context, authorUUID, keyword, sort string, offset, limit int) ([]StoredExpression, int64, error)
 	ListFeed(ctx context.Context, keyword, sort string, offset, limit int) ([]StoredExpression, int64, error)
+	ListHighlights(ctx context.Context, userUUID string) ([]StoredExpression, error)
+	ListFollowingExpressions(ctx context.Context, userUUID string, offset, limit int) ([]StoredExpression, int64, error)
+	ListFollowingCitations(ctx context.Context, userUUID string, offset, limit int) ([]CitationView, int64, error)
 	LoadGraphNetwork(ctx context.Context, graphUUID string) ([]StoredExpression, []CitationView, error)
 }
 

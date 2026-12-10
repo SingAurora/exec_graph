@@ -71,7 +71,7 @@ func (t *profileTransaction) Candidates(ids []string) ([]app.Candidate, error) {
 		return result, nil
 	}
 	var graphs []string
-	if err := t.DB.Model(&model.ActionNode{}).Where("uuid IN ?", ids).Distinct().Order("graph_uuid").Pluck("graph_uuid", &graphs).Error; err != nil {
+	if err := t.DB.Model(&model.Expression{}).Where("uuid IN ? AND deleted_at IS NULL", ids).Distinct().Order("graph_uuid").Pluck("graph_uuid", &graphs).Error; err != nil {
 		return nil, err
 	}
 	for _, graph := range graphs {
@@ -79,7 +79,11 @@ func (t *profileTransaction) Candidates(ids []string) ([]app.Candidate, error) {
 			return nil, err
 		}
 	}
-	err := t.DB.Table("action_nodes AS n").Select("n.uuid AS node_id, n.author_uuid AS branch_author_id, lv.actor_uuid AS local_expression_actor_id, v.actor_uuid AS effective_expression_actor_id, v.markdown").Joins("JOIN graphs g ON g.uuid = n.graph_uuid AND g.deleted_at IS NULL").Joins("JOIN action_document_states s ON s.node_uuid = n.uuid AND s.kind = 'expression'").Joins("JOIN action_document_versions v ON v.uuid = s.effective_version_uuid AND v.mode = 'update'").Joins("LEFT JOIN action_document_versions lv ON lv.uuid = s.local_version_uuid").Where("n.uuid IN ?", ids).Scan(&result).Error
+	err := t.DB.Table("expressions AS e").
+		Select("e.uuid AS node_id, e.author_uuid AS branch_author_id, e.author_uuid AS local_expression_actor_id, e.author_uuid AS effective_expression_actor_id, e.markdown").
+		Joins("JOIN graphs g ON g.uuid = e.graph_uuid AND g.deleted_at IS NULL").
+		Where("e.uuid IN ? AND e.deleted_at IS NULL", ids).
+		Scan(&result).Error
 	return result, err
 }
 

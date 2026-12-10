@@ -39,12 +39,12 @@ func (t *graphTransaction) Lock(uuid string) (app.Snapshot, error) {
 		return app.Snapshot{}, err
 	}
 	var count int64
-	if err := t.DB.Model(&model.ActionNode{}).Where("graph_uuid = ?", uuid).Count(&count).Error; err != nil {
+	if err := t.DB.Model(&model.Expression{}).Where("graph_uuid = ? AND deleted_at IS NULL", uuid).Count(&count).Error; err != nil {
 		return app.Snapshot{}, err
 	}
 	var contributors []string
-	// 同数量按首次行动时间和 UUID 排序，避免编辑资格随查询计划漂移。
-	err = t.DB.Model(&model.ActionNode{}).Where("graph_uuid = ?", uuid).Group("author_uuid").Order("COUNT(*) DESC, MIN(created_at) ASC, author_uuid ASC").Limit(constants.GraphEditorContributorLimit).Pluck("author_uuid", &contributors).Error
+	// 同数量按首次发表时间和 UUID 排序，避免编辑资格随查询计划漂移。
+	err = t.DB.Model(&model.Expression{}).Where("graph_uuid = ? AND deleted_at IS NULL", uuid).Group("author_uuid").Order("COUNT(*) DESC, MIN(created_at) ASC, author_uuid ASC").Limit(constants.GraphEditorContributorLimit).Pluck("author_uuid", &contributors).Error
 	return app.Snapshot{View: view, NodeCount: uint32(count), TopContributorIDs: contributors, AvatarAssetID: row.AvatarAssetUUID, BackgroundAssetID: row.CoverAssetUUID}, err
 }
 
@@ -100,7 +100,7 @@ func (t *graphTransaction) Delete(uuid string) error {
 	if err := t.DB.Where("graph_uuid = ?", uuid).Delete(&model.Notification{}).Error; err != nil {
 		return err
 	}
-	return t.DB.Where("node_uuid IN (?)", t.DB.Model(&model.ActionNode{}).Select("uuid").Where("graph_uuid = ?", uuid)).Delete(&model.ProfileHighlight{}).Error
+	return t.DB.Where("node_uuid IN (?)", t.DB.Model(&model.Expression{}).Select("uuid").Where("graph_uuid = ?", uuid)).Delete(&model.ProfileHighlight{}).Error
 }
 
 func (t *graphTransaction) View(uuid string) (catalogue.GraphView, error) {

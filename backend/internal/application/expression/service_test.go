@@ -182,6 +182,15 @@ func (r *fakeExprRepo) ListByAuthor(_ context.Context, _, _, _ string, _, _ int)
 func (r *fakeExprRepo) ListFeed(_ context.Context, _, _ string, _, _ int) ([]StoredExpression, int64, error) {
 	return nil, 0, nil
 }
+func (r *fakeExprRepo) ListHighlights(_ context.Context, _ string) ([]StoredExpression, error) {
+	return nil, nil
+}
+func (r *fakeExprRepo) ListFollowingExpressions(_ context.Context, _ string, _, _ int) ([]StoredExpression, int64, error) {
+	return nil, 0, nil
+}
+func (r *fakeExprRepo) ListFollowingCitations(_ context.Context, _ string, _, _ int) ([]CitationView, int64, error) {
+	return nil, 0, nil
+}
 func (r *fakeExprRepo) LoadGraphNetwork(_ context.Context, _ string) ([]StoredExpression, []CitationView, error) {
 	return nil, nil, nil
 }

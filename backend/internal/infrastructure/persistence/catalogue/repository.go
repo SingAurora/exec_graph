@@ -75,23 +75,30 @@ func (r *Repository) profiles(ctx context.Context, users []model.User) ([]app.Pr
 	for _, credential := range credentials {
 		emails[credential.UserUUID] = credential.Email
 	}
-	var nodes []model.ActionNode
-	if err := r.db.WithContext(ctx).Table("action_nodes AS n").Select("n.author_uuid, n.created_at").Joins("JOIN graphs g ON g.uuid = n.graph_uuid").Where("g.deleted_at IS NULL AND n.author_uuid IN ?", ids).Find(&nodes).Error; err != nil {
+	var actions []model.PersonalAction
+	if err := r.db.WithContext(ctx).Table("actions").Select("author_uuid, created_at").Where("deleted_at IS NULL AND author_uuid IN ?", ids).Find(&actions).Error; err != nil {
 		return nil, err
 	}
 	days := map[string]map[string]bool{}
 	latest := map[string]time.Time{}
-	for _, n := range nodes {
-		if days[n.AuthorUUID] == nil {
-			days[n.AuthorUUID] = map[string]bool{}
+	for _, a := range actions {
+		if days[a.AuthorUUID] == nil {
+			days[a.AuthorUUID] = map[string]bool{}
 		}
-		days[n.AuthorUUID][n.CreatedAt.In(timezone.China).Format("2006-01-02")] = true
-		if value, ok := latest[n.AuthorUUID]; !ok || n.CreatedAt.After(value) {
-			latest[n.AuthorUUID] = n.CreatedAt
+		days[a.AuthorUUID][a.CreatedAt.In(timezone.China).Format("2006-01-02")] = true
+		if value, ok := latest[a.AuthorUUID]; !ok || a.CreatedAt.After(value) {
+			latest[a.AuthorUUID] = a.CreatedAt
 		}
 	}
 	var highlights []model.ProfileHighlight
-	if err := r.db.WithContext(ctx).Table("profile_highlights AS h").Select("h.*").Joins("JOIN action_nodes n ON n.uuid = h.node_uuid").Joins("JOIN graphs g ON g.uuid = n.graph_uuid").Joins("JOIN action_document_states s ON s.node_uuid = n.uuid AND s.kind = 'expression'").Joins("JOIN action_document_versions v ON v.uuid = s.effective_version_uuid").Joins("LEFT JOIN action_document_versions lv ON lv.uuid = s.local_version_uuid").Where("h.user_uuid IN ? AND g.deleted_at IS NULL AND v.mode = ? AND v.actor_uuid = h.user_uuid AND (n.author_uuid = h.user_uuid OR lv.actor_uuid = h.user_uuid)", ids, "update").Order("h.position").Find(&highlights).Error; err != nil {
+	if err := r.db.WithContext(ctx).
+		Table("profile_highlights AS h").
+		Select("h.*").
+		Joins("JOIN expressions e ON e.uuid = h.node_uuid AND e.deleted_at IS NULL").
+		Joins("JOIN graphs g ON g.uuid = e.graph_uuid AND g.deleted_at IS NULL").
+		Where("h.user_uuid IN ? AND e.author_uuid = h.user_uuid", ids).
+		Order("h.position").
+		Find(&highlights).Error; err != nil {
 		return nil, err
 	}
 	selected := map[string][]string{}
@@ -151,7 +158,7 @@ func (r *Repository) GraphsPage(ctx context.Context, filter, keyword, order, use
 	case "owned":
 		query = query.Where("graphs.owner_uuid = ?", userUUID)
 	case "joined":
-		query = query.Where("EXISTS (SELECT 1 FROM action_nodes n WHERE n.graph_uuid = graphs.uuid AND n.author_uuid = ?)", userUUID)
+		query = query.Where("EXISTS (SELECT 1 FROM expressions e WHERE e.graph_uuid = graphs.uuid AND e.author_uuid = ? AND e.deleted_at IS NULL)", userUUID)
 	}
 	terms := splitSearchTerms(keyword)
 	for _, term := range terms {
@@ -166,7 +173,7 @@ func (r *Repository) GraphsPage(ctx context.Context, filter, keyword, order, use
 		firstLike := "%" + escapeLike(terms[0]) + "%"
 		query = query.Order(gorm.Expr("CASE WHEN graphs.title LIKE ? THEN 0 ELSE 1 END ASC", firstLike))
 	}
-	activity := "COALESCE((SELECT MAX(n.created_at) FROM action_nodes n WHERE n.graph_uuid = graphs.uuid), graphs.created_at)"
+	activity := "COALESCE((SELECT MAX(e.created_at) FROM expressions e WHERE e.graph_uuid = graphs.uuid AND e.deleted_at IS NULL), graphs.created_at)"
 	switch order {
 	case "created":
 		query = query.Order("graphs.created_at DESC, graphs.uuid DESC")
@@ -260,44 +267,49 @@ func (r *Repository) graphs(ctx context.Context, graphs []model.Graph) ([]app.Gr
 	if len(ids) == 0 {
 		return result, nil
 	}
-	var members []model.ActionNode
-	if err := r.db.WithContext(ctx).Select("graph_uuid, author_uuid").Where("graph_uuid IN ?", ids).Group("graph_uuid, author_uuid").Order("author_uuid").Find(&members).Error; err != nil {
+	var members []model.Expression
+	if err := r.db.WithContext(ctx).Select("graph_uuid, author_uuid").Where("graph_uuid IN ? AND deleted_at IS NULL", ids).Group("graph_uuid, author_uuid").Order("author_uuid").Find(&members).Error; err != nil {
 		return nil, err
 	}
 	participants := map[string][]string{}
 	for _, m := range members {
 		participants[m.GraphUUID] = append(participants[m.GraphUUID], m.AuthorUUID)
 	}
-	type graphStat struct {
-		GraphUUID    string
-		ActionCount  int
-		LastActionAt *time.Time
-	}
-	var stats []graphStat
-	if err := r.db.WithContext(ctx).Table("action_nodes").Select("graph_uuid, COUNT(*) AS action_count, MAX(created_at) AS last_action_at").Where("graph_uuid IN ?", ids).Group("graph_uuid").Scan(&stats).Error; err != nil {
-		return nil, err
-	}
-	actionCounts, lastActions := map[string]int{}, map[string]*time.Time{}
-	for _, stat := range stats {
-		actionCounts[stat.GraphUUID] = stat.ActionCount
-		lastActions[stat.GraphUUID] = stat.LastActionAt
-	}
-	type expressionStat struct {
+	type exprStat struct {
 		GraphUUID       string
 		ExpressionCount int
+		LastActionAt    *time.Time
 	}
-	var expressions []expressionStat
-	if err := r.db.WithContext(ctx).Table("action_nodes AS n").
-		Select("n.graph_uuid, COUNT(*) AS expression_count").
-		Joins("JOIN action_document_states s ON s.node_uuid = n.uuid AND s.kind = 'expression'").
-		Joins("JOIN action_document_versions v ON v.uuid = s.effective_version_uuid").
-		Where("n.graph_uuid IN ? AND TRIM(v.markdown) <> ''", ids).
-		Group("n.graph_uuid").Scan(&expressions).Error; err != nil {
+	var exprStats []exprStat
+	if err := r.db.WithContext(ctx).Table("expressions").
+		Select("graph_uuid, COUNT(*) AS expression_count, MAX(created_at) AS last_action_at").
+		Where("graph_uuid IN ? AND deleted_at IS NULL", ids).
+		Group("graph_uuid").
+		Scan(&exprStats).Error; err != nil {
 		return nil, err
 	}
-	expressionCounts := map[string]int{}
-	for _, stat := range expressions {
+	expressionCounts, lastActions := map[string]int{}, map[string]*time.Time{}
+	for _, stat := range exprStats {
 		expressionCounts[stat.GraphUUID] = stat.ExpressionCount
+		lastActions[stat.GraphUUID] = stat.LastActionAt
+	}
+	type actionStat struct {
+		GraphUUID   string
+		ActionCount int
+	}
+	var actionStats []actionStat
+	if err := r.db.WithContext(ctx).Table("expressions AS e").
+		Select("e.graph_uuid, COUNT(DISTINCT ea.action_uuid) AS action_count").
+		Joins("JOIN expression_actions ea ON ea.expression_uuid = e.uuid").
+		Joins("JOIN actions a ON a.uuid = ea.action_uuid AND a.deleted_at IS NULL").
+		Where("e.graph_uuid IN ? AND e.deleted_at IS NULL", ids).
+		Group("e.graph_uuid").
+		Scan(&actionStats).Error; err != nil {
+		return nil, err
+	}
+	actionCounts := map[string]int{}
+	for _, stat := range actionStats {
+		actionCounts[stat.GraphUUID] = stat.ActionCount
 	}
 	for _, g := range graphs {
 		people := participants[g.UUID]
@@ -314,34 +326,31 @@ func (r *Repository) graphs(ctx context.Context, graphs []model.Graph) ([]app.Gr
 	return result, nil
 }
 
-// ProfileStats 计算个人资料卡与主页统计，不读取完整行动上下文。
+// ProfileStats 计算个人资料卡与主页统计，直接聚合个人行动库、已发布表达与被引用次数。
 func (r *Repository) ProfileStats(ctx context.Context, userUUID string) (app.ProfileStatsView, error) {
 	var out app.ProfileStatsView
 	var actions int64
-	if err := r.db.WithContext(ctx).Table("action_nodes AS n").
-		Joins("JOIN graphs g ON g.uuid = n.graph_uuid AND g.deleted_at IS NULL").
-		Where("n.author_uuid = ?", userUUID).
+	if err := r.db.WithContext(ctx).Table("actions").
+		Where("author_uuid = ? AND deleted_at IS NULL", userUUID).
 		Count(&actions).Error; err != nil {
 		return out, err
 	}
 	out.Actions = int(actions)
 	var expressions int64
-	if err := r.db.WithContext(ctx).Table("action_nodes AS n").
-		Joins("JOIN graphs g ON g.uuid = n.graph_uuid AND g.deleted_at IS NULL").
-		Joins("JOIN action_document_states s ON s.node_uuid = n.uuid AND s.kind = 'expression'").
-		Joins("JOIN action_document_versions v ON v.uuid = s.effective_version_uuid").
-		Where("n.author_uuid = ? AND TRIM(v.markdown) <> ''", userUUID).
+	if err := r.db.WithContext(ctx).Table("expressions AS e").
+		Joins("JOIN graphs g ON g.uuid = e.graph_uuid AND g.deleted_at IS NULL").
+		Where("e.author_uuid = ? AND e.deleted_at IS NULL", userUUID).
 		Count(&expressions).Error; err != nil {
 		return out, err
 	}
 	out.Expressions = int(expressions)
 	var citations int64
-	if err := r.db.WithContext(ctx).Table("action_references AS r").
-		Joins("JOIN graphs rg ON rg.uuid = r.graph_uuid AND rg.deleted_at IS NULL").
-		Joins("JOIN action_nodes sn ON sn.uuid = r.source_node_uuid").
-		Joins("JOIN graphs sg ON sg.uuid = sn.graph_uuid AND sg.deleted_at IS NULL").
-		Where("r.kind = 'citation' AND sn.author_uuid = ?", userUUID).
-		Distinct("r.uuid").
+	if err := r.db.WithContext(ctx).Table("expression_citations AS ec").
+		Joins("JOIN graphs rg ON rg.uuid = ec.graph_uuid AND rg.deleted_at IS NULL").
+		Joins("JOIN expressions se ON se.uuid = ec.source_expression_uuid AND se.deleted_at IS NULL").
+		Joins("JOIN expressions te ON te.uuid = ec.target_expression_uuid AND te.deleted_at IS NULL").
+		Where("se.author_uuid = ?", userUUID).
+		Distinct("ec.uuid").
 		Count(&citations).Error; err != nil {
 		return out, err
 	}

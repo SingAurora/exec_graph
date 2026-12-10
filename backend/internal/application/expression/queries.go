@@ -89,6 +89,57 @@ func (s *Service) ListFeed(ctx context.Context, keyword, sort string, page, page
 	return toExpressionPage(items, page, pageSize, offset, total), nil
 }
 
+// ListHighlights 读取指定用户主页置顶的精选表达列表。
+func (s *Service) ListHighlights(ctx context.Context, userUUID string) (HighlightListView, error) {
+	if !id.Valid(userUUID) {
+		return HighlightListView{}, fault.New(fault.Invalid, "用户标识无效")
+	}
+	items, err := s.repo.ListHighlights(ctx, userUUID)
+	if err != nil {
+		return HighlightListView{}, err
+	}
+	views := make([]ExpressionView, 0, len(items))
+	for _, item := range items {
+		views = append(views, toExpressionView(item))
+	}
+	return HighlightListView{Items: views}, nil
+}
+
+// ListFollowingExpressions 分页读取当前用户关注的人与关注图下的最新表达。
+func (s *Service) ListFollowingExpressions(ctx context.Context, userUUID string, page, pageSize int) (ExpressionPage, error) {
+	if !id.Valid(userUUID) {
+		return ExpressionPage{}, fault.New(fault.Unauthenticated, "请先登录")
+	}
+	page, pageSize, offset := normalizePagination(page, pageSize)
+	items, total, err := s.repo.ListFollowingExpressions(ctx, userUUID, offset, pageSize)
+	if err != nil {
+		return ExpressionPage{}, err
+	}
+	return toExpressionPage(items, page, pageSize, offset, total), nil
+}
+
+// ListFollowingCitations 分页读取他人引用当前用户表达的引文动态。
+func (s *Service) ListFollowingCitations(ctx context.Context, userUUID string, page, pageSize int) (CitationPage, error) {
+	if !id.Valid(userUUID) {
+		return CitationPage{}, fault.New(fault.Unauthenticated, "请先登录")
+	}
+	page, pageSize, offset := normalizePagination(page, pageSize)
+	items, total, err := s.repo.ListFollowingCitations(ctx, userUUID, offset, pageSize)
+	if err != nil {
+		return CitationPage{}, err
+	}
+	if items == nil {
+		items = []CitationView{}
+	}
+	return CitationPage{
+		Items:    items,
+		Page:     page,
+		PageSize: pageSize,
+		Total:    total,
+		HasMore:  int64(offset+len(items)) < total,
+	}, nil
+}
+
 // GraphNetwork 读取某张图的完整引文关系网络（节点为表达，边为他人引用），用于「探索」画布。
 func (s *Service) GraphNetwork(ctx context.Context, graphUUID string) (GraphNetworkView, error) {
 	if !id.Valid(graphUUID) {

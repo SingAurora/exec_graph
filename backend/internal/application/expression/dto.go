@@ -145,6 +145,20 @@ type GraphNetworkView struct {
 	Citations   []CitationView   `json:"citations"`
 }
 
+// HighlightListView 是个人主页精选表达列表响应。
+type HighlightListView struct {
+	Items []ExpressionView `json:"items"`
+}
+
+// CitationPage 是分页引用记录列表响应（用于关注页「引用我的」）。
+type CitationPage struct {
+	Items    []CitationView `json:"items"`
+	Page     int            `json:"page"`
+	PageSize int            `json:"pageSize"`
+	Total    int64          `json:"total"`
+	HasMore  bool           `json:"hasMore"`
+}
+
 // GraphMeta 是生成或校验表达时所需的图元数据。
 type GraphMeta struct {
 	UUID             string

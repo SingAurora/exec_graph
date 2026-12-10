@@ -84,15 +84,15 @@ func (t *problemTransaction) LoadSubmissionCandidate(actorID, problemID, nodeID 
 	if err != nil {
 		return zero, err
 	}
-	var nodeGraphUUID string
-	if err := t.DB.Model(&model.ActionNode{}).Select("graph_uuid").Where("uuid = ?", nodeID).Take(&nodeGraphUUID).Error; err != nil {
+	var exprGraphUUID string
+	if err := t.DB.Model(&model.Expression{}).Select("graph_uuid").Where("uuid = ? AND deleted_at IS NULL", nodeID).Take(&exprGraphUUID).Error; err != nil {
 		return zero, err
 	}
-	if nodeGraphUUID != prob.GraphUUID {
-		return zero, fault.New(fault.Conflict, "所选节点不属于该问题所在行动图")
+	if exprGraphUUID != prob.GraphUUID {
+		return zero, fault.New(fault.Conflict, "所选表达不属于该问题所在行动图")
 	}
 	if candidate.AuthorID != actorID {
-		return zero, fault.New(fault.Forbidden, "只能提交自己的节点参与问题回应")
+		return zero, fault.New(fault.Forbidden, "只能提交自己的表达参与问题回应")
 	}
 	if strings.TrimSpace(candidate.ExpressionMarkdown) == "" {
 		return zero, fault.New(fault.Invalid, "请先为该节点生成非空表达后再提交评审")
@@ -256,40 +256,36 @@ func (t *problemTransaction) CommitAnswer(record app.SaveAnswerRecord) (app.Answ
 }
 
 func loadCandidateNode(db *gorm.DB, nodeID string) (app.CandidateNode, error) {
-	var node model.ActionNode
-	err := db.Where("uuid = ?", nodeID).Take(&node).Error
+	var expr model.Expression
+	err := db.Where("uuid = ? AND deleted_at IS NULL", nodeID).Take(&expr).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return app.CandidateNode{}, fault.New(fault.NotFound, "行动节点不存在")
+		return app.CandidateNode{}, fault.New(fault.NotFound, "表达不存在")
 	}
 	if err != nil {
 		return app.CandidateNode{}, err
 	}
-	var state model.DocumentState
-	expressionMarkdown := ""
-	err = db.Where("node_uuid = ? AND kind = ?", nodeID, "expression").Take(&state).Error
-	if err == nil && state.EffectiveVersionUUID != nil {
-		var version model.DocumentVersion
-		if err := db.Where("uuid = ?", *state.EffectiveVersionUUID).Take(&version).Error; err == nil && version.Mode == "update" {
-			expressionMarkdown = version.Markdown
-		}
-	}
-	profiles, err := loadProfiles(db, []string{node.AuthorUUID})
+	var actionDocs []string
+	_ = db.Table("expression_actions AS ea").
+		Select("a.markdown").
+		Joins("INNER JOIN actions AS a ON a.uuid = ea.action_uuid AND a.deleted_at IS NULL").
+		Where("ea.expression_uuid = ?", expr.UUID).
+		Order("ea.sort_order ASC, ea.id ASC").
+		Pluck("a.markdown", &actionDocs).Error
+	profiles, err := loadProfiles(db, []string{expr.AuthorUUID})
 	if err != nil {
 		return app.CandidateNode{}, err
 	}
-	authorName := node.AuthorUUID
-	if p := profiles[node.AuthorUUID]; p != nil && p.Name != "" {
+	authorName := expr.AuthorUUID
+	if p := profiles[expr.AuthorUUID]; p != nil && p.Name != "" {
 		authorName = p.Name
 	}
 	return app.CandidateNode{
-		NodeID:             node.UUID,
-		NodeCode:           node.Code,
-		NodeNumber:         node.NodeNumber,
-		AuthorID:           node.AuthorUUID,
+		NodeID:             expr.UUID,
+		AuthorID:           expr.AuthorUUID,
 		AuthorName:         authorName,
-		ActionMarkdown:     node.ObjectiveMarkdown,
-		ExpressionTitle:    node.ExpressionTitle,
-		ExpressionMarkdown: expressionMarkdown,
+		ActionMarkdown:     strings.Join(actionDocs, "\n\n---\n\n"),
+		ExpressionTitle:    expr.Title,
+		ExpressionMarkdown: expr.Markdown,
 	}, nil
 }
 
@@ -305,13 +301,13 @@ func hydrateAnswers(db *gorm.DB, rows []model.ProblemAnswer, bestByProblem map[s
 	}
 	nodeIDs = uniqueStrings(nodeIDs)
 
-	var nodes []model.ActionNode
-	if err := db.Select("uuid", "node_code", "node_number", "expression_title").Where("uuid IN ?", nodeIDs).Find(&nodes).Error; err != nil {
+	var exprs []model.Expression
+	if err := db.Select("uuid", "title").Where("uuid IN ?", nodeIDs).Find(&exprs).Error; err != nil {
 		return nil, err
 	}
-	nodeByID := make(map[string]model.ActionNode, len(nodes))
-	for _, node := range nodes {
-		nodeByID[node.UUID] = node
+	exprByID := make(map[string]model.Expression, len(exprs))
+	for _, expr := range exprs {
+		exprByID[expr.UUID] = expr
 	}
 
 	profiles, err := loadProfiles(db, userIDs)
@@ -329,7 +325,7 @@ func hydrateAnswers(db *gorm.DB, rows []model.ProblemAnswer, bestByProblem map[s
 
 	out := make([]app.AnswerView, 0, len(rows))
 	for _, row := range rows {
-		node := nodeByID[row.NodeUUID]
+		expr := exprByID[row.NodeUUID]
 		cites := citationsByNode[row.NodeUUID]
 		if cites == nil {
 			cites = []app.CitationSummary{}
@@ -343,11 +339,9 @@ func hydrateAnswers(db *gorm.DB, rows []model.ProblemAnswer, bestByProblem map[s
 			ProblemUUID:             row.ProblemUUID,
 			GraphUUID:               row.GraphUUID,
 			NodeUUID:                row.NodeUUID,
-			NodeCode:                node.Code,
-			NodeNumber:              node.NodeNumber,
 			AuthorUUID:              row.AuthorUUID,
 			Author:                  profiles[row.AuthorUUID],
-			ExpressionTitle:         node.ExpressionTitle,
+			ExpressionTitle:         expr.Title,
 			ExpressionSnapshot:      row.ExpressionSnapshot,
 			Citations:               cites,
 			ReviewStatus:            row.ReviewStatus,
@@ -368,8 +362,8 @@ func loadNodeCitations(db *gorm.DB, nodeIDs []string) (map[string][]app.Citation
 	if len(nodeIDs) == 0 {
 		return out, nil
 	}
-	var refs []model.ActionReference
-	if err := db.Where("target_node_uuid IN ? AND kind = ?", nodeIDs, "citation").Order("id").Find(&refs).Error; err != nil {
+	var refs []model.ExpressionCitation
+	if err := db.Where("target_expression_uuid IN ?", nodeIDs).Order("id").Find(&refs).Error; err != nil {
 		return nil, err
 	}
 	if len(refs) == 0 {
@@ -377,14 +371,14 @@ func loadNodeCitations(db *gorm.DB, nodeIDs []string) (map[string][]app.Citation
 	}
 	sourceIDs := make([]string, 0, len(refs))
 	for _, ref := range refs {
-		sourceIDs = append(sourceIDs, ref.SourceNodeUUID)
+		sourceIDs = append(sourceIDs, ref.SourceExpressionUUID)
 	}
 	sourceIDs = uniqueStrings(sourceIDs)
-	var sources []model.ActionNode
-	if err := db.Select("uuid", "node_code", "node_number", "author_uuid").Where("uuid IN ?", sourceIDs).Find(&sources).Error; err != nil {
+	var sources []model.Expression
+	if err := db.Select("uuid", "author_uuid", "title", "markdown").Where("uuid IN ?", sourceIDs).Find(&sources).Error; err != nil {
 		return nil, err
 	}
-	sourceByID := make(map[string]model.ActionNode, len(sources))
+	sourceByID := make(map[string]model.Expression, len(sources))
 	authorIDs := make([]string, 0, len(sources))
 	for _, src := range sources {
 		sourceByID[src.UUID] = src
@@ -395,19 +389,13 @@ func loadNodeCitations(db *gorm.DB, nodeIDs []string) (map[string][]app.Citation
 		return nil, err
 	}
 	for _, ref := range refs {
-		src := sourceByID[ref.SourceNodeUUID]
-		opinion := ""
-		if ref.Opinion != nil {
-			opinion = *ref.Opinion
-		}
-		out[ref.TargetNodeUUID] = append(out[ref.TargetNodeUUID], app.CitationSummary{
-			SourceNodeUUID:   ref.SourceNodeUUID,
-			SourceNodeCode:   src.Code,
-			SourceNodeNumber: src.NodeNumber,
-			SourceAuthor:     profiles[src.AuthorUUID],
-			Stance:           ref.Stance,
-			Opinion:          opinion,
-			Snapshot:         ref.Snapshot,
+		src := sourceByID[ref.SourceExpressionUUID]
+		out[ref.TargetExpressionUUID] = append(out[ref.TargetExpressionUUID], app.CitationSummary{
+			SourceNodeUUID: ref.SourceExpressionUUID,
+			SourceAuthor:   profiles[src.AuthorUUID],
+			Stance:         ref.Stance,
+			Opinion:        ref.Opinion,
+			Snapshot:       src.Markdown,
 		})
 	}
 	return out, nil

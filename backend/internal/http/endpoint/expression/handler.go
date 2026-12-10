@@ -113,6 +113,51 @@ func (h *Handler) FeedList(c *gin.Context) {
 	common.Reply(c, out)
 }
 
+// HighlightList 读取用户主页置顶精选表达列表。
+func (h *Handler) HighlightList(c *gin.Context) {
+	userUUID := strings.TrimSpace(c.Query("userUuid"))
+	out, err := h.service.ListHighlights(c.Request.Context(), userUUID)
+	if err != nil {
+		common.Fail(c, err)
+		return
+	}
+	common.Reply(c, out)
+}
+
+// FollowingList 分页读取当前用户关注的人与关注图下最新表达。
+func (h *Handler) FollowingList(c *gin.Context) {
+	actor, err := h.auth.Authorize(c.Request.Context(), common.SessionToken(c))
+	if err != nil {
+		common.Fail(c, err)
+		return
+	}
+	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
+	pageSize, _ := strconv.Atoi(c.DefaultQuery("pageSize", "20"))
+	out, err := h.service.ListFollowingExpressions(c.Request.Context(), actor.UserID, page, pageSize)
+	if err != nil {
+		common.Fail(c, err)
+		return
+	}
+	common.Reply(c, out)
+}
+
+// FollowingCitationList 分页读取他人引用当前用户表达的记录。
+func (h *Handler) FollowingCitationList(c *gin.Context) {
+	actor, err := h.auth.Authorize(c.Request.Context(), common.SessionToken(c))
+	if err != nil {
+		common.Fail(c, err)
+		return
+	}
+	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
+	pageSize, _ := strconv.Atoi(c.DefaultQuery("pageSize", "20"))
+	out, err := h.service.ListFollowingCitations(c.Request.Context(), actor.UserID, page, pageSize)
+	if err != nil {
+		common.Fail(c, err)
+		return
+	}
+	common.Reply(c, out)
+}
+
 // GraphNetwork 读取某张图的完整引文关系网络，供「探索」画布展示。
 func (h *Handler) GraphNetwork(c *gin.Context) {
 	graphUUID := strings.TrimSpace(c.Query("graphUuid"))

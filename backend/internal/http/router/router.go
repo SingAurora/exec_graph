@@ -73,7 +73,7 @@ func New(auth *identity.Handler, read *catalogue.Handler, drafts *draft.Handler,
 	// 用户主页资源。
 	group.GET("/profiles/getInfo", read.ProfileInfo)
 	// 读取用户主页精选表达列表。
-	group.GET("/profiles/highlight/getList", read.ProfileHighlightList)
+	group.GET("/profiles/highlight/getList", expressions.HighlightList)
 	// 读取指定作者发布的论文式表达列表。
 	group.GET("/profiles/expression/getList", expressions.ProfileList)
 	// 读取指定用户的公开个人行动库列表。
@@ -84,10 +84,10 @@ func New(auth *identity.Handler, read *catalogue.Handler, drafts *draft.Handler,
 	group.GET("/profiles/stats/getInfo", read.ProfileStats)
 	// 关注页资源。
 	group.GET("/following/source/getList", read.FollowingSourceList)
-	group.GET("/following/expression/getList", read.FollowingExpressionList)
+	group.GET("/following/expression/getList", expressions.FollowingList)
 	// 读取当前账号关注的话题与未读进展。
 	group.GET("/following/problem/getList", problems.FollowedList)
-	group.GET("/following/citation/getList", read.FollowingCitationList)
+	group.GET("/following/citation/getList", expressions.FollowingCitationList)
 	group.GET("/following/graph/getList", read.FollowingGraphList)
 	group.GET("/following/user/getList", read.FollowingUserList)
 	// 首页跨图表达流（论文式表达）。

@@ -44,40 +44,25 @@ func (r *Repository) Within(ctx context.Context, actor identity.Actor, run func(
 }
 
 func (t *stanceTx) Target(nodeID string) (app.Target, error) {
-	var node model.ActionNode
-	if err := t.db.Where("uuid = ?", nodeID).Take(&node).Error; err != nil {
+	var expr model.Expression
+	if err := t.db.Where("uuid = ? AND deleted_at IS NULL", nodeID).Take(&expr).Error; err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return app.Target{}, fault.New(fault.NotFound, "节点不存在")
+			return app.Target{}, fault.New(fault.NotFound, "表达不存在")
 		}
 		return app.Target{}, err
 	}
 	var graph model.Graph
-	if err := t.db.Where("uuid = ? AND deleted_at IS NULL", node.GraphUUID).Take(&graph).Error; err != nil {
+	if err := t.db.Where("uuid = ? AND deleted_at IS NULL", expr.GraphUUID).Take(&graph).Error; err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return app.Target{}, fault.New(fault.NotFound, "行动图不存在或已删除")
 		}
 		return app.Target{}, err
 	}
-	var state model.DocumentState
-	err := t.db.Where("node_uuid = ? AND kind = ?", nodeID, "expression").Take(&state).Error
-	if errors.Is(err, gorm.ErrRecordNotFound) || state.EffectiveVersionUUID == nil {
-		return app.Target{NodeID: node.UUID, GraphID: node.GraphUUID, AuthorID: node.AuthorUUID, HasExpression: false}, nil
-	}
-	if err != nil {
-		return app.Target{}, err
-	}
-	var version model.DocumentVersion
-	if err := t.db.Where("uuid = ?", *state.EffectiveVersionUUID).Take(&version).Error; err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return app.Target{NodeID: node.UUID, GraphID: node.GraphUUID, AuthorID: node.AuthorUUID, HasExpression: false}, nil
-		}
-		return app.Target{}, err
-	}
 	return app.Target{
-		NodeID:        node.UUID,
-		GraphID:       node.GraphUUID,
-		AuthorID:      node.AuthorUUID,
-		HasExpression: strings.TrimSpace(version.Markdown) != "",
+		NodeID:        expr.UUID,
+		GraphID:       expr.GraphUUID,
+		AuthorID:      expr.AuthorUUID,
+		HasExpression: strings.TrimSpace(expr.Markdown) != "",
 	}, nil
 }
 
