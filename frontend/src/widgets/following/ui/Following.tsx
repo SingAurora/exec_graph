@@ -34,7 +34,7 @@ type Props = {
   onSetUserFollow: (id: string, following: boolean) => boolean | Promise<boolean>
 }
 
-/** 关注话题带来有效回答与规则更新，关注用户带来新引用。 */
+/** 关注问题带来有效回答与规则更新，关注用户带来新引用。 */
 export function Following({ scope, active, initialTab = 'expressions', sources: sourcesProp, onOpenGraph, onOpenProblem, onOpenNode, onOpenReference, onSetGraphFollow, onSetUserFollow }: Props) {
   const [tab, setTab] = useState<FollowingTab>(initialTab)
   const client = useQueryClient()
@@ -221,7 +221,7 @@ export function Following({ scope, active, initialTab = 'expressions', sources: 
       <div className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-2 bg-paper pt-[23px] pb-1.5">
         <TabsList showDivider={false} compact>
           <TabsTrigger value="expressions"><span className="inline-flex items-center gap-1.5"><MessageCircle size={16} />表达{unreadExpression > 0 && <span className="rounded-full bg-coral/12 px-1.5 text-[10px] font-medium tabular-nums text-coral">{unreadExpression}</span>}</span></TabsTrigger>
-          <TabsTrigger value="problems"><span className="inline-flex items-center gap-1.5"><Target size={16} />话题<span className="ml-0.5 text-xs tabular-nums text-muted">{source.problemUuids.length}</span></span></TabsTrigger>
+          <TabsTrigger value="problems"><span className="inline-flex items-center gap-1.5"><Target size={16} />问题<span className="ml-0.5 text-xs tabular-nums text-muted">{source.problemUuids.length}</span></span></TabsTrigger>
           <TabsTrigger value="citations" className="ml-5"><span className="inline-flex items-center gap-1.5"><Link2 size={16} />引用{unreadCitation > 0 && <span className="rounded-full bg-coral/12 px-1.5 text-[10px] font-medium tabular-nums text-coral">{unreadCitation}</span>}</span></TabsTrigger>
           <TabsTrigger value="users"><span className="inline-flex items-center gap-1.5"><UsersRound size={16} />用户<span className="ml-0.5 text-xs tabular-nums text-muted">{source.userUuids.length}</span></span></TabsTrigger>
           <TabsTrigger value="graphs" className="ml-5"><span className="inline-flex items-center gap-1.5"><Bookmark size={16} />图<span className="ml-0.5 text-xs tabular-nums text-muted">{source.graphUuids.length}</span></span></TabsTrigger>

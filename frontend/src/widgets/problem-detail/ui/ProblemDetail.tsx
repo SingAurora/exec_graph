@@ -516,7 +516,7 @@ export function ProblemDetail({
         followAction={onSetProblemFollow ? (
           <FollowButton kind="problem" name={problem.title} following={following} onChange={onSetProblemFollow} />
         ) : onRequireLogin && (
-          <button type="button" className="quiet-button" onClick={onRequireLogin}>关注话题</button>
+          <button type="button" className="quiet-button" onClick={onRequireLogin}>关注问题</button>
         )}
         onOpenRespond={() => {
           if (!currentUserUuid) {

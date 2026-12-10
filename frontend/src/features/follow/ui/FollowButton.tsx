@@ -29,8 +29,8 @@ export function FollowButton({ kind, name, following, disabledReason, onChange }
     } finally { pending.current = false; setSaving(false) }
   }
   const Icon = active ? Check : kind === 'user' ? UserPlus : BookmarkPlus
-  const kindLabel = { graph: '图', user: '用户', problem: '话题' }[kind]
-  const label = active ? '已关注' : kind === 'problem' ? '关注话题' : '关注'
+  const kindLabel = { graph: '图', user: '用户', problem: '问题' }[kind]
+  const label = active ? '已关注' : kind === 'problem' ? '关注问题' : '关注'
   const buttonClass = active || disabledReason ? 'quiet-button shrink-0' : 'primary-button shrink-0'
   const button = <button type="button" className={buttonClass} title={`${active ? '取消关注' : '关注'}${kindLabel}：${name}${disabledReason ? `，${disabledReason}` : ''}`} disabled={Boolean(disabledReason) || saving} onClick={() => { void change(!active) }}><Icon size={15} />{label}</button>
   return (

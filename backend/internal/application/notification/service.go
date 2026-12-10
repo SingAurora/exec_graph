@@ -1,4 +1,4 @@
-// Package notification 实现话题、引用通知及已读操作。
+// Package notification 实现问题、引用通知及已读操作。
 package notification
 
 import (
@@ -49,10 +49,10 @@ func (s *Service) ReadAll(ctx context.Context, actor identity.Actor, input ReadA
 	return s.store.ReadAll(ctx, actor.UserID, input.Type)
 }
 
-// ReadProblem 标记当前用户已经看到的这批话题更新。
+// ReadProblem 标记当前用户已经看到的这批问题更新。
 func (s *Service) ReadProblem(ctx context.Context, actor identity.Actor, input ReadProblemInput) error {
 	if !id.Valid(input.ProblemUUID) || !id.Valid(input.ThroughNotificationUUID) {
-		return fault.New(fault.Invalid, "话题更新标识不合法")
+		return fault.New(fault.Invalid, "问题更新标识不合法")
 	}
 	return s.store.ReadProblem(ctx, actor.UserID, input)
 }

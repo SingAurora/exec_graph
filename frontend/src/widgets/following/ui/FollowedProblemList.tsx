@@ -15,7 +15,7 @@ type Props = {
   onOpenProblem: (graphUuid: string, problemUuid: string, throughUpdateUuid?: string) => void
 }
 
-/** 展示当前账号关注的话题，滚动到底时读取下一页。 */
+/** 展示当前账号关注的问题，滚动到底时读取下一页。 */
 export function FollowedProblemList({ scope, active, onOpenGraph, onOpenProblem }: Props) {
   const endRef = useRef<HTMLParagraphElement>(null)
   const { data, isLoading, isError, error, hasNextPage, isFetching, fetchNextPage, refetch } = useInfiniteQuery({
@@ -46,7 +46,7 @@ export function FollowedProblemList({ scope, active, onOpenGraph, onOpenProblem 
   const items = [...new Map(data?.pages.flatMap((page) => page.items).map((problem) => [problem.uuid, problem])).values()]
   if (!items.length) {
     return (
-      <EmptyState compact title="还没有关注的话题" description="在问题详情点击「关注话题」，就能在这里看到后续进展。" />
+      <EmptyState compact title="还没有关注的问题" description="在问题详情点击「关注问题」，就能在这里看到后续进展。" />
     )
   }
   return (
