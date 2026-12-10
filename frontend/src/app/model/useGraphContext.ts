@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { graphKeys, readGraphDetail } from '../../entities/graph/api/graphs'
-import { expressionKeys, readGraphExpressions } from '../../entities/expression/api/expressions'
+import { readGraphExpressions } from '../../entities/expression/api/expressions'
 import type { VersionedAction } from '../../entities/action/api/context'
 import type { UserProfile } from '../../entities/profile/model/types'
 
@@ -9,7 +9,7 @@ import type { UserProfile } from '../../entities/profile/model/types'
 export function useGraphContext(scope: string, graphUuid: string, enabled: boolean, detailActive = enabled) {
   const graph = useQuery({ queryKey: graphKeys.detail(scope, graphUuid), queryFn: ({ signal }) => readGraphDetail(graphUuid, signal), enabled: enabled && Boolean(graphUuid) })
   const expressions = useQuery({
-    queryKey: expressionKeys.graphList(graphUuid, '', 'latest'),
+    queryKey: ['expressions', 'graph-context', scope, graphUuid] as const,
     queryFn: ({ signal }) => readGraphExpressions(graphUuid, { page: 1, pageSize: 50, sort: 'latest', signal }),
     enabled: enabled && Boolean(graphUuid),
   })

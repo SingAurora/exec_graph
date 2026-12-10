@@ -16,7 +16,6 @@ import type {
   ExpressionView,
 } from '../../../entities/expression/model/types'
 import {
-  personalActionKeys,
   readProfilePersonalActions,
 } from '../../../entities/personal-action/api/personal-actions'
 import type { Graph } from '../../../entities/graph/model/types'
@@ -83,13 +82,13 @@ export function ExpressionComposerModal({
   }, [open, revising])
 
   const myActionsQuery = useQuery({
-    queryKey: personalActionKeys.profileList(currentUserUuid, ''),
+    queryKey: ['personal-actions', 'composer-candidates', currentUserUuid] as const,
     queryFn: ({ signal }) => readProfilePersonalActions(currentUserUuid, { page: 1, pageSize: 50, signal }),
     enabled: open && Boolean(currentUserUuid),
   })
 
   const graphExprsQuery = useQuery({
-    queryKey: expressionKeys.graphList(graph.uuid, '', 'citations'),
+    queryKey: ['expressions', 'composer-candidates', graph.uuid] as const,
     queryFn: ({ signal }) => readGraphExpressions(graph.uuid, { page: 1, pageSize: 50, sort: 'citations', signal }),
     enabled: open && Boolean(graph.uuid),
   })
