@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useInfiniteQuery } from '@tanstack/react-query'
-import { ArrowUpRight, Link2, Maximize2, MessageCircle, X } from 'lucide-react'
+import { ArrowUpRight, Link2, Maximize2, MessageCircle, UsersRound, X } from 'lucide-react'
 import { Popover } from 'radix-ui'
 import { discoveryUserKeys, readDiscoveryUsers, type DiscoveryUser, type DiscoveryUserSort } from '../../../entities/profile/api/profiles'
 import { ProfilePreview } from '../../../entities/profile/ui/ProfilePreview'
@@ -90,9 +90,12 @@ export function RecentUsersAside({ items, active = true, remote = false }: Props
   }
 
   return (
-    <section>
+    <section className="rounded-xl border border-line/80 bg-surface p-4">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-[13px] font-semibold tracking-[.02em] text-muted">最多引用的用户</h2>
+        <h2 className="inline-flex items-center gap-1.5 text-[13px] font-semibold tracking-[.01em] text-ink">
+          <UsersRound size={14} className="shrink-0 text-muted" />
+          最多引用的用户
+        </h2>
         {(totalCount > 0 || remote) && (
           <Popover.Root open={open} onOpenChange={handleOpenChange}>
             <Popover.Trigger asChild>
@@ -211,48 +214,38 @@ export function RecentUsersAside({ items, active = true, remote = false }: Props
       </div>
 
       {loadingSidebar ? (
-        <ListSkeleton rows={SIDEBAR_LIMIT} compact className="mt-3.5" />
+        <ListSkeleton rows={SIDEBAR_LIMIT} compact className="mt-3" />
       ) : recentItems.length ? (
-        <div className="mt-3 divide-y divide-line/50">
+        <div className="-mx-2 mt-2.5 grid gap-0.5">
           {recentItems.slice(0, SIDEBAR_LIMIT).map((user) => {
             const bio = getMarkdownSummary(user.bio)
             const previewStats = { expressions: user.expressionCount, actions: user.actionCount, citations: user.citationCount }
             return (
-              <div key={user.uuid} className="py-3 first:pt-0 last:pb-0">
-                <ProfilePreview
-                  profile={user}
-                  userUuid={user.uuid}
-                  stats={previewStats}
-                  className="group block min-w-0 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
-                >
-                  <span className="flex min-w-0 items-center gap-2">
-                    <Avatar profile={user} size="compact" shape="circle" />
-                    <strong className="min-w-0 flex-1 truncate text-[13px] font-semibold leading-5 text-ink transition-colors group-hover:text-signal">
-                      {user.name}
-                    </strong>
+              <ProfilePreview
+                key={user.uuid}
+                profile={user}
+                userUuid={user.uuid}
+                stats={previewStats}
+                className="group flex min-w-0 items-center gap-2.5 rounded-lg px-2 py-2 transition-colors hover:bg-soft/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+              >
+                <Avatar profile={user} size="compact" shape="circle" />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[13px] font-medium leading-5 text-ink transition-colors group-hover:text-signal">
+                    {user.name}
                   </span>
-                  {bio && (
-                    <span className="mt-1 line-clamp-2 text-xs leading-[1.6] text-copy transition-colors group-hover:text-ink">
-                      {bio}
-                    </span>
-                  )}
-                </ProfilePreview>
-                <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] leading-4 text-muted">
-                  <Tooltip content={`累计被引用 ${user.citationCount} 次`}>
-                    <span className="inline-flex items-center gap-1 whitespace-nowrap tabular-nums" data-tooltip={`累计被引用 ${user.citationCount} 次`}>
-                      <Link2 size={11} />{user.citationCount}
-                    </span>
-                  </Tooltip>
-                  {user.recentActionAt && (
-                    <>
-                      <span>·</span>
-                      <time dateTime={user.recentActionAt} title={`最近活跃 ${formatFullPublicationTime(user.recentActionAt)}`}>
-                        {formatPublicationTime(user.recentActionAt)}
-                      </time>
-                    </>
-                  )}
-                </div>
-              </div>
+                  <span className="block truncate text-xs leading-4 text-muted">
+                    {bio || '暂无简介'}
+                  </span>
+                </span>
+                <span
+                  className="inline-flex shrink-0 items-center gap-1 rounded-full bg-soft px-2 py-0.5 text-[11px] font-medium whitespace-nowrap tabular-nums text-muted"
+                  title={`累计被引用 ${user.citationCount} 次`}
+                  data-tooltip={`累计被引用 ${user.citationCount} 次`}
+                >
+                  <Link2 size={11} />
+                  {user.citationCount}
+                </span>
+              </ProfilePreview>
             )
           })}
         </div>

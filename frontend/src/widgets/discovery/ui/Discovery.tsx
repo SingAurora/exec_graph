@@ -234,7 +234,7 @@ export function Discovery({
             <TabsTrigger value="expressions"><span className="inline-flex items-center gap-1.5"><MessageCircle size={16} />表达</span></TabsTrigger>
             <TabsTrigger value="problems"><span className="inline-flex items-center gap-1.5"><Target size={16} />问题</span></TabsTrigger>
           </TabsList>
-          <div className={showAside ? 'mt-3 grid grid-cols-[minmax(0,1fr)_240px] gap-7 max-[800px]:grid-cols-1' : 'mt-3'}>
+          <div className={showAside ? 'mt-3 grid grid-cols-[minmax(0,1fr)_256px] gap-7 max-[800px]:grid-cols-1' : 'mt-3'}>
             <div className="flex flex-wrap items-center gap-2.5">
               {tab === 'expressions' && (
                 <>
@@ -262,7 +262,7 @@ export function Discovery({
         {tab === 'problems' && remoteFeed && problemsLoading && <div className="pt-5"><ListSkeleton rows={3} /></div>}
         {tab === 'problems' && remoteFeed && problemsError && <p className="mt-4 px-1 text-sm text-coral">{problemsError.message}</p>}
         {(!remoteFeed || !activeTabLoading) && (
-          <div className={showAside ? 'mt-1 grid grid-cols-[minmax(0,1fr)_240px] items-start gap-7 max-[800px]:grid-cols-1' : 'mt-1 grid grid-cols-1'}>
+          <div className={showAside ? 'mt-1 grid grid-cols-[minmax(0,1fr)_256px] items-start gap-7 max-[800px]:grid-cols-1' : 'mt-1 grid grid-cols-1'}>
             <div className="min-w-0">
               <TabsContent value="expressions" keepMounted>
                 {remoteFeed ? (
@@ -295,11 +295,9 @@ export function Discovery({
               <TabsContent value="problems" keepMounted><DiscoveryProblemList problems={visibleProblems} searchQuery={submittedProblemQuery} active={active && tab === 'problems'} hasMore={remoteFeed ? Boolean(hasMoreProblems) : false} loadingMore={remoteFeed ? loadingMoreProblems : false} onLoadMore={remoteFeed ? () => { void fetchMoreProblems() } : undefined} onOpenProblem={handleOpenProblem} onOpenGraph={onOpenGraph} /></TabsContent>
             </div>
             {showAside && (
-              <aside className="sticky top-(--discovery-sticky-top) flex flex-col gap-7 pt-2 max-[800px]:static max-[800px]:border-t max-[800px]:border-line max-[800px]:pt-6">
+              <aside className="sticky top-(--discovery-sticky-top) flex flex-col gap-4 pt-2 max-[800px]:static max-[800px]:pt-4">
                 <RecentGraphsAside items={graphActivities} active={active} remote={remoteFeed} onOpen={onOpenGraph} />
-                <div className="border-t border-line/60 pt-6">
-                  <RecentUsersAside items={localRecentUsers} active={active} remote={remoteFeed} />
-                </div>
+                <RecentUsersAside items={localRecentUsers} active={active} remote={remoteFeed} />
               </aside>
             )}
           </div>

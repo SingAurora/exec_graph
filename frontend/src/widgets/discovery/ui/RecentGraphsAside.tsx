@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useInfiniteQuery } from '@tanstack/react-query'
-import { ArrowUpRight, Maximize2, MessageCircle, UsersRound, X } from 'lucide-react'
+import { ArrowUpRight, Bookmark, Maximize2, MessageCircle, UsersRound, X } from 'lucide-react'
 import { Popover } from 'radix-ui'
 import { readGraphPage } from '../../../entities/graph/api/graphs'
 import { getGraphActivity } from '../../../entities/graph/lib/activity'
@@ -92,9 +92,12 @@ export function RecentGraphsAside({ items, active = true, remote = false, onOpen
   }
 
   return (
-    <section>
+    <section className="rounded-xl border border-line/80 bg-surface p-4">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-[13px] font-semibold tracking-[.02em] text-muted">参与最多的图</h2>
+        <h2 className="inline-flex items-center gap-1.5 text-[13px] font-semibold tracking-[.01em] text-ink">
+          <Bookmark size={14} className="shrink-0 text-muted" />
+          参与最多的图
+        </h2>
         {(totalCount > 0 || remote) && (
           <Popover.Root open={open} onOpenChange={handleOpenChange}>
             <Popover.Trigger asChild>
@@ -213,44 +216,36 @@ export function RecentGraphsAside({ items, active = true, remote = false, onOpen
       </div>
 
       {loadingSidebar ? (
-        <ListSkeleton rows={SIDEBAR_LIMIT} compact className="mt-3.5" />
+        <ListSkeleton rows={SIDEBAR_LIMIT} compact className="mt-3" />
       ) : recentItems.length ? (
-        <div className="mt-3 divide-y divide-line/50">
-          {recentItems.slice(0, SIDEBAR_LIMIT).map(({ graph, participantCount, lastActionAt }) => {
+        <div className="-mx-2 mt-2.5 grid gap-0.5">
+          {recentItems.slice(0, SIDEBAR_LIMIT).map(({ graph, participantCount }) => {
             const summary = graph.description ? getMarkdownSummary(graph.description) : ''
             return (
               <button
                 key={graph.uuid}
                 type="button"
-                className="group block w-full cursor-pointer border-0 bg-transparent py-3 text-left first:pt-0 last:pb-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+                className="group flex w-full cursor-pointer items-center gap-2.5 rounded-lg border-0 bg-transparent px-2 py-2 text-left transition-colors hover:bg-soft/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
                 onClick={() => onOpen(graph.uuid)}
               >
-                <span className="flex min-w-0 items-center gap-2">
-                  <GraphAvatar graph={graph} size="inline" />
-                  <strong className="min-w-0 flex-1 truncate text-[13px] font-semibold leading-5 text-ink transition-colors group-hover:text-signal">
+                <GraphAvatar graph={graph} size="inline" />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[13px] font-medium leading-5 text-ink transition-colors group-hover:text-signal">
                     {graph.title}
-                  </strong>
-                </span>
-                {summary && (
-                  <span className="mt-1 line-clamp-2 text-xs leading-[1.6] text-copy transition-colors group-hover:text-ink">
-                    {summary}
                   </span>
-                )}
-                <span className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] leading-4 text-muted">
-                  <Tooltip content={`${participantCount} 人参与`}>
-                    <span className="inline-flex items-center gap-1 whitespace-nowrap tabular-nums" data-tooltip={`${participantCount} 人参与`}>
-                      <UsersRound size={11} />{participantCount}
-                    </span>
-                  </Tooltip>
-                  {lastActionAt && (
-                    <>
-                      <span>·</span>
-                      <time dateTime={lastActionAt} title={`最近活跃 ${formatFullPublicationTime(lastActionAt)}`}>
-                        {formatPublicationTime(lastActionAt)}
-                      </time>
-                    </>
-                  )}
+                  <span className="block truncate text-xs leading-4 text-muted">
+                    {summary || '暂无简介'}
+                  </span>
                 </span>
+                <Tooltip content={`${participantCount} 人参与`}>
+                  <span
+                    className="inline-flex shrink-0 items-center gap-1 rounded-full bg-soft px-2 py-0.5 text-[11px] font-medium whitespace-nowrap tabular-nums text-muted"
+                    data-tooltip={`${participantCount} 人参与`}
+                  >
+                    <UsersRound size={11} />
+                    {participantCount}
+                  </span>
+                </Tooltip>
               </button>
             )
           })}
