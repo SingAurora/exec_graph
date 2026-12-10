@@ -8,6 +8,8 @@ import {getActionReferences} from '../../../entities/action/lib/references'
 import {searchActions, searchExpressions} from '../../../entities/action/lib/search'
 import {sortExpressions} from '../../../entities/action/lib/sort-expressions'
 import {ExpressionSortFilter, type ExpressionSort} from '../../../entities/action/ui/ExpressionSortFilter'
+import type {ProblemFeedSort} from '../../../entities/problem/model/types'
+import {ProblemSortFilter} from '../../../entities/problem/ui/ProblemSortFilter'
 import {ActionDetail} from '../../action-detail/ui/ActionDetail'
 import {ActionReferenceDetail} from '../../action-reference/ui/ActionReferenceDetail'
 import {ProblemListTab} from '../../problem-list/ui/ProblemListTab'
@@ -141,6 +143,7 @@ export function GraphDetail({
     const [documentMode, setDocumentMode] = useState<ActionDocumentMode>('objective')
     const [tabSearch, setTabSearch] = useState(createGraphTabSearchState)
     const [expressionSort, setExpressionSort] = useState<ExpressionSort>('latest')
+    const [problemSort, setProblemSort] = useState<ProblemFeedSort>('recent')
     // ── 页面数据：表达、问题与行动各自独立 ──
     const endpoints = useMemo(() => getActionExpressionNodes(actions), [actions])
     const expressionNodes = useMemo(() => getPublishedExpressions(actions), [actions])
@@ -398,17 +401,20 @@ export function GraphDetail({
                                     </>
                                 )}
                                 {activeTab === 'problems' && (
-                                    <div className="min-w-0 flex-1">
-                                        <SearchInput
-                                            label="问题"
-                                            placeholder="搜索问题标题或规则"
-                                            value={tabSearch.drafts.problems}
-                                            onChange={(value) => setTabSearch((current) => updateGraphTabDraft(current, 'problems', value))}
-                                            onSubmit={() => setTabSearch((current) => submitGraphTabSearch(current, 'problems'))}
-                                            onClear={() => setTabSearch((current) => clearGraphTabSearch(current, 'problems'))}
-                                            size="wide"
-                                        />
-                                    </div>
+                                    <>
+                                        <div className="min-w-0 flex-1">
+                                            <SearchInput
+                                                label="问题"
+                                                placeholder="搜索问题标题或规则"
+                                                value={tabSearch.drafts.problems}
+                                                onChange={(value) => setTabSearch((current) => updateGraphTabDraft(current, 'problems', value))}
+                                                onSubmit={() => setTabSearch((current) => submitGraphTabSearch(current, 'problems'))}
+                                                onClear={() => setTabSearch((current) => clearGraphTabSearch(current, 'problems'))}
+                                                size="wide"
+                                            />
+                                        </div>
+                                        <ProblemSortFilter value={problemSort} onChange={setProblemSort} size="wide" />
+                                    </>
                                 )}
                                 {activeTab === 'facts' && (
                                     <div className="min-w-0 flex-1">
@@ -440,6 +446,7 @@ export function GraphDetail({
                             graphUuid={graph.uuid}
                             active={active && activeTab === 'problems'}
                             searchQuery={tabSearch.submitted.problems}
+                            sort={problemSort}
                             createOpen={createProblemOpen}
                             createButtonRef={createProblemButtonRef}
                             onOpenCreate={openCreateProblem}

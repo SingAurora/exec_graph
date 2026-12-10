@@ -26,7 +26,7 @@ export type SubmitProblemAnswerInput = {
 }
 
 export const problemKeys = {
-  list: (graphUuid: string, page = 1, keyword = '') => ['problems', 'list', graphUuid, page, keyword.trim()] as const,
+  list: (graphUuid: string, page = 1, keyword = '', sort: ProblemFeedSort = 'recent') => ['problems', 'list', graphUuid, page, keyword.trim(), sort] as const,
   feed: (keyword = '', sort: ProblemFeedSort = 'recent') => ['feed', 'problems', keyword.trim(), sort] as const,
   detail: (problemUuid: string) => ['problems', 'detail', problemUuid] as const,
   answers: (problemUuid: string, page = 1) => ['problems', 'answers', problemUuid, page] as const,
@@ -49,10 +49,12 @@ export function readProblems(
   pageSize = 20,
   signal?: AbortSignal,
   keyword?: string,
+  sort?: ProblemFeedSort,
 ): Promise<ProblemPage> {
   const query: Record<string, string | number> = { graphUuid, page, pageSize }
   const trimmed = keyword?.trim()
   if (trimmed) query.keyword = trimmed
+  if (sort) query.sort = sort
   return getAPI('/api/commands/problems/getList', query, { signal })
 }
 

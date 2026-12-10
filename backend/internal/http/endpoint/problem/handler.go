@@ -23,14 +23,14 @@ func New(service *app.Service, auth *identity.Service) *Handler {
 	return &Handler{service: service, auth: auth}
 }
 
-// List 分页返回行动图下的问题列表，支持可选关键词过滤。
+// List 分页返回行动图下的问题列表，支持可选关键词过滤和排序。
 func (h *Handler) List(c *gin.Context) {
-	graphID, keyword, page, size, err := pagedSearchQuery(c, "graphUuid", constants.ProblemPageSize)
+	graphID, keyword, sort, page, size, err := pagedSearchQuery(c, "graphUuid", constants.ProblemPageSize)
 	if err != nil {
 		common.Fail(c, err)
 		return
 	}
-	out, err := h.service.List(c.Request.Context(), graphID, keyword, page, size)
+	out, err := h.service.List(c.Request.Context(), graphID, keyword, sort, page, size)
 	if err != nil {
 		common.Fail(c, err)
 		return
@@ -38,14 +38,14 @@ func (h *Handler) List(c *gin.Context) {
 	common.Reply(c, out)
 }
 
-// ProfileList 分页返回指定用户发起的问题列表。
+// ProfileList 分页返回指定用户发起的问题列表，支持可选关键词过滤和排序。
 func (h *Handler) ProfileList(c *gin.Context) {
-	userID, keyword, page, size, err := pagedSearchQuery(c, "userUuid", constants.ProblemPageSize)
+	userID, keyword, sort, page, size, err := pagedSearchQuery(c, "userUuid", constants.ProblemPageSize)
 	if err != nil {
 		common.Fail(c, err)
 		return
 	}
-	out, err := h.service.ListByAuthor(c.Request.Context(), userID, keyword, page, size)
+	out, err := h.service.ListByAuthor(c.Request.Context(), userID, keyword, sort, page, size)
 	if err != nil {
 		common.Fail(c, err)
 		return
@@ -121,33 +121,33 @@ func (h *Handler) ListAnswers(c *gin.Context) {
 }
 
 func pagedQuery(c *gin.Context, requiredKey string, defaultSize int) (string, int, int, error) {
-	required, _, page, size, err := parsePagedQuery(c, requiredKey, false, defaultSize)
+	required, _, _, page, size, err := parsePagedQuery(c, requiredKey, false, defaultSize)
 	return required, page, size, err
 }
 
-func pagedSearchQuery(c *gin.Context, requiredKey string, defaultSize int) (string, string, int, int, error) {
+func pagedSearchQuery(c *gin.Context, requiredKey string, defaultSize int) (string, string, string, int, int, error) {
 	return parsePagedQuery(c, requiredKey, true, defaultSize)
 }
 
-func parsePagedQuery(c *gin.Context, requiredKey string, allowKeyword bool, defaultSize int) (string, string, int, int, error) {
+func parsePagedQuery(c *gin.Context, requiredKey string, allowSearch bool, defaultSize int) (string, string, string, int, int, error) {
 	values := c.Request.URL.Query()
 	for key, list := range values {
 		if len(list) != 1 {
-			return "", "", 0, 0, fault.New(fault.Invalid, "查询参数不合法")
+			return "", "", "", 0, 0, fault.New(fault.Invalid, "查询参数不合法")
 		}
-		if key != requiredKey && key != "page" && key != "pageSize" && (!allowKeyword || key != "keyword") {
-			return "", "", 0, 0, fault.New(fault.Invalid, "查询参数不合法")
+		if key != requiredKey && key != "page" && key != "pageSize" && (!allowSearch || (key != "keyword" && key != "sort")) {
+			return "", "", "", 0, 0, fault.New(fault.Invalid, "查询参数不合法")
 		}
 	}
 	required := values.Get(requiredKey)
 	if required == "" {
-		return "", "", 0, 0, fault.New(fault.Invalid, "查询参数不合法")
+		return "", "", "", 0, 0, fault.New(fault.Invalid, "查询参数不合法")
 	}
 	page := 1
 	if rawPage := values.Get("page"); rawPage != "" {
 		parsed, err := strconv.Atoi(rawPage)
 		if err != nil {
-			return "", "", 0, 0, fault.New(fault.Invalid, "查询参数不合法")
+			return "", "", "", 0, 0, fault.New(fault.Invalid, "查询参数不合法")
 		}
 		page = parsed
 	}
@@ -155,11 +155,11 @@ func parsePagedQuery(c *gin.Context, requiredKey string, allowKeyword bool, defa
 	if rawSize := values.Get("pageSize"); rawSize != "" {
 		parsed, err := strconv.Atoi(rawSize)
 		if err != nil {
-			return "", "", 0, 0, fault.New(fault.Invalid, "查询参数不合法")
+			return "", "", "", 0, 0, fault.New(fault.Invalid, "查询参数不合法")
 		}
 		size = parsed
 	}
-	return required, values.Get("keyword"), page, size, nil
+	return required, values.Get("keyword"), values.Get("sort"), page, size, nil
 }
 
 // Create 发起行动图下的问题。

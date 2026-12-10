@@ -33,8 +33,8 @@ func (r *Repository) Within(ctx context.Context, actor identity.Actor, run func(
 	})
 }
 
-// ListProblems 按最近活跃倒序分页返回图下问题列表，支持标题和规则关键词检索。
-func (r *Repository) ListProblems(ctx context.Context, graphID, keyword string, page, size int) (app.ProblemPage, error) {
+// ListProblems 分页返回图下问题列表，支持标题和规则关键词检索及排序。
+func (r *Repository) ListProblems(ctx context.Context, graphID, keyword, sort string, page, size int) (app.ProblemPage, error) {
 	db := r.db.WithContext(ctx)
 	var graph model.Graph
 	if err := db.Select("uuid").Where("uuid = ? AND deleted_at IS NULL", graphID).Take(&graph).Error; err != nil {
@@ -64,8 +64,9 @@ func (r *Repository) ListProblems(ctx context.Context, graphID, keyword string, 
 	if firstLike != "" {
 		query = query.Order(gorm.Expr("CASE WHEN title LIKE ? THEN 0 ELSE 1 END ASC", firstLike))
 	}
+	query = applyProblemOrder(query, "", sort)
 	var rows []model.GraphProblem
-	if err := query.Order("last_activity_at DESC, id DESC").Offset((page - 1) * size).Limit(size).Find(&rows).Error; err != nil {
+	if err := query.Offset((page - 1) * size).Limit(size).Find(&rows).Error; err != nil {
 		return app.ProblemPage{}, err
 	}
 	views, err := hydrateProblems(db, rows, false)
@@ -81,8 +82,8 @@ func (r *Repository) ListProblems(ctx context.Context, graphID, keyword string, 
 	}, nil
 }
 
-// ListByAuthor 按最近演进倒序分页读取指定用户发起的问题列表，排除已删除图。
-func (r *Repository) ListByAuthor(ctx context.Context, authorID, keyword string, page, size int) (app.ProblemPage, error) {
+// ListByAuthor 分页读取指定用户发起的问题列表，排除已删除图，支持标题和规则关键词检索及排序。
+func (r *Repository) ListByAuthor(ctx context.Context, authorID, keyword, sort string, page, size int) (app.ProblemPage, error) {
 	db := r.db.WithContext(ctx)
 	base := db.Table("graph_problems AS p").
 		Joins("JOIN graphs g ON g.uuid = p.graph_uuid AND g.deleted_at IS NULL").
@@ -110,8 +111,9 @@ func (r *Repository) ListByAuthor(ctx context.Context, authorID, keyword string,
 	if firstLike != "" {
 		query = query.Order(gorm.Expr("CASE WHEN p.title LIKE ? THEN 0 ELSE 1 END ASC", firstLike))
 	}
+	query = applyProblemOrder(query, "p.", sort)
 	var rows []model.GraphProblem
-	if err := query.Order("p.last_activity_at DESC, p.id DESC").Offset((page - 1) * size).Limit(size).Find(&rows).Error; err != nil {
+	if err := query.Offset((page - 1) * size).Limit(size).Find(&rows).Error; err != nil {
 		return app.ProblemPage{}, err
 	}
 	views, err := hydrateProblems(db, rows, false)
@@ -125,6 +127,17 @@ func (r *Repository) ListByAuthor(ctx context.Context, authorID, keyword string,
 		PageSize: size,
 		HasMore:  int64(page*size) < total,
 	}, nil
+}
+
+func applyProblemOrder(query *gorm.DB, prefix, sort string) *gorm.DB {
+	switch sort {
+	case app.FeedSortAnswers:
+		return query.Order(prefix + "answer_count DESC, " + prefix + "last_activity_at DESC, " + prefix + "id DESC")
+	case app.FeedSortLatest:
+		return query.Order(prefix + "created_at DESC, " + prefix + "id DESC")
+	default:
+		return query.Order(prefix + "last_activity_at DESC, " + prefix + "id DESC")
+	}
 }
 
 // ListFeed 跨公开行动图分页读取发现页问题列表，支持多词关键词检索和最近演进/回答数/最新发起排序。

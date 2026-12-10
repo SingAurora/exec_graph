@@ -102,13 +102,20 @@ func (s *Service) ProfileHighlightList(ctx context.Context, userUUID string) (Ac
 	return ActionPageView{Items: items, Actions: actions, Graphs: graphs, Page: 1, PageSize: len(items), Total: len(items), HasMore: false}, nil
 }
 
-// ProfileActionPage 按资源读取用户表达、约定或行动页，只加载种子节点和祖先；表达支持关键词筛选。
-func (s *Service) ProfileActionPage(ctx context.Context, userUUID, resource, keyword string, page, size int) (ActionPageView, error) {
+// ProfileActionPage 按资源读取用户表达或行动页，只加载种子节点和祖先；支持关键词筛选与表达排序。
+func (s *Service) ProfileActionPage(ctx context.Context, userUUID, resource, keyword, sort string, page, size int) (ActionPageView, error) {
 	page, size = normalizePage(page, size)
 	if resource != "action" && resource != "expression" {
 		return ActionPageView{}, fault.New(fault.Invalid, "个人主页资源类型不合法")
 	}
-	ids, total, err := s.repository.ProfileResourceNodeIDs(ctx, userUUID, resource, strings.TrimSpace(keyword), (page-1)*size, size)
+	sort = strings.TrimSpace(sort)
+	if sort == "" {
+		sort = "latest"
+	}
+	if sort != "latest" && sort != "citations" && sort != "recent" {
+		return ActionPageView{}, fault.New(fault.Invalid, "排序方式不合法")
+	}
+	ids, total, err := s.repository.ProfileResourceNodeIDs(ctx, userUUID, resource, strings.TrimSpace(keyword), sort, (page-1)*size, size)
 	if err != nil {
 		return ActionPageView{}, err
 	}
@@ -123,15 +130,14 @@ func (s *Service) ProfileActionPage(ctx context.Context, userUUID, resource, key
 	return ActionPageView{Items: buildActionItems(ids, actions), Actions: actions, Graphs: graphs, Page: page, PageSize: size, Total: total, HasMore: page*size < total}, nil
 }
 
-// ProfileGraphPage 读取用户发起的图。
-func (s *Service) ProfileGraphPage(ctx context.Context, userUUID string, page, size int) (GraphPageView, error) {
+// ProfileGraphPage 按关键词筛选并分页读取用户发起的图，图标题命中优先。
+func (s *Service) ProfileGraphPage(ctx context.Context, userUUID, keyword string, page, size int) (GraphPageView, error) {
 	page, size = normalizePage(page, size)
-	graphs, err := s.repository.GraphsForAuthor(ctx, userUUID)
+	items, total, err := s.repository.GraphsForAuthorPage(ctx, userUUID, strings.TrimSpace(keyword), (page-1)*size, size)
 	if err != nil {
 		return GraphPageView{}, err
 	}
-	items, hasMore := paginate(graphs, page, size)
-	return GraphPageView{Items: items, Page: page, PageSize: size, Total: len(graphs), HasMore: hasMore}, nil
+	return GraphPageView{Items: items, Page: page, PageSize: size, Total: total, HasMore: page*size < total}, nil
 }
 
 // ProfileList 是用户资料列表页。

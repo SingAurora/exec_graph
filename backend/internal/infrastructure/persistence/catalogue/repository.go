@@ -153,13 +153,18 @@ func (r *Repository) GraphsPage(ctx context.Context, filter, keyword, order, use
 	case "joined":
 		query = query.Where("EXISTS (SELECT 1 FROM action_nodes n WHERE n.graph_uuid = graphs.uuid AND n.author_uuid = ?)", userUUID)
 	}
-	for _, term := range splitSearchTerms(keyword) {
+	terms := splitSearchTerms(keyword)
+	for _, term := range terms {
 		like := "%" + escapeLike(term) + "%"
 		query = query.Where("(graphs.title LIKE ? OR graphs.description LIKE ?)", like, like)
 	}
 	var total int64
 	if err := query.Count(&total).Error; err != nil {
 		return nil, 0, err
+	}
+	if len(terms) > 0 {
+		firstLike := "%" + escapeLike(terms[0]) + "%"
+		query = query.Order(gorm.Expr("CASE WHEN graphs.title LIKE ? THEN 0 ELSE 1 END ASC", firstLike))
 	}
 	activity := "COALESCE((SELECT MAX(n.created_at) FROM action_nodes n WHERE n.graph_uuid = graphs.uuid), graphs.created_at)"
 	switch order {
@@ -186,6 +191,33 @@ func (r *Repository) GraphsForAuthor(ctx context.Context, userUUID string) ([]ap
 		return nil, err
 	}
 	return r.graphs(ctx, rows)
+}
+
+// GraphsForAuthorPage 在数据库层按关键词检索并分页读取某用户发起的图，图标题命中优先于简介命中。
+func (r *Repository) GraphsForAuthorPage(ctx context.Context, userUUID, keyword string, offset, limit int) ([]app.GraphView, int, error) {
+	query := r.db.WithContext(ctx).Model(&model.Graph{}).Where("graphs.deleted_at IS NULL AND graphs.owner_uuid = ?", userUUID)
+	terms := splitSearchTerms(keyword)
+	for _, term := range terms {
+		like := "%" + escapeLike(term) + "%"
+		query = query.Where("(graphs.title LIKE ? OR graphs.description LIKE ?)", like, like)
+	}
+	var total int64
+	if err := query.Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+	if total == 0 {
+		return []app.GraphView{}, 0, nil
+	}
+	if len(terms) > 0 {
+		firstLike := "%" + escapeLike(terms[0]) + "%"
+		query = query.Order(gorm.Expr("CASE WHEN graphs.title LIKE ? THEN 0 ELSE 1 END ASC", firstLike))
+	}
+	var rows []model.Graph
+	if err := query.Order("graphs.created_at DESC, graphs.uuid DESC").Offset(offset).Limit(limit).Find(&rows).Error; err != nil {
+		return nil, 0, err
+	}
+	views, err := r.graphs(ctx, rows)
+	return views, int(total), err
 }
 
 // GraphsForFollowing 只读取用户明确关注的图；关注用户不进入图列表。

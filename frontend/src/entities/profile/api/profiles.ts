@@ -4,7 +4,8 @@ import { API_ERROR_CODES } from '../../../shared/api/contracts'
 import { clearAuthToken } from '../../../shared/api/auth-token'
 import type { UserProfile } from '../model/types'
 import type { GraphView } from '../../graph/api/graphs'
-import type { ProblemPage } from '../../problem/model/types'
+import type { ProblemFeedSort, ProblemPage } from '../../problem/model/types'
+import type { ExpressionSort } from '../../action/ui/ExpressionSortFilter'
 import { actionFromView, type ActionContextNode, type VersionedAction } from '../../action/api/context'
 
 /** 当前账户资料及版本，包含本人邮箱，仅由会话接口返回。 */
@@ -45,25 +46,26 @@ export type ProfileGraphPage = { items: GraphView[]; total: number; hasMore: boo
 
 export const profileTabKeys = {
   highlights: (userUuid: string) => ['profiles', userUuid, 'highlights'] as const,
-  expressions: (userUuid: string) => ['profiles', userUuid, 'expressions'] as const,
-  problems: (userUuid: string) => ['profiles', userUuid, 'problems'] as const,
-  actions: (userUuid: string) => ['profiles', userUuid, 'actions'] as const,
-  graphs: (userUuid: string) => ['profiles', userUuid, 'graphs'] as const,
+  expressions: (userUuid: string, keyword = '', sort: ExpressionSort = 'latest') => ['profiles', userUuid, 'expressions', keyword.trim(), sort] as const,
+  problems: (userUuid: string, keyword = '', sort: ProblemFeedSort = 'recent') => ['profiles', userUuid, 'problems', keyword.trim(), sort] as const,
+  actions: (userUuid: string, keyword = '') => ['profiles', userUuid, 'actions', keyword.trim()] as const,
+  graphs: (userUuid: string, keyword = '') => ['profiles', userUuid, 'graphs', keyword.trim()] as const,
 }
 
 function actionPage(
   path: `/api/commands/${string}/${string}`,
   userUuid: string,
   signal?: AbortSignal,
-  options?: { keyword?: string; page?: number; pageSize?: number },
+  options?: { keyword?: string; sort?: ExpressionSort; page?: number; pageSize?: number },
 ) {
   const query: Record<string, string | number | boolean | undefined> = {
     userUuid,
     page: options?.page ?? 1,
-    pageSize: options?.pageSize ?? 50,
+    pageSize: options?.pageSize ?? 20,
   }
   const keyword = options?.keyword?.trim()
   if (keyword) query.keyword = keyword
+  if (options?.sort) query.sort = options.sort
   return getAPI<{ items: ActionContextNode[]; actions: ActionContextNode[]; graphs: GraphView[]; total: number; hasMore: boolean }>(path, query, { signal })
     .then((data) => ({ items: data.items.map(actionFromView), actions: data.actions.map(actionFromView), graphs: data.graphs, total: data.total, hasMore: data.hasMore }))
 }
@@ -83,32 +85,49 @@ export function readProfileHighlights(userUuid: string, signal?: AbortSignal): P
 export function readProfileExpressions(
   userUuid: string,
   signal?: AbortSignal,
-  options?: { keyword?: string; page?: number; pageSize?: number },
+  options?: { keyword?: string; sort?: ExpressionSort; page?: number; pageSize?: number },
 ): Promise<ProfileActionPage> {
   return actionPage('/api/commands/profiles/expression/getList', userUuid, signal, options)
 }
 
-export function readProfileActions(userUuid: string, signal?: AbortSignal): Promise<ProfileActionPage> {
-  return actionPage('/api/commands/profiles/action/getList', userUuid, signal)
+export function readProfileActions(
+  userUuid: string,
+  signal?: AbortSignal,
+  options?: { keyword?: string; page?: number; pageSize?: number },
+): Promise<ProfileActionPage> {
+  return actionPage('/api/commands/profiles/action/getList', userUuid, signal, options)
 }
 
 export function readProfileProblems(
   userUuid: string,
   signal?: AbortSignal,
-  options?: { keyword?: string; page?: number; pageSize?: number },
+  options?: { keyword?: string; sort?: ProblemFeedSort; page?: number; pageSize?: number },
 ): Promise<ProblemPage> {
   const query: Record<string, string | number | undefined> = {
     userUuid,
     page: options?.page ?? 1,
-    pageSize: options?.pageSize ?? 50,
+    pageSize: options?.pageSize ?? 20,
   }
   const keyword = options?.keyword?.trim()
   if (keyword) query.keyword = keyword
+  if (options?.sort) query.sort = options.sort
   return getAPI('/api/commands/profiles/problem/getList', query, { signal })
 }
 
-export function readProfileGraphs(userUuid: string, pageSize: number, signal?: AbortSignal): Promise<ProfileGraphPage> {
-  return getAPI('/api/commands/profiles/graph/getList', { userUuid, page: 1, pageSize }, { signal })
+export function readProfileGraphs(
+  userUuid: string,
+  pageSize: number,
+  signal?: AbortSignal,
+  options?: { keyword?: string; page?: number },
+): Promise<ProfileGraphPage> {
+  const query: Record<string, string | number | undefined> = {
+    userUuid,
+    page: options?.page ?? 1,
+    pageSize,
+  }
+  const keyword = options?.keyword?.trim()
+  if (keyword) query.keyword = keyword
+  return getAPI('/api/commands/profiles/graph/getList', query, { signal })
 }
 
 export type DiscoveryUserSort = 'citations' | 'recent' | 'latest'

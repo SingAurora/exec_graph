@@ -1,6 +1,6 @@
-import { useMemo, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { Footprints, Link2, UserRound } from 'lucide-react'
-import { useInfiniteList } from '../../../shared/lib/useInfiniteList'
+import { observeListEnd, useInfiniteList } from '../../../shared/lib/useInfiniteList'
 import { getActionExpression, getActionExpressionOrigin } from '../../../entities/action/lib/expressions'
 import { getActionContextIds } from '../../../entities/action/lib/graph'
 import type { ActionDocumentMode, ActionNode } from '../../../entities/action/model/types'
@@ -26,6 +26,9 @@ type ActionPostListProps = {
   infinite?: boolean
   active?: boolean
   showEnd?: boolean
+  hasMore?: boolean
+  loadingMore?: boolean
+  onLoadMore?: () => void
   unreadNodeUuids?: Set<string>
   summaryLines?: 2 | 3
   dividers?: boolean
@@ -37,7 +40,7 @@ type ActionPostListProps = {
 }
 
 /** 表达／行动共用内容条目；文档、用户资料和图片各有独立入口，不互相触发跳转。 */
-export function ActionPostList({ nodes, actions, users, mode, searchQuery, infinite = false, active = true, showEnd, unreadNodeUuids, summaryLines, dividers = true, showMetrics = true, onExplore, renderPrimary, renderContext, renderTrailing }: ActionPostListProps) {
+export function ActionPostList({ nodes, actions, users, mode, searchQuery, infinite = false, active = true, showEnd, hasMore: remoteHasMore, loadingMore = false, onLoadMore, unreadNodeUuids, summaryLines, dividers = true, showMetrics = true, onExplore, renderPrimary, renderContext, renderTrailing }: ActionPostListProps) {
   const effectiveSummaryLines = summaryLines ?? (mode === 'expression' ? 3 : 2)
   const contextCounts = useMemo(() => mode === 'expression' && showMetrics
     ? new Map(nodes.map((node) => [node.uuid, getActionContextIds(actions.filter((action) => action.graphUuid === node.graphUuid), node.uuid).size]))
@@ -50,7 +53,13 @@ export function ActionPostList({ nodes, actions, users, mode, searchQuery, infin
     }
     return counts
   }, [actions, mode, showMetrics])
-  const { visibleCount, endRef, hasMore } = useInfiniteList({ itemCount: nodes.length, infinite, active })
+  const local = useInfiniteList({ itemCount: nodes.length, infinite: infinite && !onLoadMore, active })
+  const remoteEndRef = useRef<HTMLParagraphElement>(null)
+  useEffect(() => observeListEnd(remoteEndRef.current, active && Boolean(onLoadMore) && Boolean(remoteHasMore) && !loadingMore, () => {
+    onLoadMore?.()
+  }), [active, loadingMore, onLoadMore, remoteHasMore])
+  const endRef = onLoadMore ? remoteEndRef : local.endRef
+  const effectiveHasMore = onLoadMore ? Boolean(remoteHasMore) : (infinite && local.hasMore)
 
   if (!nodes.length) return searchQuery?.trim()
     ? <EmptyState compact title={mode === 'expression' ? '没有找到匹配的表达' : '没有找到匹配的行动'} description="换个关键词试试" />
@@ -58,9 +67,9 @@ export function ActionPostList({ nodes, actions, users, mode, searchQuery, infin
   return (
     <div className="min-w-0">
       <section className={dividers ? 'divide-y divide-line/60' : undefined}>
-        {(infinite ? nodes.slice(0, visibleCount) : nodes).map((node) => <ActionPostItem key={node.uuid} node={node} contextCount={contextCounts.get(node.uuid)} citationCount={mode === 'expression' && showMetrics ? (node.citationCount ?? localCitationCounts.get(node.uuid) ?? 0) : undefined} unread={unreadNodeUuids?.has(node.uuid)} actions={actions} users={users} mode={mode} searchQuery={searchQuery} summaryLines={effectiveSummaryLines} dividers={dividers} showMetrics={showMetrics} onExplore={onExplore} renderPrimary={renderPrimary} renderContext={renderContext} renderTrailing={renderTrailing} />)}
+        {(infinite && !onLoadMore ? nodes.slice(0, local.visibleCount) : nodes).map((node) => <ActionPostItem key={node.uuid} node={node} contextCount={contextCounts.get(node.uuid)} citationCount={mode === 'expression' && showMetrics ? (node.citationCount ?? localCitationCounts.get(node.uuid) ?? 0) : undefined} unread={unreadNodeUuids?.has(node.uuid)} actions={actions} users={users} mode={mode} searchQuery={searchQuery} summaryLines={effectiveSummaryLines} dividers={dividers} showMetrics={showMetrics} onExplore={onExplore} renderPrimary={renderPrimary} renderContext={renderContext} renderTrailing={renderTrailing} />)}
       </section>
-      {(showEnd ?? infinite) && <ListEnd ref={endRef} hasMore={infinite && hasMore} className={dividers ? 'py-7' : 'py-8'} />}
+      {(showEnd ?? (infinite || Boolean(onLoadMore))) && <ListEnd ref={endRef} hasMore={effectiveHasMore} className={dividers ? 'py-7' : 'py-8'} />}
     </div>
   )
 }

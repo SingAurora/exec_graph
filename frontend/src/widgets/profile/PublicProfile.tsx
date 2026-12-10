@@ -1,8 +1,9 @@
 import type { ComponentProps } from 'react'
 import { getPublishedExpressions } from '../../entities/action/lib/published'
 import type { ActionDocumentMode, ActionNode } from '../../entities/action/model/types'
+import type { ExpressionSort } from '../../entities/action/ui/ExpressionSortFilter'
 import type { Graph } from '../../entities/graph/model/types'
-import type { ProblemView } from '../../entities/problem/model/types'
+import type { ProblemFeedSort, ProblemView } from '../../entities/problem/model/types'
 import type { ProfileStats } from '../../entities/profile/api/profiles'
 import type { UserProfile } from '../../entities/profile/model/types'
 import { ProfileCover } from '../../entities/profile/ui/ProfileCover'
@@ -12,7 +13,7 @@ import { formatMainlandLocation } from '../../entities/profile/model/mainland-re
 import { Avatar } from '../../shared/ui/Avatar'
 import { ImagePreviewTrigger } from '../../shared/ui/ImagePreviewTrigger'
 import { GenderMark } from '../../shared/ui/profile/GenderMark'
-import { ActivityFeed, type ActivityTab } from '../feed/ActivityFeed'
+import { ActivityFeed, type ActivityDetailTab, type ActivityTab } from '../feed/ActivityFeed'
 import { FollowButton } from '../../features/follow/ui/FollowButton'
 import { CreateGraphButton } from '../../features/graph/ui/CreateGraphButton'
 import type { CreateGraphInput } from '../../features/graph/model/types'
@@ -20,27 +21,45 @@ import { ProfileHome } from './ProfileHome'
 import { ProfileHighlights } from './ProfileHighlights'
 
 /** 本人与他人共用的公开主页，组织主页展示（精选表达与时间线）以及内容明细栏目。 */
-export function PublicProfile({ profile, currentUserUuid, following, users, graphs, actions, problems = [], highlightItems, highlightActions, highlightGraphs, active, activityTabRequest, tab, onTabChange, problemsLoading, problemsLoaded, graphsLoading, graphsLoaded, stats, onCreateGraph, onSetUserFollow, onOpenGraph, onOpenNode, onOpenProblem }: {
+export function PublicProfile({ profile, currentUserUuid, following, users, graphs, actions, expressionItems, actionItems, graphItems, homeActions, homeGraphs, problems = [], highlightItems, highlightActions, highlightGraphs, active, remote = false, activityTabRequest, tab, onTabChange, submittedQueries, onSearchSubmit, expressionSort, onExpressionSortChange, problemSort, onProblemSortChange, totals, expressionsLoading, actionsLoading, problemsLoading, problemsLoaded, graphsLoading, graphsLoaded, hasMore, loadingMore, onLoadMore, stats, onCreateGraph, onSetUserFollow, onOpenGraph, onOpenNode, onOpenProblem }: {
   profile: UserProfile; currentUserUuid: string; following: boolean; users: UserProfile[]
-  graphs: Graph[]; actions: ActionNode[]; problems?: ProblemView[]
+  graphs: Graph[]; actions: ActionNode[]
+  expressionItems?: ActionNode[]; actionItems?: ActionNode[]; graphItems?: Graph[]
+  homeActions?: ActionNode[]; homeGraphs?: Graph[]
+  problems?: ProblemView[]
   highlightItems?: ActionNode[]; highlightActions?: ActionNode[]; highlightGraphs?: Graph[]
   active?: boolean
+  remote?: boolean
   activityTabRequest?: ComponentProps<typeof ActivityFeed>['tabRequest']
   tab?: ActivityTab
   onTabChange?: (tab: ActivityTab) => void
+  submittedQueries?: Partial<Record<ActivityDetailTab, string>>
+  onSearchSubmit?: (tab: ActivityDetailTab, keyword: string) => void
+  expressionSort?: ExpressionSort
+  onExpressionSortChange?: (sort: ExpressionSort) => void
+  problemSort?: ProblemFeedSort
+  onProblemSortChange?: (sort: ProblemFeedSort) => void
+  totals?: Partial<Record<ActivityDetailTab, number>>
+  expressionsLoading?: boolean
+  actionsLoading?: boolean
   problemsLoading?: boolean
   problemsLoaded?: boolean
   graphsLoading?: boolean
   graphsLoaded?: boolean
+  hasMore?: Partial<Record<ActivityDetailTab, boolean>>
+  loadingMore?: Partial<Record<ActivityDetailTab, boolean>>
+  onLoadMore?: Partial<Record<ActivityDetailTab, () => void>>
   stats?: ProfileStats
   onCreateGraph?: (input: CreateGraphInput) => void
   onSetUserFollow: (id: string, following: boolean) => boolean | Promise<boolean>; onOpenGraph: (id: string) => void
   onOpenNode: (node: ActionNode, mode: ActionDocumentMode) => void
   onOpenProblem?: (graphUuid: string, problemUuid: string) => void
 }) {
-  const authorActions = actions.filter((node) => node.authorUuid === profile.uuid)
-  const related = graphs.filter((graph) => graph.ownerUuid === profile.uuid)
-  const expressionCount = stats?.expressions ?? getPublishedExpressions(actions).filter((node) => node.authorUuid === profile.uuid).length
+  const effectiveHomeActions = homeActions ?? actions
+  const effectiveHomeGraphs = homeGraphs ?? graphs
+  const authorActions = effectiveHomeActions.filter((node) => node.authorUuid === profile.uuid)
+  const related = graphItems ?? graphs.filter((graph) => graph.ownerUuid === profile.uuid)
+  const expressionCount = stats?.expressions ?? getPublishedExpressions(effectiveHomeActions).filter((node) => node.authorUuid === profile.uuid).length
   const profileStats: ProfileStats = {
     expressions: expressionCount,
     actions: stats?.actions ?? authorActions.length,
@@ -52,17 +71,32 @@ export function PublicProfile({ profile, currentUserUuid, following, users, grap
     <section>
       <ActivityFeed
         actions={actions}
+        expressionItems={expressionItems}
+        actionItems={actionItems}
         graphs={graphs}
         users={users}
         authorUuids={[profile.uuid]}
         graphItems={related}
         problemItems={problems}
         active={active}
+        remote={remote}
         tabRequest={activityTabRequest}
         tab={tab}
         onTabChange={onTabChange}
+        submittedQueries={submittedQueries}
+        onSearchSubmit={onSearchSubmit}
+        expressionSort={expressionSort}
+        onExpressionSortChange={onExpressionSortChange}
+        problemSort={problemSort}
+        onProblemSortChange={onProblemSortChange}
+        totals={totals}
+        expressionsLoading={expressionsLoading}
+        actionsLoading={actionsLoading}
         problemsLoading={problemsLoading}
         graphsLoading={graphsLoading}
+        hasMore={hasMore}
+        loadingMore={loadingMore}
+        onLoadMore={onLoadMore}
         contentHeaderTrailing={!self ? (
           <span className="inline-flex min-w-0 items-center gap-2 pb-1 text-xs text-muted">
             <Avatar profile={profile} size="tiny" shape="circle" />
@@ -86,15 +120,15 @@ export function PublicProfile({ profile, currentUserUuid, following, users, grap
             <ProfileHighlights
               profile={profile}
               self={self}
-              actions={actions}
-              graphs={graphs}
+              actions={effectiveHomeActions}
+              graphs={effectiveHomeGraphs}
               highlightItems={highlightItems}
               highlightActions={highlightActions}
               highlightGraphs={highlightGraphs}
               onOpenNode={onOpenNode}
               onOpenGraph={onOpenGraph}
             />
-            <ProfileHome userUuid={profile.uuid} actions={actions} graphs={graphs} active={homeActive} onOpenNode={onOpenNode} onOpenGraph={onOpenGraph} />
+            <ProfileHome userUuid={profile.uuid} actions={effectiveHomeActions} graphs={effectiveHomeGraphs} active={homeActive} onOpenNode={onOpenNode} onOpenGraph={onOpenGraph} />
           </div>
         )}
         graphCreateAction={self && onCreateGraph ? <CreateGraphButton onCreate={onCreateGraph} /> : undefined}

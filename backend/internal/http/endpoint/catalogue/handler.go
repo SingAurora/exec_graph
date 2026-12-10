@@ -201,7 +201,7 @@ func (h *Handler) profileResource(c *gin.Context, resource string) {
 	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
 	size, _ := strconv.Atoi(c.DefaultQuery("pageSize", "20"))
 	if resource == "graph" {
-		out, err := h.service.ProfileGraphPage(c.Request.Context(), uuid, page, size)
+		out, err := h.service.ProfileGraphPage(c.Request.Context(), uuid, c.Query("keyword"), page, size)
 		if err != nil {
 			common.Fail(c, err)
 			return
@@ -209,7 +209,7 @@ func (h *Handler) profileResource(c *gin.Context, resource string) {
 		common.Reply(c, out)
 		return
 	}
-	out, err := h.service.ProfileActionPage(c.Request.Context(), uuid, resource, c.Query("keyword"), page, size)
+	out, err := h.service.ProfileActionPage(c.Request.Context(), uuid, resource, c.Query("keyword"), c.Query("sort"), page, size)
 	if err != nil {
 		common.Fail(c, err)
 		return

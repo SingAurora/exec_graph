@@ -18,6 +18,7 @@ type stubCatalogueRepo struct {
 	gotProfileUser     string
 	gotProfileResource string
 	gotProfileKeyword  string
+	gotProfileSort     string
 	feedNodeIDs        []string
 	highlightNodeIDs   []string
 	resourceNodeIDs    []string
@@ -45,11 +46,18 @@ func (s *stubCatalogueRepo) ProfileHighlightNodeIDs(_ context.Context, userUUID 
 	return s.highlightNodeIDs, nil
 }
 
-func (s *stubCatalogueRepo) ProfileResourceNodeIDs(_ context.Context, userUUID, resource, keyword string, _, _ int) ([]string, int, error) {
+func (s *stubCatalogueRepo) ProfileResourceNodeIDs(_ context.Context, userUUID, resource, keyword, sort string, _, _ int) ([]string, int, error) {
 	s.gotProfileUser = userUUID
 	s.gotProfileResource = resource
 	s.gotProfileKeyword = keyword
+	s.gotProfileSort = sort
 	return s.resourceNodeIDs, len(s.resourceNodeIDs), nil
+}
+
+func (s *stubCatalogueRepo) GraphsForAuthorPage(_ context.Context, userUUID, keyword string, _, _ int) ([]GraphView, int, error) {
+	s.gotProfileUser = userUUID
+	s.gotProfileKeyword = keyword
+	return s.graphs, len(s.graphs), nil
 }
 
 func (s *stubCatalogueRepo) NodeContext(_ context.Context, _ []string) ([]ActionView, error) {
@@ -193,14 +201,22 @@ func TestProfileActionPageForwardsTrimmedKeyword(t *testing.T) {
 	}
 	svc := New(repo)
 
-	out, err := svc.ProfileActionPage(context.Background(), "u-1", "expression", "  番茄 沙瓤  ", 1, 10)
+	out, err := svc.ProfileActionPage(context.Background(), "u-1", "expression", "  番茄 沙瓤  ", "citations", 1, 10)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if repo.gotProfileUser != "u-1" || repo.gotProfileResource != "expression" || repo.gotProfileKeyword != "番茄 沙瓤" {
-		t.Fatalf("unexpected repo args: user=%q resource=%q keyword=%q", repo.gotProfileUser, repo.gotProfileResource, repo.gotProfileKeyword)
+	if repo.gotProfileUser != "u-1" || repo.gotProfileResource != "expression" || repo.gotProfileKeyword != "番茄 沙瓤" || repo.gotProfileSort != "citations" {
+		t.Fatalf("unexpected repo args: user=%q resource=%q keyword=%q sort=%q", repo.gotProfileUser, repo.gotProfileResource, repo.gotProfileKeyword, repo.gotProfileSort)
 	}
 	if len(out.Items) != 1 || out.Items[0].ID != "n-1" {
 		t.Fatalf("unexpected items: %+v", out.Items)
+	}
+
+	graphOut, err := svc.ProfileGraphPage(context.Background(), "u-1", "  番茄面  ", 1, 10)
+	if err != nil {
+		t.Fatalf("unexpected graph page error: %v", err)
+	}
+	if repo.gotProfileKeyword != "番茄面" || len(graphOut.Items) != 1 {
+		t.Fatalf("unexpected graph page: keyword=%q items=%+v", repo.gotProfileKeyword, graphOut.Items)
 	}
 }

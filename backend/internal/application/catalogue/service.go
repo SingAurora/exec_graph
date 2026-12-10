@@ -6,6 +6,7 @@ import "context"
 type Repository interface {
 	GraphsPage(context.Context, string, string, string, string, int, int) ([]GraphView, int, error)
 	GraphsForAuthor(context.Context, string) ([]GraphView, error)
+	GraphsForAuthorPage(context.Context, string, string, int, int) ([]GraphView, int, error)
 	GraphsForFollowing(context.Context, string) ([]GraphView, error)
 	Graph(context.Context, string) (GraphView, error)
 	Profile(context.Context, string) (ProfileView, error)
@@ -16,7 +17,7 @@ type Repository interface {
 	FeedNodeIDs(context.Context, string, string, string, int, int) ([]string, int, error)
 	NodeContext(context.Context, []string) ([]ActionView, error)
 	ProfileHighlightNodeIDs(context.Context, string) ([]string, error)
-	ProfileResourceNodeIDs(context.Context, string, string, string, int, int) ([]string, int, error)
+	ProfileResourceNodeIDs(context.Context, string, string, string, string, int, int) ([]string, int, error)
 	FollowingResourceNodeIDs(context.Context, string, string, int, int) ([]string, int, error)
 	FollowingCitationTargetIDs(context.Context, string, int, int) ([]string, int, error)
 	FeedUsersPage(context.Context, string, string, int, int) ([]FeedUserView, int, error)

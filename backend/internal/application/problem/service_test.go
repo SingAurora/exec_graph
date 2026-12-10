@@ -38,7 +38,7 @@ func (m *memoryProblemStore) Within(_ context.Context, _ identity.Actor, run fun
 	return run(&memoryProblemTx{store: m})
 }
 
-func (m *memoryProblemStore) ListProblems(_ context.Context, graphID, keyword string, page, size int) (ProblemPage, error) {
+func (m *memoryProblemStore) ListProblems(_ context.Context, graphID, keyword, _ string, page, size int) (ProblemPage, error) {
 	if graphID != m.graphID {
 		return ProblemPage{}, fault.New(fault.NotFound, "行动图不存在")
 	}
@@ -55,7 +55,7 @@ func (m *memoryProblemStore) ListProblems(_ context.Context, graphID, keyword st
 	return ProblemPage{Items: items, Total: int64(len(items)), Page: page, PageSize: size}, nil
 }
 
-func (m *memoryProblemStore) ListByAuthor(_ context.Context, authorID, keyword string, page, size int) (ProblemPage, error) {
+func (m *memoryProblemStore) ListByAuthor(_ context.Context, authorID, keyword, _ string, page, size int) (ProblemPage, error) {
 	var items []ProblemView
 	for _, p := range m.problems {
 		if p.AuthorUUID != authorID {

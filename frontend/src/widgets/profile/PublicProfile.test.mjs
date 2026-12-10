@@ -272,7 +272,68 @@ describe('PublicProfile', () => {
     )
     expect(problemsHtml).toContain('placeholder="搜索问题标题或规则"')
     expect(problemsHtml).toContain('h-10 w-full px-3')
+    expect(problemsHtml).toContain('最近演进')
     expect(problemsHtml).toContain('还没有发起过问题')
+  })
+
+  test('preserves server order and displays server totals in remote mode', () => {
+    const html = renderToStaticMarkup(
+      createElement(
+        ToastProvider,
+        null,
+        createElement(PublicProfile, {
+          profile: baseProfile,
+          currentUserUuid: 'user-1',
+          following: false,
+          users: [baseProfile],
+          graphs: [],
+          actions: [],
+          remote: true,
+          submittedQueries: { problems: '番茄' },
+          problemSort: 'answers',
+          totals: { problems: 28 },
+          problems: [
+            {
+              uuid: 'prob-second',
+              graphUuid: 'graph-1',
+              graphTitle: '一锅番茄面的复盘与引用',
+              authorUuid: 'user-1',
+              title: '第二条（服务端排第一）',
+              ruleText: '规则 A',
+              bestGeneration: 1,
+              answerCount: 1,
+              version: 1,
+              lastActivityAt: '2026-12-08T10:00:00+08:00',
+              createdAt: '2026-12-08T10:00:00+08:00',
+              updatedAt: '2026-12-08T10:00:00+08:00',
+            },
+            {
+              uuid: 'prob-first',
+              graphUuid: 'graph-1',
+              graphTitle: '一锅番茄面的复盘与引用',
+              authorUuid: 'user-1',
+              title: '第一条（服务端排第二）',
+              ruleText: '规则 B',
+              bestGeneration: 2,
+              answerCount: 5,
+              version: 1,
+              lastActivityAt: '2026-12-08T12:45:00+08:00',
+              createdAt: '2026-12-08T12:00:00+08:00',
+              updatedAt: '2026-12-08T12:45:00+08:00',
+            },
+          ],
+          tab: 'problems',
+          active: true,
+          onSetUserFollow: () => false,
+          onOpenGraph() {},
+          onOpenNode() {},
+          onOpenProblem() {},
+        }),
+      ),
+    )
+    expect(html).toContain('找到 28 个问题')
+    expect(html).toContain('回答最多')
+    expect(html.indexOf('第二条（服务端排第一）')).toBeLessThan(html.indexOf('第一条（服务端排第二）'))
   })
 
   test('renders authored problems list in the problems subtab', () => {

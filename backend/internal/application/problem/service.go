@@ -30,35 +30,51 @@ func New(store Store, reviewer Reviewer) *Service {
 	return &Service{store: store, reviewer: reviewer}
 }
 
-// List 分页读取行动图下的问题列表，支持按标题和规则正文过滤。
-func (s *Service) List(ctx context.Context, graphID, keyword string, page, size int) (ProblemPage, error) {
+// List 分页读取行动图下的问题列表，支持按标题和规则正文过滤及排序。
+func (s *Service) List(ctx context.Context, graphID, keyword, sort string, page, size int) (ProblemPage, error) {
 	if !id.Valid(graphID) {
 		return ProblemPage{}, fault.New(fault.Invalid, "行动图标识不合法")
 	}
+	normalizedSort, err := normalizeProblemSort(sort)
+	if err != nil {
+		return ProblemPage{}, err
+	}
 	page, size = normalizePage(page, size, constants.ProblemPageSize)
-	return s.store.ListProblems(ctx, graphID, strings.TrimSpace(keyword), page, size)
+	return s.store.ListProblems(ctx, graphID, strings.TrimSpace(keyword), normalizedSort, page, size)
 }
 
-// ListByAuthor 分页读取指定用户发起的公开问题列表，支持关键词过滤。
-func (s *Service) ListByAuthor(ctx context.Context, authorID, keyword string, page, size int) (ProblemPage, error) {
+// ListByAuthor 分页读取指定用户发起的公开问题列表，支持关键词过滤及排序。
+func (s *Service) ListByAuthor(ctx context.Context, authorID, keyword, sort string, page, size int) (ProblemPage, error) {
 	if !id.Valid(authorID) {
 		return ProblemPage{}, fault.New(fault.Invalid, "用户标识不合法")
 	}
+	normalizedSort, err := normalizeProblemSort(sort)
+	if err != nil {
+		return ProblemPage{}, err
+	}
 	page, size = normalizePage(page, size, constants.ProblemPageSize)
-	return s.store.ListByAuthor(ctx, authorID, strings.TrimSpace(keyword), page, size)
+	return s.store.ListByAuthor(ctx, authorID, strings.TrimSpace(keyword), normalizedSort, page, size)
 }
 
 // ListFeed 分页读取发现页跨图问题流，支持排序和关键词过滤。
 func (s *Service) ListFeed(ctx context.Context, keyword, sort string, page, size int) (ProblemPage, error) {
-	sort = strings.TrimSpace(sort)
-	if sort == "" {
-		sort = FeedSortRecent
-	}
-	if sort != FeedSortRecent && sort != FeedSortAnswers && sort != FeedSortLatest {
-		return ProblemPage{}, fault.New(fault.Invalid, "问题排序参数不合法")
+	normalizedSort, err := normalizeProblemSort(sort)
+	if err != nil {
+		return ProblemPage{}, err
 	}
 	page, size = normalizePage(page, size, constants.ProblemPageSize)
-	return s.store.ListFeed(ctx, strings.TrimSpace(keyword), sort, page, size)
+	return s.store.ListFeed(ctx, strings.TrimSpace(keyword), normalizedSort, page, size)
+}
+
+func normalizeProblemSort(sort string) (string, error) {
+	sort = strings.TrimSpace(sort)
+	if sort == "" {
+		return FeedSortRecent, nil
+	}
+	if sort != FeedSortRecent && sort != FeedSortAnswers && sort != FeedSortLatest {
+		return "", fault.New(fault.Invalid, "问题排序参数不合法")
+	}
+	return sort, nil
 }
 
 // ListFollowed 读取当前账号关注的话题，优先展示未读更新。

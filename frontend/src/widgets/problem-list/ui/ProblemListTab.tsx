@@ -6,7 +6,7 @@ import {
   problemKeys,
   readProblems,
 } from '../../../entities/problem/api/problems'
-import type { ProblemPage, ProblemView } from '../../../entities/problem/model/types'
+import type { ProblemFeedSort, ProblemPage, ProblemView } from '../../../entities/problem/model/types'
 import { ProblemListRow } from '../../../entities/problem/ui/ProblemListRow'
 import { CreateProblemDialog, type ProblemFormValues } from '../../../features/problem/ui/CreateProblemDialog'
 import { EmptyState } from '../../../shared/ui/empty-state/EmptyState'
@@ -16,6 +16,7 @@ type ProblemListTabProps = {
   graphUuid: string
   active: boolean
   searchQuery?: string
+  sort?: ProblemFeedSort
   createOpen: boolean
   createButtonRef?: RefObject<HTMLButtonElement | null>
   onOpenCreate: () => void
@@ -23,11 +24,12 @@ type ProblemListTabProps = {
   onOpenProblem: (problemUuid: string) => void
 }
 
-/** 图详情页的「问题」列表，激活时按关键词读取当前图的问题，并承载发起问题弹窗。 */
+/** 图详情页的「问题」列表，激活时按关键词与排序读取当前图的问题，并承载发起问题弹窗。 */
 export function ProblemListTab({
   graphUuid,
   active,
   searchQuery = '',
+  sort = 'recent',
   createOpen,
   createButtonRef,
   onOpenCreate,
@@ -36,13 +38,14 @@ export function ProblemListTab({
 }: ProblemListTabProps) {
   const client = useQueryClient()
   const normalizedQuery = searchQuery.trim()
-  const [pagination, setPagination] = useState({ query: normalizedQuery, page: 1 })
-  const page = pagination.query === normalizedQuery ? pagination.page : 1
-  const setPage = (nextPage: number) => setPagination({ query: normalizedQuery, page: Math.max(1, nextPage) })
+  const scopeKey = `${normalizedQuery}:${sort}`
+  const [pagination, setPagination] = useState({ scope: scopeKey, page: 1 })
+  const page = pagination.scope === scopeKey ? pagination.page : 1
+  const setPage = (nextPage: number) => setPagination({ scope: scopeKey, page: Math.max(1, nextPage) })
 
   const query = useQuery<ProblemPage>({
-    queryKey: problemKeys.list(graphUuid, page, normalizedQuery),
-    queryFn: ({ signal }) => readProblems(graphUuid, page, 20, signal, normalizedQuery || undefined),
+    queryKey: problemKeys.list(graphUuid, page, normalizedQuery, sort),
+    queryFn: ({ signal }) => readProblems(graphUuid, page, 20, signal, normalizedQuery || undefined, sort),
     enabled: active,
   })
 

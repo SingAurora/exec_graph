@@ -20,11 +20,11 @@ func (stubProblemStore) ListFollowed(context.Context, string, int, int) (app.Fol
 	return app.FollowedProblemPage{}, nil
 }
 
-func (stubProblemStore) ListProblems(_ context.Context, _, _ string, page, size int) (app.ProblemPage, error) {
+func (stubProblemStore) ListProblems(_ context.Context, _, _, _ string, page, size int) (app.ProblemPage, error) {
 	return app.ProblemPage{Items: []app.ProblemView{}, Page: page, PageSize: size}, nil
 }
 
-func (stubProblemStore) ListByAuthor(_ context.Context, _, _ string, page, size int) (app.ProblemPage, error) {
+func (stubProblemStore) ListByAuthor(_ context.Context, _, _, _ string, page, size int) (app.ProblemPage, error) {
 	return app.ProblemPage{Items: []app.ProblemView{}, Page: page, PageSize: size}, nil
 }
 
@@ -61,14 +61,14 @@ func TestHandlerPagedListEndpointsAcceptPageParams(t *testing.T) {
 		wantCode   int
 	}{
 		{
-			name:       "graph problems list with page and keyword params",
-			url:        "/api/commands/problems/getList?graphUuid=" + validID + "&keyword=番茄&page=1&pageSize=20",
+			name:       "graph problems list with page, keyword and sort params",
+			url:        "/api/commands/problems/getList?graphUuid=" + validID + "&keyword=番茄&sort=answers&page=1&pageSize=20",
 			wantStatus: http.StatusOK,
 			wantCode:   0,
 		},
 		{
-			name:       "profile problems list with keyword and page params",
-			url:        "/api/commands/profiles/problem/getList?userUuid=" + validID + "&keyword=番茄&page=1&pageSize=50",
+			name:       "profile problems list with keyword, sort and page params",
+			url:        "/api/commands/profiles/problem/getList?userUuid=" + validID + "&keyword=番茄&sort=latest&page=1&pageSize=50",
 			wantStatus: http.StatusOK,
 			wantCode:   0,
 		},
