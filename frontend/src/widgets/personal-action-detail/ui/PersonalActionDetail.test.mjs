@@ -1,0 +1,110 @@
+import { describe, expect, test } from 'bun:test'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { personalActionKeys } from '../../../entities/personal-action/api/personal-actions.ts'
+import { ToastProvider } from '../../../shared/ui/toast/Toast.tsx'
+import { PersonalActionList } from '../../personal-action-list/ui/PersonalActionList.tsx'
+import { PersonalActionDetail } from './PersonalActionDetail.tsx'
+
+const sampleAction = {
+  uuid: 'action-1',
+  authorUuid: 'user-qiao',
+  author: { uuid: 'user-qiao', name: '乔', avatar: '' },
+  title: '熟铁锅与不粘锅起沙效率实测',
+  markdown: '同一灶眼中小火档位对比：厚底不粘锅 6 分钟稳定出沙。',
+  images: [],
+  expressionCount: 2,
+  linkedExpressions: [
+    {
+      uuid: 'expr-1',
+      graphUuid: 'graph-1',
+      graphTitle: '一锅番茄面的复盘与引用',
+      title: '决定汤底浓稠且不糊锅的关键',
+      createdAt: '2026-10-02T10:00:00+08:00',
+    },
+  ],
+  version: 1,
+  createdAt: '2026-10-01T10:00:00+08:00',
+  updatedAt: '2026-10-01T10:00:00+08:00',
+}
+
+describe('PersonalActionList and PersonalActionDetail', () => {
+  test('PersonalActionList keeps the list clean without exposed edit or delete actions', () => {
+    const html = renderToStaticMarkup(
+      createElement(PersonalActionList, {
+        items: [sampleAction],
+        self: true,
+        active: true,
+      }),
+    )
+
+    expect(html).toContain('熟铁锅与不粘锅起沙效率实测')
+    expect(html).toContain('支撑 2 篇表达')
+    expect(html).toContain('title="查看行动详情"')
+    expect(html).not.toContain('title="编辑行动"')
+    expect(html).not.toContain('title="删除行动"')
+    expect(html).not.toContain('>编辑<')
+    expect(html).not.toContain('>删除<')
+  })
+
+  test('PersonalActionDetail shows edit and delete controls to the author along with linked expressions', () => {
+    const client = new QueryClient()
+    client.setQueryData(personalActionKeys.detail(sampleAction.uuid), sampleAction)
+
+    const html = renderToStaticMarkup(
+      createElement(
+        ToastProvider,
+        null,
+        createElement(
+          QueryClientProvider,
+          { client },
+          createElement(PersonalActionDetail, {
+            actionUuid: sampleAction.uuid,
+            currentUserUuid: 'user-qiao',
+            onBack() {},
+            onOpenGraph() {},
+          }),
+        ),
+      ),
+    )
+
+    expect(html).toContain('熟铁锅与不粘锅起沙效率实测')
+    expect(html).toContain('厚底不粘锅 6 分钟稳定出沙')
+    expect(html).toContain('以此行动为依据的表达（1）')
+    expect(html).toContain('决定汤底浓稠且不糊锅的关键')
+    expect(html).toContain('一锅番茄面的复盘与引用')
+    expect(html).toContain('编辑')
+    expect(html).toContain('删除')
+    const articleHtml = html.match(/<article[\s\S]*?<\/article>/)?.[0] ?? ''
+    expect(articleHtml).toContain('熟铁锅与不粘锅起沙效率实测')
+    expect(articleHtml).not.toContain('aria-')
+  })
+
+  test('PersonalActionDetail hides edit and delete controls for non-authors', () => {
+    const client = new QueryClient()
+    client.setQueryData(personalActionKeys.detail(sampleAction.uuid), sampleAction)
+
+    const html = renderToStaticMarkup(
+      createElement(
+        ToastProvider,
+        null,
+        createElement(
+          QueryClientProvider,
+          { client },
+          createElement(PersonalActionDetail, {
+            actionUuid: sampleAction.uuid,
+            currentUserUuid: 'user-other',
+            onBack() {},
+            onOpenGraph() {},
+          }),
+        ),
+      ),
+    )
+
+    expect(html).toContain('熟铁锅与不粘锅起沙效率实测')
+    expect(html).toContain('以此行动为依据的表达（1）')
+    expect(html).not.toContain('>编辑<')
+    expect(html).not.toContain('>删除<')
+  })
+})

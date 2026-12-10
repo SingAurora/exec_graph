@@ -73,8 +73,8 @@ export function AppShell({
                          }: AppShellProps) {
     const theme = useAppearanceStore((state) => state.theme)
     const toggleTheme = useAppearanceStore((state) => state.toggleTheme)
-    // 让图搜索归到“发现”，图详情/问题/发布/形成过程归到“我的”。
-    const globalView = activeView === 'graph-search' ? 'home' : ['publish', 'graph', 'problem', 'action-archive'].includes(activeView) ? 'my' : activeView
+    // 让图搜索归到“发现”，图详情/问题/行动详情/发布/形成过程归到“我的”。
+    const globalView = activeView === 'graph-search' ? 'home' : ['publish', 'graph', 'problem', 'action', 'action-archive'].includes(activeView) ? 'my' : activeView
     // 每个 AppView 都必须有标题，新增路由时由 TypeScript 提醒补齐。
     const pageTitle: Record<AppView, string> = {
         my: '我的',
@@ -83,6 +83,7 @@ export function AppShell({
         settings: '设置',
         graph: graphTitle ?? '行动图',
         problem: '问题详情',
+        action: '行动详情',
         publish: '记录行动',
         'action-archive': '形成过程',
         profile: '主页',

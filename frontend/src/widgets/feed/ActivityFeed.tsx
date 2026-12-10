@@ -384,7 +384,6 @@ export function ActivityFeed({ actions, allActions = actions, expressionItems, a
             hasMore={Boolean(hasMore?.actions)}
             loadingMore={Boolean(loadingMore?.actions)}
             onLoadMore={onLoadMore?.actions}
-            onOpenExpression={(_graphUuid, exprUuid) => setReadingExprUuid(exprUuid)}
           />
         ) : (
           <ActionPostList

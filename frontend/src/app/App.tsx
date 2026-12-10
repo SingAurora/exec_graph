@@ -25,6 +25,7 @@ import { GraphSearchResultsPage } from '../pages/GraphSearchResultsPage'
 import { ProfilePage } from '../pages/ProfilePage'
 import { GraphPage } from '../pages/GraphPage'
 import { ProblemPage } from '../pages/ProblemPage'
+import { PersonalActionPage } from '../pages/PersonalActionPage'
 import { AuthScreen } from '../widgets/auth/AuthScreen'
 import { GuestApp } from './GuestApp'
 import { WorkspaceOutlet } from './ui/WorkspaceOutlet'
@@ -327,6 +328,20 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
   const profileReturn = profileReturnGraph ? () => openGraph(profileReturnGraph) : () => navigate(profileBackHash)
   const viewingOwnProfile = route === 'profile' && query.get('userUuid') === profile.uuid
   const personalAreaActive = route === 'my' || route === 'profile'
+  const personalActionUuid = route === 'action' ? (query.get('actionUuid') ?? '') : ''
+  const personalActionFromMy = route === 'action' && query.get('from') === 'my'
+  const personalActionFromUser = route === 'action' ? (query.get('fromUser') ?? '') : ''
+  const personalActionReturn = () => {
+    if (personalActionFromMy) {
+      navigate('my')
+      return
+    }
+    if (personalActionFromUser) {
+      navigate('profile?userUuid=' + encodeURIComponent(personalActionFromUser))
+      return
+    }
+    navigate('home')
+  }
 
   // ── 页面渲染 ──
   // hidden 而非卸载，保留各 Tab 的列表、筛选和阅读位置。
@@ -339,6 +354,8 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
       backAction={
         route === 'graph-search' ? { label: '返回发现', onBack: () => navigate('home') }
             : route === 'graph' ? { label: '返回列表', onBack: () => navigate(graphBackHash) }
+              : route === 'action'
+                ? { label: personalActionFromMy ? '返回我的' : personalActionFromUser ? '返回主页' : '返回发现', onBack: personalActionReturn }
               : route === 'problem' && query.get('from') === 'following' ? { label: '返回关注', onBack: () => navigate('following') }
                 : route === 'problem' && selectedGraphUuid ? { label: '返回行动图', onBack: () => openGraph(selectedGraphUuid) }
                 : route === 'profile' && (!viewingOwnProfile || profileBackHash !== 'my')
@@ -443,6 +460,21 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
           <div className="empty-state">
             <p>请选择具体问题查看详情</p>
             <a className="quiet-button" href="#home">浏览发现</a>
+          </div>
+        )
+      )}
+      {route === 'action' && (
+        personalActionUuid ? (
+          <PersonalActionPage
+            actionUuid={personalActionUuid}
+            currentUserUuid={profile.uuid}
+            onBack={personalActionReturn}
+            onOpenGraph={openGraph}
+          />
+        ) : (
+          <div className="empty-state">
+            <p>请选择具体的行动记录查看详情</p>
+            <a className="quiet-button" href="#my">返回我的</a>
           </div>
         )
       )}

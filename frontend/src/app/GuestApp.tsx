@@ -7,6 +7,7 @@ import { SiteFooter } from '../shared/ui/SiteFooter'
 import { Discovery } from '../widgets/discovery/ui/Discovery'
 import { GraphPage } from '../pages/GraphPage'
 import { ProblemPage } from '../pages/ProblemPage'
+import { PersonalActionPage } from '../pages/PersonalActionPage'
 import type { ActionDocumentMode, ActionNode } from '../entities/action/model/types'
 import { useGraphContext } from './model/useGraphContext'
 
@@ -18,6 +19,7 @@ export function GuestApp({ remoteFeed = false }: GuestAppProps) {
   const query = new URLSearchParams(window.location.hash.split('?')[1])
   const graphUuid = query.get('graphUuid') ?? ''
   const problemUuid = route === 'problem' ? (query.get('problemUuid') ?? '') : ''
+  const actionUuid = route === 'action' ? (query.get('actionUuid') ?? '') : ''
   const { graph: selectedGraph, actions: selectedActions, users } = useGraphContext('public', graphUuid, route === 'graph' || route === 'problem')
   const login = () => { window.location.hash = 'login' }
   const openGraph = (id: string) => { window.location.hash = 'graph?graphUuid=' + encodeURIComponent(id) }
@@ -60,7 +62,19 @@ export function GuestApp({ remoteFeed = false }: GuestAppProps) {
       </aside>
       {/* ── 主内容区 ── */}
       <main className={'relative min-w-0 ' + (selectedGraph ? 'pt-[30px] pb-0' : 'pt-[18px] pb-20')} id="top">
-        {route === 'problem' && problemUuid ? (
+        {route === 'action' && actionUuid ? (
+          <>
+            <div className="absolute -left-[38px] top-[30px] z-10">
+              <BackButton label="返回发现" onBack={() => navigate('home')} />
+            </div>
+            <PersonalActionPage
+              actionUuid={actionUuid}
+              currentUserUuid=""
+              onBack={() => navigate('home')}
+              onOpenGraph={openGraph}
+            />
+          </>
+        ) : route === 'problem' && problemUuid ? (
           <>
             {selectedGraph && (
               <div className="absolute -left-[38px] top-[30px] z-10">
