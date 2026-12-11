@@ -40,7 +40,7 @@ import {
   type ActionEditorView,
   type MarkdownFormatAction,
   type MarkdownFormatResult,
-} from './model/action-markdown'
+} from '../../entities/action/lib/action-markdown'
 
 type FormatActionItem = {
   action: MarkdownFormatAction

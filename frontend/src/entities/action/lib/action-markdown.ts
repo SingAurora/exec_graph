@@ -1,4 +1,4 @@
-import { ACTION_IMAGE_NOTE_LIMIT } from '../../../entities/action/model/limits'
+import { ACTION_IMAGE_NOTE_LIMIT } from '../model/limits'
 import type { PostImage } from '../../../shared/model/content'
 
 /** 行动 Markdown 编辑器视图模式。 */

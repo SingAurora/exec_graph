@@ -1,4 +1,4 @@
-import { FileText, Pencil, Trash2 } from 'lucide-react'
+import { FileText, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { GraphContextLink } from '../../../entities/graph/ui/GraphContextLink'
@@ -6,10 +6,10 @@ import {
   deletePersonalAction,
   personalActionKeys,
   readPersonalAction,
+  updatePersonalAction,
 } from '../../../entities/personal-action/api/personal-actions'
-import type { PersonalActionView } from '../../../entities/personal-action/model/types'
+import type { PersonalActionImageInput } from '../../../entities/personal-action/model/types'
 import { ProfilePreview } from '../../../entities/profile/ui/ProfilePreview'
-import { PersonalActionEditorDialog } from '../../../features/personal-action/ui/PersonalActionEditorDialog'
 import { formatFullPublicationTime, formatPublicationTime } from '../../../shared/lib/date'
 import { Avatar } from '../../../shared/ui/Avatar'
 import { Dialog } from '../../../shared/ui/dialog/Dialog'
@@ -17,6 +17,7 @@ import { ListSkeleton } from '../../../shared/ui/ListSkeleton'
 import { MarkdownContent } from '../../../shared/ui/MarkdownContent'
 import { useToast } from '../../../shared/ui/toast/useToast'
 import { ExpressionDetailModal } from '../../expression-detail/ui/ExpressionDetailModal'
+import { PersonalActionMarkdownBox } from './PersonalActionMarkdownBox'
 
 type Props = {
   actionUuid: string
@@ -25,18 +26,41 @@ type Props = {
   onOpenGraph: (graphUuid: string) => void
 }
 
-/** 独立整页的个人行动详情：完整展示正文与配图、以此行动为依据的表达，本人可在此编辑或删除。 */
+/** 独立整页的个人行动详情：本人视角内置默认预览、可切换编辑与上传图片的 Markdown 框；非本人为纯净只读页。 */
 export function PersonalActionDetail({ actionUuid, currentUserUuid, onBack, onOpenGraph }: Props) {
   const queryClient = useQueryClient()
   const { showToast } = useToast()
-  const [editing, setEditing] = useState<PersonalActionView | null>(null)
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false)
   const [readingExprUuid, setReadingExprUuid] = useState<string | null>(null)
+  const [draftTitleState, setDraftTitleState] = useState<{ versionKey: string; value: string } | null>(null)
 
   const detail = useQuery({
     queryKey: personalActionKeys.detail(actionUuid),
     queryFn: ({ signal }) => readPersonalAction(actionUuid, signal),
     enabled: Boolean(actionUuid),
+  })
+
+  const saveMutation = useMutation({
+    mutationFn: (payload: { title: string; markdown: string; images: PersonalActionImageInput[]; version: number }) =>
+      updatePersonalAction({
+        actionUuid,
+        title: payload.title,
+        markdown: payload.markdown,
+        images: payload.images,
+        version: payload.version,
+      }),
+    onSuccess: (updated) => {
+      queryClient.setQueryData(personalActionKeys.detail(actionUuid), (prev: typeof detail.data) => (
+        prev ? { ...prev, ...updated, linkedExpressions: prev.linkedExpressions } : updated
+      ))
+      void queryClient.invalidateQueries({ queryKey: personalActionKeys.all })
+      void queryClient.invalidateQueries({ queryKey: ['profiles'] })
+      setDraftTitleState(null)
+      showToast({ message: '行动已保存' })
+    },
+    onError: (err) => {
+      showToast({ message: err instanceof Error ? err.message : '保存失败，请重试', kind: 'error' })
+    },
   })
 
   const deleteMutation = useMutation({
@@ -73,7 +97,9 @@ export function PersonalActionDetail({ actionUuid, currentUserUuid, onBack, onOp
   }
 
   const action = detail.data
+  const versionKey = `${action.uuid}:${action.version}`
   const isOwner = Boolean(currentUserUuid && currentUserUuid === action.authorUuid)
+  const displayTitle = draftTitleState?.versionKey === versionKey ? draftTitleState.value : action.title
   const authorName = action.author?.name ?? action.authorUuid
   const authorProfile = action.author
     ? { uuid: action.author.uuid, name: action.author.name, avatar: action.author.avatar, email: '', bio: '', gender: 'unknown' as const, activeDays: 0 }
@@ -86,28 +112,18 @@ export function PersonalActionDetail({ actionUuid, currentUserUuid, onBack, onOp
       <header className="border-b border-line/70 pb-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <h1 className="min-w-0 flex-1 text-2xl font-semibold leading-[1.45] tracking-[-.025em] wrap-break-word text-ink">
-            {action.title || '无标题行动'}
+            {displayTitle.trim() || '无标题行动'}
           </h1>
           {isOwner && (
-            <div className="flex shrink-0 items-center gap-2 pt-0.5">
-              <button
-                type="button"
-                className="quiet-button text-xs"
-                onClick={() => setEditing(action)}
-              >
-                <Pencil size={13} />
-                编辑
-              </button>
-              <button
-                type="button"
-                className="quiet-button text-xs text-coral hover:border-coral/40 hover:bg-coral/8 hover:text-coral"
-                disabled={deleteMutation.isPending}
-                onClick={() => setConfirmDeleteOpen(true)}
-              >
-                <Trash2 size={13} />
-                删除
-              </button>
-            </div>
+            <button
+              type="button"
+              className="quiet-button shrink-0 text-xs text-coral hover:border-coral/40 hover:bg-coral/8 hover:text-coral"
+              disabled={deleteMutation.isPending}
+              onClick={() => setConfirmDeleteOpen(true)}
+            >
+              <Trash2 size={13} />
+              删除
+            </button>
           )}
         </div>
 
@@ -135,9 +151,24 @@ export function PersonalActionDetail({ actionUuid, currentUserUuid, onBack, onOp
         </div>
       </header>
 
-      <section className="mt-6 text-[15px] leading-[1.85] text-ink">
-        <MarkdownContent markdown={action.markdown} images={action.images} />
-      </section>
+      {isOwner ? (
+        <PersonalActionMarkdownBox
+          key={versionKey}
+          title={displayTitle}
+          initialTitle={action.title}
+          initialMarkdown={action.markdown}
+          initialImages={action.images}
+          saving={saveMutation.isPending}
+          onTitleChange={(value) => setDraftTitleState({ versionKey, value })}
+          onSave={async (payload) => {
+            await saveMutation.mutateAsync({ ...payload, version: action.version })
+          }}
+        />
+      ) : (
+        <section className="mt-6 text-[15px] leading-[1.85] text-ink">
+          <MarkdownContent markdown={action.markdown} images={action.images} />
+        </section>
+      )}
 
       <section className="mt-10 border-t border-line/70 pt-6">
         <h2 className="text-xs font-semibold tracking-wide text-muted">
@@ -169,14 +200,6 @@ export function PersonalActionDetail({ actionUuid, currentUserUuid, onBack, onOp
           <p className="mt-3 text-sm text-muted">暂未被任何公开表达引用为依据。</p>
         )}
       </section>
-
-      {editing && (
-        <PersonalActionEditorDialog
-          open={Boolean(editing)}
-          editing={editing}
-          onOpenChange={(next) => { if (!next) setEditing(null) }}
-        />
-      )}
 
       {confirmDeleteOpen && (
         <Dialog

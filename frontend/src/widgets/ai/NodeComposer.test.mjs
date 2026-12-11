@@ -12,7 +12,7 @@ import {
   insertMarkdownImages,
   isActionComposerDraft,
   resolveActionPreviewImages,
-} from './model/action-markdown.ts'
+} from '../../entities/action/lib/action-markdown.ts'
 import { NodeComposer } from './NodeComposer.tsx'
 
 const imgOne = '11111111-1111-4111-8111-111111111111'

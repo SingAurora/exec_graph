@@ -48,7 +48,7 @@ describe('PersonalActionList and PersonalActionDetail', () => {
     expect(html).not.toContain('>删除<')
   })
 
-  test('PersonalActionDetail shows edit and delete controls to the author along with linked expressions', () => {
+  test('PersonalActionDetail renders preview/edit tabs defaulting to preview with save hidden until modified', () => {
     const client = new QueryClient()
     client.setQueryData(personalActionKeys.detail(sampleAction.uuid), sampleAction)
 
@@ -74,14 +74,18 @@ describe('PersonalActionList and PersonalActionDetail', () => {
     expect(html).toContain('以此行动为依据的表达（1）')
     expect(html).toContain('决定汤底浓稠且不糊锅的关键')
     expect(html).toContain('一锅番茄面的复盘与引用')
+    expect(html).toContain('data-active="true"')
+    expect(html).toContain('预览')
     expect(html).toContain('编辑')
     expect(html).toContain('删除')
+    expect(html).not.toContain('<textarea')
+    expect(html).not.toContain('>保存<')
     const articleHtml = html.match(/<article[\s\S]*?<\/article>/)?.[0] ?? ''
     expect(articleHtml).toContain('熟铁锅与不粘锅起沙效率实测')
     expect(articleHtml).not.toContain('aria-')
   })
 
-  test('PersonalActionDetail hides edit and delete controls for non-authors', () => {
+  test('PersonalActionDetail hides editor tabs and delete controls for non-authors', () => {
     const client = new QueryClient()
     client.setQueryData(personalActionKeys.detail(sampleAction.uuid), sampleAction)
 
@@ -104,7 +108,8 @@ describe('PersonalActionList and PersonalActionDetail', () => {
 
     expect(html).toContain('熟铁锅与不粘锅起沙效率实测')
     expect(html).toContain('以此行动为依据的表达（1）')
-    expect(html).not.toContain('>编辑<')
-    expect(html).not.toContain('>删除<')
+    expect(html).not.toContain('预览')
+    expect(html).not.toContain('编辑')
+    expect(html).not.toContain('删除')
   })
 })
