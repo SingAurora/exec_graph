@@ -403,7 +403,10 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
         />
       </div>
       {selectedGraph && (
-        <div hidden={route !== 'graph'}>
+        <div
+          hidden={route !== 'graph'}
+          className={route === 'graph' ? 'flex min-h-0 flex-1 flex-col overflow-hidden max-[1000px]:overflow-visible' : undefined}
+        >
           <GraphPage
             key={selectedGraph.uuid} active={route === 'graph'} graph={selectedGraph}
             externalFocus={externalFocus} currentUserUuid={profile.uuid} users={users}

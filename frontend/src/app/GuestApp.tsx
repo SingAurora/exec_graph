@@ -37,8 +37,12 @@ export function GuestApp({ remoteFeed = false }: GuestAppProps) {
     ? { requestId: `guest:${nodeUuid}:${document ?? 'objective'}`, nodeUuid, mode: (document === 'expression' ? document : 'objective') as ActionDocumentMode }
     : referenceUuid ? { requestId: `guest:${referenceUuid}`, referenceUuid } : undefined
 
+  const isGraphRoute = route === 'graph' && Boolean(selectedGraph)
+
   return (
-    <div className="relative isolate mx-auto grid min-h-screen w-[min(1200px,calc(100%-72px))] grid-cols-[224px_minmax(0,880px)] gap-[62px] max-[1000px]:w-[min(920px,calc(100%-48px))] max-[1000px]:grid-cols-[190px_minmax(0,1fr)] max-[1000px]:gap-[38px]">
+    <div className={isGraphRoute
+      ? 'relative isolate mx-auto grid h-dvh min-h-[600px] w-[min(1360px,calc(100%-72px))] grid-cols-[224px_minmax(0,1040px)] gap-[52px] overflow-hidden max-[1000px]:h-auto max-[1000px]:min-h-screen max-[1000px]:w-[min(960px,calc(100%-48px))] max-[1000px]:grid-cols-[190px_minmax(0,1fr)] max-[1000px]:gap-[36px] max-[1000px]:overflow-visible'
+      : 'relative isolate mx-auto grid min-h-screen w-[min(1200px,calc(100%-72px))] grid-cols-[224px_minmax(0,880px)] gap-[62px] max-[1000px]:w-[min(920px,calc(100%-48px))] max-[1000px]:grid-cols-[190px_minmax(0,1fr)] max-[1000px]:gap-[38px]'}>
       <AppBackdrop />
       {/* ── 左侧固定栏：品牌、公开导航、轻量登录入口与站点备案 ── */}
       <aside className="sticky top-0 flex h-screen flex-col py-[30px] pb-6">
@@ -61,7 +65,7 @@ export function GuestApp({ remoteFeed = false }: GuestAppProps) {
         </div>
       </aside>
       {/* ── 主内容区 ── */}
-      <main className={'relative min-w-0 ' + (selectedGraph ? 'pt-[30px] pb-0' : 'pt-[18px] pb-20')} id="top">
+      <main className={'relative min-w-0 ' + (isGraphRoute ? 'flex h-full min-h-0 flex-col overflow-hidden pt-[30px] pb-4 max-[1000px]:h-auto max-[1000px]:overflow-visible' : selectedGraph ? 'pt-[30px] pb-0' : 'pt-[18px] pb-20')} id="top">
         {route === 'action' && actionUuid ? (
           <>
             <div className="absolute -left-[38px] top-[30px] z-10">

@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState, type FocusEvent, type MouseEvent } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type FocusEvent, type MouseEvent, type ReactNode } from 'react'
 import cytoscape, { type Core } from 'cytoscape'
 import { GitBranch, LocateFixed, MessageCircle, Minus, Network, Pin, Plus, Scan, X } from 'lucide-react'
 import type { ActionNode } from '../../../entities/action/model/types'
@@ -30,13 +30,14 @@ type Props = {
   focusRequest?: number
   locateRequest?: number
   detailsVisible?: boolean
+  extraControls?: ReactNode
   onSelect: (id: string) => void
   onSelectReference: (id: string) => void
   onClearHighlight: () => void
 }
 
 /** Cytoscape 行动图：实虚线表示作者关系，标记表示认可、质疑或反对；React 管理选择和工具栏。 */
-export function ActionGraph({ actions, highlightedPath, users, selectedId, selectedReferenceUuid, showLegend, background, active = true, focusRequest = 0, locateRequest = 0, detailsVisible = true, onSelect, onSelectReference, onClearHighlight }: Props) {
+export function ActionGraph({ actions, highlightedPath, users, selectedId, selectedReferenceUuid, showLegend, background, active = true, focusRequest = 0, locateRequest = 0, detailsVisible = true, extraControls, onSelect, onSelectReference, onClearHighlight }: Props) {
   const container = useRef<HTMLDivElement>(null)
   const targets = useRef<HTMLDivElement>(null)
   const graphRef = useRef<Core | null>(null)
@@ -211,6 +212,7 @@ export function ActionGraph({ actions, highlightedPath, users, selectedId, selec
         <output className="action-graph-zoom-value">{Math.round(zoom * 100)}%</output>
         <button className="action-graph-icon-button" type="button" title="放大画布" disabled={zoom >= GRAPH_ZOOM.max} onClick={() => changeZoom(1)}><Plus size={14} /></button>
         <button className="action-graph-icon-button" type="button" title="适应画布" onClick={fit}><Scan size={14} /></button>
+        {extraControls}
       </div>
       </div>
       {showLegend && <div className="px-3.5 pb-2"><ActionGraphLegend /></div>}

@@ -46,8 +46,8 @@ const actions = [{
   createdAt: '2026-12-01T08:30:00+08:00',
 }]
 
-describe('GraphDetail natural scroll & floating explore modal', () => {
-  test('renders 3 journal tabs (表达/问题/设置) on the left, 写表达/发起问题/探索 buttons on the right, and two-row search', () => {
+describe('GraphDetail split layout (fixed left graph + scrollable right tabs)', () => {
+  test('renders fixed left graph pane and right 3 journal tabs (表达/问题/设置) with 写表达/发起问题 buttons and scrollable content pane', () => {
     const client = new QueryClient()
     const html = renderToStaticMarkup(createElement(
       QueryClientProvider,
@@ -81,27 +81,27 @@ describe('GraphDetail natural scroll & floating explore modal', () => {
     const exprTabPos = html.indexOf('role="tab"')
     const settingsPos = html.indexOf('设置')
     const writeExprPos = html.indexOf('写表达')
-    const exploreBtnPos = html.indexOf('title="打开悬浮引文画布探索表达引用关系"')
-    const secondRowPos = html.indexOf('mt-3 grid grid-cols-[minmax(0,1fr)_220px]')
+    const createProblemPos = html.indexOf('发起问题')
     const searchPos = html.indexOf('placeholder="搜索表达标题或正文"')
     const sortSelectPos = html.indexOf('title="表达排序"')
 
     expect(exprTabPos).toBeGreaterThan(-1)
     expect(settingsPos).toBeGreaterThan(exprTabPos)
     expect(writeExprPos).toBeGreaterThan(settingsPos)
-    expect(exploreBtnPos).toBeGreaterThan(writeExprPos)
-    expect(secondRowPos).toBeGreaterThan(exploreBtnPos)
-    expect(searchPos).toBeGreaterThan(secondRowPos)
+    expect(createProblemPos).toBeGreaterThan(writeExprPos)
+    expect(searchPos).toBeGreaterThan(createProblemPos)
     expect(sortSelectPos).toBeGreaterThan(searchPos)
     expect(html).toContain('最新发布')
     expect(html).toContain('!h-10 !min-w-[104px]')
+    expect(html).toContain('grid-cols-[minmax(320px,42%)_minmax(0,1fr)]')
+    expect(html).toContain('overflow-y-auto overscroll-contain')
+    expect(html).not.toContain('打开悬浮引文画布探索表达引用关系')
 
     const tablistHtml = html.match(/<div role="tablist"[\s\S]*?<\/div>/)?.[0] ?? ''
     expect(tablistHtml).toContain('表达')
     expect(tablistHtml).toContain('问题')
     expect(tablistHtml).not.toContain('行动')
     expect(tablistHtml).not.toContain('探索')
-    expect(html).toContain('sticky top-[var(--graph-sticky-top)]')
     expect(html).not.toContain('创建行动')
   })
 

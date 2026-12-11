@@ -1,9 +1,14 @@
-import { MessageCircle, PenLine, Plus, Settings2, Sparkles, Target } from 'lucide-react'
-import { type CSSProperties, type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { useInfiniteQuery } from '@tanstack/react-query'
+import { ArrowLeft, LocateFixed, Maximize2, MessageCircle, Minimize2, PenLine, Plus, Settings2, Target } from 'lucide-react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
+import { getActionContextIds } from '../../../entities/action/lib/graph'
 import type { ActionDocumentMode, ActionNode, BranchMode } from '../../../entities/action/model/types'
 import { ExpressionSortFilter, type ExpressionSort } from '../../../entities/action/ui/ExpressionSortFilter'
-import { expressionKeys, readGraphExpressions } from '../../../entities/expression/api/expressions'
+import {
+  expressionKeys,
+  readGraphCitationNetwork,
+  readGraphExpressions,
+} from '../../../entities/expression/api/expressions'
 import type { ExpressionDetailView } from '../../../entities/expression/model/types'
 import { ExpressionListRow } from '../../../entities/expression/ui/ExpressionListRow'
 import type { Graph } from '../../../entities/graph/model/types'
@@ -11,28 +16,29 @@ import { GraphHeader } from '../../../entities/graph/ui/GraphHeader'
 import type { ProblemFeedSort } from '../../../entities/problem/model/types'
 import { ProblemSortFilter } from '../../../entities/problem/ui/ProblemSortFilter'
 import type { UserProfile } from '../../../entities/profile/model/types'
+import { useAppearanceStore } from '../../../features/appearance/model/appearance-store'
 import { FollowButton } from '../../../features/follow/ui/FollowButton'
 import { DeleteGraph } from '../../../features/graph/ui/DeleteGraph'
 import { GraphSettingsPanel } from '../../../features/graph/ui/GraphSettingsPanel'
 import { firstLevelPageCache } from '../../../shared/lib/query-cache'
-import { getRetainedTabScrollTop } from '../../../shared/lib/tab-scroll'
 import { observeListEnd } from '../../../shared/lib/useInfiniteList'
 import { EmptyState } from '../../../shared/ui/empty-state/EmptyState'
 import { ListEnd } from '../../../shared/ui/ListEnd'
 import { ListSkeleton } from '../../../shared/ui/ListSkeleton'
 import { SearchInput } from '../../../shared/ui/SearchInput'
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from '../../../shared/ui/tabs/Tabs'
-import { CitationNetworkModal } from '../../citation-network/ui/CitationNetworkModal'
+import { ActionGraph } from '../../action-graph/ui/ActionGraph'
 import { ExpressionComposerModal } from '../../expression-composer/ui/ExpressionComposerModal'
-import { ExpressionDetailModal } from '../../expression-detail/ui/ExpressionDetailModal'
-import { GraphDetailsAside } from '../../graph-details/ui/GraphDetailsAside'
+import { ExpressionDetailBody } from '../../expression-detail/ui/ExpressionDetailBody'
 import { ProblemListTab } from '../../problem-list/ui/ProblemListTab'
+import { adaptCitationNetworkForGraph } from '../lib/citation-network-adapter'
 import {
   clearGraphTabSearch,
   createGraphTabSearchState,
   submitGraphTabSearch,
   updateGraphTabDraft,
 } from '../lib/tab-search'
+import { GraphCitationEdgePane } from './GraphCitationEdgePane'
 
 /** 图详情接收业务数据及应用层回调；界面不直接组装底层基础设施。 */
 export type GraphDetailProps = {
@@ -59,34 +65,7 @@ export type GraphDetailProps = {
 
 type GraphTab = 'expressions' | 'problems' | 'settings'
 
-const listLayoutClass = 'grid grid-cols-[minmax(0,1fr)_220px] items-start gap-7 max-[800px]:grid-cols-1'
-
-type GraphSidebarProps = {
-  graph: Graph
-  participantUuids: string[]
-  users: UserProfile[]
-}
-
-function GraphListPanel({ children, ...sidebar }: GraphSidebarProps & { children: ReactNode }) {
-  return (
-    <div className="mt-2">
-      <div className={listLayoutClass}>
-        <div className="min-w-0">{children}</div>
-        <div className="sticky top-[var(--graph-sticky-top)] max-[800px]:static">
-          <GraphDetailsAside
-            description={sidebar.graph.description}
-            descriptionMarkdown={sidebar.graph.descriptionMarkdown ?? false}
-            createdAt={sidebar.graph.createdAt}
-            participantUuids={sidebar.participantUuids}
-            users={sidebar.users}
-          />
-        </div>
-      </div>
-    </div>
-  )
-}
-
-/** 期刊式图详情：收敛为「表达 | 问题 | 设置」，顶部提供「写表达」「发起问题」「探索」引文画布入口。 */
+/** 图详情：顶部保留 GraphHeader，下方锁高为「左固定引文节点图 + 右独立滚动 3 Tab / 原地详情」。 */
 export function GraphDetail({
   graph,
   active = true,
@@ -101,26 +80,25 @@ export function GraphDetail({
   onRequireLogin,
 }: GraphDetailProps) {
   const handledExternalFocus = useRef<string | undefined>(undefined)
-  const navAnchorRef = useRef<HTMLDivElement>(null)
-  const headerRef = useRef<HTMLDivElement>(null)
   const createProblemButtonRef = useRef<HTMLButtonElement>(null)
   const exprEndRef = useRef<HTMLParagraphElement>(null)
-  const [headerHeight, setHeaderHeight] = useState(104)
+  const rightScrollRef = useRef<HTMLDivElement>(null)
   const tabScroll = useRef<Partial<Record<GraphTab, number>>>({})
-  const pendingScroll = useRef<number | undefined>(undefined)
-  const lastTab = useRef<GraphTab>('expressions')
-  const wasActive = useRef(active)
-  const leavingPage = useRef(false)
 
   const [activeTab, setActiveTab] = useState<GraphTab>('expressions')
   const [createProblemOpen, setCreateProblemOpen] = useState(false)
-  const [exploreOpen, setExploreOpen] = useState(false)
   const [composerOpen, setComposerOpen] = useState(false)
   const [revisingDetail, setRevisingDetail] = useState<ExpressionDetailView | null>(null)
   const [readingExprUuid, setReadingExprUuid] = useState<string | null>(null)
+  const [selectedReferenceUuid, setSelectedReferenceUuid] = useState<string | null>(null)
+  const [graphExpanded, setGraphExpanded] = useState(false)
+  const [focusRequest, setFocusRequest] = useState(0)
+  const [locateRequest, setLocateRequest] = useState(0)
   const [tabSearch, setTabSearch] = useState(createGraphTabSearchState)
   const [expressionSort, setExpressionSort] = useState<ExpressionSort>('latest')
   const [problemSort, setProblemSort] = useState<ProblemFeedSort>('recent')
+  const background = useAppearanceStore((state) => state.graphBackground)
+  const showLegend = useAppearanceStore((state) => state.showActionGraphLegend)
 
   const expressionsQuery = useInfiniteQuery({
     queryKey: expressionKeys.graphList(graph.uuid, tabSearch.submitted.expressions, expressionSort),
@@ -137,6 +115,13 @@ export function GraphDetail({
     ...firstLevelPageCache,
   })
 
+  const networkQuery = useQuery({
+    queryKey: expressionKeys.graphNetwork(graph.uuid),
+    queryFn: ({ signal }) => readGraphCitationNetwork(graph.uuid, signal),
+    enabled: active && Boolean(graph.uuid),
+    ...firstLevelPageCache,
+  })
+
   const {
     hasNextPage: hasMoreExpressions,
     isFetchingNextPage: fetchingMoreExpressions,
@@ -145,9 +130,9 @@ export function GraphDetail({
 
   useEffect(() => observeListEnd(
     exprEndRef.current,
-    active && activeTab === 'expressions' && Boolean(hasMoreExpressions) && !fetchingMoreExpressions,
+    active && !readingExprUuid && !selectedReferenceUuid && activeTab === 'expressions' && Boolean(hasMoreExpressions) && !fetchingMoreExpressions,
     () => { void fetchMoreExpressions() },
-  ), [active, activeTab, hasMoreExpressions, fetchingMoreExpressions, fetchMoreExpressions])
+  ), [active, readingExprUuid, selectedReferenceUuid, activeTab, hasMoreExpressions, fetchingMoreExpressions, fetchMoreExpressions])
 
   const expressionItems = useMemo(() => {
     const seen = new Set<string>()
@@ -162,74 +147,102 @@ export function GraphDetail({
     return out
   }, [expressionsQuery.data?.pages])
 
+  const networkGraph = useMemo(
+    () => adaptCitationNetworkForGraph(networkQuery.data, users),
+    [networkQuery.data, users],
+  )
+
+  const networkCitations = networkQuery.data?.citations
+  const citationByReferenceKey = useMemo(() => {
+    const map = new Map<string, NonNullable<typeof networkCitations>[number]>()
+    for (const cite of networkCitations ?? []) {
+      map.set(`${cite.sourceExpressionUuid}:${cite.targetExpressionUuid}`, cite)
+    }
+    return map
+  }, [networkCitations])
+
+  const selectedCitation = selectedReferenceUuid ? citationByReferenceKey.get(selectedReferenceUuid) : undefined
+
+  // 只在选中表达详情时高亮对应链路；在列表浏览时保持空数组，左图安静稳定不变。
+  const highlightedPath = useMemo(() => {
+    if (!readingExprUuid || selectedReferenceUuid) return []
+    const tip = networkGraph.actions.find((node) => node.uuid === readingExprUuid)
+    if (!tip) return []
+    const contextIds = getActionContextIds(networkGraph.actions, tip.uuid)
+    const chain = networkGraph.actions.filter((node) => contextIds.has(node.uuid) && node.uuid !== tip.uuid)
+    return [...chain, tip]
+  }, [networkGraph.actions, readingExprUuid, selectedReferenceUuid])
+
   const expressionTotal = expressionsQuery.data?.pages[0]?.total ?? graph.expressionCount ?? expressionItems.length
   const participantUuids = useMemo(() => {
     const ids = new Set<string>(graph.participantUuids ?? [])
     for (const item of expressionItems) ids.add(item.authorUuid)
+    for (const item of networkGraph.actions) ids.add(item.authorUuid)
     return [...ids]
-  }, [graph.participantUuids, expressionItems])
+  }, [graph.participantUuids, expressionItems, networkGraph.actions])
+
   const canEditGraph = graph.ownerUuid === currentUserUuid
   const isParticipant = canEditGraph || participantUuids.includes(currentUserUuid)
   const canAccessSettings = canEditGraph || isParticipant
   const deletionDisabledReason = canEditGraph && expressionTotal === 0 ? undefined : (canEditGraph ? '当前图下已有表达，暂不可删除' : '仅图主可删除行动图')
 
-  const rememberTabScroll = useCallback((tab: GraphTab = activeTab) => {
-    tabScroll.current[tab] = window.scrollY
-  }, [activeTab])
-
-  const switchTab = (tab: GraphTab) => {
-    if (tab === activeTab) return
-    const currentTop = window.scrollY
-    tabScroll.current[activeTab] = currentTop
-    const navTop = navAnchorRef.current ? navAnchorRef.current.getBoundingClientRect().top + currentTop : currentTop
-    pendingScroll.current = getRetainedTabScrollTop(tabScroll.current[tab], currentTop, navTop)
-    setActiveTab(tab)
+  const switchTab = (nextTab: GraphTab) => {
+    if (nextTab === activeTab) return
+    if (rightScrollRef.current) tabScroll.current[activeTab] = rightScrollRef.current.scrollTop
+    setActiveTab(nextTab)
   }
 
   useLayoutEffect(() => {
-    if (!active) {
-      if (wasActive.current && !leavingPage.current) rememberTabScroll()
-      wasActive.current = false
-      return
-    }
-    const returning = !wasActive.current
-    wasActive.current = true
-    leavingPage.current = false
-    if (lastTab.current === activeTab && !returning) return
-    lastTab.current = activeTab
-    const targetTop = pendingScroll.current ?? (returning ? tabScroll.current[activeTab] : undefined)
-    pendingScroll.current = undefined
-    if (targetTop !== undefined) window.scrollTo({ top: targetTop, behavior: 'instant' })
-  }, [activeTab, active, rememberTabScroll])
+    if (!active || readingExprUuid || selectedReferenceUuid) return
+    const frame = requestAnimationFrame(() => {
+      if (rightScrollRef.current) rightScrollRef.current.scrollTop = tabScroll.current[activeTab] ?? 0
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [active, activeTab, readingExprUuid, selectedReferenceUuid])
 
   useLayoutEffect(() => {
     if (!active || !externalFocus || externalFocus.requestId === handledExternalFocus.current) return
     handledExternalFocus.current = externalFocus.requestId
     if ('nodeUuid' in externalFocus) {
+      setSelectedReferenceUuid(null)
       setReadingExprUuid(externalFocus.nodeUuid)
-    } else {
-      setExploreOpen(true)
+      setGraphExpanded(false)
+      setFocusRequest((value) => value + 1)
+    } else if ('referenceUuid' in externalFocus) {
+      setReadingExprUuid(null)
+      setSelectedReferenceUuid(externalFocus.referenceUuid)
+      setGraphExpanded(false)
     }
   }, [active, externalFocus])
 
-  useLayoutEffect(() => {
-    const element = headerRef.current
-    if (!element) return
-    const update = () => setHeaderHeight(element.getBoundingClientRect().height)
-    update()
-    if (typeof ResizeObserver === 'undefined') {
-      window.addEventListener('resize', update)
-      return () => window.removeEventListener('resize', update)
+  const openExpressionDetail = (expressionUuid: string) => {
+    if (rightScrollRef.current && !readingExprUuid && !selectedReferenceUuid) {
+      tabScroll.current[activeTab] = rightScrollRef.current.scrollTop
     }
-    const observer = new ResizeObserver(update)
-    observer.observe(element)
-    window.addEventListener('resize', update)
-    return () => { observer.disconnect(); window.removeEventListener('resize', update) }
-  }, [activeTab])
+    setSelectedReferenceUuid(null)
+    setReadingExprUuid(expressionUuid)
+    setGraphExpanded(false)
+    setFocusRequest((value) => value + 1)
+    requestAnimationFrame(() => {
+      if (rightScrollRef.current) rightScrollRef.current.scrollTop = 0
+    })
+  }
 
-  const rememberPagePosition = () => {
-    rememberTabScroll()
-    leavingPage.current = true
+  const openReferenceDetail = (referenceKey: string) => {
+    if (rightScrollRef.current && !readingExprUuid && !selectedReferenceUuid) {
+      tabScroll.current[activeTab] = rightScrollRef.current.scrollTop
+    }
+    setReadingExprUuid(null)
+    setSelectedReferenceUuid(referenceKey)
+    setGraphExpanded(false)
+    requestAnimationFrame(() => {
+      if (rightScrollRef.current) rightScrollRef.current.scrollTop = 0
+    })
+  }
+
+  const closeDetailToList = () => {
+    setReadingExprUuid(null)
+    setSelectedReferenceUuid(null)
   }
 
   const openWriteExpression = () => {
@@ -249,218 +262,274 @@ export function GraphDetail({
     setCreateProblemOpen(true)
   }
 
+  const inDetailMode = Boolean(readingExprUuid || selectedCitation)
+
   return (
-    <section
-      className="max-w-[1000px] pt-0 pb-20 max-[700px]:pt-7"
-      style={{ '--graph-sticky-top': `${headerHeight + 4}px` } as CSSProperties}
-      onClickCapture={(event) => {
-        const link = event.target instanceof Element ? event.target.closest('a') : null
-        if (link?.getAttribute('href')?.startsWith('#profile?')) rememberPagePosition()
-      }}
-    >
-      <GraphHeader
-        graph={graph}
-        participantCount={participantUuids.length}
-        expressionCount={expressionTotal}
-        citationCount={expressionItems.reduce((sum, item) => sum + item.citationCount, 0)}
-        actionCount={graph.actionCount ?? 0}
-        lastActionAt={expressionItems[0]?.createdAt ?? graph.lastActionAt}
-        actions={(
-          <div className="flex items-center gap-2">
-            <FollowButton kind="graph" name={graph.title} following={following} onChange={(next) => onSetGraphFollow(graph.uuid, next)} />
-          </div>
-        )}
-      />
+    <section className="flex h-full min-h-0 flex-col overflow-hidden max-[1000px]:h-auto max-[1000px]:overflow-visible">
+      <div className="shrink-0">
+        <GraphHeader
+          graph={graph}
+          participantCount={participantUuids.length}
+          expressionCount={expressionTotal}
+          citationCount={networkQuery.data?.citations.length ?? expressionItems.reduce((sum, item) => sum + item.citationCount, 0)}
+          actionCount={graph.actionCount ?? 0}
+          lastActionAt={expressionItems[0]?.createdAt ?? graph.lastActionAt}
+          actions={(
+            <div className="flex items-center gap-2">
+              <FollowButton kind="graph" name={graph.title} following={following} onChange={(next) => onSetGraphFollow(graph.uuid, next)} />
+            </div>
+          )}
+        />
+      </div>
 
-      <TabsRoot value={activeTab} onValueChange={(value) => switchTab(value as GraphTab)}>
-        <div ref={navAnchorRef} className="mt-[23px]" />
-        <div ref={headerRef} className="sticky top-0 z-20 bg-paper pb-3">
-          <div className="flex items-center justify-between gap-3">
-            <div className="min-w-0 flex-1">
-              <TabsList flush showDivider={false}>
-                <TabsTrigger value="expressions">
-                  <span className="inline-flex items-center gap-1.5"><MessageCircle size={16} />表达</span>
-                </TabsTrigger>
-                <TabsTrigger value="problems">
-                  <span className="inline-flex items-center gap-1.5"><Target size={16} />问题</span>
-                </TabsTrigger>
-                {canAccessSettings && (
-                  <TabsTrigger value="settings">
-                    <span className="inline-flex items-center gap-1.5"><Settings2 size={16} />设置</span>
-                  </TabsTrigger>
-                )}
-              </TabsList>
+      {/* 下方锁高双栏：左固定 Cytoscape 引文图，右独立滚动内容区 */}
+      <div
+        className={`mt-4 grid min-h-0 flex-1 gap-5 max-[960px]:grid-cols-1 max-[960px]:gap-4 ${graphExpanded ? 'grid-cols-1' : 'grid-cols-[minmax(320px,42%)_minmax(0,1fr)]'}`}
+      >
+        {/* 左侧固定引文节点图 */}
+        <div className="flex min-h-[380px] flex-col overflow-hidden rounded-xl border border-line/80 bg-surface lg:min-h-0 [&>.action-graph-panel]:border-r-0">
+          {networkQuery.isLoading ? (
+            <div className="p-4"><ListSkeleton rows={4} compact /></div>
+          ) : networkGraph.actions.length === 0 ? (
+            <div className="grid flex-1 place-items-center p-6 text-center">
+              <EmptyState
+                compact
+                title="引文网络尚未生长"
+                description="在右侧发布表达并引用他人观点后，节点与引用关系会实时呈现在这里。"
+              />
             </div>
-            <div className="flex shrink-0 items-center gap-2">
-              <button
-                type="button"
-                title="结合个人行动依据与本图他人引用，与固定 AI 对话生成新表达"
-                onClick={openWriteExpression}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-signal px-3 py-1.5 text-xs font-medium text-white transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
-              >
-                <PenLine size={13} />
-                写表达
-              </button>
-              <button
-                ref={createProblemButtonRef}
-                type="button"
-                title="在这张行动图下发起新问题"
-                onClick={openCreateProblem}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1.5 text-xs font-medium text-ink transition hover:border-signal/45 hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
-              >
-                <Plus size={14} />
-                发起问题
-              </button>
-              <button
-                type="button"
-                title="打开悬浮引文画布探索表达引用关系"
-                onClick={() => setExploreOpen(true)}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-signal/35 bg-signal-soft px-3 py-1.5 text-xs font-medium text-signal transition hover:border-signal hover:bg-signal hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
-              >
-                <Sparkles size={14} />
-                探索
-              </button>
-            </div>
-          </div>
-
-          {(activeTab === 'expressions' || activeTab === 'problems') && (
-            <div className="mt-3 grid grid-cols-[minmax(0,1fr)_220px] gap-7 max-[800px]:grid-cols-1">
-              <div className="flex flex-wrap items-center gap-2.5">
-                {activeTab === 'expressions' && (
-                  <>
-                    <div className="min-w-0 flex-1">
-                      <SearchInput
-                        label="表达"
-                        placeholder="搜索表达标题或正文"
-                        value={tabSearch.drafts.expressions}
-                        onChange={(value) => setTabSearch((current) => updateGraphTabDraft(current, 'expressions', value))}
-                        onSubmit={() => setTabSearch((current) => submitGraphTabSearch(current, 'expressions'))}
-                        onClear={() => setTabSearch((current) => clearGraphTabSearch(current, 'expressions'))}
-                        size="wide"
-                      />
-                    </div>
-                    <ExpressionSortFilter value={expressionSort} onChange={setExpressionSort} size="wide" />
-                  </>
-                )}
-                {activeTab === 'problems' && (
-                  <>
-                    <div className="min-w-0 flex-1">
-                      <SearchInput
-                        label="问题"
-                        placeholder="搜索问题标题或规则"
-                        value={tabSearch.drafts.problems}
-                        onChange={(value) => setTabSearch((current) => updateGraphTabDraft(current, 'problems', value))}
-                        onSubmit={() => setTabSearch((current) => submitGraphTabSearch(current, 'problems'))}
-                        onClear={() => setTabSearch((current) => clearGraphTabSearch(current, 'problems'))}
-                        size="wide"
-                      />
-                    </div>
-                    <ProblemSortFilter value={problemSort} onChange={setProblemSort} size="wide" />
-                  </>
-                )}
-              </div>
-            </div>
+          ) : (
+            <ActionGraph
+              actions={networkGraph.actions}
+              highlightedPath={highlightedPath}
+              users={networkGraph.users}
+              selectedId={readingExprUuid ?? undefined}
+              selectedReferenceUuid={selectedReferenceUuid ?? undefined}
+              showLegend={showLegend}
+              background={background}
+              active={active}
+              focusRequest={focusRequest}
+              locateRequest={locateRequest}
+              detailsVisible={!graphExpanded}
+              extraControls={(
+                <button
+                  className="action-graph-icon-button"
+                  type="button"
+                  title={graphExpanded ? '恢复左右分栏' : '全宽展开节点图'}
+                  onClick={() => setGraphExpanded((prev) => !prev)}
+                >
+                  {graphExpanded ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
+                </button>
+              )}
+              onSelect={openExpressionDetail}
+              onSelectReference={openReferenceDetail}
+              onClearHighlight={closeDetailToList}
+            />
           )}
         </div>
 
-        <TabsContent value="expressions" keepMounted>
-          <GraphListPanel graph={graph} participantUuids={participantUuids} users={users}>
-            {tabSearch.submitted.expressions && !expressionsQuery.isLoading && (
-              <p className="pb-2 text-xs leading-5 text-muted">找到 {expressionTotal} 条表达</p>
-            )}
-            {expressionsQuery.isLoading ? (
-              <div className="pt-4"><ListSkeleton rows={3} /></div>
-            ) : expressionItems.length === 0 ? (
-              tabSearch.submitted.expressions ? (
-                <EmptyState compact title="没有找到匹配的表达" description="换个关键词试试" />
-              ) : (
-                <EmptyState title="这张图还没有发布表达" description="点击右上角「写表达」，选用你的个人行动依据与固定 AI 对话生成第一篇表达。" />
-              )
-            ) : (
-              <div className="min-w-0">
-                <section className="divide-y divide-line/60">
-                  {expressionItems.map((expr) => (
-                    <ExpressionListRow
-                      key={expr.uuid}
-                      expression={expr}
-                      searchQuery={tabSearch.submitted.expressions}
-                      showGraphLink={false}
-                      onOpen={(item) => setReadingExprUuid(item.uuid)}
+        {/* 右侧独立滚动内容区（3 个 Tab 或点击后的详情） */}
+        <div
+          hidden={graphExpanded}
+          className="flex min-h-0 min-w-0 flex-col overflow-hidden max-[960px]:overflow-visible"
+        >
+          {inDetailMode ? (
+            <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+              {readingExprUuid && (
+                <>
+                  <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line/70 pb-3">
+                    <button type="button" className="text-button text-xs" onClick={closeDetailToList}>
+                      <ArrowLeft size={14} />
+                      返回列表
+                    </button>
+                    <button
+                      type="button"
+                      className="text-button text-xs"
+                      title="在左侧节点图中居中定位此表达"
+                      onClick={() => setLocateRequest((value) => value + 1)}
+                    >
+                      <LocateFixed size={14} />
+                      定位节点
+                    </button>
+                  </div>
+                  <div ref={rightScrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain pt-4 pr-1 pb-6">
+                    <ExpressionDetailBody
+                      key={readingExprUuid}
+                      expressionUuid={readingExprUuid}
+                      currentUserUuid={currentUserUuid}
+                      showTitle
+                      onAfterDelete={closeDetailToList}
+                      onOpenExpression={openExpressionDetail}
+                      onRevise={(detail) => {
+                        setRevisingDetail(detail)
+                        setComposerOpen(true)
+                      }}
                     />
-                  ))}
-                </section>
-                <ListEnd ref={exprEndRef} hasMore={Boolean(hasMoreExpressions)} className="py-7" />
-              </div>
-            )}
-          </GraphListPanel>
-        </TabsContent>
-
-        <TabsContent value="problems" keepMounted>
-          <GraphListPanel graph={graph} participantUuids={participantUuids} users={users}>
-            <ProblemListTab
-              graphUuid={graph.uuid}
-              active={active && activeTab === 'problems'}
-              searchQuery={tabSearch.submitted.problems}
-              sort={problemSort}
-              createOpen={createProblemOpen}
-              createButtonRef={createProblemButtonRef}
-              onOpenCreate={openCreateProblem}
-              onCloseCreate={() => setCreateProblemOpen(false)}
-              onOpenProblem={(problemUuid) => {
-                rememberPagePosition()
-                onOpenProblem?.(problemUuid)
-              }}
-            />
-          </GraphListPanel>
-        </TabsContent>
-
-        {canAccessSettings && (
-          <TabsContent value="settings" keepMounted>
-            <GraphSettingsPanel
-              id="graph-settings"
-              graph={graph}
-              canEdit={canEditGraph}
-              onSave={(patch) => onUpdateGraph(graph.uuid, patch)}
-              deletionAction={isParticipant && (
-                <DeleteGraph
-                  title={graph.title}
-                  nodeCount={expressionTotal}
-                  disabledReason={deletionDisabledReason}
-                  onDelete={(count) => onDeleteGraph(graph.uuid, count)}
-                />
+                  </div>
+                </>
               )}
-            />
-          </TabsContent>
-        )}
-      </TabsRoot>
+              {selectedCitation && !readingExprUuid && (
+                <div ref={rightScrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1 pb-6">
+                  <GraphCitationEdgePane
+                    citation={selectedCitation}
+                    onBack={closeDetailToList}
+                    onOpenExpression={openExpressionDetail}
+                  />
+                </div>
+              )}
+            </div>
+          ) : (
+            <TabsRoot
+              value={activeTab}
+              onValueChange={(value) => switchTab(value as GraphTab)}
+              className="flex min-h-0 flex-1 flex-col overflow-hidden"
+            >
+              <div className="shrink-0 bg-paper pb-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="min-w-0 flex-1">
+                    <TabsList flush showDivider={false} compact>
+                      <TabsTrigger value="expressions">
+                        <span className="inline-flex items-center gap-1.5"><MessageCircle size={15} />表达</span>
+                      </TabsTrigger>
+                      <TabsTrigger value="problems">
+                        <span className="inline-flex items-center gap-1.5"><Target size={15} />问题</span>
+                      </TabsTrigger>
+                      {canAccessSettings && (
+                        <TabsTrigger value="settings">
+                          <span className="inline-flex items-center gap-1.5"><Settings2 size={15} />设置</span>
+                        </TabsTrigger>
+                      )}
+                    </TabsList>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <button
+                      type="button"
+                      title="结合个人行动依据与本图他人引用，与固定 AI 对话生成新表达"
+                      onClick={openWriteExpression}
+                      className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-signal px-3 py-1.5 text-xs font-medium text-white transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+                    >
+                      <PenLine size={13} />
+                      写表达
+                    </button>
+                    <button
+                      ref={createProblemButtonRef}
+                      type="button"
+                      title="在这张行动图下发起新问题"
+                      onClick={openCreateProblem}
+                      className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1.5 text-xs font-medium text-ink transition hover:border-signal/45 hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+                    >
+                      <Plus size={14} />
+                      发起问题
+                    </button>
+                  </div>
+                </div>
 
-      {active && exploreOpen && (
-        <CitationNetworkModal
-          open
-          graphUuid={graph.uuid}
-          graphTitle={graph.title}
-          onClose={() => setExploreOpen(false)}
-          onOpenExpression={(uuid) => {
-            setExploreOpen(false)
-            setReadingExprUuid(uuid)
-          }}
-          onWriteExpression={openWriteExpression}
-        />
-      )}
+                {(activeTab === 'expressions' || activeTab === 'problems') && (
+                  <div className="mt-3 flex flex-wrap items-center gap-2.5">
+                    {activeTab === 'expressions' && (
+                      <>
+                        <div className="min-w-0 flex-1">
+                          <SearchInput
+                            label="表达"
+                            placeholder="搜索表达标题或正文"
+                            value={tabSearch.drafts.expressions}
+                            onChange={(value) => setTabSearch((current) => updateGraphTabDraft(current, 'expressions', value))}
+                            onSubmit={() => setTabSearch((current) => submitGraphTabSearch(current, 'expressions'))}
+                            onClear={() => setTabSearch((current) => clearGraphTabSearch(current, 'expressions'))}
+                            size="wide"
+                          />
+                        </div>
+                        <ExpressionSortFilter value={expressionSort} onChange={setExpressionSort} size="wide" />
+                      </>
+                    )}
+                    {activeTab === 'problems' && (
+                      <>
+                        <div className="min-w-0 flex-1">
+                          <SearchInput
+                            label="问题"
+                            placeholder="搜索问题标题或规则"
+                            value={tabSearch.drafts.problems}
+                            onChange={(value) => setTabSearch((current) => updateGraphTabDraft(current, 'problems', value))}
+                            onSubmit={() => setTabSearch((current) => submitGraphTabSearch(current, 'problems'))}
+                            onClear={() => setTabSearch((current) => clearGraphTabSearch(current, 'problems'))}
+                            size="wide"
+                          />
+                        </div>
+                        <ProblemSortFilter value={problemSort} onChange={setProblemSort} size="wide" />
+                      </>
+                    )}
+                  </div>
+                )}
+              </div>
 
-      {readingExprUuid && (
-        <ExpressionDetailModal
-          expressionUuid={readingExprUuid}
-          currentUserUuid={currentUserUuid}
-          onClose={() => setReadingExprUuid(null)}
-          onOpenExpression={(uuid) => setReadingExprUuid(uuid)}
-          onRevise={(detail) => {
-            setReadingExprUuid(null)
-            setRevisingDetail(detail)
-            setComposerOpen(true)
-          }}
-        />
-      )}
+              <div ref={rightScrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1 pb-6">
+                <TabsContent value="expressions" keepMounted>
+                  {tabSearch.submitted.expressions && !expressionsQuery.isLoading && (
+                    <p className="pb-2 text-xs leading-5 text-muted">找到 {expressionTotal} 条表达</p>
+                  )}
+                  {expressionsQuery.isLoading ? (
+                    <div className="pt-4"><ListSkeleton rows={3} /></div>
+                  ) : expressionItems.length === 0 ? (
+                    tabSearch.submitted.expressions ? (
+                      <EmptyState compact title="没有找到匹配的表达" description="换个关键词试试" />
+                    ) : (
+                      <EmptyState title="这张图还没有发布表达" description="点击右上角「写表达」，选用你的个人行动依据与固定 AI 对话生成第一篇表达。" />
+                    )
+                  ) : (
+                    <div className="min-w-0">
+                      <section className="divide-y divide-line/60">
+                        {expressionItems.map((expr) => (
+                          <ExpressionListRow
+                            key={expr.uuid}
+                            expression={expr}
+                            searchQuery={tabSearch.submitted.expressions}
+                            showGraphLink={false}
+                            onOpen={(item) => openExpressionDetail(item.uuid)}
+                          />
+                        ))}
+                      </section>
+                      <ListEnd ref={exprEndRef} hasMore={Boolean(hasMoreExpressions)} className="py-7" />
+                    </div>
+                  )}
+                </TabsContent>
+
+                <TabsContent value="problems" keepMounted>
+                  <ProblemListTab
+                    graphUuid={graph.uuid}
+                    active={active && !inDetailMode && activeTab === 'problems'}
+                    searchQuery={tabSearch.submitted.problems}
+                    sort={problemSort}
+                    createOpen={createProblemOpen}
+                    createButtonRef={createProblemButtonRef}
+                    onOpenCreate={openCreateProblem}
+                    onCloseCreate={() => setCreateProblemOpen(false)}
+                    onOpenProblem={(problemUuid) => { onOpenProblem?.(problemUuid) }}
+                  />
+                </TabsContent>
+
+                {canAccessSettings && (
+                  <TabsContent value="settings" keepMounted>
+                    <GraphSettingsPanel
+                      id="graph-settings"
+                      graph={graph}
+                      canEdit={canEditGraph}
+                      onSave={(patch) => onUpdateGraph(graph.uuid, patch)}
+                      deletionAction={isParticipant && (
+                        <DeleteGraph
+                          title={graph.title}
+                          nodeCount={expressionTotal}
+                          disabledReason={deletionDisabledReason}
+                          onDelete={(count) => onDeleteGraph(graph.uuid, count)}
+                        />
+                      )}
+                    />
+                  </TabsContent>
+                )}
+              </div>
+            </TabsRoot>
+          )}
+        </div>
+      </div>
 
       {composerOpen && (
         <ExpressionComposerModal
@@ -468,8 +537,15 @@ export function GraphDetail({
           graph={graph}
           currentUserUuid={currentUserUuid}
           revising={revisingDetail}
-          onOpenChange={setComposerOpen}
-          onPublished={(saved) => setReadingExprUuid(saved.uuid)}
+          onOpenChange={(next) => {
+            if (!next) {
+              setComposerOpen(false)
+              setRevisingDetail(null)
+            }
+          }}
+          onPublished={(saved) => {
+            openExpressionDetail(saved.uuid)
+          }}
         />
       )}
     </section>

@@ -90,10 +90,14 @@ export function AppShell({
         'graph-search': '搜索图'
     }
 
+    const isGraphView = activeView === 'graph'
+
     return (
-        // 两栏布局：左侧固定导航，右侧是可滚动的主内容区。
+        // 两栏布局：左侧固定导航，右侧是可滚动的主内容区；图详情页略放宽主区容纳「左图 + 右内容」。
         <div
-            className="relative isolate mx-auto grid min-h-screen w-[min(1200px,calc(100%-72px))] grid-cols-[224px_minmax(0,880px)] gap-[62px] max-[1000px]:w-[min(920px,calc(100%-48px))] max-[1000px]:grid-cols-[190px_minmax(0,1fr)] max-[1000px]:gap-[38px]">
+            className={isGraphView
+                ? 'relative isolate mx-auto grid h-dvh min-h-[600px] w-[min(1360px,calc(100%-72px))] grid-cols-[224px_minmax(0,1040px)] gap-[52px] overflow-hidden max-[1000px]:h-auto max-[1000px]:min-h-screen max-[1000px]:w-[min(960px,calc(100%-48px))] max-[1000px]:grid-cols-[190px_minmax(0,1fr)] max-[1000px]:gap-[36px] max-[1000px]:overflow-visible'
+                : 'relative isolate mx-auto grid min-h-screen w-[min(1200px,calc(100%-72px))] grid-cols-[224px_minmax(0,880px)] gap-[62px] max-[1000px]:w-[min(920px,calc(100%-48px))] max-[1000px]:grid-cols-[190px_minmax(0,1fr)] max-[1000px]:gap-[38px]'}>
             <AppBackdrop/>
             {/* ── 左侧栏：品牌、全局导航、资料与账户操作 ── */}
             <aside className="sticky top-0 flex h-screen flex-col py-[30px] pb-6">
@@ -118,7 +122,7 @@ export function AppShell({
                 </div>
             </aside>
             {/* ── 主内容区 ── */}
-            <main className={'relative min-w-0 pt-[30px] ' + (activeView === 'graph' || activeView === 'following' ? 'pb-0' : 'pb-20')} id="top">
+            <main className={'relative min-w-0 pt-[30px] ' + (isGraphView ? 'flex h-full min-h-0 flex-col overflow-hidden pb-4 max-[1000px]:h-auto max-[1000px]:overflow-visible' : activeView === 'following' ? 'pb-0' : 'pb-20')} id="top">
                 {activeView === 'graph' && backAction && <GraphBackButton action={backAction}/>}
                 {activeView !== 'graph' && activeView !== 'publish' &&
                     <PageHeader title={pageTitle[activeView]} backAction={backAction}/>}
