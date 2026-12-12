@@ -45,12 +45,23 @@ export function AvatarEditor({ label = '个人头像', value, fallback, onChange
 
   return (
     <>
-      <div className="grid gap-3">
+      <div className="grid gap-2.5">
         <div className="flex items-center justify-between gap-2">
           <span className="text-sm font-medium">{label}</span>
-          <span className="text-xs text-muted">{hasCustomAvatar ? '自定义头像' : '文字头像'}</span>
+          <button
+            className="text-button text-xs"
+            type="button"
+            disabled={loading || !hasCustomAvatar}
+            onClick={() => {
+              setError('')
+              onChange('')
+            }}
+          >
+            <RotateCcw size={13} />
+            使用文字头像
+          </button>
         </div>
-        <div className="flex items-center gap-4">
+        <div className="grid justify-items-start gap-2.5">
           <button
             className="group relative grid size-[76px] flex-none place-items-center overflow-hidden rounded-full border border-line/80 bg-transparent p-0"
             type="button"
@@ -69,24 +80,10 @@ export function AvatarEditor({ label = '个人头像', value, fallback, onChange
               <span className="sr-only">编辑头像</span>
             </span>
           </button>
-          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-            <button className="quiet-button !h-8 !px-3 !text-xs" type="button" disabled={loading} onClick={openFilePicker}>
-              <ImagePlus size={14} />
-              {loading ? '读取中…' : hasCustomAvatar ? '更换头像' : '上传头像'}
-            </button>
-            <button
-              className="text-button text-xs"
-              type="button"
-              disabled={loading || !hasCustomAvatar}
-              onClick={() => {
-                setError('')
-                onChange('')
-              }}
-            >
-              <RotateCcw size={13} />
-              使用文字头像
-            </button>
-          </div>
+          <button className="quiet-button !h-8 !px-3 !text-xs" type="button" disabled={loading} onClick={openFilePicker}>
+            <ImagePlus size={14} />
+            {loading ? '读取中…' : hasCustomAvatar ? '更换头像' : '上传头像'}
+          </button>
         </div>
         <input ref={inputRef} id={inputId} className="sr-only" type="file" accept={imageUploadAccept} onChange={selectImage} />
         {error && <p className="text-xs text-coral">{error}</p>}

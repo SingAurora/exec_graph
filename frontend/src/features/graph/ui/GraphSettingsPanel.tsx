@@ -262,17 +262,24 @@ function GraphImageField({ label, value, fallback, kind, onChange, onLoadingChan
 
   return (
     <>
-      <div className="grid gap-3">
+      <div className="grid gap-2.5">
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs font-semibold text-ink">{label}</span>
-          <span className="text-[11px] text-muted">
-            {kind === 'avatar'
-              ? (hasCustomImage ? '自定义头像' : '文字头像')
-              : (hasCustomImage ? '自定义头图' : '默认头图')}
-          </span>
+          <button
+            className="text-button text-xs"
+            type="button"
+            disabled={loading || !hasCustomImage}
+            onClick={() => {
+              setError('')
+              onChange('')
+            }}
+          >
+            <RotateCcw size={13} />
+            {kind === 'avatar' ? '使用文字头像' : '使用默认头图'}
+          </button>
         </div>
         {kind === 'avatar' ? (
-          <div className="flex items-center gap-4">
+          <div className="grid justify-items-start gap-2.5">
             <label
               className="group relative grid size-[72px] flex-none cursor-pointer place-items-center overflow-hidden rounded-[16px] border border-line/80 bg-paper transition hover:border-signal"
               htmlFor={inputId}
@@ -284,27 +291,13 @@ function GraphImageField({ label, value, fallback, kind, onChange, onLoadingChan
                 <span className="sr-only">{hasCustomImage ? '更换头像' : '上传头像'}</span>
               </span>
             </label>
-            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-              <label className="quiet-button !h-8 cursor-pointer !px-3 !text-xs" htmlFor={inputId}>
-                <ImagePlus size={14} />
-                {loading ? '读取中…' : hasCustomImage ? '更换头像' : '上传头像'}
-              </label>
-              <button
-                className="text-button text-xs"
-                type="button"
-                disabled={loading || !hasCustomImage}
-                onClick={() => {
-                  setError('')
-                  onChange('')
-                }}
-              >
-                <RotateCcw size={13} />
-                使用文字头像
-              </button>
-            </div>
+            <label className="quiet-button !h-8 cursor-pointer !px-3 !text-xs" htmlFor={inputId}>
+              <ImagePlus size={14} />
+              {loading ? '读取中…' : hasCustomImage ? '更换头像' : '上传头像'}
+            </label>
           </div>
         ) : (
-          <div className="grid gap-3">
+          <div className="grid gap-2.5">
             <label
               className="group relative block aspect-[5/1] w-full cursor-pointer overflow-hidden rounded-lg border border-line/80 bg-paper transition hover:border-signal"
               htmlFor={inputId}
@@ -316,23 +309,11 @@ function GraphImageField({ label, value, fallback, kind, onChange, onLoadingChan
                 <span className="sr-only">{hasCustomImage ? '更换头图' : '上传头图'}</span>
               </span>
             </label>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center">
               <label className="quiet-button !h-8 cursor-pointer !px-3 !text-xs" htmlFor={inputId}>
                 <ImagePlus size={14} />
                 {loading ? '读取中…' : hasCustomImage ? '更换头图' : '上传头图'}
               </label>
-              <button
-                className="text-button text-xs"
-                type="button"
-                disabled={loading || !hasCustomImage}
-                onClick={() => {
-                  setError('')
-                  onChange('')
-                }}
-              >
-                <RotateCcw size={13} />
-                使用默认头图
-              </button>
             </div>
           </div>
         )}

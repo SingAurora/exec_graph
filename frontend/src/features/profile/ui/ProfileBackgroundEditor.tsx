@@ -50,10 +50,21 @@ export function ProfileBackgroundEditor({ value, onChange, onLoadingChange, labe
   }
 
   return (
-    <div className="grid gap-3">
+    <div className="grid gap-2.5">
       <div className="flex items-center justify-between gap-2">
         <span className="text-sm font-medium">{label}</span>
-        <span className="text-xs text-muted">{hasCustomCover ? '自定义头图' : '默认头图'}</span>
+        <button
+          className="text-button text-xs"
+          type="button"
+          disabled={loading || !hasCustomCover}
+          onClick={() => {
+            setError('')
+            onChange(undefined)
+          }}
+        >
+          <RotateCcw size={13} />
+          使用默认头图
+        </button>
       </div>
       <button
         className="group relative block w-full overflow-hidden rounded-lg border border-line/80 bg-transparent p-0 text-left"
@@ -68,22 +79,10 @@ export function ProfileBackgroundEditor({ value, onChange, onLoadingChange, labe
           <span className="sr-only">编辑头图</span>
         </span>
       </button>
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex items-center">
         <button className="quiet-button !h-8 !px-3 !text-xs" type="button" disabled={loading} onClick={openFilePicker}>
           <ImagePlus size={14} />
           {loading ? '读取中…' : hasCustomCover ? '更换头图' : '上传头图'}
-        </button>
-        <button
-          className="text-button text-xs"
-          type="button"
-          disabled={loading || !hasCustomCover}
-          onClick={() => {
-            setError('')
-            onChange(undefined)
-          }}
-        >
-          <RotateCcw size={13} />
-          使用默认头图
         </button>
       </div>
       <input

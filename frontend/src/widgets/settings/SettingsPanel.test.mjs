@@ -43,8 +43,8 @@ describe('SettingsPanel profile identity & form layout', () => {
     expect(html).toContain('公开资料')
     expect(html).toContain('个人头像')
     expect(html).toContain('主页头图')
-    expect(html).toContain('文字头像')
-    expect(html).toContain('默认头图')
+    expect(html).toContain('上传头像')
+    expect(html).toContain('上传头图')
     expect(html).toMatch(/<button[^>]*disabled=""[^>]*>.*使用文字头像<\/button>/)
     expect(html).toMatch(/<button[^>]*disabled=""[^>]*>.*使用默认头图<\/button>/)
   })
@@ -56,8 +56,6 @@ describe('SettingsPanel profile identity & form layout', () => {
       backgroundImage: 'https://example.com/cover.png',
     })
 
-    expect(html).toContain('自定义头像')
-    expect(html).toContain('自定义头图')
     expect(html).toContain('更换头像')
     expect(html).toContain('更换头图')
     expect(html).not.toMatch(/<button[^>]*disabled=""[^>]*>.*使用文字头像<\/button>/)

@@ -92,8 +92,6 @@ describe('GraphSettingsPanel & DeleteGraph rendering', () => {
       onSave() {},
     }))
 
-    expect(html).toContain('自定义头像')
-    expect(html).toContain('自定义头图')
     expect(html).toContain('更换头像')
     expect(html).toContain('更换头图')
     expect(html).not.toMatch(/<button[^>]*disabled=""[^>]*>.*使用文字头像<\/button>/)
