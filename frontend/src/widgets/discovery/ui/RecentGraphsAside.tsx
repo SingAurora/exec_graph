@@ -6,6 +6,7 @@ import { readGraphPage } from '../../../entities/graph/api/graphs'
 import { getGraphActivity } from '../../../entities/graph/lib/activity'
 import type { GraphActivity } from '../../../entities/graph/model/types'
 import { GraphAvatar } from '../../../entities/graph/ui/GraphAvatar'
+import { GraphPreview } from '../../../entities/graph/ui/GraphPreview'
 import { GraphSortFilter, type GraphSort } from '../../../entities/graph/ui/GraphSortFilter'
 import { DiscoverySearch } from '../../../features/search-discovery/ui/DiscoverySearch'
 import { formatFullPublicationTime, formatPublicationTime } from '../../../shared/lib/date'
@@ -227,38 +228,55 @@ export function RecentGraphsAside({ items, active = true, remote = false, onOpen
         <ListSkeleton rows={SIDEBAR_LIMIT} compact className="mt-3" />
       ) : recentItems.length ? (
         <div className="-mx-2.5 mt-3 flex min-w-0 flex-col gap-1">
-          {recentItems.slice(0, SIDEBAR_LIMIT).map(({ graph, participantCount }) => {
+          {recentItems.slice(0, SIDEBAR_LIMIT).map(({ graph, participantCount, actionCount, expressionCount }) => {
             const summary = graph.description ? getMarkdownSummary(graph.description) : ''
+            const previewGraph = { ...graph, participantCount, actionCount, expressionCount }
             return (
-              <button
+              <div
                 key={graph.uuid}
-                type="button"
-                className="group flex w-full min-w-0 cursor-pointer items-start gap-3 overflow-hidden rounded-lg border-0 bg-transparent px-2.5 py-2.5 text-left transition-colors hover:bg-soft/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
-                onClick={() => onOpen(graph.uuid)}
+                className="group relative isolate flex w-full min-w-0 items-start gap-3 overflow-hidden rounded-lg px-2.5 py-2.5 transition-colors hover:bg-soft/80"
               >
-                <span className="mt-0.5 shrink-0">
+                <button
+                  type="button"
+                  title={`查看引文图：${graph.title}`}
+                  onClick={() => onOpen(graph.uuid)}
+                  className="absolute inset-0 z-0 cursor-pointer rounded-lg border-0 bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+                />
+                <GraphPreview
+                  graph={previewGraph}
+                  graphUuid={graph.uuid}
+                  title={graph.title}
+                  onOpen={onOpen}
+                  className="relative z-10 mt-0.5 inline-flex shrink-0 rounded-lg border-0 bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+                >
                   <GraphAvatar graph={graph} size="inline" />
-                </span>
-                <span className="min-w-0 flex-1 overflow-hidden">
-                  <span className="flex min-w-0 items-center justify-between gap-2">
-                    <span className="min-w-0 flex-1 truncate text-sm font-semibold leading-5 text-ink transition-colors group-hover:text-signal">
+                </GraphPreview>
+                <div className="pointer-events-none relative min-w-0 flex-1 overflow-hidden">
+                  <div className="flex min-w-0 items-center justify-between gap-2">
+                    <GraphPreview
+                      graph={previewGraph}
+                      graphUuid={graph.uuid}
+                      title={graph.title}
+                      onOpen={onOpen}
+                      className="pointer-events-auto relative z-10 min-w-0 truncate rounded-sm border-0 bg-transparent p-0 text-left text-sm font-semibold leading-5 text-ink transition-colors hover:text-signal group-hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+                    >
                       {graph.title}
-                    </span>
+                    </GraphPreview>
                     <Tooltip content={`${participantCount} 人参与`}>
                       <span
-                        className="inline-flex shrink-0 items-center gap-1 rounded-full bg-soft px-2 py-0.5 text-[11px] font-medium whitespace-nowrap tabular-nums text-muted"
+                        className="pointer-events-auto relative z-10 inline-flex shrink-0 items-center gap-1 rounded-full bg-soft px-2 py-0.5 text-[11px] font-medium whitespace-nowrap tabular-nums text-muted"
                         data-tooltip={`${participantCount} 人参与`}
                       >
                         <UsersRound size={11} />
                         {participantCount}
                       </span>
                     </Tooltip>
-                  </span>
-                  <span className="mt-1 line-clamp-2 text-xs leading-[1.6] wrap-break-word text-copy transition-colors group-hover:text-ink">
+                  </div>
+                  <p className="mt-1 line-clamp-2 text-xs leading-[1.6] wrap-break-word text-copy transition-colors group-hover:text-ink">
                     {summary || '暂无简介'}
-                  </span>
-                </span>
-              </button>
+                  </p>
+                </div>
+              </div>
             )
           })}
         </div>

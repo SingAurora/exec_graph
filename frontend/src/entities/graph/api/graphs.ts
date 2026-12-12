@@ -7,6 +7,7 @@ export type GraphView = Graph & { version: number }
 /** 按账号隔离的完整图目录缓存键，属于当前过渡读取方案。 */
 export const graphKeys = {
   detail: (scope: string, graphUuid: string) => ['graphs', scope, 'detail', graphUuid] as const,
+  preview: (graphUuid: string) => ['graphs', 'preview', graphUuid] as const,
 }
 
 /** 读取单张图；图详情页不应先加载整个图目录。 */
