@@ -4,10 +4,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { ActionNode, ActionDocumentMode } from '../../../entities/action/model/types'
 import { getActionReferences, type ActionReference } from '../../../entities/action/lib/references'
 import { prioritizeUnread, prioritizeUnreadWithRetained } from '../../../entities/following/lib/prioritize'
-import { GraphAvatar } from '../../../entities/graph/ui/GraphAvatar'
+import { ExpressionListRow } from '../../../entities/expression/ui/ExpressionListRow'
 import { GraphContextLink } from '../../../entities/graph/ui/GraphContextLink'
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from '../../../shared/ui/tabs/Tabs'
-import { ActionPostList } from '../../action-posts/ui/ActionPostList'
+import { ListEmptyState } from '../../../shared/ui/empty-state/EmptyState'
+import { ListEnd } from '../../../shared/ui/ListEnd'
 import { CitationList } from '../../citation-list/ui/CitationList'
 import { FollowedDirectory } from './FollowedDirectory'
 import { FollowedProblemList } from './FollowedProblemList'
@@ -75,6 +76,7 @@ export function Following({ scope, active, initialTab = 'expressions', sources: 
     ? retainedOrder.citationNodeUuids : emptyNodeUuids
 
   const expressionActions = useMemo(() => expressions.data?.actions ?? [], [expressions.data?.actions])
+  const expressionById = useMemo(() => new Map((expressions.data?.expressions ?? []).map((expr) => [expr.uuid, expr])), [expressions.data?.expressions])
   const expressionGraphsById = useMemo(() => new Map((expressions.data?.graphs ?? []).map((graph) => [graph.uuid, graph])), [expressions.data?.graphs])
   const expressionNodes = useMemo(() => expressions.data?.items ?? [], [expressions.data?.items])
   const visibleExpressionNodes = useMemo(() => prioritizeUnread(
@@ -117,21 +119,6 @@ export function Following({ scope, active, initialTab = 'expressions', sources: 
     setRetainedOrder({ scope, tab, expressionNodeUuids: new Set(), citationNodeUuids: new Set() })
   }, [active, retainedOrder.citationNodeUuids.size, retainedOrder.expressionNodeUuids.size, scope, tab])
 
-  const renderExpressionGraph = (node: ActionNode) => {
-    const graph = expressionGraphsById.get(node.graphUuid)
-    const title = graph?.title ?? '引文图'
-    return (
-      <button
-        type="button"
-        className="inline-flex min-w-0 max-w-full items-center gap-2 rounded-sm border-0 bg-transparent p-0 text-left text-ink hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
-        title={`打开引文图：${title}`}
-        onClick={() => onOpenGraph(node.graphUuid)}
-      >
-        <GraphAvatar graph={graph ?? { title, avatar: '' }} size="inline" />
-        <strong className="truncate text-sm font-medium">{title}</strong>
-      </button>
-    )
-  }
   const citationContext = (reference: ReturnType<typeof getActionReferences>[number]) => <GraphContextLink id={reference.target.graphUuid} title={citationGraphsById.get(reference.target.graphUuid)?.title} onOpen={onOpenGraph} />
 
   const removeUnread = (predicate: (item: NotificationPage['items'][number]) => boolean) => {
@@ -229,7 +216,51 @@ export function Following({ scope, active, initialTab = 'expressions', sources: 
         </TabsList>
         {currentNotificationType && <button className="text-button text-xs" type="button" disabled={readAll.isPending || !currentUnread} onClick={handleReadAll}>全部已读</button>}
       </div>
-      <TabsContent value="expressions" keepMounted className="pt-2">{loading(expressions) ?? <ActionPostList nodes={visibleExpressionNodes} actions={expressionActions} users={displayUsers} mode="expression" infinite={false} showEnd showMetrics={false} active={active && tab === 'expressions'} unreadNodeUuids={unreadExpressionNodes} onExplore={(node, mode) => { markNodeRead(node); onOpenNode(node, mode) }} renderPrimary={renderExpressionGraph} renderTrailing={renderExpressionTrailing} />}</TabsContent>
+      <TabsContent value="expressions" keepMounted className="pt-2">
+        {loading(expressions) ?? (visibleExpressionNodes.length > 0 ? (
+          <div>
+            <div className="divide-y divide-line/60">
+              {visibleExpressionNodes.map((node) => {
+                const raw = expressionById.get(node.uuid)
+                const graphTitle = raw?.graphTitle ?? expressionGraphsById.get(node.graphUuid)?.title
+                const expressionView = raw ?? {
+                  uuid: node.uuid,
+                  graphUuid: node.graphUuid,
+                  graphTitle,
+                  authorUuid: node.authorUuid,
+                  author: node.author ? { uuid: node.author.uuid, name: node.author.name, avatar: node.author.avatar } : undefined,
+                  title: node.expressionTitle ?? '',
+                  markdown: node.expressionMarkdown ?? node.markdown,
+                  model: '',
+                  evidenceCount: 0,
+                  citationCount: node.citationCount ?? 0,
+                  version: 1,
+                  problem: node.problem,
+                  createdAt: node.createdAt,
+                  updatedAt: node.createdAt,
+                }
+                return (
+                  <ExpressionListRow
+                    key={node.uuid}
+                    expression={graphTitle && !expressionView.graphTitle ? { ...expressionView, graphTitle } : expressionView}
+                    showMetrics={false}
+                    unread={unreadExpressionNodes.has(node.uuid)}
+                    trailing={renderExpressionTrailing(node)}
+                    onOpen={() => {
+                      markNodeRead(node)
+                      onOpenNode(node, 'expression')
+                    }}
+                    onOpenGraph={onOpenGraph}
+                  />
+                )
+              })}
+            </div>
+            <ListEnd hasMore={false} className="py-7" />
+          </div>
+        ) : (
+          <ListEmptyState />
+        ))}
+      </TabsContent>
       <TabsContent value="problems" keepMounted className="pt-2"><FollowedProblemList scope={scope} active={active && tab === 'problems'} followingProblemUuids={source.problemUuids} onOpenGraph={onOpenGraph} onOpenProblem={onOpenProblem} onSetProblemFollow={onSetProblemFollow} /></TabsContent>
       <TabsContent value="citations" keepMounted className="pt-2">{loading(citations) ?? <CitationList references={citationReferences} users={displayUsers} active={active && tab === 'citations'} infinite={false} showEnd unreadTargetUuids={unreadCitationNodes} onExplore={(reference) => { markCitationRead(reference); if (onOpenReference) onOpenReference(reference); else onOpenNode(reference.target, 'expression') }} onOpenSource={(reference) => { markCitationRead(reference); onOpenNode(reference.source, 'expression') }} renderContext={citationContext} renderTrailing={renderCitationTrailing} />}</TabsContent>
       <TabsContent value="graphs" keepMounted className="pt-2">{loading(graphsQuery) ?? <FollowedDirectory kind="graphs" graphs={graphsQuery.data?.items ?? []} users={followedUsers} actions={expressionActions} onOpenGraph={onOpenGraph} onSetGraphFollow={onSetGraphFollow} onSetUserFollow={onSetUserFollow} followingGraphUuids={source.graphUuids} followingUserUuids={source.userUuids} />}</TabsContent>

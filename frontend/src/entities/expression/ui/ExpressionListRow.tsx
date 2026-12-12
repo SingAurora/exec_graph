@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Footprints, Link2, Target } from 'lucide-react'
 import type { ExpressionView } from '../model/types'
 import { GraphContextLink } from '../../graph/ui/GraphContextLink'
@@ -13,12 +14,24 @@ type Props = {
   expression: ExpressionView
   searchQuery?: string
   showGraphLink?: boolean
+  showMetrics?: boolean
+  unread?: boolean
+  trailing?: ReactNode
   onOpen: (expression: ExpressionView) => void
   onOpenGraph?: (graphUuid: string) => void
 }
 
 /** 论文式表达列表条目：默认聚焦最终生成的观点标题与正文摘要，行动依据与引用计数以轻指标展示。 */
-export function ExpressionListRow({ expression, searchQuery, showGraphLink = true, onOpen, onOpenGraph }: Props) {
+export function ExpressionListRow({
+  expression,
+  searchQuery,
+  showGraphLink = true,
+  showMetrics = true,
+  unread = false,
+  trailing,
+  onOpen,
+  onOpenGraph,
+}: Props) {
   const authorName = expression.author?.name || expression.authorUuid
   const summary = getMarkdownSummary(expression.markdown)
   const excerpt = searchQuery ? getSearchExcerpt(summary, searchQuery) : summary
@@ -42,6 +55,7 @@ export function ExpressionListRow({ expression, searchQuery, showGraphLink = tru
       />
       <div className="pointer-events-none relative">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs leading-5 text-muted">
+          {unread && <span className="pointer-events-none size-1.5 shrink-0 rounded-full bg-coral" title="未读通知" />}
           <ProfilePreview
             profile={profileHint}
             userUuid={expression.authorUuid}
@@ -53,6 +67,7 @@ export function ExpressionListRow({ expression, searchQuery, showGraphLink = tru
           <time className="pointer-events-auto relative z-10 cursor-text" dateTime={expression.createdAt} title={formatFullPublicationTime(expression.createdAt)}>
             {formatPublicationTime(expression.createdAt)}
           </time>
+          {trailing && <div className="pointer-events-auto relative z-10 ml-auto shrink-0">{trailing}</div>}
         </div>
 
         {expression.title && (
@@ -73,38 +88,42 @@ export function ExpressionListRow({ expression, searchQuery, showGraphLink = tru
           </div>
         )}
 
-        <div className={`${showGraphLink && onOpenGraph && expression.problem ? 'mt-1.5' : 'mt-2.5'} flex flex-wrap items-center gap-x-3 gap-y-1 text-xs leading-5 text-muted`}>
-          {expression.problem ? (
-            <a
-              href={`#graph?${new URLSearchParams({ graphUuid: expression.graphUuid, problemUuid: expression.problem.uuid }).toString()}`}
-              className="pointer-events-auto relative z-10 inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-sm text-muted transition-colors hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
-              title={`查看问题：${expression.problem.title}`}
-            >
-              <Target size={12} className="shrink-0" />
-              <span className="truncate">{expression.problem.title}</span>
-            </a>
-          ) : (
-            showGraphLink && onOpenGraph && (
-              <div className="pointer-events-auto relative z-10 inline-flex min-w-0 max-w-full items-center leading-5">
-                <GraphContextLink id={expression.graphUuid} title={expression.graphTitle} onOpen={onOpenGraph} />
-              </div>
-            )
-          )}
-          <span className="pointer-events-auto relative z-10 ml-auto inline-flex items-center gap-3 leading-5">
-            <Tooltip content={`${expression.citationCount} 次被引用`}>
-              <span className="inline-flex items-center gap-1 whitespace-nowrap tabular-nums" data-tooltip={`${expression.citationCount} 次被引用`}>
-                <Link2 size={12} />
-                {expression.citationCount}
+        {(expression.problem || (showGraphLink && onOpenGraph) || showMetrics) && (
+          <div className={`${showGraphLink && onOpenGraph && expression.problem ? 'mt-1.5' : 'mt-2.5'} flex flex-wrap items-center gap-x-3 gap-y-1 text-xs leading-5 text-muted`}>
+            {expression.problem ? (
+              <a
+                href={`#graph?${new URLSearchParams({ graphUuid: expression.graphUuid, problemUuid: expression.problem.uuid }).toString()}`}
+                className="pointer-events-auto relative z-10 inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-sm text-muted transition-colors hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+                title={`查看问题：${expression.problem.title}`}
+              >
+                <Target size={12} className="shrink-0" />
+                <span className="truncate">{expression.problem.title}</span>
+              </a>
+            ) : (
+              showGraphLink && onOpenGraph && (
+                <div className="pointer-events-auto relative z-10 inline-flex min-w-0 max-w-full items-center leading-5">
+                  <GraphContextLink id={expression.graphUuid} title={expression.graphTitle} onOpen={onOpenGraph} />
+                </div>
+              )
+            )}
+            {showMetrics && (
+              <span className="pointer-events-auto relative z-10 ml-auto inline-flex items-center gap-3 leading-5">
+                <Tooltip content={`${expression.citationCount} 次被引用`}>
+                  <span className="inline-flex items-center gap-1 whitespace-nowrap tabular-nums" data-tooltip={`${expression.citationCount} 次被引用`}>
+                    <Link2 size={12} />
+                    {expression.citationCount}
+                  </span>
+                </Tooltip>
+                <Tooltip content={`基于 ${expression.evidenceCount} 条个人行动依据`}>
+                  <span className="inline-flex items-center gap-1 whitespace-nowrap tabular-nums" data-tooltip={`${expression.evidenceCount} 条行动依据`}>
+                    <Footprints size={12} />
+                    {expression.evidenceCount}
+                  </span>
+                </Tooltip>
               </span>
-            </Tooltip>
-            <Tooltip content={`基于 ${expression.evidenceCount} 条个人行动依据`}>
-              <span className="inline-flex items-center gap-1 whitespace-nowrap tabular-nums" data-tooltip={`${expression.evidenceCount} 条行动依据`}>
-                <Footprints size={12} />
-                {expression.evidenceCount}
-              </span>
-            </Tooltip>
-          </span>
-        </div>
+            )}
+          </div>
+        )}
       </div>
     </article>
   )

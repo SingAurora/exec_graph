@@ -46,4 +46,28 @@ describe('ExpressionListRow graph & problem ordering', () => {
     expect(problemLink).toContain('<svg')
     expect(problemLink).not.toContain('>#<')
   })
+
+  test('hides citation and evidence metrics while preserving unread dot and trailing action when showMetrics is false', () => {
+    const html = renderToStaticMarkup(
+      createElement(
+        TooltipProvider,
+        null,
+        createElement(ExpressionListRow, {
+          expression: baseExpression,
+          showMetrics: false,
+          unread: true,
+          trailing: createElement('button', { type: 'button' }, '标记已读'),
+          onOpen() {},
+          onOpenGraph() {},
+        }),
+      ),
+    )
+
+    expect(html).toContain('title="未读通知"')
+    expect(html).toContain('标记已读')
+    expect(html).toContain('一锅番茄面的复盘与引用')
+    expect(html).toContain('汤底不浓怎么办')
+    expect(html).not.toContain('次被引用')
+    expect(html).not.toContain('条行动依据')
+  })
 })

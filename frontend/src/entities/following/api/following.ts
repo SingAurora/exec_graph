@@ -4,7 +4,7 @@ import type { GraphView } from '../../graph/api/graphs'
 import type { UserProfile } from '../../profile/model/types'
 import type { FollowedProblemPage } from '../../problem/model/types'
 import type { VersionedAction } from '../../action/api/context'
-import type { ExpressionCitationPage, ExpressionPage } from '../../expression/model/types'
+import type { ExpressionCitationPage, ExpressionPage, ExpressionView } from '../../expression/model/types'
 
 /** Account-scoped subscription cache identity. */
 export const followingKeys = { sources: (scope: string) => ['following', scope] as const }
@@ -17,6 +17,7 @@ export function readFollowing(signal?: AbortSignal): Promise<FollowedSources> {
 export type FollowingActionPage = {
   items: VersionedAction[]
   actions: VersionedAction[]
+  expressions?: ExpressionView[]
   graphs: GraphView[]
   total: number
   hasMore: boolean
@@ -67,7 +68,7 @@ export async function readFollowingExpressions(signal?: AbortSignal): Promise<Fo
       })
     }
   }
-  return { items, actions: items, graphs: [...graphMap.values()], total: data.total, hasMore: data.hasMore }
+  return { items, actions: items, expressions: data.items, graphs: [...graphMap.values()], total: data.total, hasMore: data.hasMore }
 }
 
 /** 读取已关注话题及其未读更新。 */
