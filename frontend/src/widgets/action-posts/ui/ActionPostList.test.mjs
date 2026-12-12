@@ -27,7 +27,7 @@ const makeNode = (overrides = {}) => ({
 })
 
 describe('ActionPostList problem tag', () => {
-  test('renders # problem tag above graph context link in expression mode without nesting in button', () => {
+  test('renders graph context link above hover-colored # problem tag in expression mode without nesting in button', () => {
     const node = makeNode({
       problem: { uuid: 'prob-1', title: '如何把番茄面的汤底熬浓又不糊锅' },
     })
@@ -45,10 +45,15 @@ describe('ActionPostList problem tag', () => {
     expect(html).toContain('如何把番茄面的汤底熬浓又不糊锅')
     expect(html).not.toContain('aria-')
 
-    const tagIndex = html.indexOf('如何把番茄面的汤底熬浓又不糊锅')
     const graphIndex = html.indexOf('一锅番茄面的复盘与引用')
-    expect(tagIndex).toBeGreaterThan(-1)
-    expect(graphIndex).toBeGreaterThan(tagIndex)
+    const tagIndex = html.indexOf('如何把番茄面的汤底熬浓又不糊锅')
+    expect(graphIndex).toBeGreaterThan(-1)
+    expect(tagIndex).toBeGreaterThan(graphIndex)
+
+    const problemLink = html.match(/<a[^>]*problemUuid=prob-1[^>]*>/)?.[0] ?? ''
+    expect(problemLink).toContain('text-muted')
+    expect(problemLink).toContain('hover:text-signal')
+    expect(problemLink).not.toMatch(/(?<![:-])text-signal\b/)
 
     const buttonSection = html.match(/<button[\s\S]*?<\/button>/)?.[0] ?? ''
     expect(buttonSection).not.toContain('problemUuid=')

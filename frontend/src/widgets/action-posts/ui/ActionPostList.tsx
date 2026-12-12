@@ -109,26 +109,40 @@ function ActionPostItem({ node, contextCount, citationCount, unread, actions, us
           <p className={`${summaryLines === 3 ? 'line-clamp-3' : 'line-clamp-2'} text-sm leading-[1.85] transition-colors ${summary ? (mode === 'expression' && expressionTitle ? 'text-copy group-hover:text-ink' : 'text-copy group-hover:text-signal') : 'text-muted'}`}><HighlightedText text={excerpt || `暂无${documentLabel}`} query={searchQuery} /></p>
           <RecordThumbnails images={previewImages} />
         </div>
-        {problemTag && (
-          <div className="mt-2.5 flex items-center text-xs leading-5">
-            <a
-              href={`#graph?${new URLSearchParams({ graphUuid: node.graphUuid, problemUuid: problemTag.uuid }).toString()}`}
-              className="pointer-events-auto relative z-10 inline-flex max-w-full items-center gap-0.5 rounded-sm font-medium text-signal transition-colors hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
-              title={`查看问题：${problemTag.title}`}
-            >
-              <span className="shrink-0 opacity-75">#</span>
-              <span className="truncate">{problemTag.title}</span>
-            </a>
+        {!renderPrimary && renderContext && problemTag && (
+          <div className="mt-2.5 flex items-center text-xs leading-5 text-muted">
+            <div className="pointer-events-auto relative z-10 inline-flex min-w-0 max-w-full items-center leading-5">{renderContext(node)}</div>
           </div>
         )}
-        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs leading-5 text-muted">
+        <div className={`${!renderPrimary && renderContext && problemTag ? 'mt-1.5' : 'mt-2'} flex flex-wrap items-center gap-x-3 gap-y-1 text-xs leading-5 text-muted`}>
           {expression && sourceAuthorUuid && sourceAuthorUuid !== node.authorUuid && <span className="inline-flex items-center leading-5">沿用{sourceAuthor?.name ?? sourceAuthorUuid}的观点</span>}
           {renderPrimary ? <>
             <ProfilePreview profile={author} userUuid={node.authorUuid} className="pointer-events-auto relative z-10 inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-sm text-xs leading-5 text-muted hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal">
               <UserRound size={12} className="shrink-0" /><span className="truncate leading-5">{author?.name ?? node.authorUuid}</span>
             </ProfilePreview>
             <time className="pointer-events-auto relative z-10 cursor-text" dateTime={node.createdAt} title={formatFullPublicationTime(node.createdAt)}>{formatPublicationTime(node.createdAt)}</time>
-          </> : (renderContext && <div className="pointer-events-auto relative z-10 inline-flex min-w-0 max-w-full items-center leading-5">{renderContext(node)}</div>)}
+            {problemTag && (
+              <a
+                href={`#graph?${new URLSearchParams({ graphUuid: node.graphUuid, problemUuid: problemTag.uuid }).toString()}`}
+                className="pointer-events-auto relative z-10 inline-flex min-w-0 max-w-full items-center gap-0.5 rounded-sm text-muted transition-colors hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+                title={`查看问题：${problemTag.title}`}
+              >
+                <span className="shrink-0 opacity-75">#</span>
+                <span className="truncate">{problemTag.title}</span>
+              </a>
+            )}
+          </> : problemTag ? (
+            <a
+              href={`#graph?${new URLSearchParams({ graphUuid: node.graphUuid, problemUuid: problemTag.uuid }).toString()}`}
+              className="pointer-events-auto relative z-10 inline-flex min-w-0 max-w-full items-center gap-0.5 rounded-sm text-muted transition-colors hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+              title={`查看问题：${problemTag.title}`}
+            >
+              <span className="shrink-0 opacity-75">#</span>
+              <span className="truncate">{problemTag.title}</span>
+            </a>
+          ) : (
+            renderContext && <div className="pointer-events-auto relative z-10 inline-flex min-w-0 max-w-full items-center leading-5">{renderContext(node)}</div>
+          )}
           {mode === 'expression' && showMetrics && <span className="pointer-events-auto relative z-10 ml-auto inline-flex items-center gap-3 leading-5">
             {citationCount !== undefined && <Tooltip content={`${citationCount} 次被引用`}><span className="inline-flex items-center gap-1 whitespace-nowrap tabular-nums" data-tooltip={`${citationCount} 次被引用`}><Link2 size={12} />{citationCount}</span></Tooltip>}
             {contextCount !== undefined && <Tooltip content={`${contextCount} 次行动支撑`}><span className="inline-flex items-center gap-1 whitespace-nowrap tabular-nums" data-tooltip={`${contextCount} 次行动支撑`}><Footprints size={12} />{contextCount}</span></Tooltip>}

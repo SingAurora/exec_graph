@@ -65,24 +65,30 @@ export function ExpressionListRow({ expression, searchQuery, showGraphLink = tru
           <HighlightedText text={excerpt} query={searchQuery} />
         </p>
 
-        {expression.problem && (
-          <div className="mt-2.5 flex items-center text-xs leading-5">
+        {showGraphLink && onOpenGraph && expression.problem && (
+          <div className="mt-2.5 flex items-center text-xs leading-5 text-muted">
+            <div className="pointer-events-auto relative z-10 inline-flex min-w-0 max-w-full items-center leading-5">
+              <GraphContextLink id={expression.graphUuid} title={expression.graphTitle} onOpen={onOpenGraph} />
+            </div>
+          </div>
+        )}
+
+        <div className={`${showGraphLink && onOpenGraph && expression.problem ? 'mt-1.5' : 'mt-2.5'} flex flex-wrap items-center gap-x-3 gap-y-1 text-xs leading-5 text-muted`}>
+          {expression.problem ? (
             <a
               href={`#graph?${new URLSearchParams({ graphUuid: expression.graphUuid, problemUuid: expression.problem.uuid }).toString()}`}
-              className="pointer-events-auto relative z-10 inline-flex max-w-full items-center gap-0.5 rounded-sm font-medium text-signal transition-colors hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+              className="pointer-events-auto relative z-10 inline-flex min-w-0 max-w-full items-center gap-0.5 rounded-sm text-muted transition-colors hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
               title={`查看问题：${expression.problem.title}`}
             >
               <span className="shrink-0 opacity-75">#</span>
               <span className="truncate">{expression.problem.title}</span>
             </a>
-          </div>
-        )}
-
-        <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs leading-5 text-muted">
-          {showGraphLink && onOpenGraph && (
-            <div className="pointer-events-auto relative z-10 inline-flex min-w-0 max-w-full items-center leading-5">
-              <GraphContextLink id={expression.graphUuid} title={expression.graphTitle} onOpen={onOpenGraph} />
-            </div>
+          ) : (
+            showGraphLink && onOpenGraph && (
+              <div className="pointer-events-auto relative z-10 inline-flex min-w-0 max-w-full items-center leading-5">
+                <GraphContextLink id={expression.graphUuid} title={expression.graphTitle} onOpen={onOpenGraph} />
+              </div>
+            )
           )}
           <span className="pointer-events-auto relative z-10 ml-auto inline-flex items-center gap-3 leading-5">
             <Tooltip content={`${expression.citationCount} 次被引用`}>
