@@ -56,7 +56,7 @@ export function PublicProfile({ profile, currentUserUuid, following, users, grap
   stats?: ProfileStats
   onCreateGraph?: (input: CreateGraphInput) => void
   onSetUserFollow: (id: string, following: boolean) => boolean | Promise<boolean>; onOpenGraph: (id: string) => void
-  onOpenNode: (node: ActionNode, mode: ActionDocumentMode) => void
+  onOpenNode: (node: Pick<ActionNode, 'graphUuid' | 'uuid'>, mode: ActionDocumentMode) => void
   onOpenProblem?: (graphUuid: string, problemUuid: string) => void
 }) {
   const effectiveHomeActions = homeActions ?? actions
@@ -80,7 +80,6 @@ export function PublicProfile({ profile, currentUserUuid, following, users, grap
         paperExpressions={paperExpressions}
         personalActions={personalActions}
         self={self}
-        currentUserUuid={currentUserUuid}
         graphs={graphs}
         users={users}
         authorUuids={[profile.uuid]}

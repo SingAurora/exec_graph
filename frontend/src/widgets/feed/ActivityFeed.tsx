@@ -25,7 +25,6 @@ import { ListSkeleton } from '../../shared/ui/ListSkeleton'
 import { SearchInput } from '../../shared/ui/SearchInput'
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from '../../shared/ui/tabs/Tabs'
 import { ActionPostList } from '../action-posts/ui/ActionPostList'
-import { ExpressionDetailModal } from '../expression-detail/ui/ExpressionDetailModal'
 import { GraphList } from '../graphs/GraphList'
 import { PersonalActionList } from '../personal-action-list/ui/PersonalActionList'
 import { getRetainedTabScrollTop } from '../../shared/lib/tab-scroll'
@@ -75,10 +74,10 @@ function compareProblemsLocally(a: ProblemView, b: ProblemView, sort: ProblemFee
 }
 
 /** Retains the public profile's two-level tabs, detail subtabs and reading positions. */
-export function ActivityFeed({ actions, allActions = actions, expressionItems, actionItems, paperExpressions, personalActions, self = false, currentUserUuid = '', users, graphs, authorUuids, graphItems, problemItems = [], active = true, compactTabs = false, remote = false, tabRequest, tab: controlledTab, onTabChange, submittedQueries: controlledQueries, onSearchSubmit, expressionSort: controlledExpressionSort, onExpressionSortChange, problemSort: controlledProblemSort, onProblemSortChange, totals, expressionsLoading = false, actionsLoading = false, problemsLoading = false, graphsLoading = false, hasMore, loadingMore, onLoadMore, home, contentHeaderTrailing, actionCreateAction, graphCreateAction, graphEmptyTitle, problemEmptyTitle, onOpenNode, onOpenProblem, onOpenGraph }: {
+export function ActivityFeed({ actions, allActions = actions, expressionItems, actionItems, paperExpressions, personalActions, self = false, users, graphs, authorUuids, graphItems, problemItems = [], active = true, compactTabs = false, remote = false, tabRequest, tab: controlledTab, onTabChange, submittedQueries: controlledQueries, onSearchSubmit, expressionSort: controlledExpressionSort, onExpressionSortChange, problemSort: controlledProblemSort, onProblemSortChange, totals, expressionsLoading = false, actionsLoading = false, problemsLoading = false, graphsLoading = false, hasMore, loadingMore, onLoadMore, home, contentHeaderTrailing, actionCreateAction, graphCreateAction, graphEmptyTitle, problemEmptyTitle, onOpenNode, onOpenProblem, onOpenGraph }: {
   actions: ActionNode[]; allActions?: ActionNode[]; expressionItems?: ActionNode[]; actionItems?: ActionNode[]
   paperExpressions?: ExpressionView[]; personalActions?: PersonalActionView[]
-  self?: boolean; currentUserUuid?: string
+  self?: boolean
   users: UserProfile[]; graphs: Graph[]; authorUuids?: string[]
   graphItems?: Graph[]; problemItems?: ProblemView[]; active?: boolean; compactTabs?: boolean; remote?: boolean
   tabRequest?: { value: ActivityTab }
@@ -104,11 +103,10 @@ export function ActivityFeed({ actions, allActions = actions, expressionItems, a
   graphCreateAction?: ReactNode
   graphEmptyTitle?: string
   problemEmptyTitle?: string
-  onOpenNode: (node: ActionNode, mode: ActionDocumentMode) => void
+  onOpenNode: (node: Pick<ActionNode, 'graphUuid' | 'uuid'>, mode: ActionDocumentMode) => void
   onOpenProblem?: (graphUuid: string, problemUuid: string) => void
   onOpenGraph: (id: string) => void
 }) {
-  const [readingExprUuid, setReadingExprUuid] = useState<string | null>(null)
   const exprEndRef = useRef<HTMLParagraphElement>(null)
   const [internalTab, setInternalTab] = useState<ActivityTab>(home ? 'home' : 'expressions')
   const [lastDetailTab, setLastDetailTab] = useState<ActivityDetailTab>(() => (controlledTab && controlledTab !== 'home' ? controlledTab : 'expressions'))
@@ -321,7 +319,7 @@ export function ActivityFeed({ actions, allActions = actions, expressionItems, a
                     key={expr.uuid}
                     expression={expr}
                     searchQuery={submittedQueries.expressions}
-                    onOpen={(item) => setReadingExprUuid(item.uuid)}
+                    onOpen={(item) => onOpenNode({ graphUuid: item.graphUuid, uuid: item.uuid }, 'expression')}
                     onOpenGraph={onOpenGraph}
                   />
                 ))}
@@ -402,15 +400,6 @@ export function ActivityFeed({ actions, allActions = actions, expressionItems, a
           />
         )}
       </div>
-      {readingExprUuid && (
-        <ExpressionDetailModal
-          expressionUuid={readingExprUuid}
-          currentUserUuid={currentUserUuid}
-          onClose={() => setReadingExprUuid(null)}
-          onOpenExpression={(uuid) => setReadingExprUuid(uuid)}
-          onOpenGraph={onOpenGraph}
-        />
-      )}
       {visibleGraphs && (
         <div hidden={detailTab !== 'graphs'}>
           {submittedQueries.graphs && !graphsLoading && <p className="pt-3 text-xs leading-5 text-muted">找到 {graphTotal} {searchConfigs.graphs.unit}{searchConfigs.graphs.label}</p>}
