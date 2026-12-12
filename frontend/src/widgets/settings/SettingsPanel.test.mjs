@@ -37,10 +37,9 @@ const renderSettings = (profile = baseProfile) => renderToStaticMarkup(
 )
 
 describe('SettingsPanel profile identity & form layout', () => {
-  test('renders split identity and profile sections with disabled default buttons when unset', () => {
+  test('renders avatar and cover as ordinary stacked profile fields with disabled default buttons when unset', () => {
     const html = renderSettings()
 
-    expect(html).toContain('个人形象')
     expect(html).toContain('公开资料')
     expect(html).toContain('个人头像')
     expect(html).toContain('主页头图')

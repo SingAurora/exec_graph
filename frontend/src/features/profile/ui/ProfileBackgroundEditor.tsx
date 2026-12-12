@@ -52,8 +52,8 @@ export function ProfileBackgroundEditor({ value, onChange, onLoadingChange, labe
   return (
     <div className="grid gap-3">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-semibold text-ink">{label}</span>
-        <span className="text-[11px] text-muted">{hasCustomCover ? '自定义头图' : '默认头图'}</span>
+        <span className="text-sm font-medium">{label}</span>
+        <span className="text-xs text-muted">{hasCustomCover ? '自定义头图' : '默认头图'}</span>
       </div>
       <button
         className="group relative block w-full overflow-hidden rounded-lg border border-line/80 bg-transparent p-0 text-left"

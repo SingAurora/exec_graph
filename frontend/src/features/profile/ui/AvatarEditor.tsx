@@ -47,8 +47,8 @@ export function AvatarEditor({ label = '个人头像', value, fallback, onChange
     <>
       <div className="grid gap-3">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-semibold text-ink">{label}</span>
-          <span className="text-[11px] text-muted">{hasCustomAvatar ? '自定义头像' : '文字头像'}</span>
+          <span className="text-sm font-medium">{label}</span>
+          <span className="text-xs text-muted">{hasCustomAvatar ? '自定义头像' : '文字头像'}</span>
         </div>
         <div className="flex items-center gap-4">
           <button

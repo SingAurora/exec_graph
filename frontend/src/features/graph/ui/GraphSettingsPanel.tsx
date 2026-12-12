@@ -131,87 +131,77 @@ export function GraphSettingsPanel({ id, graph, onSave, canEdit = true, deletion
   }
 
   return (
-    <section id={id} className="mt-4 pb-6">
+    <section id={id} className="mt-5 rounded-lg border border-line bg-surface px-6 py-5 max-[700px]:px-4">
       {canEdit ? (
-        <form onSubmit={(event) => { event.preventDefault(); void submit() }}>
+        <form className="grid gap-5" onSubmit={(event) => { event.preventDefault(); void submit() }}>
+          <h3 className="text-sm font-semibold text-ink">基本信息</h3>
           <fieldset className="contents" disabled={saving || imageLoading}>
-            <div className="grid grid-cols-[minmax(280px,340px)_minmax(0,1fr)] items-start gap-6 max-[860px]:grid-cols-1 max-[860px]:gap-5">
-              <div className="grid gap-5 rounded-xl border border-line/80 bg-surface p-5">
-                <h3 className="text-sm font-semibold text-ink">引文图形象</h3>
-                <GraphImageField
-                  label="引文图头像"
-                  value={avatar}
-                  fallback={title}
-                  kind="avatar"
-                  onChange={setAvatar}
-                  onLoadingChange={setImageLoading}
-                />
-                <div className="border-t border-line/70 pt-5">
-                  <GraphImageField
-                    label="引文图头图"
-                    value={backgroundImage}
-                    kind="background"
-                    onChange={setBackgroundImage}
-                    onLoadingChange={setImageLoading}
-                  />
-                </div>
+            <GraphImageField
+              label="引文图头像"
+              value={avatar}
+              fallback={title}
+              kind="avatar"
+              onChange={setAvatar}
+              onLoadingChange={setImageLoading}
+            />
+            <GraphImageField
+              label="引文图头图"
+              value={backgroundImage}
+              kind="background"
+              onChange={setBackgroundImage}
+              onLoadingChange={setImageLoading}
+            />
+            <div className="grid gap-1.5">
+              <label className="text-xs font-semibold text-ink" htmlFor="graph-title">引文图标题</label>
+              <input
+                id="graph-title"
+                className="h-10 rounded-md border border-line bg-paper px-3 text-[13px] font-normal outline-none focus:border-signal focus:shadow-[0_0_0_3px_rgb(35_107_89_/_0.1)]"
+                value={title}
+                onChange={(event) => setTitle(event.target.value)}
+              />
+              {titleError && <span className="text-xs text-coral">{titleError}</span>}
+            </div>
+            <div className="grid gap-1.5">
+              <div className="flex items-center gap-1">
+                <label className="text-xs font-semibold text-ink" htmlFor="graph-description">引文图简介</label>
+                <HelpPopover name="graph-description" />
               </div>
-              <div className="grid gap-5 rounded-xl border border-line/80 bg-surface px-6 py-5 max-[700px]:px-4">
-                <h3 className="text-sm font-semibold text-ink">基本信息</h3>
-                <div className="grid gap-1.5">
-                  <label className="text-xs font-semibold text-ink" htmlFor="graph-title">引文图标题</label>
-                  <input
-                    id="graph-title"
-                    className="h-10 rounded-md border border-line bg-paper px-3 text-[13px] font-normal outline-none focus:border-signal focus:shadow-[0_0_0_3px_rgb(35_107_89_/_0.1)]"
-                    value={title}
-                    onChange={(event) => setTitle(event.target.value)}
-                  />
-                  {titleError && <span className="text-xs text-coral">{titleError}</span>}
-                </div>
-                <div className="grid gap-1.5">
-                  <div className="flex items-center gap-1">
-                    <label className="text-xs font-semibold text-ink" htmlFor="graph-description">引文图简介</label>
-                    <HelpPopover name="graph-description" />
-                  </div>
-                  <textarea
-                    id="graph-description"
-                    className="min-h-24 max-h-72 resize-y overflow-y-auto rounded-md border border-line bg-paper px-3 py-2.5 text-[13px] font-normal leading-[1.6] outline-none focus:border-signal focus:shadow-[0_0_0_3px_rgb(35_107_89_/_0.1)]"
-                    value={description}
-                    onChange={(event) => setDescription(event.target.value)}
-                  />
-                  <div className="flex items-center justify-between gap-3 text-xs leading-5">
-                    <span className="text-coral">{descriptionError}</span>
-                    <span className={`shrink-0 tabular-nums ${descriptionError ? 'text-coral' : 'text-muted'}`}>{descriptionLength}/{GRAPH_DESCRIPTION_LIMIT}</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-xs leading-5 text-muted">
-                    <Switch id="graph-description-markdown" checked={descriptionMarkdown} onCheckedChange={setDescriptionMarkdown} />
-                    <label htmlFor="graph-description-markdown">Markdown格式</label>
-                  </div>
-                </div>
-                <PromptSettings
-                  values={{ expression: expressionPrompt }}
-                  onChange={(next) => setPromptDraft(next.expression)}
-                  onRestoreDefault={restoreDefaultPrompt}
-                  canRestoreDefault={canRestoreDefault}
-                  error={promptError}
-                />
-                <div className="mt-1 flex justify-end gap-2">
-                  <button className="quiet-button" type="button" disabled={!isDirty || saving || imageLoading} onClick={reset}>重置</button>
-                  <button
-                    className="primary-button"
-                    type="submit"
-                    disabled={!isDirty || !title.trim() || Boolean(titleError || descriptionError || promptOverLimit) || saving || imageLoading}
-                  >
-                    {saving ? '保存中…' : '保存'}
-                  </button>
-                </div>
-                {deletionAction}
+              <textarea
+                id="graph-description"
+                className="min-h-24 max-h-72 resize-y overflow-y-auto rounded-md border border-line bg-paper px-3 py-2.5 text-[13px] font-normal leading-[1.6] outline-none focus:border-signal focus:shadow-[0_0_0_3px_rgb(35_107_89_/_0.1)]"
+                value={description}
+                onChange={(event) => setDescription(event.target.value)}
+              />
+              <div className="flex items-center justify-between gap-3 text-xs leading-5">
+                <span className="text-coral">{descriptionError}</span>
+                <span className={`shrink-0 tabular-nums ${descriptionError ? 'text-coral' : 'text-muted'}`}>{descriptionLength}/{GRAPH_DESCRIPTION_LIMIT}</span>
               </div>
+              <div className="flex items-center gap-2 text-xs leading-5 text-muted">
+                <Switch id="graph-description-markdown" checked={descriptionMarkdown} onCheckedChange={setDescriptionMarkdown} />
+                <label htmlFor="graph-description-markdown">Markdown格式</label>
+              </div>
+            </div>
+            <PromptSettings
+              values={{ expression: expressionPrompt }}
+              onChange={(next) => setPromptDraft(next.expression)}
+              onRestoreDefault={restoreDefaultPrompt}
+              canRestoreDefault={canRestoreDefault}
+              error={promptError}
+            />
+            <div className="mt-1 flex justify-end gap-2">
+              <button className="quiet-button" type="button" disabled={!isDirty || saving || imageLoading} onClick={reset}>重置</button>
+              <button
+                className="primary-button"
+                type="submit"
+                disabled={!isDirty || !title.trim() || Boolean(titleError || descriptionError || promptOverLimit) || saving || imageLoading}
+              >
+                {saving ? '保存中…' : '保存'}
+              </button>
             </div>
           </fieldset>
         </form>
       ) : (
-        <div className="grid gap-4 rounded-xl border border-line/80 bg-surface px-6 py-5 max-[700px]:px-4">
+        <div className="grid gap-4">
           <p className="text-xs leading-5 text-muted">仅创建者和主要贡献者可修改引文图基本信息与提示词。</p>
           <PromptSettings
             values={{ expression: expressionPrompt }}
@@ -220,9 +210,9 @@ export function GraphSettingsPanel({ id, graph, onSave, canEdit = true, deletion
             readOnly
             className="border-t border-line pt-4"
           />
-          {deletionAction}
         </div>
       )}
+      {deletionAction}
     </section>
   )
 }

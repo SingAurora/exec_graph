@@ -324,7 +324,6 @@ export function GraphDetail({
   }
 
   const inDetailMode = Boolean(readingExprUuid || selectedCitation || readingProblemUuid)
-  const settingsFullWidth = !graphExpanded && !inDetailMode && activeTab === 'settings'
 
   return (
     <section className="flex h-full min-h-0 flex-col overflow-hidden max-[1000px]:h-auto max-[1000px]:overflow-visible">
@@ -344,54 +343,51 @@ export function GraphDetail({
         />
       </div>
 
-      {/* 下方锁高双栏：左固定 Cytoscape 引文图，右独立滚动内容区；进入设置 Tab 时隐藏左侧图以全宽展示 */}
+      {/* 下方锁高双栏：左固定 Cytoscape 引文图，右独立滚动内容区 */}
       <div
-        className={`mt-4 grid min-h-0 flex-1 gap-5 max-[960px]:grid-cols-1 max-[960px]:gap-4 ${graphExpanded || settingsFullWidth ? 'grid-cols-1' : 'grid-cols-[minmax(320px,42%)_minmax(0,1fr)]'}`}
+        className={`mt-4 grid min-h-0 flex-1 gap-5 max-[960px]:grid-cols-1 max-[960px]:gap-4 ${graphExpanded ? 'grid-cols-1' : 'grid-cols-[minmax(320px,42%)_minmax(0,1fr)]'}`}
       >
         {/* 左侧固定引文节点图 */}
-        <div
-          hidden={settingsFullWidth}
-              className="flex min-h-[380px] flex-col overflow-hidden rounded-xl border border-line/80 bg-surface lg:min-h-0 [&>.action-graph-panel]:border-r-0"
-            >
-              {networkQuery.isLoading ? (
-                <div className="p-4"><ListSkeleton rows={4} compact /></div>
-              ) : networkGraph.actions.length === 0 ? (
-                <div className="grid flex-1 place-items-center p-6 text-center">
-                  <EmptyState
-                    compact
-                    title="引文网络尚未生长"
-                    description="在右侧发布观点并引用他人观点后，节点与引用关系会实时呈现在这里。"
-                  />
-                </div>
-              ) : (
-                <ActionGraph
-                  actions={networkGraph.actions}
-                  highlightedPath={highlightedPath}
-                  users={networkGraph.users}
-                  selectedId={readingExprUuid ?? undefined}
-                  selectedReferenceUuid={selectedReferenceUuid ?? undefined}
-                  showLegend={showLegend}
-                  background={background}
-                  active={active && !settingsFullWidth}
-                  focusRequest={focusRequest}
-                  locateRequest={locateRequest}
-                  detailsVisible={!graphExpanded && !settingsFullWidth}
-                  extraControls={(
-                    <button
-                      className="action-graph-icon-button"
-                      type="button"
-                      title={graphExpanded ? '恢复左右分栏' : '全宽展开节点图'}
-                      onClick={() => setGraphExpanded((prev) => !prev)}
-                    >
-                      {graphExpanded ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
-                    </button>
-                  )}
-                  onSelect={openExpressionDetail}
-                  onSelectReference={openReferenceDetail}
-                  onClearHighlight={closeDetailToList}
-                />
-              )}
+        <div className="flex min-h-[380px] flex-col overflow-hidden rounded-xl border border-line/80 bg-surface lg:min-h-0 [&>.action-graph-panel]:border-r-0">
+          {networkQuery.isLoading ? (
+            <div className="p-4"><ListSkeleton rows={4} compact /></div>
+          ) : networkGraph.actions.length === 0 ? (
+            <div className="grid flex-1 place-items-center p-6 text-center">
+              <EmptyState
+                compact
+                title="引文网络尚未生长"
+                description="在右侧发布观点并引用他人观点后，节点与引用关系会实时呈现在这里。"
+              />
             </div>
+          ) : (
+            <ActionGraph
+              actions={networkGraph.actions}
+              highlightedPath={highlightedPath}
+              users={networkGraph.users}
+              selectedId={readingExprUuid ?? undefined}
+              selectedReferenceUuid={selectedReferenceUuid ?? undefined}
+              showLegend={showLegend}
+              background={background}
+              active={active}
+              focusRequest={focusRequest}
+              locateRequest={locateRequest}
+              detailsVisible={!graphExpanded}
+              extraControls={(
+                <button
+                  className="action-graph-icon-button"
+                  type="button"
+                  title={graphExpanded ? '恢复左右分栏' : '全宽展开节点图'}
+                  onClick={() => setGraphExpanded((prev) => !prev)}
+                >
+                  {graphExpanded ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
+                </button>
+              )}
+              onSelect={openExpressionDetail}
+              onSelectReference={openReferenceDetail}
+              onClearHighlight={closeDetailToList}
+            />
+          )}
+        </div>
 
         {/* 右侧独立滚动内容区（3 个 Tab 或点击后的详情） */}
         <div

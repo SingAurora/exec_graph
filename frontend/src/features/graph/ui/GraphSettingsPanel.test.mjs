@@ -62,7 +62,7 @@ describe('graph settings form state helpers', () => {
 })
 
 describe('GraphSettingsPanel & DeleteGraph rendering', () => {
-  test('renders split image/form layout with stacked avatar & cover editors and default buttons', () => {
+  test('renders avatar and cover as ordinary stacked settings fields with default buttons', () => {
     const html = wrap(createElement(GraphSettingsPanel, {
       graph: baseGraph,
       canEdit: true,
@@ -70,7 +70,6 @@ describe('GraphSettingsPanel & DeleteGraph rendering', () => {
     }))
 
     expect(html).not.toContain('>图设置<')
-    expect(html).toContain('引文图形象')
     expect(html).toContain('基本信息')
     expect(html).toContain('观点提示词')
     expect(html).toContain('引文图头像')
