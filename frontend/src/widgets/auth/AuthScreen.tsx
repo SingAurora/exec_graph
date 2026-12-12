@@ -8,6 +8,7 @@ import {readRetryAfterSeconds} from '../../shared/lib/rate-limit'
 import {Brand} from '../../shared/ui/Brand'
 import {SiteFooter} from '../../shared/ui/SiteFooter'
 import {useToast} from '../../shared/ui/toast/useToast'
+import {AuthBackdrop} from './AuthBackdrop'
 import './auth-screen.css'
 import {resetPassword, sendCode as requestCode} from '../../features/auth/api/account'
 import {useAuthStore} from '../../features/auth/model/auth-store'
@@ -116,6 +117,7 @@ export function AuthScreen({view}: AuthScreenProps) {
 
     return (
         <main className="auth-layout">
+            <AuthBackdrop/>
             <div className="auth-container">
                 <header className="auth-header">
                     <a className="auth-brand" href="#home" title="引序 公开内容">
