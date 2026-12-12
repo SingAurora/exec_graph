@@ -57,7 +57,7 @@ func terminal(graph Graph, nodeID string) bool {
 func ResolveParent(graph Graph, parentID string, parentVersion uint32) (Node, bool, error) {
 	if parentID == "" {
 		if len(graph.Nodes) > 0 {
-			return Node{}, false, fault.New(fault.Invalid, "已有节点的图必须选择一个接续节点")
+			return Node{}, false, fault.New(fault.Invalid, "已有节点的引文图必须选择一个接续节点")
 		}
 		return Node{}, false, nil
 	}
@@ -69,7 +69,7 @@ func ResolveParent(graph Graph, parentID string, parentVersion uint32) (Node, bo
 			return node, true, nil
 		}
 	}
-	return Node{}, false, fault.New(fault.Conflict, "承接节点不属于当前图")
+	return Node{}, false, fault.New(fault.Conflict, "承接节点不属于当前引文图")
 }
 
 // ResolveExpressionCitations 校验表达对其他节点表达的正式引用：不允许引用当前节点自身或后代节点（防止成环）。
@@ -163,7 +163,7 @@ func ResolveCitations(graph Graph, citations []CitationStance, actorID string) (
 		seen[citation.SourceID] = true
 		node, ok := byID[citation.SourceID]
 		if !ok {
-			return nil, fault.New(fault.Conflict, "引用观点不属于当前图")
+			return nil, fault.New(fault.Conflict, "引用观点不属于当前引文图")
 		}
 		if node.Version != citation.Version {
 			return nil, fault.New(fault.Conflict, "引用观点已变化，请刷新后重试")

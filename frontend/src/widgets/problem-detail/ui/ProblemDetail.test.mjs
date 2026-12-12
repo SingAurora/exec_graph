@@ -201,7 +201,7 @@ describe('graph problem workbench & routing', () => {
       onEditExpressionForProblem() {},
     }))
     expect(respondHtml).toContain('新建行动并生成观点')
-    expect(respondHtml).toContain('选择本图已有观点（1）')
+    expect(respondHtml).toContain('选择本引文图已有观点（1）')
     expect(respondHtml).toContain('下一步：填写行动')
   })
 

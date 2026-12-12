@@ -51,7 +51,7 @@ describe('RecentGraphsAside', () => {
       ),
     )
 
-    expect(html).toContain('参与最多的图')
+    expect(html).toContain('参与最多的引文图')
     expect(html).toContain('行动图标题 4')
     expect(html).toContain('行动图标题 2')
     expect(html).not.toContain('行动图标题 1')
@@ -87,7 +87,7 @@ describe('RecentUsersAside', () => {
 })
 
 describe('Discovery layout and tabs', () => {
-  test('keeps 观点 and 问题 in main tabs and places 参与最多的图 and 最多引用的用户 in the right sidebar', () => {
+  test('keeps 观点 and 问题 in main tabs and places 参与最多的引文图 and 最多引用的用户 in the right sidebar', () => {
     const client = new QueryClient()
     const expr = {
       uuid: 'expr-1',
@@ -137,7 +137,7 @@ describe('Discovery layout and tabs', () => {
     expect(tablistHtml).toContain('问题')
     expect(tablistHtml).not.toContain('用户')
     expect(tablistHtml).not.toContain('>图<')
-    expect(html).toContain('参与最多的图')
+    expect(html).toContain('参与最多的引文图')
     expect(html).toContain('最多引用的用户')
     expect(html).toContain('表达标题 1')
     expect(html).toContain('没有更多了')

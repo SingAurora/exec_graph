@@ -122,7 +122,7 @@ export function GraphSettingsPanel({ id, graph, onSave, canEdit = true, deletion
       setAvatar(nextAvatar)
       setBackgroundImage(nextBackground)
       setPromptDraft(undefined)
-      showToast({ kind: 'info', message: '图设置已保存' })
+      showToast({ kind: 'info', message: '引文图设置已保存' })
     } catch (error) {
       showToast({ kind: 'error', message: error instanceof Error ? error.message : '保存失败，请重试' })
     } finally {
@@ -139,7 +139,7 @@ export function GraphSettingsPanel({ id, graph, onSave, canEdit = true, deletion
             <div className="flex flex-wrap items-start gap-x-6 gap-y-4">
               <GraphImageField
                 className="shrink-0"
-                label="图头像"
+                label="引文图头像"
                 value={avatar}
                 fallback={title}
                 kind="avatar"
@@ -156,7 +156,7 @@ export function GraphSettingsPanel({ id, graph, onSave, canEdit = true, deletion
               />
             </div>
             <div className="grid gap-1.5">
-              <label className="text-xs font-semibold text-ink" htmlFor="graph-title">图标题</label>
+              <label className="text-xs font-semibold text-ink" htmlFor="graph-title">引文图标题</label>
               <input
                 id="graph-title"
                 className="h-10 rounded-md border border-line bg-paper px-3 text-[13px] font-normal outline-none focus:border-signal focus:shadow-[0_0_0_3px_rgb(35_107_89_/_0.1)]"
@@ -167,7 +167,7 @@ export function GraphSettingsPanel({ id, graph, onSave, canEdit = true, deletion
             </div>
             <div className="grid gap-1.5">
               <div className="flex items-center gap-1">
-                <label className="text-xs font-semibold text-ink" htmlFor="graph-description">图简介</label>
+                <label className="text-xs font-semibold text-ink" htmlFor="graph-description">引文图简介</label>
                 <HelpPopover name="graph-description" />
               </div>
               <textarea
@@ -206,7 +206,7 @@ export function GraphSettingsPanel({ id, graph, onSave, canEdit = true, deletion
         </form>
       ) : (
         <div className="grid gap-4">
-          <p className="text-xs leading-5 text-muted">仅图主和主要贡献者可修改图基本信息与提示词。</p>
+          <p className="text-xs leading-5 text-muted">仅创建者和主要贡献者可修改引文图基本信息与提示词。</p>
           <PromptSettings
             values={{ expression: expressionPrompt }}
             onChange={() => {}}
@@ -247,7 +247,7 @@ function GraphImageField({ className, label, value, fallback, kind, onChange, on
     }
     const limit = kind === 'avatar' ? imageUploadLimits.avatar : imageUploadLimits.graphCover
     if (file.size > limit) {
-      setError(`${kind === 'avatar' ? '图头像' : '背景图'}不能超过 ${formatMegabytes(limit)}`)
+      setError(`${kind === 'avatar' ? '引文图头像' : '背景图'}不能超过 ${formatMegabytes(limit)}`)
       return
     }
     setLoading(true)
@@ -325,7 +325,7 @@ function PromptSettings({ values, onChange, onRestoreDefault, canRestoreDefault 
           value={values.expression}
           onChange={readOnly ? undefined : (value) => onChange({ ...values, expression: value })}
         />
-        {readOnly && <p className="text-[11px] leading-5 text-muted">图级提示词当前只读。</p>}
+        {readOnly && <p className="text-[11px] leading-5 text-muted">引文图提示词当前只读。</p>}
       </div>
     </div>
   )

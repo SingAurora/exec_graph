@@ -36,7 +36,7 @@ func buildPromptMessages(
 	sys.WriteString("你是 Exec Graph 平台的固定推理助手，负责帮助作者在严格证据约束下，形成清晰、有说服力的最终观点。\n")
 	sys.WriteString("你必须严格遵守以下三个前提：\n")
 	sys.WriteString("1. 所属引文图的观点规范：\n")
-	sys.WriteString("图标题：")
+	sys.WriteString("引文图标题：")
 	sys.WriteString(graph.Title)
 	sys.WriteString("\n观点规范：")
 	sys.WriteString(venuePrompt)
@@ -52,7 +52,7 @@ func buildPromptMessages(
 			sys.WriteString(strings.TrimSpace(act.Markdown) + "\n")
 		}
 	}
-	sys.WriteString("\n3. 作者引用的本图他人观点：\n")
+	sys.WriteString("\n3. 作者引用的本引文图他人观点：\n")
 	if len(citations) == 0 {
 		sys.WriteString("（本轮未引用其他人的观点。）\n")
 	} else {

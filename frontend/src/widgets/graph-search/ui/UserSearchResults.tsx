@@ -22,7 +22,7 @@ export function UserSearchResults({ users, graphUuid, actionCounts, query, showE
           <div className="min-w-0 flex-1">
             <h3 className="text-sm font-medium leading-5 text-ink"><ProfilePreview profile={user} userUuid={user.uuid} href={`#profile?userUuid=${encodeURIComponent(user.uuid)}&fromGraph=${encodeURIComponent(graphUuid)}`} className="hover:text-signal focus-visible:outline-2 focus-visible:outline-signal"><HighlightedText text={user.name} query={query} /></ProfilePreview></h3>
             {user.bio && <p className="mt-1 line-clamp-2 text-sm leading-[1.7] text-copy">{getMarkdownSummary(user.bio)}</p>}
-            <p className="mt-2 text-xs text-muted">在本图记录了 {actionCounts.get(user.uuid) ?? 0} 次行动</p>
+            <p className="mt-2 text-xs text-muted">在本引文图记录了 {actionCounts.get(user.uuid) ?? 0} 次行动</p>
           </div>
         </div>
       </li>)}

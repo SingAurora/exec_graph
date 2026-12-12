@@ -102,7 +102,7 @@ export function RecentGraphsAside({ items, active = true, remote = false, onOpen
       <div className="flex min-w-0 items-center justify-between gap-2">
         <h2 className="inline-flex items-center gap-1.5 text-sm font-semibold tracking-[.01em] text-ink">
           <Network size={15} className="shrink-0 text-muted" />
-          参与最多的图
+          参与最多的引文图
         </h2>
         {(totalCount > 0 || remote) && (
           <Popover.Root open={open} onOpenChange={handleOpenChange}>

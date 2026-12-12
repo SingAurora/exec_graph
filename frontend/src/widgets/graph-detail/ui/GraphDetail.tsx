@@ -184,7 +184,7 @@ export function GraphDetail({
   const canEditGraph = graph.ownerUuid === currentUserUuid
   const isParticipant = canEditGraph || participantUuids.includes(currentUserUuid)
   const canAccessSettings = canEditGraph || isParticipant
-  const deletionDisabledReason = canEditGraph && expressionTotal === 0 ? undefined : (canEditGraph ? '当前图下已有观点，暂不可删除' : '仅图主可删除引文图')
+  const deletionDisabledReason = canEditGraph && expressionTotal === 0 ? undefined : (canEditGraph ? '当前引文图下已有观点，暂不可删除' : '仅创建者可删除引文图')
 
   const switchTab = (nextTab: GraphTab) => {
     if (nextTab === activeTab) return
@@ -404,7 +404,7 @@ export function GraphDetail({
                   <div className="flex shrink-0 items-center gap-2">
                     <button
                       type="button"
-                      title="结合个人行动依据与本图他人引用，与固定 AI 对话生成新观点"
+                      title="结合个人行动依据与本引文图他人引用，与固定 AI 对话生成新观点"
                       onClick={openWriteExpression}
                       className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-signal px-3 py-1.5 text-xs font-medium text-white transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
                     >
@@ -473,7 +473,7 @@ export function GraphDetail({
                     tabSearch.submitted.expressions ? (
                       <EmptyState compact title="没有找到匹配的观点" description="换个关键词试试" />
                     ) : (
-                      <EmptyState title="这张图还没有发布观点" description="点击右上角「写观点」，选用你的个人行动依据与固定 AI 对话生成第一条观点。" />
+                      <EmptyState title="这张引文图还没有发布观点" description="点击右上角「写观点」，选用你的个人行动依据与固定 AI 对话生成第一条观点。" />
                     )
                   ) : (
                     <div className="min-w-0">

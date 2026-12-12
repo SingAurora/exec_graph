@@ -27,7 +27,7 @@ export function PersonalWorkspace({ profile, users, graphs, actions, onCreateGra
   const stats = [
     { value: ownActions.length, label: '行动', href: profileHref + '&tab=actions' },
     { value: expressions.length, label: '观点', href: profileHref + '&tab=expressions' },
-    { value: related.length, label: '图', href: '#my?tab=graphs' },
+    { value: related.length, label: '引文图', href: '#my?tab=graphs' },
   ]
   const sections = [
     { id: 'actions', title: '最近行动', mode: 'objective' as const, nodes: ownActions.slice(0, recentItemLimit), empty: '还没有行动记录' },
@@ -36,7 +36,7 @@ export function PersonalWorkspace({ profile, users, graphs, actions, onCreateGra
   return (
     <section className="pt-7">
       <nav className="grid grid-cols-4 rounded-lg bg-soft px-5 py-3">
-        {stats.map(({ value, label, href }) => <a className="group inline-flex min-h-10 min-w-0 flex-wrap items-baseline content-center gap-x-2 rounded-md text-ink hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal" href={href} title={`查看全部${label}，共 ${value} ${label === '图' ? '个' : '条'}`} key={label}>
+        {stats.map(({ value, label, href }) => <a className="group inline-flex min-h-10 min-w-0 flex-wrap items-baseline content-center gap-x-2 rounded-md text-ink hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal" href={href} title={`查看全部${label}，共 ${value} ${label === '引文图' ? '个' : '条'}`} key={label}>
           <strong className="text-2xl font-semibold leading-8 tabular-nums tracking-tight">{value}</strong><span className="text-xs text-muted group-hover:text-signal">{label}</span>
         </a>)}
       </nav>
@@ -50,7 +50,7 @@ export function PersonalWorkspace({ profile, users, graphs, actions, onCreateGra
         </div>
         <aside className="grid min-w-0 gap-5">
           <section className="min-w-0 rounded-lg bg-soft p-4">
-            <div className="mb-4 flex items-center justify-between gap-2"><h2 id="recent-graphs-title" className="text-base font-semibold tracking-tight">最近的图</h2><CreateGraphButton onCreate={onCreateGraph} compact /></div>
+            <div className="mb-4 flex items-center justify-between gap-2"><h2 id="recent-graphs-title" className="text-base font-semibold tracking-tight">最近的引文图</h2><CreateGraphButton onCreate={onCreateGraph} compact /></div>
             {graphActivities.length ? <div className="grid gap-4">
               {graphActivities.slice(0, recentItemLimit).map(({ graph, lastOwnActionAt }) => <button className="group flex min-w-0 items-start gap-2.5 rounded-md border-0 bg-transparent p-0 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal" type="button" onClick={() => onOpenGraph(graph.uuid)} key={graph.uuid}>
                 <GraphAvatar graph={graph} size="compact" /><span className="grid min-w-0 gap-1"><strong className="line-clamp-2 text-[13px] font-medium leading-5 group-hover:text-signal">{graph.title}</strong>

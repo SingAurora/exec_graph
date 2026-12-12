@@ -271,7 +271,7 @@ export function ExpressionWorkspace({ node, draftScope, problemUuid, actions, pr
         <h3 className="flex items-center gap-2 text-sm font-semibold text-ink"><Link2 size={15} />引用已有观点 <span className="text-xs font-normal text-muted">{problemUuid ? '按问题规则选择' : '可选'}</span></h3>
         <span className="text-xs text-muted">{citations.length} 条</span>
       </div>
-      <p className="text-xs leading-5 text-muted">可以引用图内本人或其他作者的已有观点，AI 会对照这些观点推理你的观点；修改引用后请再让 AI 整理一轮再发布。</p>
+      <p className="text-xs leading-5 text-muted">可以引用引文图内本人或其他作者的已有观点，AI 会对照这些观点推理你的观点；修改引用后请再让 AI 整理一轮再发布。</p>
       {!citationsValid && <p className="text-xs text-coral">每条已选引用都必须填写引用理由。</p>}
       {citations.map((citation) => (
         <div className="grid gap-2 rounded-lg border border-line bg-surface p-3" key={citation.sourceUuid}>
@@ -290,7 +290,7 @@ export function ExpressionWorkspace({ node, draftScope, problemUuid, actions, pr
       {candidates.length > 0 && canEdit && (
         <div className="flex flex-wrap items-center gap-2">
           <select className="min-w-0 flex-1 rounded border border-line bg-surface px-2 py-2 text-xs" value={selectedSource} onChange={(event) => addCitation(event.target.value)} title="添加引用" disabled={sending || saving}>
-            <option value="">选择图内已有观点</option>
+            <option value="">选择引文图内已有观点</option>
             {candidates.map((item) => <option key={item.uuid} value={item.uuid}>{getNodeCode(item)} · {item.expressionTitle || getMarkdownSummary(item.expressionMarkdown ?? '')}</option>)}
           </select>
           <span className="inline-flex items-center gap-1 text-xs text-muted"><Plus size={14} />添加</span>

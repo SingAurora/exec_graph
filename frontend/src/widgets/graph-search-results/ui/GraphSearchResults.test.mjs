@@ -13,7 +13,7 @@ const render = (extra = {}) => renderToStaticMarkup(createElement(QueryClientPro
 describe('full graph search results', () => {
   test('paginates the complete matching set rather than the sidebar preview', () => {
     const html = render()
-    expect(html).toContain('找到 12 个图')
+    expect(html).toContain('找到 12 个引文图')
     expect(html).toContain('title="下一页"')
     const list = html.slice(html.indexOf('</form>'), html.indexOf('<nav'))
     expect(list.match(/<button /g)).toHaveLength(10)

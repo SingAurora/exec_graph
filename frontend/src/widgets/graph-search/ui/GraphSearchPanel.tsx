@@ -72,7 +72,7 @@ export function GraphSearchPanel({ scope, graphUuid, active, actions, users, fil
   return (
     <div className="pt-4">
       <GraphSearchForm scope={scope} criteria={draft} users={filterUsers} onChange={setDraft} onSubmit={submit} onReset={reset} />
-      {!submitted && <EmptyState title="搜索图内内容" description="输入关键词或选择参与者后开始搜索。" />}
+      {!submitted && <EmptyState title="搜索引文图内内容" description="输入关键词或选择参与者后开始搜索。" />}
       {submitted && <>
         <p ref={resultsRef} tabIndex={-1} className="mt-5 text-xs leading-5 text-muted outline-none">找到 {count} {scope === 'users' ? '位参与用户' : `条${labels[scope]}`}</p>
         {!count ? <ListEmptyState />

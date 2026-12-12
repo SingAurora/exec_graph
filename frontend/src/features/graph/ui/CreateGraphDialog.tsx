@@ -35,13 +35,13 @@ export function CreateGraphDialog({ onClose, onCreate, returnFocusRef }: CreateG
       <form className="mt-[23px] grid gap-2" noValidate onSubmit={(event) => { event.preventDefault(); submit() }}>
         <fieldset className="contents" disabled={saving}>
         <div className="mt-2 grid gap-1.5">
-          <label className="text-sm font-medium" htmlFor="graph-title">图名称</label>
+          <label className="text-sm font-medium" htmlFor="graph-title">引文图名称</label>
           <input className="form-input" id="graph-title" required value={title} autoFocus onChange={(event) => setTitle(event.target.value)} placeholder="例如：日常空间整理" />
           {titleError && <span className="text-xs text-coral">{titleError}</span>}
         </div>
         <div className="mt-1 grid gap-1.5">
-          <label className="flex items-center justify-between text-sm font-medium" htmlFor="graph-description">图简介<span className="text-xs font-normal text-muted">可选</span></label>
-          <textarea className="form-input min-h-28 resize-y leading-6" id="graph-description" value={description} rows={4} onChange={(event) => setDescription(event.target.value)} placeholder="支持 Markdown，介绍这张图" />
+          <label className="flex items-center justify-between text-sm font-medium" htmlFor="graph-description">引文图简介<span className="text-xs font-normal text-muted">可选</span></label>
+          <textarea className="form-input min-h-28 resize-y leading-6" id="graph-description" value={description} rows={4} onChange={(event) => setDescription(event.target.value)} placeholder="支持 Markdown，介绍这张引文图" />
           <div className="flex items-center justify-between gap-3 text-xs leading-5">
             <span className="text-coral">{descriptionError}</span>
             <span className={`shrink-0 tabular-nums ${descriptionError ? 'text-coral' : 'text-muted'}`}>{descriptionLength}/{GRAPH_DESCRIPTION_LIMIT}</span>

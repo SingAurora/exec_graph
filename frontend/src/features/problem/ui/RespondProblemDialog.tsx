@@ -51,7 +51,7 @@ export function RespondProblemBody({
           onClick={() => setMode('existing-node')}
           className="rounded-md px-3 py-2 text-xs font-medium text-muted transition data-[active=true]:bg-surface data-[active=true]:text-signal data-[active=true]:shadow-xs"
         >
-          选择本图已有观点（{myExpressionNodes.length}）
+          选择本引文图已有观点（{myExpressionNodes.length}）
         </button>
       </div>
 
@@ -99,7 +99,7 @@ export function RespondProblemBody({
         <div className="grid gap-2.5">
           {myExpressionNodes.length === 0 ? (
             <p className="rounded-lg bg-soft/75 px-3.5 py-4 text-center text-xs leading-6 text-muted">
-              你在本图还没有已发布的观点节点，请切换到「新建行动并生成观点」。
+              你在本引文图还没有已发布的观点节点，请切换到「新建行动并生成观点」。
             </p>
           ) : (
             myExpressionNodes.map((node) => {

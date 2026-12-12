@@ -86,7 +86,7 @@ export function HighlightCandidates({ userUuid, active, selectedIds, full, onAdd
         <div className="min-w-0 flex-1">
           <SearchInput
             size="wide"
-            label="观点、图名或节点编号"
+            label="观点、引文图名或节点编号"
             value={input}
             onChange={setInput}
             onSubmit={() => submit(input)}

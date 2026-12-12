@@ -40,14 +40,14 @@ const detailTabs: Array<{ value: ActivityDetailTab; label: string; icon: typeof 
   { value: 'expressions', label: '观点', icon: MessageCircle },
   { value: 'problems', label: '问题', icon: Target },
   { value: 'actions', label: '行动', icon: Footprints },
-  { value: 'graphs', label: '图', icon: Network },
+  { value: 'graphs', label: '引文图', icon: Network },
 ]
 
 const searchConfigs: Record<SearchableDetailTab, { label: string; placeholder: string; unit: string }> = {
   expressions: { label: '观点', placeholder: '搜索观点标题或正文', unit: '条' },
   problems: { label: '问题', placeholder: '搜索问题标题或规则', unit: '个' },
   actions: { label: '行动', placeholder: '搜索行动正文或节点编号', unit: '条' },
-  graphs: { label: '图', placeholder: '搜索图名称或简介', unit: '个' },
+  graphs: { label: '引文图', placeholder: '搜索引文图名称或简介', unit: '个' },
 }
 
 const emptySearchMap: Record<SearchableDetailTab, string> = {

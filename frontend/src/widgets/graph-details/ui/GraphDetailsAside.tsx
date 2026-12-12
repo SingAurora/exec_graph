@@ -26,7 +26,7 @@ export function GraphDetailsAside({ description, descriptionMarkdown, createdAt,
     <aside className="min-w-0 grid gap-4 rounded-lg bg-soft p-4">
       {description && (
         <section>
-          <h4 className="text-xs font-normal leading-5 text-muted">图简介</h4>
+          <h4 className="text-xs font-normal leading-5 text-muted">引文图简介</h4>
           <div className="mt-2">
             {descriptionMarkdown ? <MarkdownContent markdown={description} showImageCaptions={false} allowLinks={false} imageVariant="compact" /> : <p className="whitespace-pre-wrap text-sm leading-[1.75] text-copy">{getPlainMarkdownText(description)}</p>}
           </div>

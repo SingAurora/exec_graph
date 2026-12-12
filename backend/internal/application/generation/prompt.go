@@ -121,7 +121,7 @@ func prompt(snapshot contextSnapshot, p Pending) ([]Message, error) {
 	}
 	rules := generationRulesFor(p.Mode)
 	if strings.TrimSpace(p.Prompt) != "" {
-		rules += "\n\n【本图提示词】\n" + strings.TrimSpace(p.Prompt) + "\n请在不违反公共边界、输出 JSON 和发布校验的前提下遵守本图提示词。"
+		rules += "\n\n【本引文图提示词】\n" + strings.TrimSpace(p.Prompt) + "\n请在不违反公共边界、输出 JSON 和发布校验的前提下遵守本引文图提示词。"
 	}
 	rules += "\n当前服务端快照：" + string(encoded)
 	messages := append([]Message{{Role: "system", Content: rules}}, p.Conversation.Messages...)

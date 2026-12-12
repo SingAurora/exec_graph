@@ -401,12 +401,12 @@ describe('PublicProfile', () => {
         }),
       ),
     )
-    expect(ownerEmptyHtml).toContain('新建图')
+    expect(ownerEmptyHtml).toContain('新建引文图')
     expect(ownerEmptyHtml).toContain('你还没有创建过引文图')
     expect(ownerEmptyHtml).not.toContain('管理行动图')
     const graphsTabPos = ownerEmptyHtml.indexOf('data-profile-subtab="graphs"')
-    const createGraphPos = ownerEmptyHtml.indexOf('新建图')
-    const graphSearchPos = ownerEmptyHtml.indexOf('placeholder="搜索图名称或简介"')
+    const createGraphPos = ownerEmptyHtml.indexOf('新建引文图')
+    const graphSearchPos = ownerEmptyHtml.indexOf('placeholder="搜索引文图名称或简介"')
     expect(createGraphPos).toBeGreaterThan(graphsTabPos)
     expect(graphSearchPos).toBeGreaterThan(createGraphPos)
     expect(ownerEmptyHtml).toContain('h-10 w-full px-3')
@@ -459,7 +459,7 @@ describe('PublicProfile', () => {
         }),
       ),
     )
-    expect(visitorHtml).not.toContain('新建图')
+    expect(visitorHtml).not.toContain('新建引文图')
     expect(visitorHtml).not.toContain('你还没有创建过引文图')
   })
 })

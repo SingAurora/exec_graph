@@ -32,10 +32,10 @@ export function GraphSearchResults({ graphs, actions, keyword, page, onSearch, o
   return (
     <section className="pt-6">
       <form className="flex items-center gap-3" onSubmit={(event) => { event.preventDefault(); onSearch(draft.trim()) }}>
-        <div className="min-w-0 flex-1"><DiscoverySearch label="图" value={draft} onChange={setDraft} size="wide" clearLabel="清除图搜索" onClear={() => { setDraft(''); onSearch('') }} /></div>
+        <div className="min-w-0 flex-1"><DiscoverySearch label="引文图" value={draft} onChange={setDraft} size="wide" clearLabel="清除引文图搜索" onClear={() => { setDraft(''); onSearch('') }} /></div>
         <button type="submit" className="quiet-button h-10">搜索</button>
       </form>
-      {keyword && <p className="mt-4 text-xs leading-5 text-muted">找到 {server ? result.data?.total ?? 0 : items.length} 个图</p>}
+      {keyword && <p className="mt-4 text-xs leading-5 text-muted">找到 {server ? result.data?.total ?? 0 : items.length} 个引文图</p>}
       {server && result.isLoading && <p className="empty-state">加载中…</p>}
       {server && result.error && <p className="empty-state">{result.error.message}</p>}
       <GraphList items={server ? items : items.slice((currentPage - 1) * pageSize, currentPage * pageSize)} searchQuery={keyword} onOpen={onOpenGraph} showEnd={currentPage === pageCount} />

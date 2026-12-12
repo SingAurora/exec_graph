@@ -334,7 +334,7 @@ describe('MarkReadButton', () => {
     expect(readAllPos).toBeGreaterThan(scrollPos)
     expect(panelPos).toBeGreaterThan(readAllPos)
     const tabs = [...followingHtml.matchAll(/<button[^>]*data-orientation="horizontal"[^>]*>[\s\S]*?<\/button>/g)]
-    expect(tabs.map(([markup]) => markup.replace(/<[^>]+>/g, '').replace(/\d+$/, ''))).toEqual(['观点', '问题', '引用', '用户', '图'])
+    expect(tabs.map(([markup]) => markup.replace(/<[^>]+>/g, '').replace(/\d+$/, ''))).toEqual(['观点', '问题', '引用', '用户', '引文图'])
   })
 
   test('hides footer metrics in ActionPostList and leaves citation search text unhighlighted', () => {

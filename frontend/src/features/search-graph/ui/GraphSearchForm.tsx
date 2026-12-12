@@ -16,7 +16,7 @@ const labels: Record<GraphSearchScope, string> = { expressions: '观点', action
 const placeholders: Record<GraphSearchScope, string> = {
   expressions: '搜索观点标题或正文',
   actions: '搜索行动正文或节点编号',
-  users: '搜索本图参与用户的昵称',
+  users: '搜索本引文图参与用户的昵称',
 }
 
 /** Renders category-specific criteria without sharing drafts or submitting on filter changes. */

@@ -180,7 +180,7 @@ export function ExpressionComposerModal({
         onOpenChange={onOpenChange}
         eyebrow={graph.title}
         title={revising ? '继续与固定 AI 对话修改观点' : '基于三前提与固定 AI 形成观点'}
-        description="选择个人行动依据与本图他人引用，在图的规范提示词下与固定 AI 对话生成最终观点。"
+        description="选择个人行动依据与本引文图他人引用，在引文图的规范提示词下与固定 AI 对话生成最终观点。"
         className="flex max-h-[90dvh] w-[min(100%-24px,1040px)] flex-col overflow-hidden p-5 sm:p-6"
       >
         <div className="mt-4 grid min-h-0 flex-1 grid-cols-1 gap-5 overflow-hidden lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
@@ -204,7 +204,7 @@ export function ExpressionComposerModal({
                 <div className="grid max-h-[260px] gap-3 overflow-y-auto border-t border-line/70 p-3.5 text-xs">
                   {/* 1. 图规范提示词 */}
                   <div>
-                    <p className="font-medium text-muted">1. 图观点规范</p>
+                    <p className="font-medium text-muted">1. 引文图观点规范</p>
                     <p className="mt-1 rounded bg-soft/70 px-2.5 py-1.5 leading-5 text-copy">
                       {graph.expressionPrompt?.trim() || '遵循真实行动依据与他人引文边界，清晰推导并给出可核验结论。'}
                     </p>
@@ -215,7 +215,7 @@ export function ExpressionComposerModal({
                     <div className="flex items-center justify-between">
                       <p className="inline-flex items-center gap-1 font-medium text-muted">
                         <Footprints size={12} />
-                        2. 选用我的行动依据（可跨图复用）
+                        2. 选用我的行动依据（可跨引文图复用）
                       </p>
                       <button
                         type="button"
@@ -257,11 +257,11 @@ export function ExpressionComposerModal({
                   <div>
                     <p className="inline-flex items-center gap-1 font-medium text-muted">
                       <Link2 size={12} />
-                      3. 引用本图他人的观点（暂不含本人观点）
+                      3. 引用本引文图他人的观点（暂不含本人观点）
                     </p>
                     <div className="mt-1.5 grid gap-1.5">
                       {citableOthers.length === 0 ? (
-                        <p className="text-muted">本图暂无其他作者的观点可引用。</p>
+                        <p className="text-muted">本引文图暂无其他作者的观点可引用。</p>
                       ) : (
                         citableOthers.map((other) => {
                           const picked = selectedCitations.find((c) => c.sourceExpressionUuid === other.uuid)

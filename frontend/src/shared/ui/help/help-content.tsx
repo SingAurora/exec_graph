@@ -5,7 +5,7 @@ export type HelpEntry = { title: string; content: ReactNode }
 
 export const HELP_CONTENT = {
   'graph-description': {
-    title: '图简介',
+    title: '引文图简介',
     content: <><p>支持 Markdown 加粗、列表、表情和图片。普通链接只显示文字，不能点击。</p><p>最多 512 字，包含 Markdown 标记和图片地址；首尾空白不计入。</p></>,
   },
   'profile-biography': {
@@ -17,8 +17,8 @@ export const HELP_CONTENT = {
     content: <p>背景和图例只影响你自己的浏览界面，修改后立即生效，并保存在当前浏览器。</p>,
   },
   'graph-directions': {
-    title: '图提示词',
-    content: <><p>默认提示词分别规定行动如何说明、观点如何解释行动与引用关系。</p><p>有编辑权限的人可以修改并保存；留空或恢复默认时使用平台默认提示词，保存后立即用于本图后续生成。</p></>,
+    title: '引文图提示词',
+    content: <><p>默认提示词分别规定行动如何说明、观点如何解释行动与引用关系。</p><p>有编辑权限的人可以修改并保存；留空或恢复默认时使用平台默认提示词，保存后立即用于本引文图后续生成。</p></>,
   },
   'overlay-demo': {
     title: '气泡浮层示例',
@@ -38,7 +38,7 @@ export const HELP_CONTENT = {
   },
   'action-workspace': {
     title: '行动',
-    content: <><p>这里直接填写本次实际行动，不经过 AI。空图时创建起始节点的行动；已有节点时可接续任意节点继续推进或分叉，只记录行动事实即可发布。</p><p>需要发表观点或引用他人观点时，发布后在节点里通过 AI 生成或修改观点。</p></>,
+    content: <><p>这里直接填写本次实际行动，不经过 AI。空引文图时创建起始节点的行动；已有节点时可接续任意节点继续推进或分叉，只记录行动事实即可发布。</p><p>需要发表观点或引用他人观点时，发布后在节点里通过 AI 生成或修改观点。</p></>,
   },
   'expression-workspace': {
     title: '观点的背景',

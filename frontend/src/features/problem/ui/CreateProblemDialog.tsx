@@ -153,7 +153,7 @@ export function CreateProblemDialog({ problem, returnFocusRef, onClose, onSubmit
     <Dialog
       open
       title={isEdit ? '编辑问题规则' : '发起问题'}
-      description="用 Markdown 写明规则。AI 会按这份规则评审本图内提交的回答。"
+      description="用 Markdown 写明规则。AI 会按这份规则评审本引文图内提交的回答。"
       className="max-h-[min(86dvh,720px)] w-[min(calc(100%-32px),560px)] overflow-y-auto rounded-lg p-[26px]"
       returnFocusRef={returnFocusRef}
       onOpenChange={(open) => {

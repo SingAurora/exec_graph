@@ -88,7 +88,7 @@ export function AppShell({
         publish: '记录行动',
         'action-archive': '形成过程',
         profile: '主页',
-        'graph-search': '搜索图'
+        'graph-search': '搜索引文图'
     }
 
     const isGraphView = activeView === 'graph'

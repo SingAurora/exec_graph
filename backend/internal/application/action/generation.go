@@ -17,7 +17,7 @@ func validateGeneration(g Generation, actorID string) error {
 	}
 	for _, source := range g.Sources {
 		if source.GraphID != g.GraphID {
-			return fault.New(fault.Conflict, "生成来源跨越图边界")
+			return fault.New(fault.Conflict, "生成来源跨越引文图边界")
 		}
 	}
 	bad := func() error {

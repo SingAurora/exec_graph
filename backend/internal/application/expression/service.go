@@ -118,7 +118,7 @@ func (s *Service) Generate(ctx context.Context, userUUID string, input GenerateI
 			return GenerateResult{}, fault.New(fault.Forbidden, "只能修改自己的观点")
 		}
 		if found.GraphUUID != input.GraphUUID {
-			return GenerateResult{}, fault.New(fault.Invalid, "观点不属于当前图")
+			return GenerateResult{}, fault.New(fault.Invalid, "观点不属于当前引文图")
 		}
 		existing = &found
 		v := found.UUID
@@ -242,7 +242,7 @@ func (s *Service) Update(ctx context.Context, userUUID string, input UpdateInput
 		return ExpressionView{}, fault.New(fault.Forbidden, "只能修改自己的观点")
 	}
 	if existing.GraphUUID != gen.GraphUUID {
-		return ExpressionView{}, fault.New(fault.Invalid, "生成记录与观点所属图不一致")
+		return ExpressionView{}, fault.New(fault.Invalid, "生成记录与观点所属引文图不一致")
 	}
 	if _, _, err := s.validateCitations(ctx, existing.GraphUUID, userUUID, &existing, gen.Citations); err != nil {
 		return ExpressionView{}, err
@@ -349,7 +349,7 @@ func (s *Service) validateCitations(ctx context.Context, graphUUID, authorUUID s
 	for _, item := range clean {
 		src, ok := byID[item.SourceExpressionUUID]
 		if !ok {
-			return nil, nil, fault.New(fault.Invalid, "只能引用本图内已存在的观点")
+			return nil, nil, fault.New(fault.Invalid, "只能引用本引文图内已存在的观点")
 		}
 		if src.AuthorUUID == authorUUID {
 			return nil, nil, fault.New(fault.Invalid, "暂不支持引用自己的观点，请引用他人的观点")

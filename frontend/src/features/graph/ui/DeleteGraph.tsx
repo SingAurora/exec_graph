@@ -26,7 +26,7 @@ export function DeleteGraph({ title, nodeCount, onDelete, disabledReason }: Dele
     setSaving(true)
     try {
       if (await onDelete(expectedNodeCount)) setConfirmationCount(undefined)
-      else showToast({ kind: 'error', message: '图状态已变化或无删除权限，请重新确认后重试' })
+      else showToast({ kind: 'error', message: '引文图状态已变化或无删除权限，请重新确认后重试' })
     } catch (error) { showToast({ kind: 'error', message: error instanceof Error ? error.message : '删除失败，请重试' }) }
     finally { setSaving(false) }
   }
@@ -39,14 +39,14 @@ export function DeleteGraph({ title, nodeCount, onDelete, disabledReason }: Dele
       </div>
       <AlertDialog.Root open={confirmationCount !== undefined && !disabledReason} onOpenChange={(open) => { if (!open && !saving) setConfirmationCount(undefined) }}>
         {disabledReason ? <Tooltip content={disabledReason}>
-          <span className="inline-flex cursor-not-allowed rounded-md" tabIndex={0} title={`删除图：${disabledReason}`}>
-            <button className="quiet-button pointer-events-none !text-coral" type="button" disabled><Trash2 size={16} />删除图</button>
+          <span className="inline-flex cursor-not-allowed rounded-md" tabIndex={0} title={`删除引文图：${disabledReason}`}>
+            <button className="quiet-button pointer-events-none !text-coral" type="button" disabled><Trash2 size={16} />删除引文图</button>
           </span>
         </Tooltip> : <AlertDialog.Trigger asChild>
           <button className="quiet-button !text-coral" type="button" disabled={saving} onClick={(event) => {
             if (nodeCount === 0) { event.preventDefault(); remove(0) }
             else setConfirmationCount(nodeCount)
-          }}><Trash2 size={16} />删除图</button>
+          }}><Trash2 size={16} />删除引文图</button>
         </AlertDialog.Trigger>}
         <AlertDialog.Portal>
           <AlertDialog.Overlay className="fixed inset-0 z-50 bg-black/35 backdrop-blur-[2px]" />

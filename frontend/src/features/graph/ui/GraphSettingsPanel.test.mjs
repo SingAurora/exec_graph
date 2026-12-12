@@ -87,8 +87,8 @@ describe('GraphSettingsPanel & DeleteGraph rendering', () => {
       onSave() {},
     }))
 
-    expect(html).toContain('仅图主和主要贡献者可修改图基本信息与提示词')
-    expect(html).toContain('图级提示词当前只读')
+    expect(html).toContain('仅创建者和主要贡献者可修改引文图基本信息与提示词')
+    expect(html).toContain('引文图提示词当前只读')
     expect(html).not.toContain('>基本信息<')
     expect(html).not.toContain('id="graph-title"')
   })

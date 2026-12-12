@@ -42,7 +42,7 @@ func normalizePrompt(value *string) (*string, bool) {
 func (s *Service) Create(ctx context.Context, actor identity.Actor, key string, input CreateGraphInput) (catalogue.GraphView, error) {
 	var out catalogue.GraphView
 	if !validText(input.Title, input.Description) {
-		return out, fault.New(fault.Invalid, "图名称或简介长度不合法")
+		return out, fault.New(fault.Invalid, "引文图名称或简介长度不合法")
 	}
 	input.Title, input.Description = strings.TrimSpace(input.Title), strings.TrimSpace(input.Description)
 	err := s.store.Within(ctx, actor, func(tx Transaction) error {
@@ -61,7 +61,7 @@ func (s *Service) Create(ctx context.Context, actor identity.Actor, key string, 
 func (s *Service) Update(ctx context.Context, actor identity.Actor, input UpdateGraphInput) (catalogue.GraphView, error) {
 	var out catalogue.GraphView
 	if !id.Valid(input.GraphID) || input.ExpectedVersion == 0 || !validText(input.Title, input.Description) {
-		return out, fault.New(fault.Invalid, "图资料或版本不合法")
+		return out, fault.New(fault.Invalid, "引文图资料或版本不合法")
 	}
 	var ok bool
 	if input.ExpressionPrompt, ok = normalizePrompt(input.ExpressionPrompt); !ok {
@@ -74,10 +74,10 @@ func (s *Service) Update(ctx context.Context, actor identity.Actor, input Update
 			return err
 		}
 		if current.View.OwnerID != actor.UserID && !slices.Contains(current.TopContributorIDs, actor.UserID) {
-			return fault.New(fault.Forbidden, "没有编辑此图的权限")
+			return fault.New(fault.Forbidden, "没有编辑此引文图的权限")
 		}
 		if current.View.Version != input.ExpectedVersion {
-			return fault.New(fault.Conflict, "图资料已变化，请刷新后重试")
+			return fault.New(fault.Conflict, "引文图资料已变化，请刷新后重试")
 		}
 		if input.ExpressionPrompt == nil {
 			value := current.View.ExpressionPrompt
@@ -122,15 +122,15 @@ func (s *Service) Delete(ctx context.Context, actor identity.Actor, input Delete
 			return err
 		}
 		if current.View.OwnerID != actor.UserID {
-			return fault.New(fault.Forbidden, "只有独自参与此图的用户可以删除")
+			return fault.New(fault.Forbidden, "只有独自参与此引文图的用户可以删除")
 		}
 		for _, user := range current.View.ParticipantIDs {
 			if user != actor.UserID {
-				return fault.New(fault.Forbidden, "已有其他用户参与，不能删除此图")
+				return fault.New(fault.Forbidden, "已有其他用户参与，不能删除此引文图")
 			}
 		}
 		if current.View.Version != input.ExpectedVersion || current.NodeCount != *input.ExpectedNodeCount {
-			return fault.New(fault.Conflict, "图资料或节点数量已变化，请重新确认删除")
+			return fault.New(fault.Conflict, "引文图资料或节点数量已变化，请重新确认删除")
 		}
 		return tx.Delete(input.GraphID)
 	})
