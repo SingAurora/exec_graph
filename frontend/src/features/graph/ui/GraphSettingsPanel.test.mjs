@@ -62,7 +62,7 @@ describe('graph settings form state helpers', () => {
 })
 
 describe('GraphSettingsPanel & DeleteGraph rendering', () => {
-  test('renders side-by-side images, grouped sections, and disabled save/reset buttons before edits', () => {
+  test('renders split image/form layout with stacked avatar & cover editors and default buttons', () => {
     const html = wrap(createElement(GraphSettingsPanel, {
       graph: baseGraph,
       canEdit: true,
@@ -70,14 +70,35 @@ describe('GraphSettingsPanel & DeleteGraph rendering', () => {
     }))
 
     expect(html).not.toContain('>图设置<')
+    expect(html).toContain('引文图形象')
     expect(html).toContain('基本信息')
     expect(html).toContain('观点提示词')
-    expect(html).toContain('flex flex-wrap items-start gap-x-6 gap-y-4')
-    expect(html).toContain('图头像')
-    expect(html).toContain('背景图')
+    expect(html).toContain('引文图头像')
+    expect(html).toContain('引文图头图')
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>.*使用文字头像<\/button>/)
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>.*使用默认头图<\/button>/)
     expect(html).toMatch(/<button[^>]*disabled=""[^>]*>重置<\/button>/)
     expect(html).toMatch(/<button[^>]*disabled=""[^>]*>保存<\/button>/)
     expect(html).not.toContain('/40')
+  })
+
+  test('enables text avatar and default cover buttons when custom images are set', () => {
+    const html = wrap(createElement(GraphSettingsPanel, {
+      graph: {
+        ...baseGraph,
+        avatar: 'https://example.com/graph-avatar.png',
+        backgroundImage: 'https://example.com/graph-cover.png',
+      },
+      canEdit: true,
+      onSave() {},
+    }))
+
+    expect(html).toContain('自定义头像')
+    expect(html).toContain('自定义头图')
+    expect(html).toContain('更换头像')
+    expect(html).toContain('更换头图')
+    expect(html).not.toMatch(/<button[^>]*disabled=""[^>]*>.*使用文字头像<\/button>/)
+    expect(html).not.toMatch(/<button[^>]*disabled=""[^>]*>.*使用默认头图<\/button>/)
   })
 
   test('shows permission explanation for non-editable participants', () => {

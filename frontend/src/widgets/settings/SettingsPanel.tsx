@@ -78,67 +78,116 @@ export function SettingsPanel({profile, onSave}: SettingsPanelProps) {
                     })}
                 </TabsList>
                 <TabsContent value="profile" keepMounted>
-                    <div className="mt-7 grid grid-cols-[minmax(130px,1fr)_minmax(0,460px)] items-start gap-8">
-                        <div><h2 className="text-base font-semibold">公开资料</h2></div>
-                        <form className="grid gap-5" onSubmit={saveProfile}>
-                            <fieldset className="contents" disabled={saving}>
-                                <ProfileBackgroundEditor label="主页形象" value={draft.backgroundImage}
-                                                         onChange={(image) => update('backgroundImage', image)}
-                                                         onLoadingChange={setBackgroundLoading}
-                                                         avatar={<AvatarEditor value={draft.avatar} fallback={draft.name.slice(0, 1)}
-                                                                               onChange={(avatar) => update('avatar', avatar)}/>}/>
-                                <label className="form-field">
-                                    <span>昵称</span>
-                                    <input className="form-input" required value={draft.name}
-                                           onChange={(event) => update('name', stripUnsafeTextCharacters(event.target.value))}
-                                           placeholder="昵称"/>
-                                    {nameError && <span className="text-xs text-coral">{nameError}</span>}
-                                </label>
-                                <div className="form-ield">
-                                    <span>性别</span>
-                                    <Select
-                                        className="!h-10 w-full !border !border-line !bg-surface !text-sm !font-normal" label="性别"
-                                        value={draft.gender} onValueChange={(value) => update('gender', value as UserProfile['gender'])}
-                                        options={[{
-                                            value: 'male',
-                                            label: <span className="inline-flex items-center gap-1.5"><GenderMark gender="male"/>男</span>
-                                        }, {
-                                            value: 'female',
-                                            label: <span className="inline-flex items-center gap-1.5"><GenderMark gender="female"/>女</span>
-                                        }, {value: 'unknown', label: '不展示'}]}/>
-                                </div>
-                                <div className="form-field">
-                                    <span>所在地</span>
-                                    <MainlandLocationSelect value={draft.location}
-                                                            disabled={saving}
-                                                            onChange={(location) => update('location', location)}/>
-                                </div>
-                                <div className="form-field">
-                                    <div className="flex items-center gap-1">
-                                        <label htmlFor="profile-biography">个人简介</label>
-                                        <HelpPopover name="profile-biography" />
+                    <form className="mt-6" onSubmit={saveProfile}>
+                        <fieldset className="contents" disabled={saving}>
+                            <div className="grid grid-cols-[minmax(280px,340px)_minmax(0,1fr)] items-start gap-8 max-[860px]:grid-cols-1 max-[860px]:gap-6">
+                                <section className="grid gap-5 rounded-xl border border-line/80 bg-surface p-5">
+                                    <h2 className="text-sm font-semibold text-ink">个人形象</h2>
+                                    <AvatarEditor
+                                        label="个人头像"
+                                        value={draft.avatar}
+                                        fallback={draft.name.slice(0, 1)}
+                                        onChange={(avatar) => update('avatar', avatar)}
+                                    />
+                                    <div className="border-t border-line/70 pt-5">
+                                        <ProfileBackgroundEditor
+                                            label="主页头图"
+                                            value={draft.backgroundImage}
+                                            onChange={(image) => update('backgroundImage', image)}
+                                            onLoadingChange={setBackgroundLoading}
+                                        />
                                     </div>
-                                    <textarea id="profile-biography" className="form-input min-h-36 max-h-72 resize-y overflow-y-auto leading-6" rows={5}
-                                              value={draft.bio} onChange={(event) => update('bio', event.target.value)}
-                                              placeholder={BIO_INPUT_PLACEHOLDER}/>
-                                    <div className="flex items-center justify-between gap-3 text-xs leading-5">
-                                        <span className="text-coral">{bioError}</span>
-                                        <span
-                                            className={`shrink-0 tabular-nums ${bioError ? 'text-coral' : 'text-muted'}`}>{bioLength}/{PROFILE_BIO_LIMIT}</span>
+                                </section>
+                                <section className="grid max-w-[560px] gap-5">
+                                    <h2 className="text-sm font-semibold text-ink">公开资料</h2>
+                                    <label className="form-field">
+                                        <span>昵称</span>
+                                        <input
+                                            className="form-input"
+                                            required
+                                            value={draft.name}
+                                            onChange={(event) => update('name', stripUnsafeTextCharacters(event.target.value))}
+                                            placeholder="昵称"
+                                        />
+                                        {nameError && <span className="text-xs text-coral">{nameError}</span>}
+                                    </label>
+                                    <div className="form-field">
+                                        <span>性别</span>
+                                        <Select
+                                            className="!h-10 w-full !border !border-line !bg-surface !text-sm !font-normal"
+                                            label="性别"
+                                            value={draft.gender}
+                                            onValueChange={(value) => update('gender', value as UserProfile['gender'])}
+                                            options={[
+                                                {
+                                                    value: 'male',
+                                                    label: <span className="inline-flex items-center gap-1.5"><GenderMark gender="male"/>男</span>,
+                                                },
+                                                {
+                                                    value: 'female',
+                                                    label: <span className="inline-flex items-center gap-1.5"><GenderMark gender="female"/>女</span>,
+                                                },
+                                                {value: 'unknown', label: '不展示'},
+                                            ]}
+                                        />
                                     </div>
-                                    <div className="flex items-center gap-2 text-xs leading-5 text-muted"><Switch id="profile-bio-markdown" checked={draft.bioMarkdown ?? false} onCheckedChange={(checked) => update('bioMarkdown', checked)} /><label htmlFor="profile-bio-markdown">Markdown格式</label></div>
-                                </div>
-                                <div className="flex justify-end gap-2">
-                                    <button className="quiet-button" type="button"
-                                            disabled={saving || backgroundLoading} onClick={resetProfile}>重置
-                                    </button>
-                                    <button className="primary-button" type="submit"
-                                            disabled={Boolean(nameError) || Boolean(bioError) || backgroundLoading}>保存资料
-                                    </button>
-                                </div>
-                            </fieldset>
-                        </form>
-                    </div>
+                                    <div className="form-field">
+                                        <span>所在地</span>
+                                        <MainlandLocationSelect
+                                            value={draft.location}
+                                            disabled={saving}
+                                            onChange={(location) => update('location', location)}
+                                        />
+                                    </div>
+                                    <div className="form-field">
+                                        <div className="flex items-center gap-1">
+                                            <label htmlFor="profile-biography">个人简介</label>
+                                            <HelpPopover name="profile-biography" />
+                                        </div>
+                                        <textarea
+                                            id="profile-biography"
+                                            className="form-input min-h-36 max-h-72 resize-y overflow-y-auto leading-6"
+                                            rows={5}
+                                            value={draft.bio}
+                                            onChange={(event) => update('bio', event.target.value)}
+                                            placeholder={BIO_INPUT_PLACEHOLDER}
+                                        />
+                                        <div className="flex items-center justify-between gap-3 text-xs leading-5">
+                                            <span className="text-coral">{bioError}</span>
+                                            <span className={`shrink-0 tabular-nums ${bioError ? 'text-coral' : 'text-muted'}`}>
+                                                {bioLength}/{PROFILE_BIO_LIMIT}
+                                            </span>
+                                        </div>
+                                        <div className="flex items-center gap-2 text-xs leading-5 text-muted">
+                                            <Switch
+                                                id="profile-bio-markdown"
+                                                checked={draft.bioMarkdown ?? false}
+                                                onCheckedChange={(checked) => update('bioMarkdown', checked)}
+                                            />
+                                            <label htmlFor="profile-bio-markdown">Markdown格式</label>
+                                        </div>
+                                    </div>
+                                    <div className="flex justify-end gap-2">
+                                        <button
+                                            className="quiet-button"
+                                            type="button"
+                                            disabled={saving || backgroundLoading}
+                                            onClick={resetProfile}
+                                        >
+                                            重置
+                                        </button>
+                                        <button
+                                            className="primary-button"
+                                            type="submit"
+                                            disabled={Boolean(nameError) || Boolean(bioError) || backgroundLoading}
+                                        >
+                                            保存资料
+                                        </button>
+                                    </div>
+                                </section>
+                            </div>
+                        </fieldset>
+                    </form>
                 </TabsContent>
                 <TabsContent value="account" keepMounted>
                     <AccountSecurity email={profile.email}/>
