@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronUp, Footprints, Link2, MessageSquareText, Sparkles, Trash2 } from 'lucide-react'
+import { ChevronDown, ChevronUp, Footprints, Link2, MessageSquareText, Sparkles, Target, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -154,18 +154,18 @@ export function ExpressionDetailBody({
             <button
               type="button"
               onClick={() => onOpenProblem(data.problem!.uuid)}
-              className="inline-flex cursor-pointer items-center gap-1 border-0 bg-transparent p-0 font-medium text-signal hover:underline"
+              className="inline-flex cursor-pointer items-center gap-1.5 border-0 bg-transparent p-0 font-medium text-signal hover:underline"
             >
-              <span>#</span>
+              <Target size={13} className="shrink-0" />
               <span>{data.problem.title}</span>
             </button>
           ) : (
             <a
               href={`#graph?${new URLSearchParams({ graphUuid: data.graphUuid, problemUuid: data.problem.uuid }).toString()}`}
               onClick={onNavigateAway}
-              className="inline-flex items-center gap-1 font-medium text-signal hover:underline"
+              className="inline-flex items-center gap-1.5 font-medium text-signal hover:underline"
             >
-              <span>#</span>
+              <Target size={13} className="shrink-0" />
               <span>{data.problem.title}</span>
             </a>
           )}

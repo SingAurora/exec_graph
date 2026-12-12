@@ -1,4 +1,4 @@
-import { Footprints, Link2 } from 'lucide-react'
+import { Footprints, Link2, Target } from 'lucide-react'
 import type { ExpressionView } from '../model/types'
 import { GraphContextLink } from '../../graph/ui/GraphContextLink'
 import { ProfilePreview } from '../../profile/ui/ProfilePreview'
@@ -77,10 +77,10 @@ export function ExpressionListRow({ expression, searchQuery, showGraphLink = tru
           {expression.problem ? (
             <a
               href={`#graph?${new URLSearchParams({ graphUuid: expression.graphUuid, problemUuid: expression.problem.uuid }).toString()}`}
-              className="pointer-events-auto relative z-10 inline-flex min-w-0 max-w-full items-center gap-0.5 rounded-sm text-muted transition-colors hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+              className="pointer-events-auto relative z-10 inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-sm text-muted transition-colors hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
               title={`查看问题：${expression.problem.title}`}
             >
-              <span className="shrink-0 opacity-75">#</span>
+              <Target size={12} className="shrink-0" />
               <span className="truncate">{expression.problem.title}</span>
             </a>
           ) : (

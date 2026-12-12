@@ -39,9 +39,11 @@ describe('ExpressionListRow graph & problem ordering', () => {
     expect(graphIndex).toBeGreaterThan(-1)
     expect(problemIndex).toBeGreaterThan(graphIndex)
 
-    const problemLink = html.match(/<a[^>]*problemUuid=prob-1[^>]*>/)?.[0] ?? ''
+    const problemLink = html.match(/<a[^>]*problemUuid=prob-1[\s\S]*?<\/a>/)?.[0] ?? ''
     expect(problemLink).toContain('text-muted')
     expect(problemLink).toContain('hover:text-signal')
     expect(problemLink).not.toMatch(/(?<![:-])text-signal\b/)
+    expect(problemLink).toContain('<svg')
+    expect(problemLink).not.toContain('>#<')
   })
 })

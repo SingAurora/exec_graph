@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, type ReactNode } from 'react'
-import { Footprints, Link2, UserRound } from 'lucide-react'
+import { Footprints, Link2, Target, UserRound } from 'lucide-react'
 import { observeListEnd, useInfiniteList } from '../../../shared/lib/useInfiniteList'
 import { getActionExpression, getActionExpressionOrigin } from '../../../entities/action/lib/expressions'
 import { getActionContextIds } from '../../../entities/action/lib/graph'
@@ -124,20 +124,20 @@ function ActionPostItem({ node, contextCount, citationCount, unread, actions, us
             {problemTag && (
               <a
                 href={`#graph?${new URLSearchParams({ graphUuid: node.graphUuid, problemUuid: problemTag.uuid }).toString()}`}
-                className="pointer-events-auto relative z-10 inline-flex min-w-0 max-w-full items-center gap-0.5 rounded-sm text-muted transition-colors hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+                className="pointer-events-auto relative z-10 inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-sm text-muted transition-colors hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
                 title={`查看问题：${problemTag.title}`}
               >
-                <span className="shrink-0 opacity-75">#</span>
+                <Target size={12} className="shrink-0" />
                 <span className="truncate">{problemTag.title}</span>
               </a>
             )}
           </> : problemTag ? (
             <a
               href={`#graph?${new URLSearchParams({ graphUuid: node.graphUuid, problemUuid: problemTag.uuid }).toString()}`}
-              className="pointer-events-auto relative z-10 inline-flex min-w-0 max-w-full items-center gap-0.5 rounded-sm text-muted transition-colors hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+              className="pointer-events-auto relative z-10 inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-sm text-muted transition-colors hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
               title={`查看问题：${problemTag.title}`}
             >
-              <span className="shrink-0 opacity-75">#</span>
+              <Target size={12} className="shrink-0" />
               <span className="truncate">{problemTag.title}</span>
             </a>
           ) : (
