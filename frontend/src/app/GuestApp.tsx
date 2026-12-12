@@ -62,23 +62,25 @@ export function GuestApp({ remoteFeed = false }: GuestAppProps) {
             发现
           </a>
         </nav>
-        {isGraphRoute && selectedGraph && (
-          <div className="my-4 min-h-0 flex-1 overflow-y-auto overscroll-contain">
-            <GraphDetailsAside
-              description={selectedGraph.description}
-              descriptionMarkdown={Boolean(selectedGraph.descriptionMarkdown)}
-              createdAt={selectedGraph.createdAt}
-              participantUuids={selectedGraph.participantUuids ?? []}
-              users={users}
-            />
-          </div>
-        )}
-        <div className="mt-auto shrink-0 grid gap-3">
-          <button className="primary-button w-full" type="button" onClick={login} title="登录引序">
+        <div className="mt-4 flex min-h-0 flex-1 flex-col justify-end gap-3">
+          {isGraphRoute && selectedGraph && (
+            <div className="min-h-0 overflow-y-auto overscroll-contain">
+              <GraphDetailsAside
+                description={selectedGraph.description}
+                descriptionMarkdown={Boolean(selectedGraph.descriptionMarkdown)}
+                createdAt={selectedGraph.createdAt}
+                participantUuids={selectedGraph.participantUuids ?? []}
+                users={users}
+              />
+            </div>
+          )}
+          <button className="primary-button w-full shrink-0" type="button" onClick={login} title="登录引序">
             <LogIn size={15} />
             登录
           </button>
-          <SiteFooter />
+          <div className="shrink-0">
+            <SiteFooter />
+          </div>
         </div>
       </aside>
       {/* ── 主内容区 ── */}

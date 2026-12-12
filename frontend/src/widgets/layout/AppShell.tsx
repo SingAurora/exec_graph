@@ -21,7 +21,7 @@ type AppShellProps = {
     backAction?: { label: string; onBack: () => void }
     /** 图详情页使用图名称作为标题。 */
     graphTitle?: string
-    /** 左侧边栏在全局导航下方、个人资料卡上方的上下文插槽（如引文图简介卡）。 */
+    /** 左侧边栏底部的上下文卡片（如引文图简介卡）；传入时替换默认个人资料卡。 */
     sidebarExtra?: ReactNode
     /** 当前业务页面；由 App 按路由决定具体内容。 */
     children: ReactNode
@@ -112,15 +112,16 @@ export function AppShell({
                         className={'flex items-center gap-3 rounded-lg px-3 py-3 text-[15px] font-medium transition hover:bg-soft hover:text-ink ' + (globalView === view ? 'bg-soft font-semibold text-signal' : 'text-muted')}
                         href={'#' + view} key={view}><Icon size={19} strokeWidth={1.8}/>{label}</a>)}
                 </nav>
-                {sidebarExtra && (
-                    <div className="my-4 min-h-0 flex-1 overflow-y-auto overscroll-contain">
-                        {sidebarExtra}
-                    </div>
-                )}
-                {/* 底部：加载时隐藏资料卡和退出，只保留主题切换。 */}
-                <div className="mt-auto shrink-0 grid gap-3">
-                    {!loading && profile && profileStats && <SidebarProfileCard profile={profile} stats={profileStats}/>}
-                    <div className={loading ? 'grid gap-[7px]' : 'grid grid-cols-2 gap-1.5'}>
+                {/* 底部：传入上下文卡片时替换默认个人资料卡，超长时内部滚动不顶出操作栏。 */}
+                <div className="mt-4 flex min-h-0 flex-1 flex-col justify-end gap-3">
+                    {sidebarExtra ? (
+                        <div className="min-h-0 overflow-y-auto overscroll-contain">
+                            {sidebarExtra}
+                        </div>
+                    ) : (
+                        !loading && profile && profileStats && <SidebarProfileCard profile={profile} stats={profileStats}/>
+                    )}
+                    <div className={'shrink-0 ' + (loading ? 'grid gap-[7px]' : 'grid grid-cols-2 gap-1.5')}>
                         <button
                             className="inline-flex min-h-[32px] items-center justify-center gap-1.5 rounded-md bg-transparent px-2 py-1.5 text-xs font-medium text-muted transition hover:bg-soft hover:text-signal"
                             type="button" onClick={toggleTheme}><span className="inline-flex">{theme === 'dark' ? <Sun size={14}/> :
