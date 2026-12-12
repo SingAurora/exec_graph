@@ -79,7 +79,7 @@ export function PersonalActionDetail({ actionUuid, currentUserUuid, onBack, onOp
 
   if (detail.isLoading) {
     return (
-      <section className="max-w-[780px] pt-6 pb-16">
+      <section className="w-full pt-6 pb-16">
         <ListSkeleton rows={4} />
       </section>
     )
@@ -87,7 +87,7 @@ export function PersonalActionDetail({ actionUuid, currentUserUuid, onBack, onOp
 
   if (detail.isError || !detail.data) {
     return (
-      <section className="max-w-[780px] pt-6 pb-16">
+      <section className="w-full pt-6 pb-16">
         <div className="empty-state">
           <p>{detail.error instanceof Error ? detail.error.message : '行动记录不存在或已删除'}</p>
           <button type="button" className="quiet-button" onClick={onBack}>返回上一页</button>
@@ -108,7 +108,7 @@ export function PersonalActionDetail({ actionUuid, currentUserUuid, onBack, onOp
   const updatedDiffers = action.updatedAt && action.updatedAt !== action.createdAt
 
   return (
-    <article className="max-w-[780px] pt-6 pb-16">
+    <article className="w-full pt-6 pb-16">
       <header className="border-b border-line/70 pb-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <h1 className="min-w-0 flex-1 text-2xl font-semibold leading-[1.45] tracking-[-.025em] wrap-break-word text-ink">

@@ -40,9 +40,9 @@ export function GuestApp({ remoteFeed = false }: GuestAppProps) {
   const isGraphRoute = route === 'graph' && Boolean(selectedGraph)
 
   return (
-    <div className={isGraphRoute
-      ? 'relative isolate mx-auto grid h-dvh min-h-[600px] w-[min(1360px,calc(100%-72px))] grid-cols-[224px_minmax(0,1040px)] gap-[52px] overflow-hidden max-[1000px]:h-auto max-[1000px]:min-h-screen max-[1000px]:w-[min(960px,calc(100%-48px))] max-[1000px]:grid-cols-[190px_minmax(0,1fr)] max-[1000px]:gap-[36px] max-[1000px]:overflow-visible'
-      : 'relative isolate mx-auto grid min-h-screen w-[min(1200px,calc(100%-72px))] grid-cols-[224px_minmax(0,880px)] gap-[62px] max-[1000px]:w-[min(920px,calc(100%-48px))] max-[1000px]:grid-cols-[190px_minmax(0,1fr)] max-[1000px]:gap-[38px]'}>
+    <div className={'relative isolate mx-auto grid w-[min(1360px,calc(100%-72px))] grid-cols-[224px_minmax(0,1040px)] gap-[52px] max-[1000px]:w-[min(960px,calc(100%-48px))] max-[1000px]:grid-cols-[190px_minmax(0,1fr)] max-[1000px]:gap-[36px] ' + (isGraphRoute
+      ? 'h-dvh min-h-[600px] overflow-hidden max-[1000px]:h-auto max-[1000px]:min-h-screen max-[1000px]:overflow-visible'
+      : 'min-h-screen')}>
       <AppBackdrop />
       {/* ── 左侧固定栏：品牌、公开导航、轻量登录入口与站点备案 ── */}
       <aside className="sticky top-0 flex h-screen flex-col py-[30px] pb-6">

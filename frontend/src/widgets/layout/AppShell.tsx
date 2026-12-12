@@ -94,11 +94,11 @@ export function AppShell({
     const isGraphView = activeView === 'graph'
 
     return (
-        // 两栏布局：左侧固定导航，右侧是可滚动的主内容区；图详情页略放宽主区容纳「左图 + 右内容」。
+        // 两栏布局：左侧固定导航，右侧为主内容区；全站保持统一的左右宽度，仅引文图详情页锁定视口高度。
         <div
-            className={isGraphView
-                ? 'relative isolate mx-auto grid h-dvh min-h-[600px] w-[min(1360px,calc(100%-72px))] grid-cols-[224px_minmax(0,1040px)] gap-[52px] overflow-hidden max-[1000px]:h-auto max-[1000px]:min-h-screen max-[1000px]:w-[min(960px,calc(100%-48px))] max-[1000px]:grid-cols-[190px_minmax(0,1fr)] max-[1000px]:gap-[36px] max-[1000px]:overflow-visible'
-                : 'relative isolate mx-auto grid min-h-screen w-[min(1200px,calc(100%-72px))] grid-cols-[224px_minmax(0,880px)] gap-[62px] max-[1000px]:w-[min(920px,calc(100%-48px))] max-[1000px]:grid-cols-[190px_minmax(0,1fr)] max-[1000px]:gap-[38px]'}>
+            className={'relative isolate mx-auto grid w-[min(1360px,calc(100%-72px))] grid-cols-[224px_minmax(0,1040px)] gap-[52px] max-[1000px]:w-[min(960px,calc(100%-48px))] max-[1000px]:grid-cols-[190px_minmax(0,1fr)] max-[1000px]:gap-[36px] ' + (isGraphView
+                ? 'h-dvh min-h-[600px] overflow-hidden max-[1000px]:h-auto max-[1000px]:min-h-screen max-[1000px]:overflow-visible'
+                : 'min-h-screen')}>
             <AppBackdrop/>
             {/* ── 左侧栏：品牌、全局导航、资料与账户操作 ── */}
             <aside className="sticky top-0 flex h-screen flex-col py-[30px] pb-6">
