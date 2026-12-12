@@ -15,7 +15,6 @@ import type { ProblemFeedSort, ProblemView } from '../../../entities/problem/mod
 import { ProblemSortFilter } from '../../../entities/problem/ui/ProblemSortFilter'
 import type { DiscoveryUser } from '../../../entities/profile/api/profiles'
 import type { UserProfile } from '../../../entities/profile/model/types'
-import { useAuthStore } from '../../../features/auth/model/auth-store'
 import { searchDiscoveryExpressions } from '../../../features/search-discovery/lib/search'
 import { DiscoverySearch } from '../../../features/search-discovery/ui/DiscoverySearch'
 import { firstLevelPageCache, useRefreshOnActivate } from '../../../shared/lib/query-cache'
@@ -26,7 +25,6 @@ import { ListEnd } from '../../../shared/ui/ListEnd'
 import { ListSkeleton } from '../../../shared/ui/ListSkeleton'
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from '../../../shared/ui/tabs/Tabs'
 import { ActionPostList } from '../../action-posts/ui/ActionPostList'
-import { ExpressionDetailModal } from '../../expression-detail/ui/ExpressionDetailModal'
 import { DiscoveryProblemList } from './DiscoveryProblemList'
 import { RecentGraphsAside } from './RecentGraphsAside'
 import { RecentUsersAside } from './RecentUsersAside'
@@ -39,7 +37,7 @@ type Props = {
   graphs: Graph[]
   users: UserProfile[]
   active: boolean
-  onOpenNode: (node: ActionNode, mode: ActionDocumentMode) => void
+  onOpenNode: (node: Pick<ActionNode, 'graphUuid' | 'uuid'>, mode: ActionDocumentMode) => void
   onOpenExpression?: (graphUuid: string, nodeUuid: string) => void
   onOpenGraph: (id: string) => void
   onOpenProblem?: (graphUuid: string, problemUuid: string) => void
@@ -57,6 +55,7 @@ export function Discovery({
   users,
   active,
   onOpenNode,
+  onOpenExpression,
   onOpenGraph,
   onOpenProblem,
   showAside = true,
@@ -70,8 +69,6 @@ export function Discovery({
   const [problemQuery, setProblemQuery] = useState('')
   const [submittedProblemQuery, setSubmittedProblemQuery] = useState('')
   const [problemSort, setProblemSort] = useState<ProblemFeedSort>('recent')
-  const currentUserUuid = useAuthStore((state) => state.user?.uuid ?? '')
-  const [readingExprUuid, setReadingExprUuid] = useState<string | null>(null)
   const exprEndRef = useRef<HTMLParagraphElement>(null)
 
   const {
@@ -280,7 +277,10 @@ export function Discovery({
                             key={expr.uuid}
                             expression={expr}
                             searchQuery={submittedQuery}
-                            onOpen={(item) => setReadingExprUuid(item.uuid)}
+                            onOpen={(item) => {
+                              if (onOpenExpression) onOpenExpression(item.graphUuid, item.uuid)
+                              else onOpenNode({ graphUuid: item.graphUuid, uuid: item.uuid }, 'expression')
+                            }}
                             onOpenGraph={onOpenGraph}
                           />
                         ))}
@@ -303,15 +303,6 @@ export function Discovery({
           </div>
         )}
       </TabsRoot>
-      {readingExprUuid && (
-        <ExpressionDetailModal
-          expressionUuid={readingExprUuid}
-          currentUserUuid={currentUserUuid}
-          onClose={() => setReadingExprUuid(null)}
-          onOpenExpression={(uuid) => setReadingExprUuid(uuid)}
-          onOpenGraph={onOpenGraph}
-        />
-      )}
     </section>
   )
 }
