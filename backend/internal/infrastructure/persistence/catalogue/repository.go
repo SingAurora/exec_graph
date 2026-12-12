@@ -296,23 +296,21 @@ func (r *Repository) graphs(ctx context.Context, graphs []model.Graph) ([]app.Gr
 		expressionCounts[stat.GraphUUID] = stat.ExpressionCount
 		lastActions[stat.GraphUUID] = stat.LastActionAt
 	}
-	type actionStat struct {
-		GraphUUID   string
-		ActionCount int
+	type problemStat struct {
+		GraphUUID    string
+		ProblemCount int
 	}
-	var actionStats []actionStat
-	if err := r.db.WithContext(ctx).Table("expressions AS e").
-		Select("e.graph_uuid, COUNT(DISTINCT ea.action_uuid) AS action_count").
-		Joins("JOIN expression_actions ea ON ea.expression_uuid = e.uuid").
-		Joins("JOIN actions a ON a.uuid = ea.action_uuid AND a.deleted_at IS NULL").
-		Where("e.graph_uuid IN ? AND e.deleted_at IS NULL", ids).
-		Group("e.graph_uuid").
-		Scan(&actionStats).Error; err != nil {
+	var problemStats []problemStat
+	if err := r.db.WithContext(ctx).Table("graph_problems").
+		Select("graph_uuid, COUNT(*) AS problem_count").
+		Where("graph_uuid IN ?", ids).
+		Group("graph_uuid").
+		Scan(&problemStats).Error; err != nil {
 		return nil, err
 	}
-	actionCounts := map[string]int{}
-	for _, stat := range actionStats {
-		actionCounts[stat.GraphUUID] = stat.ActionCount
+	problemCounts := map[string]int{}
+	for _, stat := range problemStats {
+		problemCounts[stat.GraphUUID] = stat.ProblemCount
 	}
 	for _, g := range graphs {
 		people := participants[g.UUID]
@@ -324,7 +322,7 @@ func (r *Repository) graphs(ctx context.Context, graphs []model.Graph) ([]app.Gr
 			china := timezone.InChina(*value)
 			lastActionAt = &china
 		}
-		result = append(result, app.GraphView{ID: g.UUID, OwnerID: g.OwnerUUID, ParticipantIDs: people, ActionCount: actionCounts[g.UUID], ExpressionCount: expressionCounts[g.UUID], ParticipantCount: len(people), LastActionAt: lastActionAt, Title: g.Title, Description: g.Description, DescriptionMarkdown: g.DescriptionMarkdown, Avatar: MediaURL(g.AvatarAssetUUID), BackgroundImage: MediaURL(g.CoverAssetUUID), AvatarAssetID: g.AvatarAssetUUID, BackgroundAssetID: g.CoverAssetUUID, ExpressionPrompt: g.ExpressionPrompt, ContextGuide: "", Version: g.Version, CreatedAt: timezone.InChina(g.CreatedAt), UpdatedAt: timezone.InChina(g.UpdatedAt)})
+		result = append(result, app.GraphView{ID: g.UUID, OwnerID: g.OwnerUUID, ParticipantIDs: people, ProblemCount: problemCounts[g.UUID], ExpressionCount: expressionCounts[g.UUID], ParticipantCount: len(people), LastActionAt: lastActionAt, Title: g.Title, Description: g.Description, DescriptionMarkdown: g.DescriptionMarkdown, Avatar: MediaURL(g.AvatarAssetUUID), BackgroundImage: MediaURL(g.CoverAssetUUID), AvatarAssetID: g.AvatarAssetUUID, BackgroundAssetID: g.CoverAssetUUID, ExpressionPrompt: g.ExpressionPrompt, ContextGuide: "", Version: g.Version, CreatedAt: timezone.InChina(g.CreatedAt), UpdatedAt: timezone.InChina(g.UpdatedAt)})
 	}
 	return result, nil
 }

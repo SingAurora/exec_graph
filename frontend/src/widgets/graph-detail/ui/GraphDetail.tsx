@@ -333,7 +333,7 @@ export function GraphDetail({
           participantCount={participantUuids.length}
           expressionCount={expressionTotal}
           citationCount={networkQuery.data?.citations.length ?? expressionItems.reduce((sum, item) => sum + item.citationCount, 0)}
-          actionCount={graph.actionCount ?? 0}
+          problemCount={graph.problemCount ?? 0}
           lastActionAt={expressionItems[0]?.createdAt ?? graph.lastActionAt}
           actions={(
             <div className="flex items-center gap-2">

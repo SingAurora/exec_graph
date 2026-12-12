@@ -11,7 +11,7 @@ const sampleGraph = {
   participantUuids: ['user-1', 'user-2'],
   participantCount: 6,
   expressionCount: 12,
-  actionCount: 19,
+  problemCount: 4,
   title: '一锅番茄面的复盘与引用',
   description: '聚焦**汤底浓度**与火候控制的真实复盘。',
   descriptionMarkdown: true,
@@ -47,7 +47,7 @@ describe('GraphPreview & GraphPreviewCard', () => {
     expect(html).toContain('>详情')
     expect(html).toContain('data-tooltip="6 人参与"')
     expect(html).toContain('data-tooltip="12 条观点"')
-    expect(html).toContain('data-tooltip="19 条行动"')
+    expect(html).toContain('data-tooltip="4 个问题"')
     expect(html).toContain('<strong>汤底浓度</strong>')
     expect(html).toContain('创建于')
     expect(html).not.toContain('aria-')

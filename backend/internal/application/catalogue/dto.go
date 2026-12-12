@@ -42,7 +42,7 @@ type GraphView struct {
 	ID                  string     `json:"uuid"`
 	OwnerID             string     `json:"ownerUuid"`
 	ParticipantIDs      []string   `json:"participantUuids"`
-	ActionCount         int        `json:"actionCount"`
+	ProblemCount        int        `json:"problemCount"`
 	ExpressionCount     int        `json:"expressionCount"`
 	ParticipantCount    int        `json:"participantCount"`
 	LastActionAt        *time.Time `json:"lastActionAt,omitempty"`

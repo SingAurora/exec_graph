@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { ArrowUpRight, Footprints, Lightbulb, UsersRound } from 'lucide-react'
+import { ArrowUpRight, Lightbulb, Target, UsersRound } from 'lucide-react'
 import { observeListEnd, useInfiniteList } from '../../shared/lib/useInfiniteList'
 import type { GraphActivity } from '../../entities/graph/model/types'
 import { GraphAvatar } from '../../entities/graph/ui/GraphAvatar'
@@ -42,15 +42,15 @@ export function GraphList({ items, onOpen, infinite = false, active = true, divi
   return (
     <div>
       <div className={dividers ? 'divide-y divide-line/60' : ''}>
-        {(infinite && !onLoadMore ? items.slice(0, local.visibleCount) : items).map(({ graph, participantCount, actionCount, expressionCount, lastActionAt }) => <button key={graph.uuid} type="button" onClick={() => onOpen(graph.uuid)} className="group flex w-full cursor-pointer items-start gap-3.5 rounded-md border-0 bg-transparent px-2 py-5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal">
+        {(infinite && !onLoadMore ? items.slice(0, local.visibleCount) : items).map(({ graph, participantCount, problemCount, expressionCount, lastActionAt }) => <button key={graph.uuid} type="button" onClick={() => onOpen(graph.uuid)} className="group flex w-full cursor-pointer items-start gap-3.5 rounded-md border-0 bg-transparent px-2 py-5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal">
           <GraphAvatar graph={graph} />
           <span className="grid min-w-0 flex-1 gap-1.5">
             <strong className="text-base font-semibold leading-6 transition-colors group-hover:text-signal"><HighlightedText text={graph.title} query={searchQuery} /></strong>
             {graph.description && <span className="line-clamp-2 text-sm leading-6 text-copy transition-colors group-hover:text-ink"><HighlightedText text={searchQuery ? getSearchExcerpt(getMarkdownSummary(graph.description), searchQuery) : getMarkdownSummary(graph.description)} query={searchQuery} /></span>}
             <span className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs leading-5 text-muted">
               <Tooltip content={`${participantCount} 人参与`}><span className="inline-flex items-center gap-1 whitespace-nowrap tabular-nums" data-tooltip={`${participantCount} 人参与`}><UsersRound size={12} />{participantCount}</span></Tooltip>
-              <Tooltip content={`${actionCount} 条行动`}><span className="inline-flex items-center gap-1 whitespace-nowrap tabular-nums" data-tooltip={`${actionCount} 条行动`}><Footprints size={12} />{actionCount}</span></Tooltip>
               <Tooltip content={`${expressionCount} 条观点`}><span className="inline-flex items-center gap-1 whitespace-nowrap tabular-nums" data-tooltip={`${expressionCount} 条观点`}><Lightbulb size={12} />{expressionCount}</span></Tooltip>
+              <Tooltip content={`${problemCount} 个问题`}><span className="inline-flex items-center gap-1 whitespace-nowrap tabular-nums" data-tooltip={`${problemCount} 个问题`}><Target size={12} />{problemCount}</span></Tooltip>
               {lastActionAt && <time dateTime={lastActionAt} title={formatFullPublicationTime(lastActionAt)}>最近活跃 {formatPublicationTime(lastActionAt)}</time>}
             </span>
           </span>

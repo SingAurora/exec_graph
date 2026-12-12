@@ -16,12 +16,13 @@ describe('public graph search', () => {
   })
 
   test('finds graphs without actions and sorts by actual activity or creation, never metadata updates', () => {
-    const graphs = [graph('old', { updatedAt: '2027-01-01T00:00:00Z' }), graph('empty', { createdAt: '2026-10-03T12:00:00+08:00' }), graph('active')]
+    const graphs = [graph('old', { updatedAt: '2027-01-01T00:00:00Z' }), graph('empty', { createdAt: '2026-10-03T12:00:00+08:00' }), graph('active', { problemCount: 2 })]
     const actions = [action('a', 'old', '2026-10-02T12:00:00+08:00'), action('b', 'active', '2026-10-04T12:00:00+08:00'), action('c', 'removed', '2026-10-05T12:00:00+08:00')]
     const results = searchPublicGraphs(graphs, actions, '生活')
     expect(results.map(({ graph }) => graph.uuid)).toEqual(['active', 'empty', 'old'])
     expect(results[1].participantCount).toBe(0)
-    expect(results[0].actionCount).toBe(1)
+    expect(results[1].problemCount).toBe(0)
+    expect(results[0].problemCount).toBe(2)
     expect(graphs.map(({ id }) => id)).toEqual(['old', 'empty', 'active'])
   })
 })

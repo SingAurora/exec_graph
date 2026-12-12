@@ -228,9 +228,9 @@ export function RecentGraphsAside({ items, active = true, remote = false, onOpen
         <ListSkeleton rows={SIDEBAR_LIMIT} compact className="mt-3" />
       ) : recentItems.length ? (
         <div className="-mx-2.5 mt-3 flex min-w-0 flex-col gap-1">
-          {recentItems.slice(0, SIDEBAR_LIMIT).map(({ graph, participantCount, actionCount, expressionCount }) => {
+          {recentItems.slice(0, SIDEBAR_LIMIT).map(({ graph, participantCount, problemCount, expressionCount }) => {
             const summary = graph.description ? getMarkdownSummary(graph.description) : ''
-            const previewGraph = { ...graph, participantCount, actionCount, expressionCount }
+            const previewGraph = { ...graph, participantCount, problemCount, expressionCount }
             return (
               <div
                 key={graph.uuid}

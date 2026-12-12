@@ -13,7 +13,7 @@ export function getGraphActivity(graph: Graph, actions: ActionNode[]): GraphActi
   const nodes = actions.filter((node) => node.graphUuid === graph.uuid)
   return {
     graph,
-    actionCount: graph.actionCount ?? nodes.length,
+    problemCount: graph.problemCount ?? 0,
     expressionCount: graph.expressionCount ?? getPublishedExpressions(nodes).length,
     participantCount: graph.participantCount ?? new Set(nodes.map((node) => node.authorUuid)).size,
     lastActionAt: graph.lastActionAt ?? sortActionsNewestFirst(nodes)[0]?.createdAt,

@@ -54,6 +54,7 @@ export function ProblemListTab({
     onSuccess(created: ProblemView) {
       onCloseCreate()
       void client.invalidateQueries({ queryKey: ['problems', 'list', graphUuid] })
+      void client.invalidateQueries({ queryKey: ['graphs'] })
       onOpenProblem(created.uuid)
     },
   })

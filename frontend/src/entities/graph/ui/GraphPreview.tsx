@@ -1,6 +1,6 @@
 import { useContext, useState, type ReactNode } from 'react'
 import { QueryClientContext, useQuery } from '@tanstack/react-query'
-import { ChevronRight, Footprints, Lightbulb, UsersRound } from 'lucide-react'
+import { ChevronRight, Lightbulb, Target, UsersRound } from 'lucide-react'
 import { HoverCard } from 'radix-ui'
 import type { Graph } from '../model/types'
 import { graphKeys, readGraphDetail } from '../api/graphs'
@@ -163,8 +163,8 @@ export function GraphPreviewCard({
   const descriptionMarkdown = graph?.descriptionMarkdown ?? false
   const participantCount = graph ? (graph.participantCount ?? graph.participantUuids.length) : undefined
   const expressionCount = graph?.expressionCount
-  const actionCount = graph?.actionCount
-  const hasStats = participantCount !== undefined || expressionCount !== undefined || actionCount !== undefined
+  const problemCount = graph?.problemCount
+  const hasStats = participantCount !== undefined || expressionCount !== undefined || problemCount !== undefined
   const createdAt = graph?.createdAt?.trim() ?? ''
   const creationDate = createdAt ? new Date(createdAt) : null
   const creationDateLabel = creationDate && !Number.isNaN(creationDate.getTime())
@@ -178,8 +178,8 @@ export function GraphPreviewCard({
     expressionCount !== undefined
       ? { key: 'expressions', tooltip: `${expressionCount} 条观点`, count: expressionCount, Icon: Lightbulb }
       : null,
-    actionCount !== undefined
-      ? { key: 'actions', tooltip: `${actionCount} 条行动`, count: actionCount, Icon: Footprints }
+    problemCount !== undefined
+      ? { key: 'problems', tooltip: `${problemCount} 个问题`, count: problemCount, Icon: Target }
       : null,
   ].filter((item): item is NonNullable<typeof item> => item !== null)
 

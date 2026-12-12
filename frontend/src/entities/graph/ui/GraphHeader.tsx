@@ -1,4 +1,4 @@
-import { Clock, Footprints, Lightbulb, Link2, UsersRound } from 'lucide-react'
+import { Clock, Lightbulb, Link2, Target, UsersRound } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import type { Graph } from '../model/types'
 import { defaultGraphBackground } from '../lib/appearance'
@@ -12,7 +12,7 @@ type GraphHeaderProps = {
   participantCount: number
   expressionCount: number
   citationCount: number
-  actionCount: number
+  problemCount: number
   lastActionAt?: string
   actions?: ReactNode
 }
@@ -23,7 +23,7 @@ export function GraphHeader({
   participantCount,
   expressionCount,
   citationCount,
-  actionCount,
+  problemCount,
   lastActionAt,
   actions,
 }: GraphHeaderProps) {
@@ -37,7 +37,7 @@ export function GraphHeader({
     { icon: UsersRound, count: participantCount, label: `${participantCount} 人参与` },
     { icon: Lightbulb, count: expressionCount, label: `${expressionCount} 条观点` },
     { icon: Link2, count: citationCount, label: `${citationCount} 条引用` },
-    { icon: Footprints, count: actionCount, label: `${actionCount} 条行动` },
+    { icon: Target, count: problemCount, label: `${problemCount} 个问题` },
   ]
 
   return (

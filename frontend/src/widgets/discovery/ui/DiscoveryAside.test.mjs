@@ -16,7 +16,7 @@ const graphItems = [1, 2, 3, 4].map((index) => ({
     avatar: '',
   },
   participantCount: index + 1,
-  actionCount: index * 3,
+  problemCount: index * 3,
   expressionCount: index * 2,
   lastActionAt: `2026-10-0${index}T10:00:00+08:00`,
 }))

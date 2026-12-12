@@ -10,7 +10,7 @@ const baseGraph = {
   participantUuids: [],
   participantCount: 3,
   expressionCount: 8,
-  actionCount: 11,
+  problemCount: 4,
   title: '一锅番茄面的复盘',
   description: '',
   descriptionMarkdown: true,

@@ -173,7 +173,7 @@ describe('GraphDetail split layout (fixed left graph + scrollable right tabs)', 
       participantCount: 3,
       expressionCount: 5,
       citationCount: 2,
-      actionCount: 8,
+      problemCount: 4,
       lastActionAt: '2026-12-01T08:30:00+08:00',
       actions: createElement('button', { type: 'button' }, '创建行动'),
     }))
@@ -184,7 +184,7 @@ describe('GraphDetail split layout (fixed left graph + scrollable right tabs)', 
     expect(fullHtml).toContain('data-tooltip="3 人参与"')
     expect(fullHtml).toContain('data-tooltip="5 条观点"')
     expect(fullHtml).toContain('data-tooltip="2 条引用"')
-    expect(fullHtml).toContain('data-tooltip="8 条行动"')
+    expect(fullHtml).toContain('data-tooltip="4 个问题"')
     expect(fullHtml).not.toContain('图主')
     expect(fullHtml).not.toContain('border-b border-line')
     expect(fullHtml).toContain('最近活跃')

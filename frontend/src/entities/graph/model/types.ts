@@ -4,7 +4,7 @@ export type Graph = {
   ownerUuid: string
   participantUuids: string[]
   /** 图目录统计；图详情读取同样返回，旧夹具可缺省。 */
-  actionCount?: number
+  problemCount?: number
   expressionCount?: number
   participantCount?: number
   lastActionAt?: string
@@ -23,7 +23,7 @@ export type Graph = {
 /** 根据已发布节点计算的图统计；资料更新时间不等于最近行动时间。 */
 export type GraphActivity = {
   graph: Graph
-  actionCount: number
+  problemCount: number
   expressionCount: number
   participantCount: number
   lastActionAt?: string
