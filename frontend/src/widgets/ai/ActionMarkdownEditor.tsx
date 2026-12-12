@@ -120,7 +120,7 @@ export type ActionMarkdownEditorProps = {
   submittingLabel?: string
   requireChange?: boolean
   onBack: () => void
-  onSubmit: (markdown: string) => Promise<boolean>
+  onSubmit: (markdown: string, images: PostImage[]) => Promise<boolean>
 }
 
 const emptyImages: PostImage[] = []
@@ -346,7 +346,7 @@ export function ActionMarkdownEditor({
     setPublishing(true)
     setError('')
     try {
-      const ok = await onSubmit(trimmed)
+      const ok = await onSubmit(trimmed, previewImages)
       if (!ok) {
         setError('节点状态已变化，请刷新后重试')
         return

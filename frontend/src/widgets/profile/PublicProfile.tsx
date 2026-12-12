@@ -1,5 +1,5 @@
 import { Plus } from 'lucide-react'
-import { useState, type ComponentProps } from 'react'
+import type { ComponentProps } from 'react'
 import { getPublishedExpressions } from '../../entities/action/lib/published'
 import type { ActionDocumentMode, ActionNode } from '../../entities/action/model/types'
 import type { ExpressionSort } from '../../entities/action/ui/ExpressionSortFilter'
@@ -20,7 +20,6 @@ import { ActivityFeed, type ActivityDetailTab, type ActivityTab } from '../feed/
 import { FollowButton } from '../../features/follow/ui/FollowButton'
 import { CreateGraphButton } from '../../features/graph/ui/CreateGraphButton'
 import type { CreateGraphInput } from '../../features/graph/model/types'
-import { PersonalActionEditorDialog } from '../../features/personal-action/ui/PersonalActionEditorDialog'
 import { ProfileHome } from './ProfileHome'
 import { ProfileHighlights } from './ProfileHighlights'
 
@@ -60,7 +59,6 @@ export function PublicProfile({ profile, currentUserUuid, following, users, grap
   onOpenNode: (node: ActionNode, mode: ActionDocumentMode) => void
   onOpenProblem?: (graphUuid: string, problemUuid: string) => void
 }) {
-  const [createActionOpen, setCreateActionOpen] = useState(false)
   const effectiveHomeActions = homeActions ?? actions
   const effectiveHomeGraphs = homeGraphs ?? graphs
   const authorActions = effectiveHomeActions.filter((node) => node.authorUuid === profile.uuid)
@@ -142,14 +140,13 @@ export function PublicProfile({ profile, currentUserUuid, following, users, grap
           </div>
         )}
         actionCreateAction={self && personalActions ? (
-          <button
-            type="button"
-            onClick={() => setCreateActionOpen(true)}
+          <a
+            href="#action-create"
             className="inline-flex items-center gap-1.5 rounded-full bg-signal px-3 py-1 text-xs font-medium text-white transition hover:opacity-90"
           >
             <Plus size={13} />
             记录行动
-          </button>
+          </a>
         ) : undefined}
         graphCreateAction={self && onCreateGraph ? <CreateGraphButton onCreate={onCreateGraph} /> : undefined}
         graphEmptyTitle={self && graphsLoaded ? '你还没有创建过行动图' : undefined}
@@ -158,9 +155,6 @@ export function PublicProfile({ profile, currentUserUuid, following, users, grap
         onOpenProblem={onOpenProblem}
         onOpenGraph={onOpenGraph}
       />
-      {self && personalActions && (
-        <PersonalActionEditorDialog open={createActionOpen} onOpenChange={setCreateActionOpen} />
-      )}
     </section>
   )
 }

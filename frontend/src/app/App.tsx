@@ -26,6 +26,7 @@ import { ProfilePage } from '../pages/ProfilePage'
 import { GraphPage } from '../pages/GraphPage'
 import { ProblemPage } from '../pages/ProblemPage'
 import { PersonalActionPage } from '../pages/PersonalActionPage'
+import { PersonalActionCreatePage } from '../pages/PersonalActionCreatePage'
 import { AuthScreen } from '../widgets/auth/AuthScreen'
 import { GuestApp } from './GuestApp'
 import { WorkspaceOutlet } from './ui/WorkspaceOutlet'
@@ -465,6 +466,14 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
             <a className="quiet-button" href="#home">浏览发现</a>
           </div>
         )
+      )}
+      {route === 'action-create' && (
+        <PersonalActionCreatePage
+          onBack={() => navigate('my')}
+          onCreated={(saved) => {
+            navigate('action?' + new URLSearchParams({ actionUuid: saved.uuid, from: 'my' }).toString())
+          }}
+        />
       )}
       {route === 'action' && (
         personalActionUuid ? (
