@@ -82,6 +82,8 @@ func New(auth *identity.Handler, read *catalogue.Handler, drafts *draft.Handler,
 	group.GET("/profiles/problem/getList", problems.ProfileList)
 	group.GET("/profiles/graph/getList", read.ProfileGraphList)
 	group.GET("/profiles/stats/getInfo", read.ProfileStats)
+	// 读取个人主页用户与其他作者的引用互动网络。
+	group.GET("/profiles/citation-network/getInfo", read.ProfileCitationNetwork)
 	// 关注页资源。
 	group.GET("/following/source/getList", read.FollowingSourceList)
 	group.GET("/following/expression/getList", expressions.FollowingList)

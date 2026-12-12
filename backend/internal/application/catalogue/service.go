@@ -14,6 +14,7 @@ type Repository interface {
 	Action(context.Context, string) (ActionView, error)
 	Following(context.Context, string) (FollowingView, error)
 	ProfileStats(context.Context, string) (ProfileStatsView, error)
+	ProfileCitationNetwork(context.Context, string) (ProfileCitationNetworkView, error)
 	FeedNodeIDs(context.Context, string, string, string, int, int) ([]string, int, error)
 	NodeContext(context.Context, []string) ([]ActionView, error)
 	ProfileHighlightNodeIDs(context.Context, string) ([]string, error)
@@ -53,6 +54,11 @@ func (s *Service) Action(ctx context.Context, uuid string) (ActionView, error) {
 // ProfileStats 读取当前账号侧栏统计。
 func (s *Service) ProfileStats(ctx context.Context, uuid string) (ProfileStatsView, error) {
 	return s.repository.ProfileStats(ctx, uuid)
+}
+
+// ProfileCitationNetwork 读取个人主页作者与其他用户的引用互动网络。
+func (s *Service) ProfileCitationNetwork(ctx context.Context, uuid string) (ProfileCitationNetworkView, error) {
+	return s.repository.ProfileCitationNetwork(ctx, uuid)
 }
 
 // Following 读取当前账号关注集合。

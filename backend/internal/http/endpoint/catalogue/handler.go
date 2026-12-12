@@ -127,6 +127,21 @@ func (h *Handler) ProfileInfo(c *gin.Context) {
 	common.Reply(c, out)
 }
 
+// ProfileCitationNetwork 读取单个用户与其他作者之间的引用互动网络。
+func (h *Handler) ProfileCitationNetwork(c *gin.Context) {
+	uuid, err := common.Query(c, "userUuid")
+	if err != nil {
+		common.Fail(c, err)
+		return
+	}
+	out, err := h.service.ProfileCitationNetwork(c.Request.Context(), uuid)
+	if err != nil {
+		common.Fail(c, err)
+		return
+	}
+	common.Reply(c, out)
+}
+
 // FollowingSourceList 读取关注关系。
 func (h *Handler) FollowingSourceList(c *gin.Context) {
 	session, err := h.identity.Session(c.Request.Context(), auth.Token(c))

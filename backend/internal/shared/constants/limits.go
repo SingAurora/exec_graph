@@ -17,4 +17,6 @@ const (
 	DefaultUploadMinuteRequests = 20
 	// DefaultMediaStorageBytes 限制单账号尚未确认删除的真实上传容量。
 	DefaultMediaStorageBytes = 512 << 20
+	// ProfileCitationNetworkPeerLimit 限制个人主页引用关系图默认展示的最高互动人数上限。
+	ProfileCitationNetworkPeerLimit = 12
 )

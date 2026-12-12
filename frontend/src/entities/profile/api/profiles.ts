@@ -25,6 +25,29 @@ export function readProfileStats(userUuid: string, signal?: AbortSignal): Promis
   return getAPI('/api/commands/profiles/stats/getInfo', { userUuid }, { signal })
 }
 
+/** 个人主页引用关系网络中的对端用户及总互动频次。 */
+export type ProfileCitationPeer = {
+  uuid: string
+  name: string
+  avatar: string
+  interactionCount: number
+}
+
+/** 个人主页作者与其他用户之间的跨引文图引用互动网络。 */
+export type ProfileCitationNetwork = {
+  totalPeers: number
+  totalInteractions: number
+  peers: ProfileCitationPeer[]
+}
+
+/** 个人引用关系网络缓存键，按用户隔离。 */
+export const profileCitationNetworkKey = (userUuid: string) => ['profiles', userUuid, 'citation-network'] as const
+
+/** 读取个人主页作者与其他用户之间的跨图引用互动网络。 */
+export function readProfileCitationNetwork(userUuid: string, signal?: AbortSignal): Promise<ProfileCitationNetwork> {
+  return getAPI('/api/commands/profiles/citation-network/getInfo', { userUuid }, { signal })
+}
+
 /** 读取当前账户；真实服务无有效会话时应返回 10002，开发模拟固定为已登录账号。 */
 export async function readSession(signal?: AbortSignal): Promise<SessionView | null> {
   try { return await getAPI('/api/commands/auth/session', {}, { signal }) }

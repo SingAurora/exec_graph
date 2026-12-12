@@ -176,3 +176,18 @@ type FeedUserPageView struct {
 	Total    int            `json:"total"`
 	HasMore  bool           `json:"hasMore"`
 }
+
+// ProfileCitationPeerView 表示与个人主页作者产生过引用互动的对端用户及互动频次。
+type ProfileCitationPeerView struct {
+	UUID             string `json:"uuid"`
+	Name             string `json:"name"`
+	Avatar           string `json:"avatar"`
+	InteractionCount int    `json:"interactionCount"`
+}
+
+// ProfileCitationNetworkView 汇总个人主页作者与其他用户之间的引用关系网络。
+type ProfileCitationNetworkView struct {
+	TotalPeers        int                       `json:"totalPeers"`
+	TotalInteractions int                       `json:"totalInteractions"`
+	Peers             []ProfileCitationPeerView `json:"peers"`
+}

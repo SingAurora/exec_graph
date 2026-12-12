@@ -10,7 +10,7 @@ import type { Graph } from '../entities/graph/model/types'
 import { personalActionKeys, readProfilePersonalActions } from '../entities/personal-action/api/personal-actions'
 import type { PersonalActionView } from '../entities/personal-action/model/types'
 import type { ProblemFeedSort } from '../entities/problem/model/types'
-import { profileStatsKey, profileTabKeys, readProfileGraphs, readProfileInfo, readProfileProblems, readProfileStats } from '../entities/profile/api/profiles'
+import { profileCitationNetworkKey, profileStatsKey, profileTabKeys, readProfileCitationNetwork, readProfileGraphs, readProfileInfo, readProfileProblems, readProfileStats } from '../entities/profile/api/profiles'
 import { ListSkeleton } from '../shared/ui/ListSkeleton'
 import { firstLevelPageCache, useRefreshOnActivate } from '../shared/lib/query-cache'
 
@@ -97,6 +97,7 @@ function ProfileSlot({ userUuid, followingIds, request, active, ...props }: Prof
   const info = useQuery({ queryKey: ['profiles', userUuid, 'info'], queryFn: ({ signal }) => readProfileInfo(userUuid, signal), enabled: active && Boolean(userUuid), ...firstLevelPageCache })
   const stats = useQuery({ queryKey: profileStatsKey(userUuid), queryFn: ({ signal }) => readProfileStats(userUuid, signal), enabled: active && Boolean(userUuid), ...firstLevelPageCache })
   const highlights = useQuery({ queryKey: expressionKeys.highlights(userUuid), queryFn: ({ signal }) => readProfileHighlightExpressions(userUuid, signal), enabled: active && Boolean(userUuid) && tab === 'home', ...firstLevelPageCache })
+  const citationNetwork = useQuery({ queryKey: profileCitationNetworkKey(userUuid), queryFn: ({ signal }) => readProfileCitationNetwork(userUuid, signal), enabled: active && Boolean(userUuid) && tab === 'home', ...firstLevelPageCache })
   const homeActions = useQuery({ queryKey: ['profiles', userUuid, 'home-personal-actions'], queryFn: ({ signal }) => readProfilePersonalActions(userUuid, { page: 1, pageSize: 50, signal }), enabled: active && Boolean(userUuid) && tab === 'home', ...firstLevelPageCache })
 
   const expressions = useInfiniteQuery({
@@ -254,6 +255,8 @@ function ProfileSlot({ userUuid, followingIds, request, active, ...props }: Prof
       highlightItems={highlightNodes}
       highlightActions={highlightNodes}
       highlightGraphs={highlightGraphs}
+      citationNetwork={citationNetwork.data}
+      citationNetworkLoading={tab === 'home' && citationNetwork.isLoading}
       stats={stats.data}
       submittedQueries={queries}
       onSearchSubmit={handleSearchSubmit}

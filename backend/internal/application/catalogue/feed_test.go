@@ -41,6 +41,10 @@ func (s *stubCatalogueRepo) FeedUsersPage(_ context.Context, keyword, sort strin
 	return s.feedUsers, len(s.feedUsers), nil
 }
 
+func (s *stubCatalogueRepo) ProfileCitationNetwork(context.Context, string) (ProfileCitationNetworkView, error) {
+	return ProfileCitationNetworkView{Peers: []ProfileCitationPeerView{}}, nil
+}
+
 func (s *stubCatalogueRepo) ProfileHighlightNodeIDs(_ context.Context, userUUID string) ([]string, error) {
 	s.gotProfileUser = userUUID
 	return s.highlightNodeIDs, nil
