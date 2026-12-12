@@ -10,7 +10,7 @@ const palette = {
   line: '#e4e2dc',
   ink: '#1a1a18',
   muted: '#6e6d68',
-  signal: '#236b59',
+  signal: '#1d4ed8',
   signalSoft: '#eaf2ef',
   blue: '#4d7894',
   purple: '#7c5fa8',

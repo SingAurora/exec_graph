@@ -155,7 +155,7 @@ export function GraphSettingsPanel({ id, graph, onSave, canEdit = true, deletion
               <label className="text-xs font-semibold text-ink" htmlFor="graph-title">引文图标题</label>
               <input
                 id="graph-title"
-                className="h-10 rounded-md border border-line bg-paper px-3 text-[13px] font-normal outline-none focus:border-signal focus:shadow-[0_0_0_3px_rgb(35_107_89_/_0.1)]"
+                className="h-10 rounded-md border border-line bg-paper px-3 text-[13px] font-normal outline-none focus:border-signal focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--signal)_14%,transparent)]"
                 value={title}
                 onChange={(event) => setTitle(event.target.value)}
               />
@@ -168,7 +168,7 @@ export function GraphSettingsPanel({ id, graph, onSave, canEdit = true, deletion
               </div>
               <textarea
                 id="graph-description"
-                className="min-h-24 max-h-72 resize-y overflow-y-auto rounded-md border border-line bg-paper px-3 py-2.5 text-[13px] font-normal leading-[1.6] outline-none focus:border-signal focus:shadow-[0_0_0_3px_rgb(35_107_89_/_0.1)]"
+                className="min-h-24 max-h-72 resize-y overflow-y-auto rounded-md border border-line bg-paper px-3 py-2.5 text-[13px] font-normal leading-[1.6] outline-none focus:border-signal focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--signal)_14%,transparent)]"
                 value={description}
                 onChange={(event) => setDescription(event.target.value)}
               />
@@ -371,7 +371,7 @@ function DefaultPromptField({ label, value, onChange }: { label: string; value: 
       </span>
       <textarea
         className={onChange
-          ? 'min-h-40 max-h-72 resize-y overflow-y-auto rounded-md border border-line bg-paper px-3 py-2.5 text-[12px] font-normal leading-[1.7] text-ink outline-none focus:border-signal focus:shadow-[0_0_0_3px_rgb(35_107_89_/_0.1)]'
+          ? 'min-h-40 max-h-72 resize-y overflow-y-auto rounded-md border border-line bg-paper px-3 py-2.5 text-[12px] font-normal leading-[1.7] text-ink outline-none focus:border-signal focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--signal)_14%,transparent)]'
           : 'min-h-40 max-h-72 resize-y overflow-y-auto rounded-md border border-line bg-soft/50 px-3 py-2.5 text-[12px] font-normal leading-[1.7] text-muted outline-none'}
         value={value}
         maxLength={GRAPH_DIRECTION_LIMIT}

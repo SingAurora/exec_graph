@@ -23,7 +23,7 @@ export function Select({ value, options, label, placeholder, className, disabled
 
   return (
     <SelectPrimitive.Root value={value} onValueChange={onValueChange} disabled={disabled}>
-      <SelectPrimitive.Trigger className={`inline-flex h-9 min-w-[126px] items-center justify-between gap-4 rounded-md border-0 bg-transparent px-2.5 py-0 text-xs font-semibold text-ink outline-none focus-visible:rounded focus-visible:shadow-[0_0_0_3px_rgb(35_107_89_/_0.1)] disabled:cursor-not-allowed disabled:opacity-50 ${className ?? ''}`.trim()} title={label}>
+      <SelectPrimitive.Trigger className={`inline-flex h-9 min-w-[126px] items-center justify-between gap-4 rounded-md border-0 bg-transparent px-2.5 py-0 text-xs font-semibold text-ink outline-none focus-visible:rounded focus-visible:shadow-[0_0_0_3px_color-mix(in_srgb,var(--signal)_14%,transparent)] disabled:cursor-not-allowed disabled:opacity-50 ${className ?? ''}`.trim()} title={label}>
         <SelectPrimitive.Value className="min-w-0 flex-1 truncate text-left" placeholder={placeholder}>{selectedOption?.label}</SelectPrimitive.Value>
         <SelectPrimitive.Icon asChild><ChevronDown size={14} /></SelectPrimitive.Icon>
       </SelectPrimitive.Trigger>

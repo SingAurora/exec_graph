@@ -244,8 +244,8 @@ export function ActionGraph({ actions, highlightedPath, users, selectedId, selec
             })}
             {satisfiedMarkers.map(({ id, x, y }) => (
               <g key={id} transform={`translate(${x} ${y})`} opacity={outsideEdgeIds.has(id) ? 0.25 : 1} pointerEvents="none">
-                <circle r="8" fill="var(--surface)" stroke="var(--signal)" strokeWidth="1.5" />
-                <path d="M-4 0 L-1 3 L5 -4" fill="none" stroke="var(--signal)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                <circle r="8" fill="var(--surface)" stroke="var(--adopt)" strokeWidth="1.5" />
+                <path d="M-4 0 L-1 3 L5 -4" fill="none" stroke="var(--adopt)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
               </g>
             ))}
             {doubtMarkers.map(({ id, x, y }) => (
