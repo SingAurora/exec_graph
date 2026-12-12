@@ -47,7 +47,8 @@ describe('direct node composer & markdown workbench', () => {
     expect(html).toContain('创建行动')
     expect(html).toContain('0/4096')
     expect(html).not.toContain('maxLength')
-    expect(html).toContain('max-w-[860px]')
+    expect(html).toContain('<section class="w-full pb-12">')
+    expect(html).not.toContain('max-w-[860px]')
     for (const label of [
       '二级标题',
       '加粗 (Ctrl/⌘+B)',
@@ -138,7 +139,8 @@ describe('direct node composer & markdown workbench', () => {
       onBack() {},
       onSubmit: async () => true,
     }))
-    expect(splitHtml).toContain('max-w-[1080px]')
+    expect(splitHtml).toContain('<section class="w-full pb-12">')
+    expect(splitHtml).toContain('grid-cols-2')
     expect(splitHtml).toContain('<textarea')
     expect(splitHtml).toContain('<h2>实验记录</h2>')
     expect(splitHtml).toContain('图 1/12')

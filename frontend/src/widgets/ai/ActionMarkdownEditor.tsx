@@ -377,7 +377,7 @@ export function ActionMarkdownEditor({
   )
 
   return (
-    <section className={`mx-auto w-full px-4 pb-12 pt-6 max-[700px]:px-3 ${view === 'split' ? 'max-w-[1080px]' : 'max-w-[860px]'}`}>
+    <section className="w-full pb-12">
       <form className="grid gap-4" onSubmit={submit}>
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
           <div className="flex min-w-0 flex-wrap items-center gap-3">
