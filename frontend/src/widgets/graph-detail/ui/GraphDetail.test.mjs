@@ -352,4 +352,43 @@ describe('GraphDetail split layout (fixed left graph + scrollable right tabs)', 
     expect(legendHtml).toContain('fill="var(--surface)"')
     expect(legendHtml).not.toContain('fill="var(--signal)"')
   })
+
+  test('hides write, create problem, settings, and follow buttons in guest read-only mode', () => {
+    const client = new QueryClient()
+    const guestHtml = renderToStaticMarkup(createElement(
+      QueryClientProvider,
+      { client },
+      createElement(
+        ToastProvider,
+        null,
+        createElement(
+          TooltipProvider,
+          null,
+          createElement(GraphDetail, {
+            graph,
+            actions,
+            users,
+            currentUserUuid: '',
+            following: false,
+            onCreateAction() {},
+            onContinueAction() {},
+            onOpenActionArchive() {},
+            onUpdateGraph() {},
+            onEditAction() {},
+            onEditExpression() {},
+            onClearExpression() {},
+            onDeleteNode() {},
+            onDeleteGraph: async () => true,
+            onSetGraphFollow: () => true,
+          }),
+        ),
+      ),
+    ))
+    expect(guestHtml).toContain('一锅番茄面的复盘与引用')
+    expect(guestHtml).not.toContain('写观点')
+    expect(guestHtml).not.toContain('title="在这张引文图下发起新问题"')
+    expect(guestHtml).not.toContain('发起第一个问题')
+    expect(guestHtml).not.toContain('>设置<')
+    expect(guestHtml).not.toContain('关注引文图')
+  })
 })

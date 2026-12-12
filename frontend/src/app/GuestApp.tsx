@@ -9,18 +9,22 @@ import { GraphDetailsAside } from '../widgets/graph-details/ui/GraphDetailsAside
 import { GraphPage } from '../pages/GraphPage'
 import { ProblemPage } from '../pages/ProblemPage'
 import { PersonalActionPage } from '../pages/PersonalActionPage'
+import { ProfilePage } from '../pages/ProfilePage'
 import type { ActionDocumentMode, ActionNode } from '../entities/action/model/types'
 import { useGraphContext } from './model/useGraphContext'
 
 type GuestAppProps = { remoteFeed?: boolean }
 
-/** 未登录入口：两栏对称布局，左侧固定栏仅保留公开导航、轻量登录入口和备案信息。 */
+/** 未登录入口：两栏对称布局，左侧固定栏仅保留公开导航、轻量登录入口和备案信息，所有页面均为只读浏览态。 */
 export function GuestApp({ remoteFeed = false }: GuestAppProps) {
   const [route, navigate] = useHashRoute('home', isAppView)
   const query = new URLSearchParams(window.location.hash.split('?')[1])
   const graphUuid = query.get('graphUuid') ?? ''
   const problemUuid = route === 'problem' ? (query.get('problemUuid') ?? '') : ''
   const actionUuid = route === 'action' ? (query.get('actionUuid') ?? '') : ''
+  const profileUserUuid = route === 'profile' ? (query.get('userUuid') ?? '') : ''
+  const profileFromGraph = route === 'profile' ? (query.get('fromGraph') ?? '') : ''
+  const actionFromUser = route === 'action' ? (query.get('fromUser') ?? '') : ''
   const { graph: selectedGraph, actions: selectedActions, users } = useGraphContext('public', graphUuid, route === 'graph' || route === 'problem')
   const login = () => { window.location.hash = 'login' }
   const openGraph = (id: string) => { window.location.hash = 'graph?graphUuid=' + encodeURIComponent(id) }
@@ -44,6 +48,10 @@ export function GuestApp({ remoteFeed = false }: GuestAppProps) {
         : undefined
 
   const isGraphRoute = route === 'graph' && Boolean(selectedGraph)
+  const isProfileRoute = route === 'profile' && Boolean(profileUserUuid)
+  const isActionRoute = route === 'action' && Boolean(actionUuid)
+  const isProblemRoute = route === 'problem' && Boolean(problemUuid)
+  const isDiscoveryRoute = !isGraphRoute && !isProfileRoute && !isActionRoute && !isProblemRoute
 
   return (
     <div className={'relative isolate mx-auto grid w-[min(1360px,calc(100%-72px))] grid-cols-[224px_minmax(0,1040px)] gap-[52px] max-[1000px]:w-[min(960px,calc(100%-48px))] max-[1000px]:grid-cols-[190px_minmax(0,1fr)] max-[1000px]:gap-[36px] ' + (isGraphRoute
@@ -55,7 +63,7 @@ export function GuestApp({ remoteFeed = false }: GuestAppProps) {
         <a className="inline-flex w-max rounded-sm" href="#home" title="引序 公开内容"><Brand /></a>
         <nav className="mt-7 shrink-0 grid gap-1.5">
           <a
-            className={'flex items-center gap-3 rounded-lg px-3 py-3 text-[15px] font-medium transition hover:bg-soft hover:text-ink ' + (!selectedGraph ? 'bg-soft font-semibold text-signal' : 'text-muted')}
+            className={'flex items-center gap-3 rounded-lg px-3 py-3 text-[15px] font-medium transition hover:bg-soft hover:text-ink ' + (isDiscoveryRoute ? 'bg-soft font-semibold text-signal' : 'text-muted')}
             href="#home"
           >
             <Compass size={19} strokeWidth={1.8} />
@@ -78,20 +86,50 @@ export function GuestApp({ remoteFeed = false }: GuestAppProps) {
         </div>
       </aside>
       {/* ── 主内容区 ── */}
-      <main className={'relative min-w-0 ' + (isGraphRoute ? 'flex h-full min-h-0 flex-col overflow-hidden pt-[30px] pb-4 max-[1000px]:h-auto max-[1000px]:overflow-visible' : selectedGraph ? 'pt-[30px] pb-0' : 'pt-[18px] pb-20')} id="top">
-        {route === 'action' && actionUuid ? (
+      <main className={'relative min-w-0 ' + (isGraphRoute ? 'flex h-full min-h-0 flex-col overflow-hidden pt-[30px] pb-4 max-[1000px]:h-auto max-[1000px]:overflow-visible' : isDiscoveryRoute ? 'pt-[18px] pb-20' : 'pt-[30px] pb-20')} id="top">
+        {isProfileRoute ? (
           <>
             <div className="absolute -left-[38px] top-[30px] z-10">
-              <BackButton label="返回发现" onBack={() => navigate('home')} />
+              <BackButton
+                label={profileFromGraph ? '返回引文图' : '返回发现'}
+                onBack={() => {
+                  if (profileFromGraph) openGraph(profileFromGraph)
+                  else navigate('home')
+                }}
+              />
+            </div>
+            <ProfilePage
+              currentUserUuid=""
+              followingIds={[]}
+              active={isProfileRoute}
+              onSetUserFollow={() => false}
+              onOpenGraph={openGraph}
+              onOpenNode={openNode}
+              onOpenProblem={openProblem}
+            />
+          </>
+        ) : isActionRoute ? (
+          <>
+            <div className="absolute -left-[38px] top-[30px] z-10">
+              <BackButton
+                label={actionFromUser ? '返回主页' : '返回发现'}
+                onBack={() => {
+                  if (actionFromUser) window.location.hash = 'profile?userUuid=' + encodeURIComponent(actionFromUser)
+                  else navigate('home')
+                }}
+              />
             </div>
             <PersonalActionPage
               actionUuid={actionUuid}
               currentUserUuid=""
-              onBack={() => navigate('home')}
+              onBack={() => {
+                if (actionFromUser) window.location.hash = 'profile?userUuid=' + encodeURIComponent(actionFromUser)
+                else navigate('home')
+              }}
               onOpenGraph={openGraph}
             />
           </>
-        ) : route === 'problem' && problemUuid ? (
+        ) : isProblemRoute ? (
           <>
             {selectedGraph && (
               <div className="absolute -left-[38px] top-[30px] z-10">
@@ -112,7 +150,7 @@ export function GuestApp({ remoteFeed = false }: GuestAppProps) {
               onRequireLogin={login}
             />
           </>
-        ) : selectedGraph ? (
+        ) : isGraphRoute && selectedGraph ? (
           <>
             <div className="absolute -left-[38px] top-[30px] z-10">
               <BackButton label="返回发现" onBack={() => navigate('home')} />
@@ -144,7 +182,7 @@ export function GuestApp({ remoteFeed = false }: GuestAppProps) {
             actions={[]}
             graphs={[]}
             users={users}
-            active={route !== 'graph' && route !== 'problem'}
+            active={isDiscoveryRoute}
             compactTop
             remoteFeed={remoteFeed}
             onOpenNode={openNode}

@@ -232,4 +232,23 @@ describe('graph problem workbench & routing', () => {
       problemUuid: 'prob-1',
     })
   })
+
+  test('hides respond, follow, and rule edit actions in guest read-only mode', () => {
+    const guestHtml = renderToStaticMarkup(createElement(ProblemDetailContent, {
+      problem: sampleProblem,
+      answers: { items: [], total: 0, page: 1, pageSize: 20, hasMore: false },
+      actions,
+      currentUserUuid: '',
+      submittingReview: false,
+      onOpenRespond() {},
+      onEditRule() {},
+      onOpenNode() {},
+      onPageChange() {},
+    }))
+
+    expect(guestHtml).toContain(sampleProblem.title)
+    expect(guestHtml).not.toContain('回应此问题')
+    expect(guestHtml).not.toContain('编辑规则')
+    expect(guestHtml).not.toContain('关注问题')
+  })
 })

@@ -323,6 +323,7 @@ export function GraphDetail({
     setCreateProblemOpen(true)
   }
 
+  const isAuthenticated = Boolean(currentUserUuid)
   const inDetailMode = Boolean(readingExprUuid || selectedCitation || readingProblemUuid)
 
   return (
@@ -335,11 +336,11 @@ export function GraphDetail({
           citationCount={networkQuery.data?.citations.length ?? expressionItems.reduce((sum, item) => sum + item.citationCount, 0)}
           problemCount={graph.problemCount ?? 0}
           lastActionAt={expressionItems[0]?.createdAt ?? graph.lastActionAt}
-          actions={(
+          actions={isAuthenticated ? (
             <div className="flex items-center gap-2">
               <FollowButton kind="graph" name={graph.title} following={following} onChange={(next) => onSetGraphFollow(graph.uuid, next)} />
             </div>
-          )}
+          ) : undefined}
         />
       </div>
 
@@ -501,27 +502,29 @@ export function GraphDetail({
                       )}
                     </TabsList>
                   </div>
-                  <div className="flex shrink-0 items-center gap-2">
-                    <button
-                      type="button"
-                      title="结合个人行动依据与本引文图他人引用，与固定 AI 对话生成新观点"
-                      onClick={openWriteExpression}
-                      className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-signal px-3 py-1.5 text-xs font-medium text-white transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
-                    >
-                      <PenLine size={13} />
-                      写观点
-                    </button>
-                    <button
-                      ref={createProblemButtonRef}
-                      type="button"
-                      title="在这张引文图下发起新问题"
-                      onClick={openCreateProblem}
-                      className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1.5 text-xs font-medium text-ink transition hover:border-signal/45 hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
-                    >
-                      <Plus size={14} />
-                      发起问题
-                    </button>
-                  </div>
+                  {isAuthenticated && (
+                    <div className="flex shrink-0 items-center gap-2">
+                      <button
+                        type="button"
+                        title="结合个人行动依据与本引文图他人引用，与固定 AI 对话生成新观点"
+                        onClick={openWriteExpression}
+                        className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-signal px-3 py-1.5 text-xs font-medium text-white transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+                      >
+                        <PenLine size={13} />
+                        写观点
+                      </button>
+                      <button
+                        ref={createProblemButtonRef}
+                        type="button"
+                        title="在这张引文图下发起新问题"
+                        onClick={openCreateProblem}
+                        className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1.5 text-xs font-medium text-ink transition hover:border-signal/45 hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+                      >
+                        <Plus size={14} />
+                        发起问题
+                      </button>
+                    </div>
+                  )}
                 </div>
 
                 {(activeTab === 'expressions' || activeTab === 'problems') && (
@@ -573,7 +576,10 @@ export function GraphDetail({
                     tabSearch.submitted.expressions ? (
                       <EmptyState compact title="没有找到匹配的观点" description="换个关键词试试" />
                     ) : (
-                      <EmptyState title="这张引文图还没有发布观点" description="点击右上角「写观点」，选用你的个人行动依据与固定 AI 对话生成第一条观点。" />
+                      <EmptyState
+                        title="这张引文图还没有发布观点"
+                        description={isAuthenticated ? '点击右上角「写观点」，选用你的个人行动依据与固定 AI 对话生成第一条观点。' : '当前引文图暂无公开观点。'}
+                      />
                     )
                   ) : (
                     <div className="min-w-0">
@@ -599,7 +605,8 @@ export function GraphDetail({
                     active={active && !inDetailMode && activeTab === 'problems'}
                     searchQuery={tabSearch.submitted.problems}
                     sort={problemSort}
-                    createOpen={createProblemOpen}
+                    canCreate={isAuthenticated}
+                    createOpen={isAuthenticated && createProblemOpen}
                     createButtonRef={createProblemButtonRef}
                     onOpenCreate={openCreateProblem}
                     onCloseCreate={() => setCreateProblemOpen(false)}

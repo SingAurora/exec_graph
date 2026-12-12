@@ -202,6 +202,7 @@ export function ProblemDetailContent({
   onRetrySubmit,
   onPageChange,
 }: ProblemDetailContentProps) {
+  const isAuthenticated = Boolean(currentUserUuid)
   const isProblemAuthor = Boolean(currentUserUuid && currentUserUuid === problem.authorUuid)
   const rejectedAnswer = latestResult?.reviewStatus === 'rejected'
     ? latestResult
@@ -209,6 +210,7 @@ export function ProblemDetailContent({
   const rejectedNode = rejectedAnswer
     ? actions.find((item) => item.uuid === rejectedAnswer.nodeUuid)
     : undefined
+  const showHeaderActions = Boolean(followAction || (isProblemAuthor && onEditRule) || isAuthenticated)
 
   return (
     <div className={embedded ? 'grid gap-4 pb-4' : 'mx-auto grid max-w-[860px] gap-6 pb-16 pt-2'}>
@@ -225,24 +227,28 @@ export function ProblemDetailContent({
               {problem.title}
             </h1>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {followAction}
-            {isProblemAuthor && onEditRule && (
-              <button type="button" className="quiet-button" onClick={onEditRule}>
-                <Pencil size={14} />
-                编辑规则
-              </button>
-            )}
-            <button
-              type="button"
-              className="primary-button"
-              disabled={submittingReview}
-              onClick={onOpenRespond}
-            >
-              <Send size={14} />
-              回应此问题
-            </button>
-          </div>
+          {showHeaderActions && (
+            <div className="flex flex-wrap items-center gap-2">
+              {followAction}
+              {isProblemAuthor && onEditRule && (
+                <button type="button" className="quiet-button" onClick={onEditRule}>
+                  <Pencil size={14} />
+                  编辑规则
+                </button>
+              )}
+              {isAuthenticated && (
+                <button
+                  type="button"
+                  className="primary-button"
+                  disabled={submittingReview}
+                  onClick={onOpenRespond}
+                >
+                  <Send size={14} />
+                  回应此问题
+                </button>
+              )}
+            </div>
+          )}
         </div>
 
         <div className="mt-4 rounded-lg border border-line/80 bg-paper px-4 py-3">
@@ -518,11 +524,9 @@ export function ProblemDetail({
         submitError={submitError}
         latestResult={latestResult}
         onEditRule={() => setEditOpen(true)}
-        followAction={onSetProblemFollow ? (
+        followAction={currentUserUuid && onSetProblemFollow ? (
           <FollowButton kind="problem" name={problem.title} following={following} onChange={onSetProblemFollow} />
-        ) : onRequireLogin && (
-          <button type="button" className="quiet-button" onClick={onRequireLogin}>关注问题</button>
-        )}
+        ) : undefined}
         onOpenRespond={() => {
           if (!currentUserUuid) {
             onRequireLogin?.()

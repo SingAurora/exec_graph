@@ -115,7 +115,7 @@ export function PublicProfile({ profile, currentUserUuid, following, users, grap
             <header className="border-b border-line pb-5">
               <ProfileCover image={profile.backgroundImage} size="header" preview />
               <div className="relative -mt-12 flex items-end justify-between gap-4 px-5"><span className="inline-flex shrink-0 rounded-full border-4 border-paper bg-paper">{profile.avatar.trim() ? <ImagePreviewTrigger image={{ url: profile.avatar.trim(), alt: profile.name + '的头像' }} className="inline-flex rounded-full">{avatar}</ImagePreviewTrigger> : avatar}</span>
-                {!self && <FollowButton kind="user" name={profile.name} following={following} onChange={(next) => onSetUserFollow(profile.uuid, next)} />}
+                {Boolean(currentUserUuid) && !self && <FollowButton kind="user" name={profile.name} following={following} onChange={(next) => onSetUserFollow(profile.uuid, next)} />}
               </div>
               <div className="mt-2 grid min-w-0 gap-0.5 px-6">
                 <h2 className="flex min-w-0 items-center gap-1.5 text-xl font-semibold" title={profile.name}><span className="min-w-0 truncate">{profile.name}</span><span className="shrink-0"><GenderMark gender={profile.gender} /></span></h2>

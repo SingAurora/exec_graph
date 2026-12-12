@@ -83,7 +83,7 @@ export function ExpressionDetailBody({
     )
   }
 
-  const isAuthor = Boolean(data.authorUuid === currentUserUuid)
+  const isAuthor = Boolean(currentUserUuid && data.authorUuid === currentUserUuid)
   const profileHint = data.author ? {
     uuid: data.author.uuid,
     name: data.author.name,

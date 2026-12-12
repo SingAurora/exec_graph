@@ -17,6 +17,7 @@ type ProblemListTabProps = {
   active: boolean
   searchQuery?: string
   sort?: ProblemFeedSort
+  canCreate?: boolean
   createOpen: boolean
   createButtonRef?: RefObject<HTMLButtonElement | null>
   onOpenCreate: () => void
@@ -30,6 +31,7 @@ export function ProblemListTab({
   active,
   searchQuery = '',
   sort = 'recent',
+  canCreate = true,
   createOpen,
   createButtonRef,
   onOpenCreate,
@@ -79,11 +81,15 @@ export function ProblemListTab({
           <div className="rounded-xl border border-dashed border-line bg-surface/60 px-6 py-12 text-center">
             <Target size={24} className="mx-auto text-muted" />
             <p className="mt-3 text-sm font-medium text-ink">这张引文图还没有发起问题</p>
-            <p className="mt-1 text-xs leading-5 text-muted">你可以发起一个明确命题与演进规则，邀请大家用本引文图的行动与观点来回应。</p>
-            <button type="button" className="primary-button mt-4" onClick={onOpenCreate}>
-              <Plus size={15} />
-              发起第一个问题
-            </button>
+            <p className="mt-1 text-xs leading-5 text-muted">
+              {canCreate ? '你可以发起一个明确命题与演进规则，邀请大家用本引文图的行动与观点来回应。' : '当前引文图暂无公开问题。'}
+            </p>
+            {canCreate && (
+              <button type="button" className="primary-button mt-4" onClick={onOpenCreate}>
+                <Plus size={15} />
+                发起第一个问题
+              </button>
+            )}
           </div>
         )
       ) : (
@@ -116,7 +122,7 @@ export function ProblemListTab({
         </div>
       )}
 
-      {createOpen && (
+      {canCreate && createOpen && (
         <CreateProblemDialog
           returnFocusRef={createButtonRef}
           onClose={onCloseCreate}
