@@ -21,6 +21,7 @@ type Props = {
   showTitle?: boolean
   onAfterDelete?: () => void
   onOpenExpression: (expressionUuid: string) => void
+  onOpenProblem?: (problemUuid: string) => void
   onOpenGraph?: (graphUuid: string) => void
   onRevise?: (detail: ExpressionDetailView) => void
   onNavigateAway?: () => void
@@ -41,6 +42,7 @@ export function ExpressionDetailBody({
   showTitle = false,
   onAfterDelete,
   onOpenExpression,
+  onOpenProblem,
   onOpenGraph,
   onRevise,
   onNavigateAway,
@@ -148,14 +150,25 @@ export function ExpressionDetailBody({
 
       {data.problem && (
         <div className="-mt-2 flex items-center text-xs">
-          <a
-            href={`#problem?${new URLSearchParams({ graphUuid: data.graphUuid, problemUuid: data.problem.uuid }).toString()}`}
-            onClick={onNavigateAway}
-            className="inline-flex items-center gap-1 font-medium text-signal hover:underline"
-          >
-            <span>#</span>
-            <span>{data.problem.title}</span>
-          </a>
+          {onOpenProblem ? (
+            <button
+              type="button"
+              onClick={() => onOpenProblem(data.problem!.uuid)}
+              className="inline-flex cursor-pointer items-center gap-1 border-0 bg-transparent p-0 font-medium text-signal hover:underline"
+            >
+              <span>#</span>
+              <span>{data.problem.title}</span>
+            </button>
+          ) : (
+            <a
+              href={`#graph?${new URLSearchParams({ graphUuid: data.graphUuid, problemUuid: data.problem.uuid }).toString()}`}
+              onClick={onNavigateAway}
+              className="inline-flex items-center gap-1 font-medium text-signal hover:underline"
+            >
+              <span>#</span>
+              <span>{data.problem.title}</span>
+            </a>
+          )}
         </div>
       )}
 

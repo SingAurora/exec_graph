@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { ToastProvider } from '../../../shared/ui/toast/Toast.tsx'
 import { TooltipProvider } from '../../../shared/ui/tooltip/Tooltip.tsx'
 import { GraphHeader } from '../../../entities/graph/ui/GraphHeader.tsx'
+import { problemKeys } from '../../../entities/problem/api/problems.ts'
 import { ActionGraphLegend } from '../../../entities/action/ui/ActionGraphLegend.tsx'
 import { ActionDetail } from '../../action-detail/ui/ActionDetail.tsx'
 import { GraphDetail } from './GraphDetail.tsx'
@@ -103,6 +104,67 @@ describe('GraphDetail split layout (fixed left graph + scrollable right tabs)', 
     expect(tablistHtml).not.toContain('行动')
     expect(tablistHtml).not.toContain('探索')
     expect(html).not.toContain('创建行动')
+  })
+
+  test('renders embedded ProblemDetail inside right scrollable pane when externalFocus specifies problemUuid', () => {
+    const client = new QueryClient()
+    client.setQueryData(problemKeys.detail('prob-1'), {
+      uuid: 'prob-1',
+      graphUuid: 'graph-1',
+      graphTitle: graph.title,
+      authorUuid: 'user-1',
+      author: { uuid: 'user-1', name: '乔', avatar: '' },
+      title: '如何稳定炒出浓郁番茄底',
+      ruleText: '请结合真实下锅记录说明关键变量。',
+      answerCount: 0,
+      bestGeneration: 0,
+      version: 1,
+      createdAt: '2026-12-01T09:00:00+08:00',
+      updatedAt: '2026-12-01T09:00:00+08:00',
+      lastActivityAt: '2026-12-01T09:00:00+08:00',
+    })
+    client.setQueryData(problemKeys.answers('prob-1', 1), {
+      items: [],
+      total: 0,
+      page: 1,
+      pageSize: 30,
+      hasMore: false,
+    })
+
+    const html = renderToStaticMarkup(createElement(
+      QueryClientProvider,
+      { client },
+      createElement(
+        ToastProvider,
+        null,
+        createElement(
+          TooltipProvider,
+          null,
+          createElement(GraphDetail, {
+            graph,
+            externalFocus: { requestId: 'req-prob-1', problemUuid: 'prob-1' },
+            currentUserUuid: 'user-1',
+            users,
+            actions,
+            following: false,
+            onCreateAction() {},
+            onContinueAction() {},
+            onOpenActionArchive() {},
+            onUpdateGraph() {},
+            onEditExpression() {},
+            onDeleteNode: async () => {},
+            onDeleteGraph: () => false,
+            onSetGraphFollow: () => false,
+          }),
+        ),
+      ),
+    ))
+
+    expect(html).toContain('grid-cols-[minmax(320px,42%)_minmax(0,1fr)]')
+    expect(html).toContain('返回列表')
+    expect(html).toContain('如何稳定炒出浓郁番茄底')
+    expect(html).toContain('回应此问题')
+    expect(html).not.toContain('role="tablist"')
   })
 
   test('GraphHeader renders separated 5:1 banner and paper footer with rounded-square graph avatar', () => {

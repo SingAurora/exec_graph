@@ -186,6 +186,15 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
     if (referenceUuid) {
       return { requestId, referenceUuid }
     }
+    const targetProblemUuid = query.get('problemUuid')
+    if (targetProblemUuid) {
+      return {
+        requestId,
+        problemUuid: targetProblemUuid,
+        submitNodeUuid: query.get('submitNodeUuid') || undefined,
+        throughUpdateUuid: query.get('throughUpdateUuid') || undefined,
+      }
+    }
     const nodeUuid = query.get('nodeUuid')
     return nodeUuid ? { requestId, nodeUuid, mode: query.get('document') === 'expression' ? 'expression' as const : 'objective' as const } : undefined
   }, [hash, query, route, revision])
@@ -197,16 +206,17 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
   }, [route, query])
 
   // ── 导航函数 ──
-  // 这些函数只改目标 hash；节点、文档和引用的实际选中状态由图详情组件接手。
+  // 这些函数只改目标 hash；节点、文档、问题和引用的实际选中状态由图详情组件接手。
   const openGraph = (graphUuid: string) => {
     setLastGraphUuid(graphUuid)
     navigate('graph?graphUuid=' + encodeURIComponent(graphUuid))
   }
-  const openProblem = (graphUuid: string, targetProblemUuid: string, targetSubmitNodeUuid?: string) => {
+  const openProblem = (graphUuid: string, targetProblemUuid: string, targetSubmitNodeUuid?: string, throughUpdateUuid?: string) => {
     setLastGraphUuid(graphUuid)
     const params = new URLSearchParams({ graphUuid, problemUuid: targetProblemUuid })
     if (targetSubmitNodeUuid) params.set('submitNodeUuid', targetSubmitNodeUuid)
-    navigate('problem?' + params.toString())
+    if (throughUpdateUuid) params.set('throughUpdateUuid', throughUpdateUuid)
+    navigate('graph?' + params.toString())
   }
   const openGraphSearch = (keyword: string, page = 1) => navigate('graph-search?' + new URLSearchParams({ query: keyword.trim(), page: String(page) }).toString())
   const openNode = (node: Pick<ActionNode, 'graphUuid' | 'uuid'>, mode: ActionDocumentMode) => {
@@ -392,9 +402,7 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
           scope={profile.uuid} sources={sources} active={route === 'following'}
           onOpenGraph={openGraph} onOpenNode={openNode} onOpenReference={openReference}
           onOpenProblem={(graphUuid, targetProblemUuid, throughUpdateUuid) => {
-            const params = new URLSearchParams({ graphUuid, problemUuid: targetProblemUuid, from: 'following' })
-            if (throughUpdateUuid) params.set('throughUpdateUuid', throughUpdateUuid)
-            navigate('problem?' + params.toString())
+            openProblem(graphUuid, targetProblemUuid, undefined, throughUpdateUuid)
           }}
           onSetGraphFollow={setGraphFollow} onSetUserFollow={setUserFollow}
           onSetProblemFollow={async (targetProblemUuid, following) => {
@@ -424,6 +432,23 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
             onClearExpression={async (node) => { await commands.expressionClear.mutateAsync({ nodeUuid: node.uuid, expectedVersion: node.version ?? 0 }) }}
             onDeleteGraph={deleteGraph}
             following={followingGraphUuids.includes(selectedGraph.uuid)} onSetGraphFollow={setGraphFollow}
+            followingProblemUuids={sources.problemUuids}
+            onSetProblemFollow={async (targetProblemUuid, following) => {
+              await commands.followUpdate.mutateAsync({ kind: 'problem', targetUuid: targetProblemUuid, following })
+              return true
+            }}
+            onStartNewActionForProblem={(targetProblemUuid, parentUuid) => {
+              const parent = parentUuid ? selectedGraphActions.find((item) => item.uuid === parentUuid) : undefined
+              startAction(selectedGraph.uuid, parent, targetProblemUuid)
+            }}
+            onEditExpressionForProblem={(targetProblemUuid, node) => {
+              startExpression(node, targetProblemUuid)
+            }}
+            onConsumeProblemSubmitNode={(targetProblemUuid) => {
+              if (query.get('submitNodeUuid')) {
+                openProblem(selectedGraph.uuid, targetProblemUuid)
+              }
+            }}
             onOpenProblem={(targetProblemUuid) => openProblem(selectedGraph.uuid, targetProblemUuid)}
           />
         </div>

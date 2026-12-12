@@ -171,6 +171,7 @@ type ProblemDetailContentProps = {
   answers: ProblemAnswerPage
   actions: ActionNode[]
   currentUserUuid: string
+  embedded?: boolean
   submittingReview?: boolean
   submitError?: string
   latestResult?: ProblemAnswerView
@@ -189,6 +190,7 @@ export function ProblemDetailContent({
   answers,
   actions,
   currentUserUuid,
+  embedded = false,
   submittingReview = false,
   submitError = '',
   latestResult,
@@ -209,9 +211,9 @@ export function ProblemDetailContent({
     : undefined
 
   return (
-    <div className="mx-auto grid max-w-[860px] gap-6 pb-16 pt-2">
+    <div className={embedded ? 'grid gap-4 pb-4' : 'mx-auto grid max-w-[860px] gap-6 pb-16 pt-2'}>
       {/* ── 问题头与演进规则 ── */}
-      <section className="rounded-xl border border-line bg-surface p-6">
+      <section className={`rounded-xl border border-line bg-surface ${embedded ? 'p-4' : 'p-6'}`}>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
@@ -366,6 +368,7 @@ export function ProblemDetailContent({
 export type ProblemDetailProps = {
   graph?: Graph
   problemUuid: string
+  embedded?: boolean
   submitNodeUuid?: string
   actions: ActionNode[]
   users: UserProfile[]
@@ -383,6 +386,7 @@ export type ProblemDetailProps = {
 /** 问题详情容器组件：协调数据读取、规则修改、回应提交与发布表达后的自动 AI 评审。 */
 export function ProblemDetail({
   problemUuid,
+  embedded = false,
   submitNodeUuid,
   actions,
   currentUserUuid,
@@ -485,8 +489,8 @@ export function ProblemDetail({
 
   if (problemQuery.isLoading || answersQuery.isLoading) {
     return (
-      <div className="mx-auto max-w-[860px] pt-6">
-        <ListSkeleton rows={5} />
+      <div className={embedded ? 'pt-2' : 'mx-auto max-w-[860px] pt-6'}>
+        <ListSkeleton rows={embedded ? 4 : 5} />
       </div>
     )
   }
@@ -509,6 +513,7 @@ export function ProblemDetail({
         answers={answers}
         actions={actions}
         currentUserUuid={currentUserUuid}
+        embedded={embedded}
         submittingReview={submitMutation.isPending}
         submitError={submitError}
         latestResult={latestResult}

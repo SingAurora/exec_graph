@@ -30,6 +30,7 @@ import { TabsContent, TabsList, TabsRoot, TabsTrigger } from '../../../shared/ui
 import { ActionGraph } from '../../action-graph/ui/ActionGraph'
 import { ExpressionComposerModal } from '../../expression-composer/ui/ExpressionComposerModal'
 import { ExpressionDetailBody } from '../../expression-detail/ui/ExpressionDetailBody'
+import { ProblemDetail } from '../../problem-detail/ui/ProblemDetail'
 import { ProblemListTab } from '../../problem-list/ui/ProblemListTab'
 import { adaptCitationNetworkForGraph } from '../lib/citation-network-adapter'
 import {
@@ -44,7 +45,11 @@ import { GraphCitationEdgePane } from './GraphCitationEdgePane'
 export type GraphDetailProps = {
   graph: Graph
   active?: boolean
-  externalFocus?: { requestId: string } & ({ nodeUuid: string; mode: ActionDocumentMode } | { referenceUuid: string })
+  externalFocus?: { requestId: string } & (
+    | { nodeUuid: string; mode: ActionDocumentMode }
+    | { referenceUuid: string }
+    | { problemUuid: string; submitNodeUuid?: string; throughUpdateUuid?: string }
+  )
   currentUserUuid: string
   users: UserProfile[]
   actions: ActionNode[]
@@ -59,6 +64,11 @@ export type GraphDetailProps = {
   onDeleteGraph: (graphUuid: string, expectedNodeCount: number) => boolean | Promise<boolean>
   following: boolean
   onSetGraphFollow: (graphUuid: string, following: boolean) => boolean | Promise<boolean>
+  followingProblemUuids?: string[]
+  onSetProblemFollow?: (problemUuid: string, following: boolean) => boolean | Promise<boolean>
+  onStartNewActionForProblem?: (problemUuid: string, parentUuid?: string) => void
+  onEditExpressionForProblem?: (problemUuid: string, node: ActionNode) => void
+  onConsumeProblemSubmitNode?: (problemUuid: string) => void
   onOpenProblem?: (problemUuid: string) => void
   onRequireLogin?: () => void
 }
@@ -72,11 +82,16 @@ export function GraphDetail({
   externalFocus,
   currentUserUuid,
   users,
+  actions,
   onUpdateGraph,
   onDeleteGraph,
   following,
   onSetGraphFollow,
-  onOpenProblem,
+  followingProblemUuids = [],
+  onSetProblemFollow,
+  onStartNewActionForProblem,
+  onEditExpressionForProblem,
+  onConsumeProblemSubmitNode,
   onRequireLogin,
 }: GraphDetailProps) {
   const handledExternalFocus = useRef<string | undefined>(undefined)
@@ -85,12 +100,26 @@ export function GraphDetail({
   const rightScrollRef = useRef<HTMLDivElement>(null)
   const tabScroll = useRef<Partial<Record<GraphTab, number>>>({})
 
-  const [activeTab, setActiveTab] = useState<GraphTab>('expressions')
+  const [activeTab, setActiveTab] = useState<GraphTab>(
+    externalFocus && 'problemUuid' in externalFocus ? 'problems' : 'expressions',
+  )
   const [createProblemOpen, setCreateProblemOpen] = useState(false)
   const [composerOpen, setComposerOpen] = useState(false)
   const [revisingDetail, setRevisingDetail] = useState<ExpressionDetailView | null>(null)
-  const [readingExprUuid, setReadingExprUuid] = useState<string | null>(null)
-  const [selectedReferenceUuid, setSelectedReferenceUuid] = useState<string | null>(null)
+  const [readingExprUuid, setReadingExprUuid] = useState<string | null>(
+    externalFocus && 'nodeUuid' in externalFocus ? externalFocus.nodeUuid : null,
+  )
+  const [selectedReferenceUuid, setSelectedReferenceUuid] = useState<string | null>(
+    externalFocus && 'referenceUuid' in externalFocus ? externalFocus.referenceUuid : null,
+  )
+  const [readingProblemUuid, setReadingProblemUuid] = useState<string | null>(
+    externalFocus && 'problemUuid' in externalFocus ? externalFocus.problemUuid : null,
+  )
+  const [problemMeta, setProblemMeta] = useState<{ submitNodeUuid?: string; throughUpdateUuid?: string } | null>(
+    externalFocus && 'problemUuid' in externalFocus
+      ? { submitNodeUuid: externalFocus.submitNodeUuid, throughUpdateUuid: externalFocus.throughUpdateUuid }
+      : null,
+  )
   const [graphExpanded, setGraphExpanded] = useState(false)
   const [focusRequest, setFocusRequest] = useState(0)
   const [locateRequest, setLocateRequest] = useState(0)
@@ -193,33 +222,49 @@ export function GraphDetail({
   }
 
   useLayoutEffect(() => {
-    if (!active || readingExprUuid || selectedReferenceUuid) return
+    if (!active || readingExprUuid || selectedReferenceUuid || readingProblemUuid) return
     const frame = requestAnimationFrame(() => {
       if (rightScrollRef.current) rightScrollRef.current.scrollTop = tabScroll.current[activeTab] ?? 0
     })
     return () => cancelAnimationFrame(frame)
-  }, [active, activeTab, readingExprUuid, selectedReferenceUuid])
+  }, [active, activeTab, readingExprUuid, selectedReferenceUuid, readingProblemUuid])
 
   useLayoutEffect(() => {
     if (!active || !externalFocus || externalFocus.requestId === handledExternalFocus.current) return
     handledExternalFocus.current = externalFocus.requestId
     if ('nodeUuid' in externalFocus) {
       setSelectedReferenceUuid(null)
+      setReadingProblemUuid(null)
+      setProblemMeta(null)
       setReadingExprUuid(externalFocus.nodeUuid)
       setGraphExpanded(false)
       setFocusRequest((value) => value + 1)
     } else if ('referenceUuid' in externalFocus) {
       setReadingExprUuid(null)
+      setReadingProblemUuid(null)
+      setProblemMeta(null)
       setSelectedReferenceUuid(externalFocus.referenceUuid)
+      setGraphExpanded(false)
+    } else if ('problemUuid' in externalFocus) {
+      setActiveTab('problems')
+      setReadingExprUuid(null)
+      setSelectedReferenceUuid(null)
+      setReadingProblemUuid(externalFocus.problemUuid)
+      setProblemMeta({
+        submitNodeUuid: externalFocus.submitNodeUuid,
+        throughUpdateUuid: externalFocus.throughUpdateUuid,
+      })
       setGraphExpanded(false)
     }
   }, [active, externalFocus])
 
   const openExpressionDetail = (expressionUuid: string) => {
-    if (rightScrollRef.current && !readingExprUuid && !selectedReferenceUuid) {
+    if (rightScrollRef.current && !readingExprUuid && !selectedReferenceUuid && !readingProblemUuid) {
       tabScroll.current[activeTab] = rightScrollRef.current.scrollTop
     }
     setSelectedReferenceUuid(null)
+    setReadingProblemUuid(null)
+    setProblemMeta(null)
     setReadingExprUuid(expressionUuid)
     setGraphExpanded(false)
     setFocusRequest((value) => value + 1)
@@ -229,11 +274,28 @@ export function GraphDetail({
   }
 
   const openReferenceDetail = (referenceKey: string) => {
-    if (rightScrollRef.current && !readingExprUuid && !selectedReferenceUuid) {
+    if (rightScrollRef.current && !readingExprUuid && !selectedReferenceUuid && !readingProblemUuid) {
       tabScroll.current[activeTab] = rightScrollRef.current.scrollTop
     }
     setReadingExprUuid(null)
+    setReadingProblemUuid(null)
+    setProblemMeta(null)
     setSelectedReferenceUuid(referenceKey)
+    setGraphExpanded(false)
+    requestAnimationFrame(() => {
+      if (rightScrollRef.current) rightScrollRef.current.scrollTop = 0
+    })
+  }
+
+  const openProblemDetail = (problemUuid: string) => {
+    if (rightScrollRef.current && !readingExprUuid && !selectedReferenceUuid && !readingProblemUuid) {
+      tabScroll.current[activeTab] = rightScrollRef.current.scrollTop
+    }
+    setActiveTab('problems')
+    setReadingExprUuid(null)
+    setSelectedReferenceUuid(null)
+    setReadingProblemUuid(problemUuid)
+    setProblemMeta(null)
     setGraphExpanded(false)
     requestAnimationFrame(() => {
       if (rightScrollRef.current) rightScrollRef.current.scrollTop = 0
@@ -243,6 +305,8 @@ export function GraphDetail({
   const closeDetailToList = () => {
     setReadingExprUuid(null)
     setSelectedReferenceUuid(null)
+    setReadingProblemUuid(null)
+    setProblemMeta(null)
   }
 
   const openWriteExpression = () => {
@@ -262,7 +326,7 @@ export function GraphDetail({
     setCreateProblemOpen(true)
   }
 
-  const inDetailMode = Boolean(readingExprUuid || selectedCitation)
+  const inDetailMode = Boolean(readingExprUuid || selectedCitation || readingProblemUuid)
 
   return (
     <section className="flex h-full min-h-0 flex-col overflow-hidden max-[1000px]:h-auto max-[1000px]:overflow-visible">
@@ -360,6 +424,7 @@ export function GraphDetail({
                       showTitle
                       onAfterDelete={closeDetailToList}
                       onOpenExpression={openExpressionDetail}
+                      onOpenProblem={openProblemDetail}
                       onRevise={(detail) => {
                         setRevisingDetail(detail)
                         setComposerOpen(true)
@@ -376,6 +441,45 @@ export function GraphDetail({
                     onOpenExpression={openExpressionDetail}
                   />
                 </div>
+              )}
+              {readingProblemUuid && !readingExprUuid && !selectedCitation && (
+                <>
+                  <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line/70 pb-3">
+                    <button type="button" className="text-button text-xs" onClick={closeDetailToList}>
+                      <ArrowLeft size={14} />
+                      返回列表
+                    </button>
+                  </div>
+                  <div ref={rightScrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain pt-4 pr-1 pb-6">
+                    <ProblemDetail
+                      key={readingProblemUuid}
+                      embedded
+                      graph={graph}
+                      problemUuid={readingProblemUuid}
+                      submitNodeUuid={problemMeta?.submitNodeUuid}
+                      throughUpdateUuid={problemMeta?.throughUpdateUuid}
+                      actions={actions}
+                      users={users}
+                      currentUserUuid={currentUserUuid}
+                      following={followingProblemUuids.includes(readingProblemUuid)}
+                      onSetProblemFollow={onSetProblemFollow
+                        ? (next) => onSetProblemFollow(readingProblemUuid, next)
+                        : undefined}
+                      onOpenNode={(nodeUuid) => openExpressionDetail(nodeUuid)}
+                      onStartNewActionForProblem={(targetProblemUuid, parentUuid) => {
+                        onStartNewActionForProblem?.(targetProblemUuid, parentUuid)
+                      }}
+                      onEditExpressionForProblem={(targetProblemUuid, node) => {
+                        onEditExpressionForProblem?.(targetProblemUuid, node)
+                      }}
+                      onConsumeSubmitNode={() => {
+                        setProblemMeta((curr) => (curr ? { ...curr, submitNodeUuid: undefined } : null))
+                        onConsumeProblemSubmitNode?.(readingProblemUuid)
+                      }}
+                      onRequireLogin={onRequireLogin}
+                    />
+                  </div>
+                </>
               )}
             </div>
           ) : (
@@ -503,7 +607,7 @@ export function GraphDetail({
                     createButtonRef={createProblemButtonRef}
                     onOpenCreate={openCreateProblem}
                     onCloseCreate={() => setCreateProblemOpen(false)}
-                    onOpenProblem={(problemUuid) => { onOpenProblem?.(problemUuid) }}
+                    onOpenProblem={(problemUuid) => { openProblemDetail(problemUuid) }}
                   />
                 </TabsContent>
 

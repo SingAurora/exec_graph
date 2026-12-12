@@ -40,7 +40,7 @@ describe('ActionPostList problem tag', () => {
       renderContext: () => createElement('a', { href: '#graph?graphUuid=graph-1' }, '一锅番茄面的复盘与引用'),
     }))
 
-    const href = `#problem?${new globalThis.URLSearchParams({ graphUuid: 'graph-1', problemUuid: 'prob-1' }).toString()}`.replaceAll('&', '&amp;')
+    const href = `#graph?${new globalThis.URLSearchParams({ graphUuid: 'graph-1', problemUuid: 'prob-1' }).toString()}`.replaceAll('&', '&amp;')
     expect(html).toContain(href)
     expect(html).toContain('如何把番茄面的汤底熬浓又不糊锅')
     expect(html).not.toContain('aria-')
@@ -51,7 +51,7 @@ describe('ActionPostList problem tag', () => {
     expect(graphIndex).toBeGreaterThan(tagIndex)
 
     const buttonSection = html.match(/<button[\s\S]*?<\/button>/)?.[0] ?? ''
-    expect(buttonSection).not.toContain('#problem?')
+    expect(buttonSection).not.toContain('problemUuid=')
   })
 
   test('does not render problem tag in objective mode or when problem is absent', () => {
@@ -65,7 +65,7 @@ describe('ActionPostList problem tag', () => {
       mode: 'objective',
       onExplore() {},
     }))
-    expect(objectiveHtml).not.toContain('#problem?')
+    expect(objectiveHtml).not.toContain('problemUuid=')
     expect(objectiveHtml).not.toContain('如何把番茄面的汤底熬浓又不糊锅')
 
     const emptyNode = makeNode()
@@ -76,6 +76,6 @@ describe('ActionPostList problem tag', () => {
       mode: 'expression',
       onExplore() {},
     }))
-    expect(emptyHtml).not.toContain('#problem?')
+    expect(emptyHtml).not.toContain('problemUuid=')
   })
 })

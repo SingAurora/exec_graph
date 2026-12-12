@@ -68,7 +68,7 @@ export function ExpressionListRow({ expression, searchQuery, showGraphLink = tru
         {expression.problem && (
           <div className="mt-2.5 flex items-center text-xs leading-5">
             <a
-              href={`#problem?${new URLSearchParams({ graphUuid: expression.graphUuid, problemUuid: expression.problem.uuid }).toString()}`}
+              href={`#graph?${new URLSearchParams({ graphUuid: expression.graphUuid, problemUuid: expression.problem.uuid }).toString()}`}
               className="pointer-events-auto relative z-10 inline-flex max-w-full items-center gap-0.5 rounded-sm font-medium text-signal transition-colors hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
               title={`查看问题：${expression.problem.title}`}
             >

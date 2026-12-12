@@ -24,7 +24,7 @@ export function GuestApp({ remoteFeed = false }: GuestAppProps) {
   const login = () => { window.location.hash = 'login' }
   const openGraph = (id: string) => { window.location.hash = 'graph?graphUuid=' + encodeURIComponent(id) }
   const openProblem = (id: string, targetProblemUuid: string) => {
-    window.location.hash = 'problem?' + new URLSearchParams({ graphUuid: id, problemUuid: targetProblemUuid }).toString()
+    window.location.hash = 'graph?' + new URLSearchParams({ graphUuid: id, problemUuid: targetProblemUuid }).toString()
   }
   const openNode = (node: Pick<ActionNode, 'graphUuid' | 'uuid'>, mode: ActionDocumentMode) => {
     window.location.hash = 'graph?' + new URLSearchParams({ graphUuid: node.graphUuid, nodeUuid: node.uuid, document: mode }).toString()
@@ -32,10 +32,15 @@ export function GuestApp({ remoteFeed = false }: GuestAppProps) {
 
   const nodeUuid = query.get('nodeUuid')
   const referenceUuid = query.get('referenceUuid')
+  const guestProblemUuid = route === 'graph' ? query.get('problemUuid') : null
   const document = query.get('document')
   const externalFocus = nodeUuid
     ? { requestId: `guest:${nodeUuid}:${document ?? 'objective'}`, nodeUuid, mode: (document === 'expression' ? document : 'objective') as ActionDocumentMode }
-    : referenceUuid ? { requestId: `guest:${referenceUuid}`, referenceUuid } : undefined
+    : referenceUuid
+      ? { requestId: `guest:${referenceUuid}`, referenceUuid }
+      : guestProblemUuid
+        ? { requestId: `guest:problem:${guestProblemUuid}`, problemUuid: guestProblemUuid }
+        : undefined
 
   const isGraphRoute = route === 'graph' && Boolean(selectedGraph)
 
