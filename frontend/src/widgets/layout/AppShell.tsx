@@ -21,6 +21,8 @@ type AppShellProps = {
     backAction?: { label: string; onBack: () => void }
     /** 图详情页使用图名称作为标题。 */
     graphTitle?: string
+    /** 左侧边栏在全局导航下方、个人资料卡上方的上下文插槽（如引文图简介卡）。 */
+    sidebarExtra?: ReactNode
     /** 当前业务页面；由 App 按路由决定具体内容。 */
     children: ReactNode
 }
@@ -69,6 +71,7 @@ export function AppShell({
                              onLogout,
                              backAction,
                              graphTitle,
+                             sidebarExtra,
                              children
                          }: AppShellProps) {
     const theme = useAppearanceStore((state) => state.theme)
@@ -104,13 +107,18 @@ export function AppShell({
             {/* ── 左侧栏：品牌、全局导航、资料与账户操作 ── */}
             <aside className="sticky top-0 flex h-screen flex-col py-[30px] pb-6">
                 <a className="inline-flex w-max rounded-sm" href="#my" title="引序 我的"><Brand/></a>
-                <nav className="mt-7 grid gap-1.5">
+                <nav className="mt-7 shrink-0 grid gap-1.5">
                     {globalNavigation.map(({view, label, icon: Icon}) => <a
                         className={'flex items-center gap-3 rounded-lg px-3 py-3 text-[15px] font-medium transition hover:bg-soft hover:text-ink ' + (globalView === view ? 'bg-soft font-semibold text-signal' : 'text-muted')}
                         href={'#' + view} key={view}><Icon size={19} strokeWidth={1.8}/>{label}</a>)}
                 </nav>
+                {sidebarExtra && (
+                    <div className="my-4 min-h-0 flex-1 overflow-y-auto overscroll-contain">
+                        {sidebarExtra}
+                    </div>
+                )}
                 {/* 底部：加载时隐藏资料卡和退出，只保留主题切换。 */}
-                <div className="mt-auto grid gap-3">
+                <div className="mt-auto shrink-0 grid gap-3">
                     {!loading && profile && profileStats && <SidebarProfileCard profile={profile} stats={profileStats}/>}
                     <div className={loading ? 'grid gap-[7px]' : 'grid grid-cols-2 gap-1.5'}>
                         <button

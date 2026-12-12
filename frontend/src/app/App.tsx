@@ -29,6 +29,7 @@ import { PersonalActionPage } from '../pages/PersonalActionPage'
 import { PersonalActionCreatePage } from '../pages/PersonalActionCreatePage'
 import { ExpressionComposePage } from '../pages/ExpressionComposePage'
 import { AuthScreen } from '../widgets/auth/AuthScreen'
+import { GraphDetailsAside } from '../widgets/graph-details/ui/GraphDetailsAside'
 import { GuestApp } from './GuestApp'
 import { WorkspaceOutlet } from './ui/WorkspaceOutlet'
 import { useAuthStore } from '../features/auth/model/auth-store'
@@ -370,6 +371,15 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
       profileStats={profileStats}
       activeView={viewingOwnProfile ? 'my' : route}
       graphTitle={selectedGraph?.title}
+      sidebarExtra={route === 'graph' && selectedGraph ? (
+        <GraphDetailsAside
+          description={selectedGraph.description}
+          descriptionMarkdown={Boolean(selectedGraph.descriptionMarkdown)}
+          createdAt={selectedGraph.createdAt}
+          participantUuids={selectedGraph.participantUuids ?? []}
+          users={users}
+        />
+      ) : undefined}
       backAction={
         route === 'graph-search' ? { label: '返回发现', onBack: () => navigate('home') }
             : route === 'graph' ? { label: '返回列表', onBack: () => navigate(graphBackHash) }

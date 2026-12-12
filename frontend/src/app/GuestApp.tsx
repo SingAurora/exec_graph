@@ -5,6 +5,7 @@ import { Brand } from '../shared/ui/Brand'
 import { BackButton } from '../shared/ui/navigation/BackButton'
 import { SiteFooter } from '../shared/ui/SiteFooter'
 import { Discovery } from '../widgets/discovery/ui/Discovery'
+import { GraphDetailsAside } from '../widgets/graph-details/ui/GraphDetailsAside'
 import { GraphPage } from '../pages/GraphPage'
 import { ProblemPage } from '../pages/ProblemPage'
 import { PersonalActionPage } from '../pages/PersonalActionPage'
@@ -52,7 +53,7 @@ export function GuestApp({ remoteFeed = false }: GuestAppProps) {
       {/* ── 左侧固定栏：品牌、公开导航、轻量登录入口与站点备案 ── */}
       <aside className="sticky top-0 flex h-screen flex-col py-[30px] pb-6">
         <a className="inline-flex w-max rounded-sm" href="#home" title="引序 公开内容"><Brand /></a>
-        <nav className="mt-7 grid gap-1.5">
+        <nav className="mt-7 shrink-0 grid gap-1.5">
           <a
             className={'flex items-center gap-3 rounded-lg px-3 py-3 text-[15px] font-medium transition hover:bg-soft hover:text-ink ' + (!selectedGraph ? 'bg-soft font-semibold text-signal' : 'text-muted')}
             href="#home"
@@ -61,7 +62,18 @@ export function GuestApp({ remoteFeed = false }: GuestAppProps) {
             发现
           </a>
         </nav>
-        <div className="mt-auto grid gap-3">
+        {isGraphRoute && selectedGraph && (
+          <div className="my-4 min-h-0 flex-1 overflow-y-auto overscroll-contain">
+            <GraphDetailsAside
+              description={selectedGraph.description}
+              descriptionMarkdown={Boolean(selectedGraph.descriptionMarkdown)}
+              createdAt={selectedGraph.createdAt}
+              participantUuids={selectedGraph.participantUuids ?? []}
+              users={users}
+            />
+          </div>
+        )}
+        <div className="mt-auto shrink-0 grid gap-3">
           <button className="primary-button w-full" type="button" onClick={login} title="登录引序">
             <LogIn size={15} />
             登录
