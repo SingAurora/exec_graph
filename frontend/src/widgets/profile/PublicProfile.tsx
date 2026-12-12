@@ -142,9 +142,9 @@ export function PublicProfile({ profile, currentUserUuid, following, users, grap
         actionCreateAction={self && personalActions ? (
           <a
             href="#action-create"
-            className="inline-flex items-center gap-1.5 rounded-full bg-signal px-3 py-1 text-xs font-medium text-white transition hover:opacity-90"
+            className="primary-button h-9 py-0"
           >
-            <Plus size={13} />
+            <Plus size={16} />
             记录行动
           </a>
         ) : undefined}
