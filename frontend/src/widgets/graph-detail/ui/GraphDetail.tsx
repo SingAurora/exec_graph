@@ -9,7 +9,6 @@ import {
   readGraphCitationNetwork,
   readGraphExpressions,
 } from '../../../entities/expression/api/expressions'
-import type { ExpressionDetailView } from '../../../entities/expression/model/types'
 import { ExpressionListRow } from '../../../entities/expression/ui/ExpressionListRow'
 import type { Graph } from '../../../entities/graph/model/types'
 import { GraphHeader } from '../../../entities/graph/ui/GraphHeader'
@@ -28,7 +27,6 @@ import { ListSkeleton } from '../../../shared/ui/ListSkeleton'
 import { SearchInput } from '../../../shared/ui/SearchInput'
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from '../../../shared/ui/tabs/Tabs'
 import { ActionGraph } from '../../action-graph/ui/ActionGraph'
-import { ExpressionComposerModal } from '../../expression-composer/ui/ExpressionComposerModal'
 import { ExpressionDetailBody } from '../../expression-detail/ui/ExpressionDetailBody'
 import { ProblemDetail } from '../../problem-detail/ui/ProblemDetail'
 import { ProblemListTab } from '../../problem-list/ui/ProblemListTab'
@@ -69,6 +67,7 @@ export type GraphDetailProps = {
   onStartNewActionForProblem?: (problemUuid: string, parentUuid?: string) => void
   onEditExpressionForProblem?: (problemUuid: string, node: ActionNode) => void
   onConsumeProblemSubmitNode?: (problemUuid: string) => void
+  onComposeExpression?: (revisingExpressionUuid?: string) => void
   onOpenProblem?: (problemUuid: string) => void
   onRequireLogin?: () => void
 }
@@ -92,6 +91,7 @@ export function GraphDetail({
   onStartNewActionForProblem,
   onEditExpressionForProblem,
   onConsumeProblemSubmitNode,
+  onComposeExpression,
   onRequireLogin,
 }: GraphDetailProps) {
   const handledExternalFocus = useRef<string | undefined>(undefined)
@@ -104,8 +104,6 @@ export function GraphDetail({
     externalFocus && 'problemUuid' in externalFocus ? 'problems' : 'expressions',
   )
   const [createProblemOpen, setCreateProblemOpen] = useState(false)
-  const [composerOpen, setComposerOpen] = useState(false)
-  const [revisingDetail, setRevisingDetail] = useState<ExpressionDetailView | null>(null)
   const [readingExprUuid, setReadingExprUuid] = useState<string | null>(
     externalFocus && 'nodeUuid' in externalFocus ? externalFocus.nodeUuid : null,
   )
@@ -314,8 +312,7 @@ export function GraphDetail({
       onRequireLogin?.()
       return
     }
-    setRevisingDetail(null)
-    setComposerOpen(true)
+    onComposeExpression?.()
   }
 
   const openCreateProblem = () => {
@@ -426,8 +423,7 @@ export function GraphDetail({
                       onOpenExpression={openExpressionDetail}
                       onOpenProblem={openProblemDetail}
                       onRevise={(detail) => {
-                        setRevisingDetail(detail)
-                        setComposerOpen(true)
+                        onComposeExpression?.(detail.uuid)
                       }}
                     />
                   </div>
@@ -634,24 +630,6 @@ export function GraphDetail({
           )}
         </div>
       </div>
-
-      {composerOpen && (
-        <ExpressionComposerModal
-          open
-          graph={graph}
-          currentUserUuid={currentUserUuid}
-          revising={revisingDetail}
-          onOpenChange={(next) => {
-            if (!next) {
-              setComposerOpen(false)
-              setRevisingDetail(null)
-            }
-          }}
-          onPublished={(saved) => {
-            openExpressionDetail(saved.uuid)
-          }}
-        />
-      )}
     </section>
   )
 }

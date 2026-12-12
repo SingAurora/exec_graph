@@ -27,6 +27,7 @@ import { GraphPage } from '../pages/GraphPage'
 import { ProblemPage } from '../pages/ProblemPage'
 import { PersonalActionPage } from '../pages/PersonalActionPage'
 import { PersonalActionCreatePage } from '../pages/PersonalActionCreatePage'
+import { ExpressionComposePage } from '../pages/ExpressionComposePage'
 import { AuthScreen } from '../widgets/auth/AuthScreen'
 import { GuestApp } from './GuestApp'
 import { WorkspaceOutlet } from './ui/WorkspaceOutlet'
@@ -166,9 +167,10 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
   const [archiveActionId, setArchiveActionId] = useState<string>()
   const problemUuid = route === 'problem' ? (query.get('problemUuid') ?? '') : ''
   const submitNodeUuid = route === 'problem' ? (query.get('submitNodeUuid') || undefined) : undefined
-  const selectedGraphUuid = (route === 'graph' || route === 'problem') ? query.get('graphUuid') ?? lastGraphUuid : lastGraphUuid
+  const composeExpressionUuid = route === 'expression-compose' ? (query.get('expressionUuid') || undefined) : undefined
+  const selectedGraphUuid = (route === 'graph' || route === 'problem' || route === 'expression-compose') ? query.get('graphUuid') ?? lastGraphUuid : lastGraphUuid
   const graphContextUuid = route === 'publish' ? workspaceGraphUuid ?? '' : selectedGraphUuid
-  const graphEnabled = route === 'graph' || route === 'publish' || route === 'problem' || route === 'action-archive'
+  const graphEnabled = route === 'graph' || route === 'publish' || route === 'problem' || route === 'expression-compose' || route === 'action-archive'
   const { graph: selectedGraph, graphs, actions, users, loading: graphLoading } = useGraphContext(profile.uuid, graphContextUuid, graphEnabled, route === 'graph')
   const selectedGraphActions = useMemo(() => actions.filter((action) => action.graphUuid === selectedGraphUuid), [actions, selectedGraphUuid])
   const workspaceParent = actions.find((node) => node.uuid === workspaceParentUuid && node.graphUuid === workspaceGraphUuid)
@@ -200,7 +202,7 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
   }, [hash, query, route, revision])
 
   useEffect(() => {
-    if ((route === 'graph' || route === 'problem') && query.get('graphUuid')) {
+    if ((route === 'graph' || route === 'problem' || route === 'expression-compose') && query.get('graphUuid')) {
       setLastGraphUuid(query.get('graphUuid')!)
     }
   }, [route, query])
@@ -210,6 +212,12 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
   const openGraph = (graphUuid: string) => {
     setLastGraphUuid(graphUuid)
     navigate('graph?graphUuid=' + encodeURIComponent(graphUuid))
+  }
+  const openExpressionCompose = (graphUuid: string, expressionUuid?: string) => {
+    setLastGraphUuid(graphUuid)
+    const params = new URLSearchParams({ graphUuid })
+    if (expressionUuid) params.set('expressionUuid', expressionUuid)
+    navigate('expression-compose?' + params.toString())
   }
   const openProblem = (graphUuid: string, targetProblemUuid: string, targetSubmitNodeUuid?: string, throughUpdateUuid?: string) => {
     setLastGraphUuid(graphUuid)
@@ -450,8 +458,36 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
               }
             }}
             onOpenProblem={(targetProblemUuid) => openProblem(selectedGraph.uuid, targetProblemUuid)}
+            onComposeExpression={(revisingUuid) => openExpressionCompose(selectedGraph.uuid, revisingUuid)}
           />
         </div>
+      )}
+      {route === 'expression-compose' && (
+        graphLoading ? (
+          <div className="pt-6"><ListSkeleton rows={4} /></div>
+        ) : selectedGraph ? (
+          <ExpressionComposePage
+            key={`${selectedGraph.uuid}:${composeExpressionUuid ?? 'new'}`}
+            graph={selectedGraph}
+            currentUserUuid={profile.uuid}
+            expressionUuid={composeExpressionUuid}
+            onBack={() => {
+              if (composeExpressionUuid) {
+                openNode({ graphUuid: selectedGraph.uuid, uuid: composeExpressionUuid }, 'expression')
+              } else {
+                openGraph(selectedGraph.uuid)
+              }
+            }}
+            onPublished={(saved) => {
+              openNode({ graphUuid: saved.graphUuid, uuid: saved.uuid }, 'expression')
+            }}
+          />
+        ) : (
+          <div className="empty-state">
+            <p>引文图不存在或已删除</p>
+            <a className="quiet-button" href="#home">浏览发现</a>
+          </div>
+        )
       )}
       {route === 'problem' && (
         graphLoading ? <div className="pt-6"><ListSkeleton rows={4} /></div> : problemUuid ? (

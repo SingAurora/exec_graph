@@ -73,8 +73,8 @@ export function AppShell({
                          }: AppShellProps) {
     const theme = useAppearanceStore((state) => state.theme)
     const toggleTheme = useAppearanceStore((state) => state.toggleTheme)
-    // 让图搜索归到“发现”，图详情/问题/行动详情/记录行动/发布/形成过程归到“我的”。
-    const globalView = activeView === 'graph-search' ? 'home' : ['publish', 'graph', 'problem', 'action', 'action-create', 'action-archive'].includes(activeView) ? 'my' : activeView
+    // 让图搜索归到“发现”，图详情/问题/行动详情/记录行动/写观点/发布/形成过程归到“我的”。
+    const globalView = activeView === 'graph-search' ? 'home' : ['publish', 'graph', 'problem', 'action', 'action-create', 'expression-compose', 'action-archive'].includes(activeView) ? 'my' : activeView
     // 每个 AppView 都必须有标题，新增路由时由 TypeScript 提醒补齐。
     const pageTitle: Record<AppView, string> = {
         my: '我的',
@@ -85,18 +85,19 @@ export function AppShell({
         problem: '问题详情',
         action: '行动详情',
         'action-create': '记录行动',
+        'expression-compose': '写观点',
         publish: '记录行动',
         'action-archive': '形成过程',
         profile: '主页',
         'graph-search': '搜索引文图'
     }
 
-    const isGraphView = activeView === 'graph'
+    const isFullHeightView = activeView === 'graph' || activeView === 'expression-compose'
 
     return (
-        // 两栏布局：左侧固定导航，右侧为主内容区；全站保持统一的左右宽度，仅引文图详情页锁定视口高度。
+        // 两栏布局：左侧固定导航，右侧为主内容区；全站保持统一的左右宽度，引文图详情与写观点工作台锁定视口高度。
         <div
-            className={'relative isolate mx-auto grid w-[min(1360px,calc(100%-72px))] grid-cols-[224px_minmax(0,1040px)] gap-[52px] max-[1000px]:w-[min(960px,calc(100%-48px))] max-[1000px]:grid-cols-[190px_minmax(0,1fr)] max-[1000px]:gap-[36px] ' + (isGraphView
+            className={'relative isolate mx-auto grid w-[min(1360px,calc(100%-72px))] grid-cols-[224px_minmax(0,1040px)] gap-[52px] max-[1000px]:w-[min(960px,calc(100%-48px))] max-[1000px]:grid-cols-[190px_minmax(0,1fr)] max-[1000px]:gap-[36px] ' + (isFullHeightView
                 ? 'h-dvh min-h-[600px] overflow-hidden max-[1000px]:h-auto max-[1000px]:min-h-screen max-[1000px]:overflow-visible'
                 : 'min-h-screen')}>
             <AppBackdrop/>
@@ -123,9 +124,9 @@ export function AppShell({
                 </div>
             </aside>
             {/* ── 主内容区 ── */}
-            <main className={'relative min-w-0 pt-[30px] ' + (isGraphView ? 'flex h-full min-h-0 flex-col overflow-hidden pb-4 max-[1000px]:h-auto max-[1000px]:overflow-visible' : activeView === 'following' ? 'pb-0' : 'pb-20')} id="top">
+            <main className={'relative min-w-0 pt-[30px] ' + (isFullHeightView ? 'flex h-full min-h-0 flex-col overflow-hidden pb-4 max-[1000px]:h-auto max-[1000px]:overflow-visible' : activeView === 'following' ? 'pb-0' : 'pb-20')} id="top">
                 {activeView === 'graph' && backAction && <GraphBackButton action={backAction}/>}
-                {activeView !== 'graph' && activeView !== 'publish' && activeView !== 'action-create' &&
+                {activeView !== 'graph' && activeView !== 'publish' && activeView !== 'action-create' && activeView !== 'expression-compose' &&
                     <PageHeader title={pageTitle[activeView]} backAction={backAction}/>}
                 {/* 当前业务页面由 App 决定；这里只负责把它放进主内容区。 */}
                 {children}

@@ -26,7 +26,7 @@ export function useAppNavigation(currentUserUuid: string) {
       positions.current.set(getNavigationPositionKey(previous, currentUserUuid), window.scrollY)
       const previousView = viewOf(previous)
       const nextView = viewOf(next)
-      if (nextView === 'graph' && !['graph', 'publish', 'action-archive'].includes(previousView) && !(previousView === 'profile' && previous.includes('fromGraph='))) graphBackHash.current = previous
+      if (nextView === 'graph' && !['graph', 'publish', 'action-archive', 'expression-compose'].includes(previousView) && !(previousView === 'profile' && previous.includes('fromGraph='))) graphBackHash.current = previous
       if (nextView === 'profile' && previousView !== 'profile') profileBackHash.current = previous
       currentHash.current = next
       setHash(next)
