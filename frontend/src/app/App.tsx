@@ -372,13 +372,7 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
       activeView={viewingOwnProfile ? 'my' : route}
       graphTitle={selectedGraph?.title}
       sidebarExtra={route === 'graph' && selectedGraph ? (
-        <GraphDetailsAside
-          description={selectedGraph.description}
-          descriptionMarkdown={Boolean(selectedGraph.descriptionMarkdown)}
-          createdAt={selectedGraph.createdAt}
-          participantUuids={selectedGraph.participantUuids ?? []}
-          users={users}
-        />
+        <GraphDetailsAside graph={selectedGraph} users={users} />
       ) : undefined}
       backAction={
         route === 'graph-search' ? { label: '返回发现', onBack: () => navigate('home') }

@@ -49,6 +49,7 @@ describe('GraphPreview & GraphPreviewCard', () => {
     expect(html).toContain('data-tooltip="12 条观点"')
     expect(html).toContain('data-tooltip="19 条行动"')
     expect(html).toContain('<strong>汤底浓度</strong>')
+    expect(html).toContain('创建于')
     expect(html).not.toContain('aria-')
   })
 

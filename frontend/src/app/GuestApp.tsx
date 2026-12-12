@@ -65,13 +65,7 @@ export function GuestApp({ remoteFeed = false }: GuestAppProps) {
         <div className="mt-4 flex min-h-0 flex-1 flex-col justify-end gap-3">
           {isGraphRoute && selectedGraph && (
             <div className="min-h-0 overflow-y-auto overscroll-contain">
-              <GraphDetailsAside
-                description={selectedGraph.description}
-                descriptionMarkdown={Boolean(selectedGraph.descriptionMarkdown)}
-                createdAt={selectedGraph.createdAt}
-                participantUuids={selectedGraph.participantUuids ?? []}
-                users={users}
-              />
+              <GraphDetailsAside graph={selectedGraph} users={users} />
             </div>
           )}
           <button className="primary-button w-full shrink-0" type="button" onClick={login} title="登录引序">

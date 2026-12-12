@@ -8,7 +8,15 @@ import { defaultGraphBackground } from '../lib/appearance'
 import { GraphAvatar } from './GraphAvatar'
 import { MarkdownContent } from '../../../shared/ui/MarkdownContent'
 import { Tooltip } from '../../../shared/ui/tooltip/Tooltip'
+import { formatFullPublicationTime } from '../../../shared/lib/date'
 import { getPlainMarkdownText } from '../../../shared/lib/markdownSummary'
+
+const creationDateFormatter = new Intl.DateTimeFormat('zh-CN', {
+  timeZone: 'Asia/Shanghai',
+  year: 'numeric',
+  month: 'numeric',
+  day: 'numeric',
+})
 
 type GraphPreviewProps = {
   graph?: Graph
@@ -26,6 +34,8 @@ type GraphPreviewCardProps = {
   title?: string
   href?: string
   loading?: boolean
+  variant?: 'hover' | 'sidebar'
+  participants?: ReactNode
   onOpen?: (graphUuid: string) => void
   onNavigate?: () => void
 }
@@ -131,17 +141,20 @@ export function GraphPreview({
   )
 }
 
-/** 引文图悬浮卡片内容：头图、圆角方形头像、名称、统计与紧凑简介。 */
+/** 引文图资料卡核心视图：悬浮预览与引文图详情左下角侧栏共用同一套结构。 */
 export function GraphPreviewCard({
   graph,
   graphUuid,
   title,
   href,
   loading = false,
+  variant = 'hover',
+  participants,
   onOpen,
   onNavigate,
 }: GraphPreviewCardProps) {
   const [failedCover, setFailedCover] = useState<string>()
+  const isSidebar = variant === 'sidebar'
   const displayTitle = graph?.title || title || '引文图'
   const graphHref = href ?? '#graph?graphUuid=' + encodeURIComponent(graphUuid)
   const coverUrl = graph?.backgroundImage?.trim()
@@ -152,6 +165,11 @@ export function GraphPreviewCard({
   const expressionCount = graph?.expressionCount
   const actionCount = graph?.actionCount
   const hasStats = participantCount !== undefined || expressionCount !== undefined || actionCount !== undefined
+  const createdAt = graph?.createdAt?.trim() ?? ''
+  const creationDate = createdAt ? new Date(createdAt) : null
+  const creationDateLabel = creationDate && !Number.isNaN(creationDate.getTime())
+    ? creationDateFormatter.format(creationDate)
+    : createdAt
 
   const statItems = [
     participantCount !== undefined
@@ -174,9 +192,28 @@ export function GraphPreviewCard({
     }
   }
 
+  const headerBody = (
+    <>
+      <div className="flex items-end justify-between gap-2">
+        <span className="relative -mt-6 inline-flex rounded-[15px] border-[3px] border-surface bg-surface">
+          <GraphAvatar graph={{ title: displayTitle, avatar: graph?.avatar }} size="card" />
+        </span>
+        {!isSidebar && (
+          <span className="mb-0.5 inline-flex items-center gap-0.5 text-[11px] font-medium text-muted/70 transition-colors group-hover:text-signal">
+            详情
+            <ChevronRight size={13} strokeWidth={2} className="transition-transform group-hover:translate-x-0.5" />
+          </span>
+        )}
+      </div>
+      <span className={`mt-2 block truncate font-semibold text-ink ${isSidebar ? 'text-sm' : 'text-base transition-colors group-hover:text-signal'}`}>
+        {displayTitle}
+      </span>
+    </>
+  )
+
   return (
     <section className="overflow-hidden">
-      <div className="relative h-16 overflow-hidden bg-soft">
+      <div className={`relative overflow-hidden bg-soft ${isSidebar ? 'h-14' : 'h-16'}`}>
         {coverSource !== failedCover && (
           <img
             className="absolute inset-0 size-full object-cover dark:brightness-90"
@@ -187,26 +224,19 @@ export function GraphPreviewCard({
         )}
         <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/15 via-transparent to-transparent dark:from-black/30" />
       </div>
-      <div className="px-4 pb-4">
-        <a
-          href={graphHref}
-          title={`查看引文图：${displayTitle}`}
-          onClick={handleOpen}
-          className="group block rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
-        >
-          <div className="flex items-end justify-between gap-2">
-            <span className="relative -mt-6 inline-flex rounded-[15px] border-[3px] border-surface bg-surface">
-              <GraphAvatar graph={{ title: displayTitle, avatar: graph?.avatar }} size="card" />
-            </span>
-            <span className="mb-0.5 inline-flex items-center gap-0.5 text-[11px] font-medium text-muted/70 transition-colors group-hover:text-signal">
-              详情
-              <ChevronRight size={13} strokeWidth={2} className="transition-transform group-hover:translate-x-0.5" />
-            </span>
-          </div>
-          <span className="mt-2 block truncate text-base font-semibold text-ink transition-colors group-hover:text-signal">
-            {displayTitle}
-          </span>
-        </a>
+      <div className={isSidebar ? 'px-3.5 pb-3.5' : 'px-4 pb-4'}>
+        {isSidebar ? (
+          <div>{headerBody}</div>
+        ) : (
+          <a
+            href={graphHref}
+            title={`查看引文图：${displayTitle}`}
+            onClick={handleOpen}
+            className="group block rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+          >
+            {headerBody}
+          </a>
+        )}
         {hasStats && (
           <div className="mt-1.5 flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs leading-5 text-muted">
             {statItems.map(({ key, tooltip, count, Icon }) => (
@@ -228,13 +258,19 @@ export function GraphPreviewCard({
         {description && (
           <div className="mt-2.5 text-xs leading-[1.7] text-copy break-words">
             {descriptionMarkdown ? (
-              <div className="max-h-28 overflow-hidden">
+              <div className={isSidebar ? undefined : 'max-h-28 overflow-hidden'}>
                 <MarkdownContent markdown={description} showImageCaptions={false} allowLinks={false} imageVariant="compact" />
               </div>
             ) : (
-              <p className="line-clamp-3 whitespace-pre-wrap">{getPlainMarkdownText(description)}</p>
+              <p className={`${isSidebar ? '' : 'line-clamp-3 '}whitespace-pre-wrap`}>{getPlainMarkdownText(description)}</p>
             )}
           </div>
+        )}
+        {participants}
+        {createdAt && (
+          <p className="mt-2.5 border-t border-line/70 pt-2 text-[11px] leading-5 text-muted">
+            创建于 <time dateTime={createdAt} title={formatFullPublicationTime(createdAt)}>{creationDateLabel}</time>
+          </p>
         )}
       </div>
     </section>
