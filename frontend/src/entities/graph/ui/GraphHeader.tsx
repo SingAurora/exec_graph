@@ -1,4 +1,4 @@
-import { Clock, Footprints, Link2, MessageCircle, UsersRound } from 'lucide-react'
+import { Clock, Footprints, Lightbulb, Link2, UsersRound } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import type { Graph } from '../model/types'
 import { defaultGraphBackground } from '../lib/appearance'
@@ -35,7 +35,7 @@ export function GraphHeader({
 
   const statItems = [
     { icon: UsersRound, count: participantCount, label: `${participantCount} 人参与` },
-    { icon: MessageCircle, count: expressionCount, label: `${expressionCount} 条观点` },
+    { icon: Lightbulb, count: expressionCount, label: `${expressionCount} 条观点` },
     { icon: Link2, count: citationCount, label: `${citationCount} 条引用` },
     { icon: Footprints, count: actionCount, label: `${actionCount} 条行动` },
   ]

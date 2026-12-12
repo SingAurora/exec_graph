@@ -1,4 +1,4 @@
-import { ArrowLeft, Footprints, MessageCircle } from 'lucide-react'
+import { ArrowLeft, Footprints, Lightbulb } from 'lucide-react'
 import { useState } from 'react'
 import type { ActionNode } from '../../../entities/action/model/types'
 import { getActionExpression, getActionExpressionOrigin } from '../../../entities/action/lib/expressions'
@@ -82,7 +82,7 @@ export function ActionArchive({ graph, node, actions, users, onBack, onSelectSou
         <TabsRoot value={documentTab} onValueChange={setDocumentTab}>
           <TabsList showDivider={false}>
             <TabsTrigger value="objective"><span className="inline-flex items-center gap-1.5"><Footprints size={16} />行动</span></TabsTrigger>
-            <TabsTrigger value="expression"><span className="inline-flex items-center gap-1.5"><MessageCircle size={16} />观点</span></TabsTrigger>
+            <TabsTrigger value="expression"><span className="inline-flex items-center gap-1.5"><Lightbulb size={16} />观点</span></TabsTrigger>
           </TabsList>
           <TabsContent value="objective" keepMounted>
             <section className="mt-5 rounded-lg border border-line bg-surface p-5">

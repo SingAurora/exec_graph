@@ -1,4 +1,4 @@
-import { FileText } from 'lucide-react'
+import { Lightbulb } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import type { PersonalActionView } from '../../../entities/personal-action/model/types'
 import { formatFullPublicationTime, formatPublicationTime } from '../../../shared/lib/date'
@@ -82,7 +82,7 @@ export function PersonalActionList({
                     {formatPublicationTime(action.createdAt)}
                   </time>
                   <span className="pointer-events-auto relative z-10 inline-flex items-center gap-1 tabular-nums" title={`被 ${action.expressionCount} 条观点用作依据`}>
-                    <FileText size={12} />
+                    <Lightbulb size={12} />
                     支撑 {action.expressionCount} 条观点
                   </span>
                 </div>

@@ -1,4 +1,4 @@
-import { Footprints, Home, Layers, MessageCircle, Network, Target } from 'lucide-react'
+import { Footprints, Home, Layers, Lightbulb, Target, Waypoints } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { getGraphActivity } from '../../entities/graph/lib/activity'
 import { searchGraphs } from '../../entities/graph/lib/search'
@@ -36,11 +36,11 @@ export type ActivityDetailTab = Exclude<ActivityTab, 'home'>
 type ActivityPrimaryTab = 'home' | 'content'
 type SearchableDetailTab = ActivityDetailTab
 
-const detailTabs: Array<{ value: ActivityDetailTab; label: string; icon: typeof MessageCircle }> = [
-  { value: 'expressions', label: '观点', icon: MessageCircle },
+const detailTabs: Array<{ value: ActivityDetailTab; label: string; icon: typeof Lightbulb }> = [
+  { value: 'expressions', label: '观点', icon: Lightbulb },
   { value: 'problems', label: '问题', icon: Target },
   { value: 'actions', label: '行动', icon: Footprints },
-  { value: 'graphs', label: '引文图', icon: Network },
+  { value: 'graphs', label: '引文图', icon: Waypoints },
 ]
 
 const searchConfigs: Record<SearchableDetailTab, { label: string; placeholder: string; unit: string }> = {

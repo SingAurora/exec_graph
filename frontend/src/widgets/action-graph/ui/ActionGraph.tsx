@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState, type FocusEvent, type MouseEvent, type ReactNode } from 'react'
 import cytoscape, { type Core } from 'cytoscape'
-import { GitBranch, LocateFixed, MessageCircle, Minus, Network, Pin, Plus, Scan, X } from 'lucide-react'
+import { GitBranch, Lightbulb, LocateFixed, Minus, Pin, Plus, Scan, Waypoints, X } from 'lucide-react'
 import type { ActionNode } from '../../../entities/action/model/types'
 import { getActionContextIds, getActionParentUuids } from '../../../entities/action/lib/graph'
 import { ActionGraphLegend } from '../../../entities/action/ui/ActionGraphLegend'
@@ -190,7 +190,7 @@ export function ActionGraph({ actions, highlightedPath, users, selectedId, selec
 
   return (
     <aside className={`action-graph-panel ${detailsVisible ? '' : 'border-r-0'}`}>
-      <header className="action-graph-heading"><div><div className="flex items-center gap-1"><h3><Network size={16} />节点关系</h3><HelpPopover name="graph-relationship" /></div></div>
+      <header className="action-graph-heading"><div><div className="flex items-center gap-1"><h3><Waypoints size={16} />节点关系</h3><HelpPopover name="graph-relationship" /></div></div>
       </header>
       <div className="action-graph-toolbar">
       {highlightTip ? <div className="action-graph-highlight">
@@ -351,7 +351,7 @@ export function ActionGraphNodeButton({
           className="pointer-events-none absolute -right-0.5 -top-0.5 inline-flex text-copy [filter:drop-shadow(0_0_1.5px_var(--surface))]"
           data-expression-badge={node.uuid}
         >
-          <MessageCircle size={14} strokeWidth={2.1} fill="var(--surface)" />
+          <Lightbulb size={14} strokeWidth={2.1} fill="var(--surface)" />
         </span>
       )}
       {isHighlightTip && (

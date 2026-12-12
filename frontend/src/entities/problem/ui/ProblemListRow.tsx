@@ -1,4 +1,4 @@
-import { MessageCircle, Network } from 'lucide-react'
+import { Lightbulb, Waypoints } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { GraphContextLink } from '../../graph/ui/GraphContextLink'
 import { getMarkdownSummary } from '../../../shared/lib/markdownSummary'
@@ -58,13 +58,13 @@ export function ProblemListRow({ problem, searchQuery, updates, onOpen, onOpenGr
           </div>
         ) : (
           <span className="inline-flex min-w-0 items-center gap-1.5">
-            <Network size={12} className="shrink-0" />
+            <Waypoints size={12} className="shrink-0" />
             <span className="truncate">{problem.graphTitle ?? '引文图'}</span>
           </span>
         )}
         <Tooltip content={answerCountLabel}>
           <span className="relative z-10 ml-auto inline-flex shrink-0 items-center gap-1 tabular-nums" data-tooltip={answerCountLabel}>
-            <MessageCircle size={12} />{problem.answerCount}
+            <Lightbulb size={12} />{problem.answerCount}
           </span>
         </Tooltip>
       </footer>

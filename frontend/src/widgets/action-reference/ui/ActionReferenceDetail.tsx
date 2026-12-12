@@ -1,4 +1,4 @@
-import { ArrowUpRight, GitMerge, Link2, MessageCircle } from 'lucide-react'
+import { ArrowUpRight, GitMerge, Lightbulb, Link2 } from 'lucide-react'
 import type { ActionNode } from '../../../entities/action/model/types'
 import type { ActionReference } from '../../../entities/action/lib/references'
 import { getActionExpression } from '../../../entities/action/lib/expressions'
@@ -35,7 +35,7 @@ export function ActionReferenceDetail({ reference, actions, users, onSelectNode,
       <header className="px-6 pb-2 pt-5">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-1"><span className="text-xs text-muted">引用关系</span><HelpPopover name="reference-relationship" /></div>
-          <div className="flex items-center gap-2"><span className="text-xs text-muted">节点 {getNodeCode(source)} → {getNodeCode(target)}</span>{onViewExpressions && <button className="text-button text-xs" type="button" onClick={onViewExpressions}><MessageCircle size={14}/>查看观点</button>}<DetailPanelControls onHide={onHide} /></div>
+          <div className="flex items-center gap-2"><span className="text-xs text-muted">节点 {getNodeCode(source)} → {getNodeCode(target)}</span>{onViewExpressions && <button className="text-button text-xs" type="button" onClick={onViewExpressions}><Lightbulb size={14}/>查看观点</button>}<DetailPanelControls onHide={onHide} /></div>
         </div>
         <h3 className="mt-2 flex items-center gap-2 text-xl font-semibold leading-[1.55] tracking-[-.02em]">
           {incorporated ? <GitMerge size={20} className="text-signal" /> : <Link2 size={20} className="text-signal" />}

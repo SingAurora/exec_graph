@@ -1,4 +1,4 @@
-import { MessageCircle, Target } from 'lucide-react'
+import { Lightbulb, Target } from 'lucide-react'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { type CSSProperties, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { getPublishedExpressions } from '../../../entities/action/lib/published'
@@ -231,7 +231,7 @@ export function Discovery({
             : 'sticky top-0 z-20 mt-[23px] bg-paper pb-3'}
         >
           <TabsList showDivider={false} compact>
-            <TabsTrigger value="expressions"><span className="inline-flex items-center gap-1.5"><MessageCircle size={16} />观点</span></TabsTrigger>
+            <TabsTrigger value="expressions"><span className="inline-flex items-center gap-1.5"><Lightbulb size={16} />观点</span></TabsTrigger>
             <TabsTrigger value="problems"><span className="inline-flex items-center gap-1.5"><Target size={16} />问题</span></TabsTrigger>
           </TabsList>
           <div className={showAside ? 'mt-3 grid grid-cols-[minmax(0,1fr)_276px] gap-7 max-[800px]:grid-cols-1' : 'mt-3'}>

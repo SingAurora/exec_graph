@@ -1,4 +1,4 @@
-import { FileText, Trash2 } from 'lucide-react'
+import { Lightbulb, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { GraphContextLink } from '../../../entities/graph/ui/GraphContextLink'
@@ -145,7 +145,7 @@ export function PersonalActionDetail({ actionUuid, currentUserUuid, onBack, onOp
             </time>
           )}
           <span className="ml-auto inline-flex items-center gap-1 tabular-nums" title={`被 ${action.expressionCount} 条观点用作依据`}>
-            <FileText size={12} />
+            <Lightbulb size={12} />
             支撑 {action.expressionCount} 条观点
           </span>
         </div>

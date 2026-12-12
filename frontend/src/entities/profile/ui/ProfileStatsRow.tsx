@@ -1,4 +1,4 @@
-import { Footprints, Link2, MessageCircle } from 'lucide-react'
+import { Footprints, Lightbulb, Link2 } from 'lucide-react'
 import { Tooltip } from '../../../shared/ui/tooltip/Tooltip'
 import type { ProfileStats } from '../api/profiles'
 
@@ -14,7 +14,7 @@ export function ProfileStatsRow({ stats, size = 'compact', className = '' }: Pro
   const iconSize = size === 'regular' ? 14 : 12
   const sizeClass = size === 'regular' ? 'gap-x-4 text-sm leading-5' : 'gap-x-3.5 text-xs leading-5'
   const items = [
-    { key: 'expressions', tooltip: `${stats.expressions} 条观点`, count: stats.expressions, Icon: MessageCircle },
+    { key: 'expressions', tooltip: `${stats.expressions} 条观点`, count: stats.expressions, Icon: Lightbulb },
     { key: 'actions', tooltip: `${stats.actions} 条行动`, count: stats.actions, Icon: Footprints },
     { key: 'citations', tooltip: `${citations} 次被引用`, count: citations, Icon: Link2 },
   ]

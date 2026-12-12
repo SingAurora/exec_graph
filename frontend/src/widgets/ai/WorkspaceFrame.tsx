@@ -1,4 +1,4 @@
-import { ArrowLeft, BookOpen, ChevronDown, Footprints, Link2, LoaderCircle, MessageCircle, SendHorizontal, Sparkles } from 'lucide-react'
+import { ArrowLeft, BookOpen, ChevronDown, Footprints, Lightbulb, Link2, LoaderCircle, SendHorizontal, Sparkles } from 'lucide-react'
 import { useLayoutEffect, useRef, useState, type ReactNode, type SubmitEvent, type UIEvent } from 'react'
 import type { ActionExpressionContext, ActionExpressionMessage } from '../../entities/action/model/types'
 import { ACTION_CONTENT_LIMIT } from '../../entities/action/model/limits'
@@ -138,7 +138,7 @@ export function WorkspaceFrame({ title, tabs = ['conversation', 'objective', 'ex
                 {value === 'conversation' ? <><Sparkles size={16} />AI 对话</>
                   : value === 'objective' ? <><Footprints size={16} />行动</>
                     : value === 'citations' ? <><Link2 size={16} />引用观点{citationsBadge ? ` · ${citationsBadge}` : ''}</>
-                      : value === 'expression' ? <><MessageCircle size={16} />观点</>
+                      : value === 'expression' ? <><Lightbulb size={16} />观点</>
                         : <><BookOpen size={16} />默认效果</>}
               </span></TabsTrigger>)}
             </TabsList>

@@ -1,9 +1,9 @@
-import { ArrowRight, BookOpen, MessageCircle, Sparkles } from 'lucide-react'
+import { ArrowRight, BookOpen, Lightbulb, Sparkles } from 'lucide-react'
 
 type GuideWorkspace = 'expression'
 
 const phrases: Record<GuideWorkspace, { phrase: string; title: string; effect: string; icon: typeof Sparkles }> = {
-  expression: { phrase: '给我一个默认效果的观点', title: '生成默认观点', effect: '2～4 句，说明这些行动和引用观点的关系；保留推理，不写成最终结论。', icon: MessageCircle },
+  expression: { phrase: '给我一个默认效果的观点', title: '生成默认观点', effect: '2～4 句，说明这些行动和引用观点的关系；保留推理，不写成最终结论。', icon: Lightbulb },
 }
 
 /** 低心智负担的快捷说法说明；按钮只填入输入框，不直接发送或发布。 */

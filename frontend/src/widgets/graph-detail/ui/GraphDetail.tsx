@@ -1,4 +1,4 @@
-import { ArrowLeft, LocateFixed, Maximize2, MessageCircle, Minimize2, PenLine, Plus, Settings2, Target } from 'lucide-react'
+import { ArrowLeft, Lightbulb, LocateFixed, Maximize2, Minimize2, PenLine, Plus, Settings2, Target } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { getActionContextIds } from '../../../entities/action/lib/graph'
@@ -389,7 +389,7 @@ export function GraphDetail({
                   <div className="min-w-0 flex-1">
                     <TabsList flush showDivider={false} compact>
                       <TabsTrigger value="expressions">
-                        <span className="inline-flex items-center gap-1.5"><MessageCircle size={15} />观点</span>
+                        <span className="inline-flex items-center gap-1.5"><Lightbulb size={15} />观点</span>
                       </TabsTrigger>
                       <TabsTrigger value="problems">
                         <span className="inline-flex items-center gap-1.5"><Target size={15} />问题</span>

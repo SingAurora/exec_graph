@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useInfiniteQuery } from '@tanstack/react-query'
-import { ArrowUpRight, Link2, Maximize2, MessageCircle, UsersRound, X } from 'lucide-react'
+import { ArrowUpRight, Lightbulb, Link2, Maximize2, UsersRound, X } from 'lucide-react'
 import { Popover } from 'radix-ui'
 import { discoveryUserKeys, readDiscoveryUsers, type DiscoveryUser, type DiscoveryUserSort } from '../../../entities/profile/api/profiles'
 import { ProfilePreview } from '../../../entities/profile/ui/ProfilePreview'
@@ -178,7 +178,7 @@ export function RecentUsersAside({ items, active = true, remote = false }: Props
                             <span className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] leading-4 text-muted">
                               <Tooltip content={`${user.expressionCount} 条观点`}>
                                 <span className="inline-flex items-center gap-1 whitespace-nowrap tabular-nums" data-tooltip={`${user.expressionCount} 条观点`}>
-                                  <MessageCircle size={11} />{user.expressionCount}
+                                  <Lightbulb size={11} />{user.expressionCount}
                                 </span>
                               </Tooltip>
                               <Tooltip content={`累计被引用 ${user.citationCount} 次`}>

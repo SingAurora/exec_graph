@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useInfiniteQuery } from '@tanstack/react-query'
-import { ArrowUpRight, Maximize2, MessageCircle, Network, UsersRound, X } from 'lucide-react'
+import { ArrowUpRight, Lightbulb, Maximize2, UsersRound, Waypoints, X } from 'lucide-react'
 import { Popover } from 'radix-ui'
 import { readGraphPage } from '../../../entities/graph/api/graphs'
 import { getGraphActivity } from '../../../entities/graph/lib/activity'
@@ -101,7 +101,7 @@ export function RecentGraphsAside({ items, active = true, remote = false, onOpen
     <section className="min-w-0 overflow-hidden rounded-xl border border-line/80 bg-surface p-4">
       <div className="flex min-w-0 items-center justify-between gap-2">
         <h2 className="inline-flex items-center gap-1.5 text-sm font-semibold tracking-[.01em] text-ink">
-          <Network size={15} className="shrink-0 text-muted" />
+          <Waypoints size={15} className="shrink-0 text-muted" />
           参与最多的引文图
         </h2>
         {(totalCount > 0 || remote) && (
@@ -185,7 +185,7 @@ export function RecentGraphsAside({ items, active = true, remote = false, onOpen
                               </Tooltip>
                               <Tooltip content={`${expressionCount} 条观点`}>
                                 <span className="inline-flex items-center gap-1 whitespace-nowrap tabular-nums" data-tooltip={`${expressionCount} 条观点`}>
-                                  <MessageCircle size={11} />{expressionCount}
+                                  <Lightbulb size={11} />{expressionCount}
                                 </span>
                               </Tooltip>
                               {lastActionAt && (
