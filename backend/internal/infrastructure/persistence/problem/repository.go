@@ -325,10 +325,16 @@ func hydrateProblems(db *gorm.DB, rows []model.GraphProblem, includeCitations bo
 	}
 
 	graphIDs := make([]string, 0, len(rows))
+	problemIDs := make([]string, 0, len(rows))
 	for _, row := range rows {
 		graphIDs = append(graphIDs, row.GraphUUID)
+		problemIDs = append(problemIDs, row.UUID)
 	}
 	graphTitleByID, err := loadGraphTitles(db, graphIDs)
+	if err != nil {
+		return nil, err
+	}
+	followerCounts, err := loadProblemFollowerCounts(db, problemIDs)
 	if err != nil {
 		return nil, err
 	}
@@ -345,6 +351,7 @@ func hydrateProblems(db *gorm.DB, rows []model.GraphProblem, includeCitations bo
 			RuleText:       row.RuleText,
 			BestGeneration: row.BestGeneration,
 			AnswerCount:    row.AnswerCount,
+			FollowerCount:  followerCounts[row.UUID],
 			Version:        row.Version,
 			LastActivityAt: timezone.InChina(row.LastActivityAt),
 			CreatedAt:      timezone.InChina(row.CreatedAt),
@@ -361,6 +368,30 @@ func hydrateProblems(db *gorm.DB, rows []model.GraphProblem, includeCitations bo
 			view.BestNodeUUID = *row.BestNodeUUID
 		}
 		out = append(out, view)
+	}
+	return out, nil
+}
+
+func loadProblemFollowerCounts(db *gorm.DB, problemIDs []string) (map[string]int64, error) {
+	ids := uniqueStrings(problemIDs)
+	out := make(map[string]int64, len(ids))
+	if len(ids) == 0 {
+		return out, nil
+	}
+	type followStat struct {
+		ProblemUUID string
+		Count       int64
+	}
+	var stats []followStat
+	if err := db.Table("problem_follows").
+		Select("problem_uuid, COUNT(*) AS count").
+		Where("problem_uuid IN ?", ids).
+		Group("problem_uuid").
+		Scan(&stats).Error; err != nil {
+		return nil, err
+	}
+	for _, stat := range stats {
+		out[stat.ProblemUUID] = stat.Count
 	}
 	return out, nil
 }

@@ -1,4 +1,4 @@
-import { Lightbulb, Waypoints } from 'lucide-react'
+import { Lightbulb, UsersRound, Waypoints } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { GraphContextLink } from '../../graph/ui/GraphContextLink'
 import { getMarkdownSummary } from '../../../shared/lib/markdownSummary'
@@ -21,6 +21,8 @@ export function ProblemListRow({ problem, searchQuery, updates, onOpen, onOpenGr
   const ruleExcerpt = searchQuery ? getSearchExcerpt(rule, searchQuery) : rule
   const best = problem.bestAnswer
   const answerCountLabel = `${problem.answerCount} 条有效回答`
+  const followerCount = problem.followerCount ?? 0
+  const followerCountLabel = `${followerCount} 人关注`
 
   return (
     <article className="relative isolate min-w-0 py-5" data-problem-id={problem.uuid}>
@@ -62,11 +64,18 @@ export function ProblemListRow({ problem, searchQuery, updates, onOpen, onOpenGr
             <span className="truncate">{problem.graphTitle ?? '引文图'}</span>
           </span>
         )}
-        <Tooltip content={answerCountLabel}>
-          <span className="relative z-10 ml-auto inline-flex shrink-0 items-center gap-1 tabular-nums" data-tooltip={answerCountLabel}>
-            <Lightbulb size={12} />{problem.answerCount}
-          </span>
-        </Tooltip>
+        <span className="relative z-10 ml-auto inline-flex shrink-0 items-center gap-3 leading-5">
+          <Tooltip content={followerCountLabel}>
+            <span className="inline-flex items-center gap-1 whitespace-nowrap tabular-nums" data-tooltip={followerCountLabel}>
+              <UsersRound size={12} />{followerCount}
+            </span>
+          </Tooltip>
+          <Tooltip content={answerCountLabel}>
+            <span className="inline-flex items-center gap-1 whitespace-nowrap tabular-nums" data-tooltip={answerCountLabel}>
+              <Lightbulb size={12} />{problem.answerCount}
+            </span>
+          </Tooltip>
+        </span>
       </footer>
     </article>
   )

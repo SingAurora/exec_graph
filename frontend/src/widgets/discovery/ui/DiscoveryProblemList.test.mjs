@@ -40,6 +40,7 @@ const makeProblem = (overrides = {}) => ({
   bestNodeUuid: 'node-2',
   bestGeneration: 2,
   answerCount: 3,
+  followerCount: 5,
   version: 1,
   bestAnswer: makeBestAnswer(),
   lastActivityAt: '2026-12-08T12:45:00+08:00',
@@ -62,6 +63,7 @@ describe('DiscoveryProblemList', () => {
           bestNodeUuid: undefined,
           bestGeneration: 0,
           answerCount: 0,
+          followerCount: 0,
           bestAnswer: undefined,
           ruleText: '收集实测有效的选菜与装盒细节。',
         }),
@@ -76,11 +78,11 @@ describe('DiscoveryProblemList', () => {
     expect(answered.indexOf('记录火候和时间。')).toBeLessThan(answered.indexOf('>最佳</span>'))
     expect(answered).toContain('喵酱不熬夜')
     expect(answered).toContain('做法可以参考，分量得自己拿准')
-    expect(answered).toMatch(/<footer[^>]*>[\s\S]*一锅番茄面的复盘与引用[\s\S]*data-tooltip="3 条有效回答"[^>]*>[\s\S]*<\/svg>3<\/span><\/footer>/)
+    expect(answered).toMatch(/<footer[^>]*>[\s\S]*一锅番茄面的复盘与引用[\s\S]*data-tooltip="5 人关注"[^>]*>[\s\S]*<\/svg>5<\/span>[\s\S]*data-tooltip="3 条有效回答"[^>]*>[\s\S]*<\/svg>3<\/span><\/span><\/footer>/)
 
     expect(unanswered).toContain('收集实测有效的选菜与装盒细节。')
     expect(unanswered).not.toContain('>最佳</span>')
-    expect(unanswered).toMatch(/<footer[^>]*>[\s\S]*一周便当记录[\s\S]*data-tooltip="0 条有效回答"[^>]*>[\s\S]*<\/svg>0<\/span><\/footer>/)
+    expect(unanswered).toMatch(/<footer[^>]*>[\s\S]*一周便当记录[\s\S]*data-tooltip="0 人关注"[^>]*>[\s\S]*<\/svg>0<\/span>[\s\S]*data-tooltip="0 条有效回答"[^>]*>[\s\S]*<\/svg>0<\/span><\/span><\/footer>/)
 
     for (const hiddenDetail of ['须引用当前最佳', '自由引用', '代最佳', '**火候**', '实拍', 'example.jpg', '节点 Xyz789', '先炒出红油后分两次加开水', '发起于', '最近演进', '待首答']) {
       expect(html).not.toContain(hiddenDetail)

@@ -54,6 +54,7 @@ export type ProblemView = {
   bestNodeUuid?: string
   bestGeneration: number
   answerCount: number
+  followerCount?: number
   version: number
   bestAnswer?: ProblemAnswerView
   lastActivityAt: string

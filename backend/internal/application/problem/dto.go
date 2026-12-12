@@ -92,6 +92,7 @@ type ProblemView struct {
 	BestNodeUUID   string                 `json:"bestNodeUuid,omitempty"`
 	BestGeneration uint32                 `json:"bestGeneration"`
 	AnswerCount    uint32                 `json:"answerCount"`
+	FollowerCount  int64                  `json:"followerCount"`
 	Version        uint32                 `json:"version"`
 	BestAnswer     *AnswerView            `json:"bestAnswer,omitempty"`
 	LastActivityAt time.Time              `json:"lastActivityAt"`
