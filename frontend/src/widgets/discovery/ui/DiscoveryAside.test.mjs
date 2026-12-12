@@ -55,7 +55,7 @@ describe('RecentGraphsAside', () => {
     expect(html).toContain('行动图标题 4')
     expect(html).toContain('行动图标题 2')
     expect(html).not.toContain('行动图标题 1')
-    expect(html).toContain('title="展开查看全部行动图"')
+    expect(html).toContain('title="展开查看全部引文图"')
     expect(html).toContain('data-state="closed"')
   })
 })
@@ -87,7 +87,7 @@ describe('RecentUsersAside', () => {
 })
 
 describe('Discovery layout and tabs', () => {
-  test('keeps 表达 and 问题 in main tabs and places 参与最多的图 and 最多引用的用户 in the right sidebar', () => {
+  test('keeps 观点 and 问题 in main tabs and places 参与最多的图 and 最多引用的用户 in the right sidebar', () => {
     const client = new QueryClient()
     const expr = {
       uuid: 'expr-1',
@@ -133,7 +133,7 @@ describe('Discovery layout and tabs', () => {
     )
 
     const tablistHtml = html.match(/<div role="tablist"[\s\S]*?<\/div>/)?.[0] ?? ''
-    expect(tablistHtml).toContain('表达')
+    expect(tablistHtml).toContain('观点')
     expect(tablistHtml).toContain('问题')
     expect(tablistHtml).not.toContain('用户')
     expect(tablistHtml).not.toContain('>图<')

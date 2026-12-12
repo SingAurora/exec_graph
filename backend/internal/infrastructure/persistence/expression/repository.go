@@ -33,7 +33,7 @@ func (r *Repository) FindGraphMeta(ctx context.Context, graphUUID string) (app.G
 	var row model.Graph
 	if err := r.db.WithContext(ctx).Where("uuid = ? AND deleted_at IS NULL", graphUUID).First(&row).Error; err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return app.GraphMeta{}, fault.New(fault.NotFound, "行动图不存在")
+			return app.GraphMeta{}, fault.New(fault.NotFound, "引文图不存在")
 		}
 		return app.GraphMeta{}, err
 	}
@@ -320,15 +320,15 @@ func (r *Repository) ConfirmUpdate(ctx context.Context, expressionUUID, authorUU
 			Where("uuid = ? AND deleted_at IS NULL", expressionUUID).
 			First(&row).Error; err != nil {
 			if errors.Is(err, gorm.ErrRecordNotFound) {
-				return fault.New(fault.NotFound, "表达不存在")
+				return fault.New(fault.NotFound, "观点不存在")
 			}
 			return err
 		}
 		if row.AuthorUUID != authorUUID {
-			return fault.New(fault.Forbidden, "只能修改自己的表达")
+			return fault.New(fault.Forbidden, "只能修改自己的观点")
 		}
 		if row.Version != expectedVersion {
-			return fault.New(fault.Conflict, "表达已更新，请刷新后重试")
+			return fault.New(fault.Conflict, "观点已更新，请刷新后重试")
 		}
 		convID := gen.ConversationUUID
 		if err := tx.Model(&model.Expression{}).Where("id = ?", row.ID).Updates(map[string]any{
@@ -364,12 +364,12 @@ func (r *Repository) SoftDelete(ctx context.Context, expressionUUID, authorUUID 
 			Where("uuid = ? AND deleted_at IS NULL", expressionUUID).
 			First(&row).Error; err != nil {
 			if errors.Is(err, gorm.ErrRecordNotFound) {
-				return fault.New(fault.NotFound, "表达不存在")
+				return fault.New(fault.NotFound, "观点不存在")
 			}
 			return err
 		}
 		if row.AuthorUUID != authorUUID {
-			return fault.New(fault.Forbidden, "只能删除自己的表达")
+			return fault.New(fault.Forbidden, "只能删除自己的观点")
 		}
 		if err := tx.Model(&model.Expression{}).Where("id = ?", row.ID).Update("deleted_at", now).Error; err != nil {
 			return err

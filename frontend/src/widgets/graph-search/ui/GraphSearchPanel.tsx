@@ -20,7 +20,7 @@ type Props = {
 }
 
 const pageSize = 6
-const labels: Record<GraphSearchScope, string> = { expressions: '表达', actions: '行动', users: '用户' }
+const labels: Record<GraphSearchScope, string> = { expressions: '观点', actions: '行动', users: '用户' }
 
 /** Owns one category's draft, submitted criteria, pagination and retained result components. */
 export function GraphSearchPanel({ scope, graphUuid, active, actions, users, filterUsers, onExplore }: Props) {

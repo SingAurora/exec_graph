@@ -65,7 +65,7 @@ func (s *Service) Update(ctx context.Context, actor identity.Actor, input Update
 	}
 	var ok bool
 	if input.ExpressionPrompt, ok = normalizePrompt(input.ExpressionPrompt); !ok {
-		return out, fault.New(fault.Invalid, "表达提示词过长")
+		return out, fault.New(fault.Invalid, "观点提示词过长")
 	}
 	input.Title, input.Description = strings.TrimSpace(input.Title), strings.TrimSpace(input.Description)
 	err := s.store.Within(ctx, actor, func(tx Transaction) error {

@@ -66,7 +66,7 @@ export function GraphExploreModal({
             <div className="flex min-w-0 items-center gap-2.5">
               <GraphAvatar graph={graph} size="inline" />
               <Dialog.Title className="min-w-0 truncate text-sm font-semibold text-ink">{graph.title}</Dialog.Title>
-              <Dialog.Description className="sr-only">探索行动图的节点关系与详情</Dialog.Description>
+              <Dialog.Description className="sr-only">探索引文图的节点关系与详情</Dialog.Description>
             </div>
             <div className="flex shrink-0 items-center gap-2">
               {actions.length === 0 && (

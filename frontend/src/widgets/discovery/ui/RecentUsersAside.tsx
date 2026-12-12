@@ -176,8 +176,8 @@ export function RecentUsersAside({ items, active = true, remote = false }: Props
                               </span>
                             )}
                             <span className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] leading-4 text-muted">
-                              <Tooltip content={`${user.expressionCount} 条表达`}>
-                                <span className="inline-flex items-center gap-1 whitespace-nowrap tabular-nums" data-tooltip={`${user.expressionCount} 条表达`}>
+                              <Tooltip content={`${user.expressionCount} 条观点`}>
+                                <span className="inline-flex items-center gap-1 whitespace-nowrap tabular-nums" data-tooltip={`${user.expressionCount} 条观点`}>
                                   <MessageCircle size={11} />{user.expressionCount}
                                 </span>
                               </Tooltip>

@@ -86,9 +86,9 @@ export function WorkspaceOutlet({ mode, graph, parent, parentUuid, problemUuid, 
 function WorkspaceFallback({ onBack }: { onBack?: () => void }) {
   return (
     <div className="empty-state">
-      <p>请先选择行动图和接续节点</p>
+      <p>请先选择引文图和接续节点</p>
       {onBack ? (
-        <button className="quiet-button" type="button" onClick={onBack}>返回行动图</button>
+        <button className="quiet-button" type="button" onClick={onBack}>返回引文图</button>
       ) : (
         <a className="quiet-button" href="#home">浏览发现</a>
       )}

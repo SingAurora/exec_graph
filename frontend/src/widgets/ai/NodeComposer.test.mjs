@@ -264,7 +264,7 @@ describe('direct node composer & markdown workbench', () => {
     expect(html).toContain('修改行动')
     expect(html).toContain('节点 2')
     expect(html).toContain('图 1/12')
-    expect(html).toContain('仅修改本节点的行动记录，不会改动已发布的表达或他人引用快照')
+    expect(html).toContain('仅修改本节点的行动记录，不会改动已发布的观点或他人引用快照')
     expect(html).toMatch(/<button class="primary-button" type="submit" disabled=""[^>]*>.*?保存行动<\/button>/)
   })
 })

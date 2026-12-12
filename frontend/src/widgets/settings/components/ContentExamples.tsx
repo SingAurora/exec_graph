@@ -18,7 +18,7 @@ export function ContentExamples() {
     <>
       <ShowcaseCard name="标签页" term="Tabs" source="项目封装 · Radix UI" description="在同一位置切换不同内容面板，例如设置分类。切换时只显示一个面板。">
         <TabsRoot value={tab} onValueChange={setTab}>
-          <TabsList><TabsTrigger value="record">记录</TabsTrigger><TabsTrigger value="expression">表达</TabsTrigger></TabsList>
+          <TabsList><TabsTrigger value="record">记录</TabsTrigger><TabsTrigger value="expression">观点</TabsTrigger></TabsList>
           <TabsContent value="record"><p className="pt-3 text-xs leading-[1.8] text-muted">先盛出鸡蛋，番茄炒软后再回锅。静置十分钟，鸡蛋仍能用勺子切开。</p></TabsContent>
           <TabsContent value="expression"><p className="pt-3 text-xs leading-[1.8] text-muted">多洗一个碗可以接受，我更在意放一会儿之后的口感。</p></TabsContent>
         </TabsRoot>
@@ -29,7 +29,7 @@ export function ContentExamples() {
       <ShowcaseCard name="头像" term="Avatar" source="项目组件" description="标识内容作者或账户。项目内置四种固定尺寸，无图片时使用名字首字。">
         <div className="flex items-end gap-5">{([{ size: 'tiny', label: '24' }, { size: 'small', label: '32' }, { size: 'medium', label: '40' }, { size: 'large', label: '68' }] as const).map(({ size, label }) => <div className="grid justify-items-center gap-2" key={size}><Avatar label="乔" size={size} /><span className="font-sans text-[10px] text-muted">{label}px</span></div>)}</div>
       </ShowcaseCard>
-      <ShowcaseCard name="文档排版" term="Markdown Renderer" source="项目组件" description="将 Markdown 显示为正文、列表和强调文字，项目的记录与表达都使用它。">
+      <ShowcaseCard name="文档排版" term="Markdown Renderer" source="项目组件" description="将 Markdown 显示为正文、列表和强调文字，项目的记录与观点都使用它。">
         <MarkdownContent markdown={'**这次实际做了什么**\n\n鸡蛋先盛出，番茄炒软再回锅。\n\n- 洗菜到装盘 19 分钟\n- 静置后未吃到鸡蛋硬边'} />
       </ShowcaseCard>
       <ShowcaseCard name="图片预览" term="Image Lightbox" source="项目封装 · Radix UI" description="点击缩略图，在遮罩上查看大图，适合行动附图。项目使用 Dialog 实现。">

@@ -82,7 +82,7 @@ export function GuestApp({ remoteFeed = false }: GuestAppProps) {
           <>
             {selectedGraph && (
               <div className="absolute -left-[38px] top-[30px] z-10">
-                <BackButton label="返回行动图" onBack={() => openGraph(selectedGraph.uuid)} />
+                <BackButton label="返回引文图" onBack={() => openGraph(selectedGraph.uuid)} />
               </div>
             )}
             <ProblemPage

@@ -140,7 +140,7 @@ export function ExpressionWorkspace({ node, draftScope, problemUuid, actions, pr
   const canEdit = canEditActionExpression(actions, node.uuid) && node.authorUuid === profileUuid
   const titleChanged = expressionTitle.trim() !== currentTitle.trim()
   const canSave = local.ready && canEdit && generated && Boolean(generation?.updateExpression) && local.value.contextSignature === contextSignature && !sending && !saving && (document.trim() !== expression.markdown.trim() || titleChanged || citationsChanged)
-  const expressionStatus = !document.trim() ? '暂无表达' : draftDocument !== undefined ? '本次对话更新' : undefined
+  const expressionStatus = !document.trim() ? '暂无观点' : draftDocument !== undefined ? '本次对话更新' : undefined
   const workspaceStatus: { text: string; tone: 'muted' | 'signal' | 'warning' | 'coral' } = !canEdit ? { text: '不可修改', tone: 'coral' }
     : sending ? { text: '正在整理…', tone: 'muted' }
       : saving ? { text: '正在保存…', tone: 'muted' }
@@ -187,7 +187,7 @@ export function ExpressionWorkspace({ node, draftScope, problemUuid, actions, pr
     update({ generation: result })
     if (result.status !== 'succeeded' || !result.draft || !result.updateExpression) throw new Error(result.status === 'pending' ? '仍在整理，请稍后重试读取结果' : '整理失败，请重新发送')
     const draft = result.draft
-    if (draft.expression.mode === 'inherit') throw new Error('表达没有变化，请说明想调整的内容')
+    if (draft.expression.mode === 'inherit') throw new Error('观点没有变化，请说明想调整的内容')
     if (draft.expression.mode === 'update' && draft.expression.title?.trim()) setExpressionTitle(draft.expression.title.trim())
     local.update((current) => ({
       ...current,
@@ -214,7 +214,7 @@ export function ExpressionWorkspace({ node, draftScope, problemUuid, actions, pr
     void generateRef.current(generationRequest).then((result) => { applyGenerationRef.current(result) }).catch((error) => {
       const business = error instanceof BusinessRequestError && error.kind === 'business'
       const append = business ? appendWorkspaceNotice : appendWorkspaceError
-      updateRef.current((current) => ({ ...current, generationRequest: business ? undefined : current.generationRequest, messages: append(current.messages, (hasPublishedExpression ? '暂时无法修改表达：' : '暂时无法生成表达：') + (error instanceof Error ? error.message : '请求失败，请稍后重试。')) }))
+      updateRef.current((current) => ({ ...current, generationRequest: business ? undefined : current.generationRequest, messages: append(current.messages, (hasPublishedExpression ? '暂时无法修改观点：' : '暂时无法生成观点：') + (error instanceof Error ? error.message : '请求失败，请稍后重试。')) }))
     }).finally(() => { setSending(false) })
   }, [canEdit, generated, generation?.status, generationRequest, hasPublishedExpression, local.ready, saving, sending])
 
@@ -223,7 +223,7 @@ export function ExpressionWorkspace({ node, draftScope, problemUuid, actions, pr
     const clean = input.trim()
     if (!local.ready || !clean || sending || saving || !canEdit || !context) return
     if (!citationsValid) {
-      showToast({ kind: 'warning', message: '请先在「引用表达」中为每条引用填写观点' })
+      showToast({ kind: 'warning', message: '请先在「引用观点」中为每条引用填写引用理由' })
       return
     }
     const savedMessages = messages.filter(isConversationMessage)
@@ -247,7 +247,7 @@ export function ExpressionWorkspace({ node, draftScope, problemUuid, actions, pr
     } catch (error) {
       const business = error instanceof BusinessRequestError && error.kind === 'business'
       const append = business ? appendWorkspaceNotice : appendWorkspaceError
-      local.update((current) => ({ ...current, messages: append(current.messages, (hasPublishedExpression ? '暂时无法修改表达：' : '暂时无法生成表达：') + (error instanceof Error ? error.message : '请求失败，请稍后重试。')), input: clean }))
+      local.update((current) => ({ ...current, messages: append(current.messages, (hasPublishedExpression ? '暂时无法修改观点：' : '暂时无法生成观点：') + (error instanceof Error ? error.message : '请求失败，请稍后重试。')), input: clean }))
     } finally {
       setSending(false)
     }
@@ -268,15 +268,15 @@ export function ExpressionWorkspace({ node, draftScope, problemUuid, actions, pr
         </div>
       )}
       <div className="flex items-baseline justify-between gap-3">
-        <h3 className="flex items-center gap-2 text-sm font-semibold text-ink"><Link2 size={15} />引用已有表达 <span className="text-xs font-normal text-muted">{problemUuid ? '按问题规则选择' : '可选'}</span></h3>
+        <h3 className="flex items-center gap-2 text-sm font-semibold text-ink"><Link2 size={15} />引用已有观点 <span className="text-xs font-normal text-muted">{problemUuid ? '按问题规则选择' : '可选'}</span></h3>
         <span className="text-xs text-muted">{citations.length} 条</span>
       </div>
-      <p className="text-xs leading-5 text-muted">表达可以引用图内本人或其他作者的已有表达，AI 会对照这些观点推理你的表达；修改引用后请再让 AI 整理一轮再发布。</p>
-      {!citationsValid && <p className="text-xs text-coral">每条已选引用都必须填写观点。</p>}
+      <p className="text-xs leading-5 text-muted">可以引用图内本人或其他作者的已有观点，AI 会对照这些观点推理你的观点；修改引用后请再让 AI 整理一轮再发布。</p>
+      {!citationsValid && <p className="text-xs text-coral">每条已选引用都必须填写引用理由。</p>}
       {citations.map((citation) => (
         <div className="grid gap-2 rounded-lg border border-line bg-surface p-3" key={citation.sourceUuid}>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs text-muted">{getNodeCode(citation.source)} · {citation.source.expressionTitle || getMarkdownSummary(citation.source.expressionMarkdown ?? '') || '表达'}</span>
+            <span className="text-xs text-muted">{getNodeCode(citation.source)} · {citation.source.expressionTitle || getMarkdownSummary(citation.source.expressionMarkdown ?? '') || '观点'}</span>
             <div className="flex items-center gap-2">
               <select className="rounded border border-line bg-paper px-2 py-1 text-xs" value={citation.stance ?? 'adopt'} onChange={(event) => changeCitation(citation.sourceUuid, { stance: event.target.value as CitationInput['stance'] })} title="引用态度" disabled={!canEdit || sending || saving}>
                 <option value="adopt">认可</option><option value="doubt">质疑</option><option value="reject">反对</option>
@@ -284,25 +284,25 @@ export function ExpressionWorkspace({ node, draftScope, problemUuid, actions, pr
               <button className="icon-button" type="button" onClick={() => removeCitation(citation.sourceUuid)} title="移除引用" disabled={!canEdit || sending || saving}><Trash2 size={15} /></button>
             </div>
           </div>
-          <textarea className="min-h-16 max-h-36 overflow-y-auto rounded border border-line bg-paper px-2 py-1.5 text-xs leading-5" maxLength={500} value={citation.opinion} disabled={!canEdit || sending || saving} placeholder={citation.stance === 'reject' ? '说明反对这条表达的观点（必填）' : citation.stance === 'doubt' ? '说明质疑这条表达的观点（必填）' : '说明认可这条表达的观点（必填）'} onChange={(event) => changeCitation(citation.sourceUuid, { opinion: event.target.value })} title="引用观点" />
+          <textarea className="min-h-16 max-h-36 overflow-y-auto rounded border border-line bg-paper px-2 py-1.5 text-xs leading-5" maxLength={500} value={citation.opinion} disabled={!canEdit || sending || saving} placeholder={citation.stance === 'reject' ? '说明反对这条观点的理由（必填）' : citation.stance === 'doubt' ? '说明质疑这条观点的理由（必填）' : '说明认可这条观点的理由（必填）'} onChange={(event) => changeCitation(citation.sourceUuid, { opinion: event.target.value })} title="引用理由" />
         </div>
       ))}
       {candidates.length > 0 && canEdit && (
         <div className="flex flex-wrap items-center gap-2">
           <select className="min-w-0 flex-1 rounded border border-line bg-surface px-2 py-2 text-xs" value={selectedSource} onChange={(event) => addCitation(event.target.value)} title="添加引用" disabled={sending || saving}>
-            <option value="">选择图内已有表达</option>
+            <option value="">选择图内已有观点</option>
             {candidates.map((item) => <option key={item.uuid} value={item.uuid}>{getNodeCode(item)} · {item.expressionTitle || getMarkdownSummary(item.expressionMarkdown ?? '')}</option>)}
           </select>
           <span className="inline-flex items-center gap-1 text-xs text-muted"><Plus size={14} />添加</span>
         </div>
       )}
-      {candidates.length === 0 && citations.length === 0 && <p className="text-xs text-muted">当前没有可引用的已有表达。</p>}
+      {candidates.length === 0 && citations.length === 0 && <p className="text-xs text-muted">当前没有可引用的已有观点。</p>}
     </div>
   )
 
   return (
     <WorkspaceFrame
-      title={hasPublishedExpression ? '修改表达' : '生成表达'}
+      title={hasPublishedExpression ? '修改观点' : '生成观点'}
       tabs={['conversation', 'citations', 'expression', 'guide']}
       view={local.value.view}
       onViewChange={(view) => update({ view })}
@@ -318,8 +318,8 @@ export function ExpressionWorkspace({ node, draftScope, problemUuid, actions, pr
       defaultAuthorUuid={profileUuid}
       status={workspaceStatus}
       input={input}
-      inputLabel="表达对话内容"
-      placeholder="说说想保留或调整的看法，或“给我一个默认效果的表达”"
+      inputLabel="观点对话内容"
+      placeholder="说说想保留或调整的看法，或“给我一个默认效果的观点”"
       sending={sending}
       fallbackAIName={generation?.model}
       disabled={saving || !local.ready || !canEdit}
@@ -329,12 +329,12 @@ export function ExpressionWorkspace({ node, draftScope, problemUuid, actions, pr
       action={{ markdown: node.objectiveMarkdown ?? node.markdown, images: node.images, status: '只读', empty: '暂无行动记录' }}
       citationsPanel={citationsPanel}
       citationsBadge={citations.length}
-      expression={{ markdown: document, images: [], status: expressionStatus, empty: '暂无表达' }}
+      expression={{ markdown: document, images: [], status: expressionStatus, empty: '暂无观点' }}
       guide={<DefaultEffectGuide workspace="expression" onUse={fillPhrase} />}
       footer={viewingDocument ? (
         <div className="flex w-full items-center gap-3">
-          <label className="flex min-w-0 flex-1 items-center gap-2 text-xs text-muted">表达标题
-            <input className="min-w-0 flex-1 rounded-md border border-line bg-paper px-2 py-1.5 text-xs text-ink outline-none focus:border-signal" maxLength={32} value={expressionTitle} onChange={(event) => setExpressionTitle(event.target.value)} placeholder="不填则按首行生成" title="表达标题，最多 32 字" />
+          <label className="flex min-w-0 flex-1 items-center gap-2 text-xs text-muted">观点标题
+            <input className="min-w-0 flex-1 rounded-md border border-line bg-paper px-2 py-1.5 text-xs text-ink outline-none focus:border-signal" maxLength={32} value={expressionTitle} onChange={(event) => setExpressionTitle(event.target.value)} placeholder="不填则按首行生成" title="观点标题，最多 32 字" />
           </label>
           <button
             className="primary-button"
@@ -345,7 +345,7 @@ export function ExpressionWorkspace({ node, draftScope, problemUuid, actions, pr
               setSaving(true)
               try {
                 if (!generation?.updateExpression || !await onConfirm({ ...generation.updateExpression, expressionTitle: expressionTitle.trim() })) {
-                  showToast({ kind: 'error', message: hasPublishedExpression ? '节点状态已变化，无法保存表达' : '节点状态已变化，无法发布表达' })
+                  showToast({ kind: 'error', message: hasPublishedExpression ? '节点状态已变化，无法保存观点' : '节点状态已变化，无法发布观点' })
                   return
                 }
                 local.remove()
@@ -356,7 +356,7 @@ export function ExpressionWorkspace({ node, draftScope, problemUuid, actions, pr
               }
             }}
           >
-            <Check size={15} />{saving ? (hasPublishedExpression ? '保存中…' : '发布中…') : (hasPublishedExpression ? '保存表达' : '发布表达')}
+            <Check size={15} />{saving ? (hasPublishedExpression ? '保存中…' : '发布中…') : (hasPublishedExpression ? '保存观点' : '发布观点')}
           </button>
         </div>
       ) : undefined}

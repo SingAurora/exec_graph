@@ -37,14 +37,14 @@ type ActivityPrimaryTab = 'home' | 'content'
 type SearchableDetailTab = ActivityDetailTab
 
 const detailTabs: Array<{ value: ActivityDetailTab; label: string; icon: typeof MessageCircle }> = [
-  { value: 'expressions', label: '表达', icon: MessageCircle },
+  { value: 'expressions', label: '观点', icon: MessageCircle },
   { value: 'problems', label: '问题', icon: Target },
   { value: 'actions', label: '行动', icon: Footprints },
   { value: 'graphs', label: '图', icon: Network },
 ]
 
 const searchConfigs: Record<SearchableDetailTab, { label: string; placeholder: string; unit: string }> = {
-  expressions: { label: '表达', placeholder: '搜索表达标题或正文', unit: '条' },
+  expressions: { label: '观点', placeholder: '搜索观点标题或正文', unit: '条' },
   problems: { label: '问题', placeholder: '搜索问题标题或规则', unit: '个' },
   actions: { label: '行动', placeholder: '搜索行动正文或节点编号', unit: '条' },
   graphs: { label: '图', placeholder: '搜索图名称或简介', unit: '个' },
@@ -311,8 +311,8 @@ export function ActivityFeed({ actions, allActions = actions, expressionItems, a
         ) : paperExpressions ? (
           paperExpressions.length === 0 ? (
             submittedQueries.expressions
-              ? <EmptyState compact title="没有找到匹配的表达" description="换个关键词试试" />
-              : <EmptyState title="还没有发布过表达" />
+              ? <EmptyState compact title="没有找到匹配的观点" description="换个关键词试试" />
+              : <EmptyState title="还没有发布过观点" />
           ) : (
             <div className="min-w-0">
               <section className="divide-y divide-line/60">

@@ -95,7 +95,7 @@ export function ProblemAnswerCard({
             type="button"
             className="inline-flex items-center gap-1 rounded border-0 bg-transparent p-0 text-xs font-medium text-signal hover:underline"
             onClick={() => onOpenNode(answer.nodeUuid, 'expression')}
-            title="在行动图中查看此节点"
+            title="在引文图中查看此节点"
           >
             节点 {answer.nodeCode}
             <ExternalLink size={12} />
@@ -291,7 +291,7 @@ export function ProblemDetailContent({
                 onClick={() => onEditExpressionForProblem(rejectedNode)}
               >
                 <Pencil size={14} />
-                修改表达后重新提交
+                修改观点后重新提交
               </button>
             )}
           </div>

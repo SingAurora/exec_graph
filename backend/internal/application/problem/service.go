@@ -33,7 +33,7 @@ func New(store Store, reviewer Reviewer) *Service {
 // List 分页读取行动图下的问题列表，支持按标题和规则正文过滤及排序。
 func (s *Service) List(ctx context.Context, graphID, keyword, sort string, page, size int) (ProblemPage, error) {
 	if !id.Valid(graphID) {
-		return ProblemPage{}, fault.New(fault.Invalid, "行动图标识不合法")
+		return ProblemPage{}, fault.New(fault.Invalid, "引文图标识不合法")
 	}
 	normalizedSort, err := normalizeProblemSort(sort)
 	if err != nil {
@@ -108,7 +108,7 @@ func (s *Service) Create(ctx context.Context, actor identity.Actor, key string, 
 		if err != nil {
 			return out, err
 		}
-		return out, fault.New(fault.Invalid, "行动图标识不合法")
+		return out, fault.New(fault.Invalid, "引文图标识不合法")
 	}
 	err = s.store.Within(ctx, actor, func(tx Transaction) error {
 		var err error

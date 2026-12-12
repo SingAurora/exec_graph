@@ -99,7 +99,7 @@ export function CitationList({ references, users, active, infinite = true, searc
                       <button
                         type="button"
                         onClick={() => onOpenSource(reference)}
-                        title={`查看被引用表达：${sourceTitle || sourceText}`}
+                        title={`查看被引用观点：${sourceTitle || sourceText}`}
                         className={`pointer-events-auto relative z-10 min-w-0 cursor-pointer truncate rounded-sm border-0 bg-transparent p-0 text-left transition-colors hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal ${sourceTitle ? 'font-medium text-ink' : 'text-copy'}`}
                       >
                         {sourceText}
@@ -120,7 +120,7 @@ export function CitationList({ references, users, active, infinite = true, searc
                   {renderContext && <div className="pointer-events-auto relative z-10 inline-flex min-w-0 max-w-full items-center leading-5">{renderContext(reference)}</div>}
                   <time className="pointer-events-auto relative z-10 cursor-text" dateTime={reference.target.createdAt} title={formatFullPublicationTime(reference.target.createdAt)}>{formatPublicationTime(reference.target.createdAt)}</time>
                   {showNodeCodes && <span className="pointer-events-auto relative z-10 cursor-text">{getNodeCode(reference.source)} → {getNodeCode(reference.target)}</span>}
-                  {showTypeBadge && <span className="pointer-events-auto relative z-10 ml-auto inline-flex items-center gap-1" title="这是表达之间的引用"><Link2 size={13} />引用</span>}
+                  {showTypeBadge && <span className="pointer-events-auto relative z-10 ml-auto inline-flex items-center gap-1" title="这是观点之间的引用"><Link2 size={13} />引用</span>}
                 </div>
               </div>
             </article>

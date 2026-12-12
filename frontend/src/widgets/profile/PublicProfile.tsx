@@ -149,7 +149,7 @@ export function PublicProfile({ profile, currentUserUuid, following, users, grap
           </a>
         ) : undefined}
         graphCreateAction={self && onCreateGraph ? <CreateGraphButton onCreate={onCreateGraph} /> : undefined}
-        graphEmptyTitle={self && graphsLoaded ? '你还没有创建过行动图' : undefined}
+        graphEmptyTitle={self && graphsLoaded ? '你还没有创建过引文图' : undefined}
         problemEmptyTitle={self && problemsLoaded ? '你还没有发起过问题' : undefined}
         onOpenNode={onOpenNode}
         onOpenProblem={onOpenProblem}

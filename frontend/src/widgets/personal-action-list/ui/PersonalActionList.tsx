@@ -57,7 +57,7 @@ export function PersonalActionList({
     ) : (
       <EmptyState
         title={self ? '你的行动库还没有记录' : '还没有公开的行动记录'}
-        description={self ? '点击上方「记录行动」沉淀真实做过的事，写表达时可随时复用为依据。' : undefined}
+        description={self ? '点击上方「记录行动」沉淀真实做过的事，写观点时可随时复用为依据。' : undefined}
       />
     )
   }
@@ -81,9 +81,9 @@ export function PersonalActionList({
                   <time className="pointer-events-auto relative z-10 cursor-text" dateTime={action.createdAt} title={formatFullPublicationTime(action.createdAt)}>
                     {formatPublicationTime(action.createdAt)}
                   </time>
-                  <span className="pointer-events-auto relative z-10 inline-flex items-center gap-1 tabular-nums" title={`被 ${action.expressionCount} 篇表达用作依据`}>
+                  <span className="pointer-events-auto relative z-10 inline-flex items-center gap-1 tabular-nums" title={`被 ${action.expressionCount} 条观点用作依据`}>
                     <FileText size={12} />
-                    支撑 {action.expressionCount} 篇表达
+                    支撑 {action.expressionCount} 条观点
                   </span>
                 </div>
                 {action.title && (

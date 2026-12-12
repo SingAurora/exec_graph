@@ -55,10 +55,10 @@ func (s *Service) Set(ctx context.Context, actor identity.Actor, input SetInput)
 			return err
 		}
 		if !target.HasExpression {
-			return fault.New(fault.Conflict, "该节点暂无可表态的表达")
+			return fault.New(fault.Conflict, "该节点暂无可表态的观点")
 		}
 		if target.AuthorID == actor.UserID {
-			return fault.New(fault.Forbidden, "不能对自己的表达表态")
+			return fault.New(fault.Forbidden, "不能对自己的观点表态")
 		}
 		if err := tx.Upsert(target.GraphID, target.NodeID, actor.UserID, input.Stance, opinion, time.Now().UTC()); err != nil {
 			return err

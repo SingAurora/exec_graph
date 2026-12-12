@@ -91,7 +91,7 @@ export function ActionDetail({ node, actions, users, author, isHighlightTip, onH
   const hasExpression = Boolean(publishedExpression)
   const tabs: { key: ActionDocumentMode; label: string }[] = [
     { key: 'objective', label: '行动' },
-    { key: 'expression', label: '表达' },
+    { key: 'expression', label: '观点' },
   ]
   const renderExpressionBody = () => {
     if (publishedExpression) {
@@ -102,8 +102,8 @@ export function ActionDetail({ node, actions, users, author, isHighlightTip, onH
         </>
       )
     }
-    if (!isAuthor) return <div className="flex min-h-40 items-center justify-center text-sm text-muted">暂无表达</div>
-    return <div className="flex min-h-40 items-center justify-center text-sm text-muted">暂无表达，可随时通过 AI 生成。</div>
+    if (!isAuthor) return <div className="flex min-h-40 items-center justify-center text-sm text-muted">暂无观点</div>
+    return <div className="flex min-h-40 items-center justify-center text-sm text-muted">暂无观点，可随时通过 AI 生成。</div>
   }
   const menuItemClass = 'flex w-full cursor-default select-none items-center gap-2 rounded px-2.5 py-2 text-left text-sm text-ink outline-none data-[highlighted]:bg-soft data-[highlighted]:text-signal'
   const moreMenu = ({ showDelete = false, showClearExpression = false }: { showDelete?: boolean; showClearExpression?: boolean } = {}) => <DropdownMenu.Root>
@@ -111,7 +111,7 @@ export function ActionDetail({ node, actions, users, author, isHighlightTip, onH
     <DropdownMenu.Portal><DropdownMenu.Content align="end" sideOffset={6} className="z-50 min-w-44 rounded-md border border-line bg-surface p-1 shadow-app">
       <DropdownMenu.Item className={menuItemClass} onSelect={onOpenArchive}><MessageCircle size={15} />查看形成过程</DropdownMenu.Item>
       {showDelete && canDelete && onDelete && <><DropdownMenu.Separator className="my-1 h-px bg-line" /><DropdownMenu.Item className="flex w-full cursor-default select-none items-center gap-2 rounded px-2.5 py-2 text-left text-sm text-coral outline-none data-[highlighted]:bg-soft" onSelect={() => setDeleteOpen(true)}><Trash2 size={15} />删除节点</DropdownMenu.Item></>}
-      {showClearExpression && isAuthor && hasExpression && onClearExpression && <><DropdownMenu.Separator className="my-1 h-px bg-line" /><DropdownMenu.Item className="flex w-full cursor-default select-none items-center gap-2 rounded px-2.5 py-2 text-left text-sm text-coral outline-none data-[highlighted]:bg-soft" onSelect={() => setClearOpen(true)}><Trash2 size={15} />清空表达</DropdownMenu.Item></>}
+      {showClearExpression && isAuthor && hasExpression && onClearExpression && <><DropdownMenu.Separator className="my-1 h-px bg-line" /><DropdownMenu.Item className="flex w-full cursor-default select-none items-center gap-2 rounded px-2.5 py-2 text-left text-sm text-coral outline-none data-[highlighted]:bg-soft" onSelect={() => setClearOpen(true)}><Trash2 size={15} />清空观点</DropdownMenu.Item></>}
     </DropdownMenu.Content></DropdownMenu.Portal>
   </DropdownMenu.Root>
   const renderFooter = () => {
@@ -126,7 +126,7 @@ export function ActionDetail({ node, actions, users, author, isHighlightTip, onH
       const canHighlight = isAuthor && (!node.expressionSupplement || node.expressionSupplement.authorUuid === node.authorUuid)
       return (
         <>
-          {isAuthor && <button className="quiet-button" type="button" onClick={() => onEditExpression(node)}>修改表达</button>}
+          {isAuthor && <button className="quiet-button" type="button" onClick={() => onEditExpression(node)}>修改观点</button>}
           {canHighlight && <ToggleProfileHighlightButton nodeUuid={node.uuid} />}
           {moreMenu({ showClearExpression: true })}
         </>
@@ -134,7 +134,7 @@ export function ActionDetail({ node, actions, users, author, isHighlightTip, onH
     }
     if (!isAuthor) return moreMenu()
     return <>
-      <button className="primary-button" type="button" onClick={() => onEditExpression(node)}>生成表达</button>
+      <button className="primary-button" type="button" onClick={() => onEditExpression(node)}>生成观点</button>
       {moreMenu()}
     </>
   }
@@ -174,7 +174,7 @@ export function ActionDetail({ node, actions, users, author, isHighlightTip, onH
               className={`inline-flex min-h-8 items-center gap-1 border-0 bg-transparent px-0 py-1 text-sm font-medium transition-colors ${tabColorClass}`}
               type="button"
               data-empty={emptyExpressionTab ? 'true' : undefined}
-              title={emptyExpressionTab ? '暂无表达' : undefined}
+              title={emptyExpressionTab ? '暂无观点' : undefined}
               onClick={() => onModeChange(tab.key)}
             >
               {tab.label}
@@ -193,7 +193,7 @@ export function ActionDetail({ node, actions, users, author, isHighlightTip, onH
           <AlertDialog.Overlay className="fixed inset-0 z-50 bg-black/35 backdrop-blur-[2px]" />
           <AlertDialog.Content className="fixed left-1/2 top-1/2 z-50 w-[420px] max-w-[calc(100vw-32px)] -translate-x-1/2 -translate-y-1/2 rounded-xl border border-line bg-surface p-6 text-ink shadow-app outline-none">
             <AlertDialog.Title className="text-base font-semibold">删除这个行动节点？</AlertDialog.Title>
-            <AlertDialog.Description className="mt-3 break-words text-sm leading-[1.8] text-muted">将删除这个行动节点及其表达。该节点必须尚未被接续；删除后无法恢复。</AlertDialog.Description>
+            <AlertDialog.Description className="mt-3 break-words text-sm leading-[1.8] text-muted">将删除这个行动节点及其观点。该节点必须尚未被接续；删除后无法恢复。</AlertDialog.Description>
             <div className="mt-6 flex justify-end gap-2"><AlertDialog.Cancel asChild><button className="quiet-button" type="button">取消</button></AlertDialog.Cancel><AlertDialog.Action asChild><button className="primary-button !bg-coral !text-white" type="button" onClick={onDelete}>确认删除</button></AlertDialog.Action></div>
           </AlertDialog.Content>
         </AlertDialog.Portal>
@@ -202,8 +202,8 @@ export function ActionDetail({ node, actions, users, author, isHighlightTip, onH
         <AlertDialog.Portal>
           <AlertDialog.Overlay className="fixed inset-0 z-50 bg-black/35 backdrop-blur-[2px]" />
           <AlertDialog.Content className="fixed left-1/2 top-1/2 z-50 w-[420px] max-w-[calc(100vw-32px)] -translate-x-1/2 -translate-y-1/2 rounded-xl border border-line bg-surface p-6 text-ink shadow-app outline-none">
-            <AlertDialog.Title className="text-base font-semibold">清空这条表达？</AlertDialog.Title>
-            <AlertDialog.Description className="mt-3 break-words text-sm leading-[1.8] text-muted">将清空本节点的表达、发出的引用及该表达下的表态与精选；行动记录、后续接续节点以及他人已保存的引用快照不受影响，之后可随时重新生成。</AlertDialog.Description>
+            <AlertDialog.Title className="text-base font-semibold">清空这条观点？</AlertDialog.Title>
+            <AlertDialog.Description className="mt-3 break-words text-sm leading-[1.8] text-muted">将清空本节点的观点、发出的引用及该观点下的表态与精选；行动记录、后续接续节点以及他人已保存的引用快照不受影响，之后可随时重新生成。</AlertDialog.Description>
             <div className="mt-6 flex justify-end gap-2"><AlertDialog.Cancel asChild><button className="quiet-button" type="button">取消</button></AlertDialog.Cancel><AlertDialog.Action asChild><button className="primary-button !bg-coral !text-white" type="button" onClick={() => { void onClearExpression?.() }}>确认清空</button></AlertDialog.Action></div>
           </AlertDialog.Content>
         </AlertDialog.Portal>

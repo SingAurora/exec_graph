@@ -60,7 +60,7 @@ export function ExpressionDetailBody({
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: expressionKeys.all })
       void queryClient.invalidateQueries({ queryKey: ['profiles'] })
-      showToast({ message: '表达已删除' })
+      showToast({ message: '观点已删除' })
       onAfterDelete?.()
     },
     onError: (err) => {
@@ -77,7 +77,7 @@ export function ExpressionDetailBody({
   const data = detail.data
   if (detail.isError || !data) {
     return (
-      <p className="pt-4 text-sm text-coral">{detail.error instanceof Error ? detail.error.message : '无法加载表达详情'}</p>
+      <p className="pt-4 text-sm text-coral">{detail.error instanceof Error ? detail.error.message : '无法加载观点详情'}</p>
     )
   }
 
@@ -100,7 +100,7 @@ export function ExpressionDetailBody({
     <div className="grid gap-5">
       {showTitle && (
         <h2 className="text-xl font-semibold leading-[1.45] tracking-[-.02em] wrap-break-word text-ink">
-          {data.title || '表达全文'}
+          {data.title || '观点全文'}
         </h2>
       )}
 
@@ -135,7 +135,7 @@ export function ExpressionDetailBody({
               type="button"
               disabled={deleteMutation.isPending}
               onClick={() => {
-                if (window.confirm('确认删除这篇表达？')) deleteMutation.mutate(data.uuid)
+                if (window.confirm('确认删除这条观点？')) deleteMutation.mutate(data.uuid)
               }}
               className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-line px-2 py-1 text-xs text-muted transition hover:border-coral/40 hover:text-coral"
             >
@@ -164,7 +164,7 @@ export function ExpressionDetailBody({
         <MarkdownContent markdown={data.markdown} />
       </div>
 
-      {/* 次级按需展开区：依据行动 / 引用表达 / AI 推理对话 / 被谁引用 */}
+      {/* 次级按需展开区：依据行动 / 引用观点 / AI 推理对话 / 被谁引用 */}
       <div className="border-t border-line pt-4">
         <div className="flex flex-wrap items-center gap-2">
           <button
@@ -184,7 +184,7 @@ export function ExpressionDetailBody({
             className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition ${expandedTab === 'citations' ? 'border-signal/40 bg-signal-soft text-signal' : 'border-line bg-paper text-muted hover:text-ink'}`}
           >
             <Link2 size={13} />
-            引用的他人表达 ({data.citations.length})
+            引用的他人观点 ({data.citations.length})
             {expandedTab === 'citations' ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
           </button>
           <button
@@ -238,7 +238,7 @@ export function ExpressionDetailBody({
         {expandedTab === 'citations' && (
           <div className="mt-3 grid gap-2.5">
             {data.citations.length === 0 ? (
-              <p className="rounded-lg bg-soft/60 px-3.5 py-3 text-xs text-muted">本篇未引用其他人的表达。</p>
+              <p className="rounded-lg bg-soft/60 px-3.5 py-3 text-xs text-muted">本条未引用其他人的观点。</p>
             ) : (
               data.citations.map((cite) => {
                 const badge = stanceStyle[cite.stance] ?? stanceStyle.adopt
@@ -250,7 +250,7 @@ export function ExpressionDetailBody({
                         onClick={() => { setExpandedTab(null); onOpenExpression(cite.sourceExpressionUuid) }}
                         className="cursor-pointer border-0 bg-transparent p-0 text-left text-sm font-medium text-ink hover:text-signal"
                       >
-                        {cite.sourceTitle || '查看被引用的表达'}
+                        {cite.sourceTitle || '查看被引用的观点'}
                       </button>
                       <span className={`rounded-full border px-2 py-0.5 text-[11px] font-medium ${badge.cls}`}>{badge.label}</span>
                     </div>
@@ -287,7 +287,7 @@ export function ExpressionDetailBody({
         {expandedTab === 'citedBy' && (
           <div className="mt-3 grid gap-2.5">
             {data.citedBy.length === 0 ? (
-              <p className="rounded-lg bg-soft/60 px-3.5 py-3 text-xs text-muted">暂未被其他人的表达引用。</p>
+              <p className="rounded-lg bg-soft/60 px-3.5 py-3 text-xs text-muted">暂未被其他人的观点引用。</p>
             ) : (
               data.citedBy.map((cite) => {
                 const badge = stanceStyle[cite.stance] ?? stanceStyle.adopt
@@ -299,7 +299,7 @@ export function ExpressionDetailBody({
                         onClick={() => { setExpandedTab(null); onOpenExpression(cite.targetExpressionUuid) }}
                         className="cursor-pointer border-0 bg-transparent p-0 text-left text-sm font-medium text-ink hover:text-signal"
                       >
-                        {cite.targetTitle || '查看引用方表达'}
+                        {cite.targetTitle || '查看引用方观点'}
                       </button>
                       <span className={`rounded-full border px-2 py-0.5 text-[11px] font-medium ${badge.cls}`}>{badge.label}</span>
                     </div>

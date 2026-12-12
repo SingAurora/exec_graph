@@ -7,7 +7,7 @@ import { GraphSearchPanel } from './GraphSearchPanel'
 
 type Props = Omit<ComponentProps<typeof GraphSearchPanel>, 'scope' | 'filterUsers'>
 const scopes = [
-  { value: 'expressions', label: '表达', icon: MessageCircle },
+  { value: 'expressions', label: '观点', icon: MessageCircle },
   { value: 'actions', label: '行动', icon: Footprints },
   { value: 'users', label: '用户', icon: UsersRound },
 ] as const

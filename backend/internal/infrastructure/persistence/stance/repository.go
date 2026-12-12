@@ -47,14 +47,14 @@ func (t *stanceTx) Target(nodeID string) (app.Target, error) {
 	var expr model.Expression
 	if err := t.db.Where("uuid = ? AND deleted_at IS NULL", nodeID).Take(&expr).Error; err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return app.Target{}, fault.New(fault.NotFound, "表达不存在")
+			return app.Target{}, fault.New(fault.NotFound, "观点不存在")
 		}
 		return app.Target{}, err
 	}
 	var graph model.Graph
 	if err := t.db.Where("uuid = ? AND deleted_at IS NULL", expr.GraphUUID).Take(&graph).Error; err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return app.Target{}, fault.New(fault.NotFound, "行动图不存在或已删除")
+			return app.Target{}, fault.New(fault.NotFound, "引文图不存在或已删除")
 		}
 		return app.Target{}, err
 	}

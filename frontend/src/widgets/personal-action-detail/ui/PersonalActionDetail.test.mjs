@@ -40,7 +40,7 @@ describe('PersonalActionList and PersonalActionDetail', () => {
     )
 
     expect(html).toContain('熟铁锅与不粘锅起沙效率实测')
-    expect(html).toContain('支撑 2 篇表达')
+    expect(html).toContain('支撑 2 条观点')
     expect(html).toContain('title="查看行动详情"')
     expect(html).not.toContain('title="编辑行动"')
     expect(html).not.toContain('title="删除行动"')
@@ -71,7 +71,7 @@ describe('PersonalActionList and PersonalActionDetail', () => {
 
     expect(html).toContain('熟铁锅与不粘锅起沙效率实测')
     expect(html).toContain('厚底不粘锅 6 分钟稳定出沙')
-    expect(html).toContain('以此行动为依据的表达（1）')
+    expect(html).toContain('以此行动为依据的观点（1）')
     expect(html).toContain('决定汤底浓稠且不糊锅的关键')
     expect(html).toContain('一锅番茄面的复盘与引用')
     expect(html).toContain('data-active="true"')
@@ -107,7 +107,7 @@ describe('PersonalActionList and PersonalActionDetail', () => {
     )
 
     expect(html).toContain('熟铁锅与不粘锅起沙效率实测')
-    expect(html).toContain('以此行动为依据的表达（1）')
+    expect(html).toContain('以此行动为依据的观点（1）')
     expect(html).not.toContain('预览')
     expect(html).not.toContain('编辑')
     expect(html).not.toContain('删除')

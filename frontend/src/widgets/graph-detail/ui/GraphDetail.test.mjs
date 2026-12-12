@@ -47,7 +47,7 @@ const actions = [{
 }]
 
 describe('GraphDetail split layout (fixed left graph + scrollable right tabs)', () => {
-  test('renders fixed left graph pane and right 3 journal tabs (表达/问题/设置) with 写表达/发起问题 buttons and scrollable content pane', () => {
+  test('renders fixed left graph pane and right 3 journal tabs (观点/问题/设置) with 写观点/发起问题 buttons and scrollable content pane', () => {
     const client = new QueryClient()
     const html = renderToStaticMarkup(createElement(
       QueryClientProvider,
@@ -80,10 +80,10 @@ describe('GraphDetail split layout (fixed left graph + scrollable right tabs)', 
 
     const exprTabPos = html.indexOf('role="tab"')
     const settingsPos = html.indexOf('设置')
-    const writeExprPos = html.indexOf('写表达')
+    const writeExprPos = html.indexOf('写观点')
     const createProblemPos = html.indexOf('发起问题')
-    const searchPos = html.indexOf('placeholder="搜索表达标题或正文"')
-    const sortSelectPos = html.indexOf('title="表达排序"')
+    const searchPos = html.indexOf('placeholder="搜索观点标题或正文"')
+    const sortSelectPos = html.indexOf('title="观点排序"')
 
     expect(exprTabPos).toBeGreaterThan(-1)
     expect(settingsPos).toBeGreaterThan(exprTabPos)
@@ -98,7 +98,7 @@ describe('GraphDetail split layout (fixed left graph + scrollable right tabs)', 
     expect(html).not.toContain('打开悬浮引文画布探索表达引用关系')
 
     const tablistHtml = html.match(/<div role="tablist"[\s\S]*?<\/div>/)?.[0] ?? ''
-    expect(tablistHtml).toContain('表达')
+    expect(tablistHtml).toContain('观点')
     expect(tablistHtml).toContain('问题')
     expect(tablistHtml).not.toContain('行动')
     expect(tablistHtml).not.toContain('探索')
@@ -120,7 +120,7 @@ describe('GraphDetail split layout (fixed left graph + scrollable right tabs)', 
     expect(fullHtml).toContain('size-[72px] rounded-[16px]')
     expect(fullHtml).toContain('一锅番茄面的复盘与引用')
     expect(fullHtml).toContain('data-tooltip="3 人参与"')
-    expect(fullHtml).toContain('data-tooltip="5 条表达"')
+    expect(fullHtml).toContain('data-tooltip="5 条观点"')
     expect(fullHtml).toContain('data-tooltip="2 条引用"')
     expect(fullHtml).toContain('data-tooltip="8 条行动"')
     expect(fullHtml).not.toContain('图主')
@@ -218,7 +218,7 @@ describe('GraphDetail split layout (fixed left graph + scrollable right tabs)', 
     expect(guestObjectiveHtml).toContain('接续行动')
     expect(guestObjectiveHtml).not.toContain('修改行动')
     expect(guestObjectiveHtml).toContain('data-empty="true"')
-    expect(guestObjectiveHtml).toContain('title="暂无表达"')
+    expect(guestObjectiveHtml).toContain('title="暂无观点"')
     expect(guestObjectiveHtml).toContain('text-muted/45')
     expect(guestObjectiveHtml).not.toContain('>暂无<')
     expect(guestObjectiveHtml).not.toContain('title="含表达"')
@@ -245,10 +245,10 @@ describe('GraphDetail split layout (fixed left graph + scrollable right tabs)', 
         isAuthor: true,
       }),
     ))
-    expect(emptyExpressionHtml).toContain('暂无表达，可随时通过 AI 生成。')
-    expect(emptyExpressionHtml.match(/>生成表达</g)?.length).toBe(1)
+    expect(emptyExpressionHtml).toContain('暂无观点，可随时通过 AI 生成。')
+    expect(emptyExpressionHtml.match(/>生成观点</g)?.length).toBe(1)
     expect(emptyExpressionHtml).toContain('data-empty="true"')
-    expect(emptyExpressionHtml).toContain('title="暂无表达"')
+    expect(emptyExpressionHtml).toContain('title="暂无观点"')
     expect(emptyExpressionHtml).not.toContain('>暂无<')
     expect(emptyExpressionHtml).not.toContain('title="含表达"')
     expect(emptyExpressionHtml).not.toContain('rounded-full bg-signal')
@@ -279,14 +279,14 @@ describe('GraphDetail split layout (fixed left graph + scrollable right tabs)', 
         }),
       ),
     ))
-    expect(continuedExpressionHtml).toContain('修改表达')
-    expect(continuedExpressionHtml).not.toContain('title="含表达"')
+    expect(continuedExpressionHtml).toContain('修改观点')
+    expect(continuedExpressionHtml).not.toContain('title="含观点"')
     expect(continuedExpressionHtml).not.toContain('rounded-full bg-signal')
     expect(continuedExpressionHtml).not.toContain('data-empty="true"')
     expect(continuedExpressionHtml).toContain('表态与说明')
 
     const legendHtml = renderToStaticMarkup(createElement(ActionGraphLegend))
-    expect(legendHtml).toContain('含表达')
+    expect(legendHtml).toContain('含观点')
     expect(legendHtml).toContain('fill="var(--surface)"')
     expect(legendHtml).not.toContain('fill="var(--signal)"')
   })

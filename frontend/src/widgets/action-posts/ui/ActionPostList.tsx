@@ -62,7 +62,7 @@ export function ActionPostList({ nodes, actions, users, mode, searchQuery, infin
   const effectiveHasMore = onLoadMore ? Boolean(remoteHasMore) : (infinite && local.hasMore)
 
   if (!nodes.length) return searchQuery?.trim()
-    ? <EmptyState compact title={mode === 'expression' ? '没有找到匹配的表达' : '没有找到匹配的行动'} description="换个关键词试试" />
+    ? <EmptyState compact title={mode === 'expression' ? '没有找到匹配的观点' : '没有找到匹配的行动'} description="换个关键词试试" />
     : <ListEmptyState />
   return (
     <div className="min-w-0">
@@ -86,7 +86,7 @@ function ActionPostItem({ node, contextCount, citationCount, unread, actions, us
   const excerpt = searchQuery ? getSearchExcerpt(summary, searchQuery) : summary
   const problemTag = mode === 'expression' ? node.problem : undefined
   const openDocument = () => onExplore(node, mode)
-  const documentLabel = mode === 'expression' ? '表达' : '行动'
+  const documentLabel = mode === 'expression' ? '观点' : '行动'
   return (
     <article className={`group relative isolate min-w-0 ${dividers ? 'py-5' : 'px-1 py-4'}`} data-node-id={node.uuid}>
       <button className={`absolute z-0 w-full cursor-pointer rounded-lg border-0 bg-transparent p-0 text-left focus-visible:outline-2 focus-visible:outline-signal ${dividers ? 'inset-x-0 inset-y-1 focus-visible:-outline-offset-2' : 'inset-0 focus-visible:outline-offset-2'}`} type="button" title={`阅读全文：${documentLabel}`} onClick={openDocument} />
@@ -122,7 +122,7 @@ function ActionPostItem({ node, contextCount, citationCount, unread, actions, us
           </div>
         )}
         <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs leading-5 text-muted">
-          {expression && sourceAuthorUuid && sourceAuthorUuid !== node.authorUuid && <span className="inline-flex items-center leading-5">沿用{sourceAuthor?.name ?? sourceAuthorUuid}的表达</span>}
+          {expression && sourceAuthorUuid && sourceAuthorUuid !== node.authorUuid && <span className="inline-flex items-center leading-5">沿用{sourceAuthor?.name ?? sourceAuthorUuid}的观点</span>}
           {renderPrimary ? <>
             <ProfilePreview profile={author} userUuid={node.authorUuid} className="pointer-events-auto relative z-10 inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-sm text-xs leading-5 text-muted hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal">
               <UserRound size={12} className="shrink-0" /><span className="truncate leading-5">{author?.name ?? node.authorUuid}</span>

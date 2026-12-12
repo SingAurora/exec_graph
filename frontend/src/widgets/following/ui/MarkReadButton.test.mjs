@@ -213,10 +213,11 @@ describe('MarkReadButton', () => {
     const rejectArticle = html.match(/<article[^>]*data-reference-id="node-source-titled:node-target-reject"[\s\S]*?<\/article>/)?.[0] ?? ''
 
     // 质疑条目：第一行只含“作者乙 质疑 了 作者甲”，第二行独立展示源标题按钮，其下紧跟左竖线观点
-    expect(doubtArticle).not.toContain('观点：')
+    expect(doubtArticle).not.toContain('>观点：')
+    expect(doubtArticle).not.toContain('理由：')
     expect(doubtArticle).not.toContain('>的<')
     expect(doubtArticle).toContain('title="查看引用详情：节点 A1b2C3 → D4e5F6"')
-    expect(doubtArticle).toContain('title="查看被引用表达：先炖还是先炒"')
+    expect(doubtArticle).toContain('title="查看被引用观点：先炖还是先炒"')
     const pAuthorTarget = doubtArticle.indexOf('作者乙')
     const pStance = doubtArticle.indexOf('质疑')
     const pLe = doubtArticle.indexOf('>了<')
@@ -240,7 +241,7 @@ describe('MarkReadButton', () => {
     expect(doubtArticle).toContain('group-hover:text-ink')
     expect(doubtArticle).not.toContain('直接下锅炖也能出浓郁汤底')
     expect(doubtArticle).not.toContain('>A1b2C3 → D4e5F6<')
-    expect(doubtArticle).not.toContain('title="这是表达之间的引用"')
+    expect(doubtArticle).not.toContain('title="这是观点之间的引用"')
     expect(doubtArticle).toContain('rounded-full bg-coral')
     expect(doubtArticle).toContain('title="未读通知"')
     expect(doubtArticle).toContain('title="标为已读"')
@@ -248,12 +249,12 @@ describe('MarkReadButton', () => {
 
     // 认可条目（无观点、无标题）：无标题快照在可见正文只渲染一次，不渲染观点段落
     expect(adoptArticle).toContain('hover:text-signal')
-    expect(adoptArticle).toContain('title="查看被引用表达：只放一点盐就够提鲜了"')
+    expect(adoptArticle).toContain('title="查看被引用观点：只放一点盐就够提鲜了"')
     expect(adoptArticle.match(/>只放一点盐就够提鲜了</g)).toHaveLength(1)
     expect(adoptArticle).toContain('番茄面复盘')
     expect(adoptArticle).not.toContain('border-l-2')
     expect(adoptArticle).not.toContain('>B2c3D4 → G7h8J9<')
-    expect(adoptArticle).not.toContain('title="这是表达之间的引用"')
+    expect(adoptArticle).not.toContain('title="这是观点之间的引用"')
     expect(adoptArticle).not.toContain('title="未读通知"')
     expect(adoptArticle).not.toContain('title="标为已读"')
     expect(adoptArticle).not.toMatch(/<button\b[^>]*>(?:(?!<\/button>)[\s\S])*<button\b/)
@@ -333,7 +334,7 @@ describe('MarkReadButton', () => {
     expect(readAllPos).toBeGreaterThan(scrollPos)
     expect(panelPos).toBeGreaterThan(readAllPos)
     const tabs = [...followingHtml.matchAll(/<button[^>]*data-orientation="horizontal"[^>]*>[\s\S]*?<\/button>/g)]
-    expect(tabs.map(([markup]) => markup.replace(/<[^>]+>/g, '').replace(/\d+$/, ''))).toEqual(['表达', '问题', '引用', '用户', '图'])
+    expect(tabs.map(([markup]) => markup.replace(/<[^>]+>/g, '').replace(/\d+$/, ''))).toEqual(['观点', '问题', '引用', '用户', '图'])
   })
 
   test('hides footer metrics in ActionPostList and leaves citation search text unhighlighted', () => {

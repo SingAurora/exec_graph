@@ -34,7 +34,7 @@ export function DeleteGraph({ title, nodeCount, onDelete, disabledReason }: Dele
   return (
     <section className="mt-6 flex items-center justify-between gap-4 border-t border-line pt-5">
       <div className="min-w-0">
-        <h3 className="text-sm font-medium">删除行动图</h3>
+        <h3 className="text-sm font-medium">删除引文图</h3>
         {disabledReason && <p className="mt-1 text-xs leading-5 text-muted">{disabledReason}</p>}
       </div>
       <AlertDialog.Root open={confirmationCount !== undefined && !disabledReason} onOpenChange={(open) => { if (!open && !saving) setConfirmationCount(undefined) }}>
@@ -51,8 +51,8 @@ export function DeleteGraph({ title, nodeCount, onDelete, disabledReason }: Dele
         <AlertDialog.Portal>
           <AlertDialog.Overlay className="fixed inset-0 z-50 bg-black/35 backdrop-blur-[2px]" />
           <AlertDialog.Content className="fixed left-1/2 top-1/2 z-50 w-[420px] max-w-[calc(100vw-32px)] -translate-x-1/2 -translate-y-1/2 rounded-xl border border-line bg-surface p-6 text-ink shadow-app outline-none">
-            <AlertDialog.Title className="text-base font-semibold">删除行动图？</AlertDialog.Title>
-            <AlertDialog.Description className="mt-3 break-words text-sm leading-[1.8] text-copy">将删除「{title}」及其中的 {confirmationCount} 个节点，包括行动记录和表达。删除后无法恢复。</AlertDialog.Description>
+            <AlertDialog.Title className="text-base font-semibold">删除引文图？</AlertDialog.Title>
+            <AlertDialog.Description className="mt-3 break-words text-sm leading-[1.8] text-copy">将删除「{title}」及其中的 {confirmationCount} 个节点，包括行动记录和观点。删除后无法恢复。</AlertDialog.Description>
             <div className="mt-6 flex justify-end gap-2">
               <AlertDialog.Cancel asChild><button className="quiet-button" type="button" disabled={saving}>取消</button></AlertDialog.Cancel>
               <AlertDialog.Action asChild><button className="primary-button !bg-coral !text-white" type="button" disabled={saving} onClick={(event) => { event.preventDefault(); if (confirmationCount !== undefined) void remove(confirmationCount) }}>确认删除</button></AlertDialog.Action>

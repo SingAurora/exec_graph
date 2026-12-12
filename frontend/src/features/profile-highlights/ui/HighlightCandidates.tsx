@@ -59,7 +59,7 @@ export function HighlightCandidates({ userUuid, active, selectedIds, full, onAdd
       if (!map.has(expr.graphUuid)) {
         map.set(expr.graphUuid, {
           uuid: expr.graphUuid,
-          title: expr.graphTitle || '行动图',
+          title: expr.graphTitle || '引文图',
           description: '',
           ownerUuid: expr.authorUuid,
           participantUuids: [],
@@ -86,7 +86,7 @@ export function HighlightCandidates({ userUuid, active, selectedIds, full, onAdd
         <div className="min-w-0 flex-1">
           <SearchInput
             size="wide"
-            label="表达、图名或节点编号"
+            label="观点、图名或节点编号"
             value={input}
             onChange={setInput}
             onSubmit={() => submit(input)}
@@ -95,10 +95,10 @@ export function HighlightCandidates({ userUuid, active, selectedIds, full, onAdd
         </div>
         <button type="submit" className="primary-button">搜索</button>
       </form>
-      <p className="mb-2 text-xs text-muted">{keyword ? '搜索结果' : '可选表达'} · 共 {total} 条</p>
+      <p className="mb-2 text-xs text-muted">{keyword ? '搜索结果' : '可选观点'} · 共 {total} 条</p>
       <div ref={scrollRef} className="max-h-[40dvh] overflow-x-hidden overflow-y-auto overscroll-contain pr-4 [scrollbar-gutter:stable]">
         {query.isLoading && <ListSkeleton rows={3} />}
-        {query.isError && <p className="py-4 text-xs text-coral">{query.error instanceof Error ? query.error.message : '加载表达列表失败'}</p>}
+        {query.isError && <p className="py-4 text-xs text-coral">{query.error instanceof Error ? query.error.message : '加载观点列表失败'}</p>}
         {!query.isLoading && !query.isError && !entries.length && <ListEmptyState compact />}
         {entries.length > 0 && (
           <ul className="divide-y divide-line">
@@ -112,7 +112,7 @@ export function HighlightCandidates({ userUuid, active, selectedIds, full, onAdd
                     <button
                       type="button"
                       className="icon-button"
-                      title={alreadySelected ? '已在精选列表中' : '添加表达'}
+                      title={alreadySelected ? '已在精选列表中' : '添加观点'}
                       disabled={full || alreadySelected}
                       onClick={() => onAdd(entry, graph)}
                     >

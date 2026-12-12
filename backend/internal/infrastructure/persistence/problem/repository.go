@@ -39,7 +39,7 @@ func (r *Repository) ListProblems(ctx context.Context, graphID, keyword, sort st
 	var graph model.Graph
 	if err := db.Select("uuid").Where("uuid = ? AND deleted_at IS NULL", graphID).Take(&graph).Error; err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return app.ProblemPage{}, fault.New(fault.NotFound, "行动图不存在")
+			return app.ProblemPage{}, fault.New(fault.NotFound, "引文图不存在")
 		}
 		return app.ProblemPage{}, err
 	}
@@ -207,7 +207,7 @@ func (t *problemTransaction) CheckGraphExists(graphID string) error {
 	var graph model.Graph
 	err := t.DB.Select("uuid").Where("uuid = ? AND deleted_at IS NULL", graphID).Take(&graph).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return fault.New(fault.NotFound, "行动图不存在")
+		return fault.New(fault.NotFound, "引文图不存在")
 	}
 	return err
 }

@@ -69,7 +69,7 @@ export function PersonalActionDetail({ actionUuid, currentUserUuid, onBack, onOp
       void queryClient.invalidateQueries({ queryKey: personalActionKeys.all })
       void queryClient.invalidateQueries({ queryKey: ['profiles'] })
       setConfirmDeleteOpen(false)
-      showToast({ message: '已删除行动（不影响已发布表达）' })
+      showToast({ message: '已删除行动（不影响已发布观点）' })
       onBack()
     },
     onError: (err) => {
@@ -144,9 +144,9 @@ export function PersonalActionDetail({ actionUuid, currentUserUuid, onBack, onOp
               · 更新于 {formatPublicationTime(action.updatedAt)}
             </time>
           )}
-          <span className="ml-auto inline-flex items-center gap-1 tabular-nums" title={`被 ${action.expressionCount} 篇表达用作依据`}>
+          <span className="ml-auto inline-flex items-center gap-1 tabular-nums" title={`被 ${action.expressionCount} 条观点用作依据`}>
             <FileText size={12} />
-            支撑 {action.expressionCount} 篇表达
+            支撑 {action.expressionCount} 条观点
           </span>
         </div>
       </header>
@@ -172,7 +172,7 @@ export function PersonalActionDetail({ actionUuid, currentUserUuid, onBack, onOp
 
       <section className="mt-10 border-t border-line/70 pt-6">
         <h2 className="text-xs font-semibold tracking-wide text-muted">
-          以此行动为依据的表达（{linked.length}）
+          以此行动为依据的观点（{linked.length}）
         </h2>
         {linked.length > 0 ? (
           <ul className="mt-3 divide-y divide-line/60">
@@ -184,7 +184,7 @@ export function PersonalActionDetail({ actionUuid, currentUserUuid, onBack, onOp
                     onClick={() => setReadingExprUuid(expr.uuid)}
                     className="min-w-0 flex-1 cursor-pointer border-0 bg-transparent p-0 text-left text-sm font-medium leading-6 text-ink transition-colors hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
                   >
-                    {expr.title || '无标题表达'}
+                    {expr.title || '无标题观点'}
                   </button>
                   <time className="shrink-0 text-xs text-muted" dateTime={expr.createdAt} title={formatFullPublicationTime(expr.createdAt)}>
                     {formatPublicationTime(expr.createdAt)}
@@ -197,7 +197,7 @@ export function PersonalActionDetail({ actionUuid, currentUserUuid, onBack, onOp
             ))}
           </ul>
         ) : (
-          <p className="mt-3 text-sm text-muted">暂未被任何公开表达引用为依据。</p>
+          <p className="mt-3 text-sm text-muted">暂未被任何公开观点引用为依据。</p>
         )}
       </section>
 
@@ -207,7 +207,7 @@ export function PersonalActionDetail({ actionUuid, currentUserUuid, onBack, onOp
           onOpenChange={setConfirmDeleteOpen}
           eyebrow="删除个人行动"
           title="确认删除这条行动记录？"
-          description="删除后将从你的个人行动库移除；已经基于此行动发布的公开表达不受影响。"
+          description="删除后将从你的个人行动库移除；已经基于此行动发布的公开观点不受影响。"
           className="w-[min(100%-32px,420px)]"
         >
           <div className="mt-5 flex justify-end gap-2">

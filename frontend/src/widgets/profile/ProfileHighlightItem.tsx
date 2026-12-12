@@ -37,7 +37,7 @@ export function ProfileHighlightItem({ entry: { node, markdown }, actions, graph
         type="button"
         className="absolute inset-0 z-0 cursor-pointer rounded-lg border-0 bg-transparent p-0 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
         onClick={() => onOpenNode(node, 'expression')}
-        title="阅读全文：表达"
+        title="阅读全文：观点"
       />
       <div className="pointer-events-none relative">
         {title && (
@@ -47,7 +47,7 @@ export function ProfileHighlightItem({ entry: { node, markdown }, actions, graph
         )}
         <div className={title ? 'mt-2' : ''}>
           <p className={`line-clamp-3 break-words text-sm leading-[1.85] transition-colors ${summary ? (title ? 'text-copy group-hover:text-ink' : 'text-copy group-hover:text-signal') : 'text-muted'}`}>
-            {summary || '暂无表达'}
+            {summary || '暂无观点'}
           </p>
           <RecordThumbnails images={node.images} />
         </div>

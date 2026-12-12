@@ -98,7 +98,7 @@ func ResolveExpressionCitations(graph Graph, nodeID string, citations []Citation
 	}
 	for _, source := range sources {
 		if source.NodeID == nodeID {
-			return nil, fault.New(fault.Invalid, "不能引用节点自己的表达")
+			return nil, fault.New(fault.Invalid, "不能引用节点自己的观点")
 		}
 		if descendants[source.NodeID] {
 			return nil, fault.New(fault.Invalid, "不能引用当前节点的后续节点，避免形成循环")
@@ -148,7 +148,7 @@ func HistoryNodeIDs(graph Graph, sources []string) map[string]bool {
 func ResolveCitations(graph Graph, citations []CitationStance, actorID string) ([]GenerationSource, error) {
 	_ = actorID
 	if len(citations) > constants.DirectSourceLimit {
-		return nil, fault.New(fault.Invalid, "引用表达过多")
+		return nil, fault.New(fault.Invalid, "引用观点过多")
 	}
 	byID := map[string]Node{}
 	for _, node := range graph.Nodes {
@@ -163,13 +163,13 @@ func ResolveCitations(graph Graph, citations []CitationStance, actorID string) (
 		seen[citation.SourceID] = true
 		node, ok := byID[citation.SourceID]
 		if !ok {
-			return nil, fault.New(fault.Conflict, "引用表达不属于当前图")
+			return nil, fault.New(fault.Conflict, "引用观点不属于当前图")
 		}
 		if node.Version != citation.Version {
-			return nil, fault.New(fault.Conflict, "引用表达已变化，请刷新后重试")
+			return nil, fault.New(fault.Conflict, "引用观点已变化，请刷新后重试")
 		}
 		if strings.TrimSpace(node.Expression.Markdown) == "" {
-			return nil, fault.New(fault.Conflict, "只能引用非空的表达")
+			return nil, fault.New(fault.Conflict, "只能引用非空的观点")
 		}
 		stance := citation.Stance
 		if stance == "" {

@@ -34,9 +34,9 @@ export function ExpressionDetailModal({
       onOpenChange={(open) => {
         if (!open) onClose()
       }}
-      eyebrow="表达详情"
-      title={detail.data?.title || '表达全文'}
-      description="阅读最终观点文本，并可按需展开依据行动、引用表达和 AI 推理对话过程。"
+      eyebrow="观点详情"
+      title={detail.data?.title || '观点全文'}
+      description="阅读最终观点文本，并可按需展开依据行动、引用观点和 AI 推理对话过程。"
       className="max-h-[88dvh] w-[min(100%-32px,780px)] overflow-y-auto"
     >
       {expressionUuid && (

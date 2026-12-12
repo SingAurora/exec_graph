@@ -26,7 +26,7 @@ export function ActionEditor({ node, draftScope, onBack, onConfirm }: {
       onBack={onBack}
       contextBar={(
         <p className="rounded-lg bg-soft/75 px-4 py-2.5 text-xs leading-5 text-muted">
-          仅修改本节点的行动记录，不会改动已发布的表达或他人引用快照。
+          仅修改本节点的行动记录，不会改动已发布的观点或他人引用快照。
         </p>
       )}
       onSubmit={(actionMarkdown) => onConfirm({

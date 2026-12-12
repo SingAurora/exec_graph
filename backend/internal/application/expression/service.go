@@ -108,17 +108,17 @@ func (s *Service) Generate(ctx context.Context, userUUID string, input GenerateI
 	var exprPtr *string
 	if strings.TrimSpace(input.ExpressionUUID) != "" {
 		if !id.Valid(input.ExpressionUUID) {
-			return GenerateResult{}, fault.New(fault.Invalid, "表达标识无效")
+			return GenerateResult{}, fault.New(fault.Invalid, "观点标识无效")
 		}
 		found, err := s.repo.FindExpressionByUUID(ctx, input.ExpressionUUID)
 		if err != nil {
 			return GenerateResult{}, err
 		}
 		if found.AuthorUUID != userUUID {
-			return GenerateResult{}, fault.New(fault.Forbidden, "只能修改自己的表达")
+			return GenerateResult{}, fault.New(fault.Forbidden, "只能修改自己的观点")
 		}
 		if found.GraphUUID != input.GraphUUID {
-			return GenerateResult{}, fault.New(fault.Invalid, "表达不属于当前图")
+			return GenerateResult{}, fault.New(fault.Invalid, "观点不属于当前图")
 		}
 		existing = &found
 		v := found.UUID
@@ -204,7 +204,7 @@ func (s *Service) Create(ctx context.Context, userUUID string, input CreateInput
 		return ExpressionView{}, fault.New(fault.Conflict, "当前生成尚未完成或不可发布")
 	}
 	if gen.ExpressionUUID != nil && *gen.ExpressionUUID != "" {
-		return ExpressionView{}, fault.New(fault.Invalid, "该生成记录用于修改已有表达，请调用更新接口")
+		return ExpressionView{}, fault.New(fault.Invalid, "该生成记录用于修改已有观点，请调用更新接口")
 	}
 	if _, _, err := s.validateCitations(ctx, gen.GraphUUID, userUUID, nil, gen.Citations); err != nil {
 		return ExpressionView{}, err
@@ -222,7 +222,7 @@ func (s *Service) Update(ctx context.Context, userUUID string, input UpdateInput
 		return ExpressionView{}, fault.New(fault.Unauthenticated, "请先登录")
 	}
 	if !id.Valid(input.ExpressionUUID) || !id.Valid(input.GenerationUUID) || input.Version == 0 {
-		return ExpressionView{}, fault.New(fault.Invalid, "表达更新参数无效")
+		return ExpressionView{}, fault.New(fault.Invalid, "观点更新参数无效")
 	}
 	gen, err := s.repo.FindGeneration(ctx, input.GenerationUUID)
 	if err != nil {
@@ -239,10 +239,10 @@ func (s *Service) Update(ctx context.Context, userUUID string, input UpdateInput
 		return ExpressionView{}, err
 	}
 	if existing.AuthorUUID != userUUID {
-		return ExpressionView{}, fault.New(fault.Forbidden, "只能修改自己的表达")
+		return ExpressionView{}, fault.New(fault.Forbidden, "只能修改自己的观点")
 	}
 	if existing.GraphUUID != gen.GraphUUID {
-		return ExpressionView{}, fault.New(fault.Invalid, "生成记录与表达所属图不一致")
+		return ExpressionView{}, fault.New(fault.Invalid, "生成记录与观点所属图不一致")
 	}
 	if _, _, err := s.validateCitations(ctx, existing.GraphUUID, userUUID, &existing, gen.Citations); err != nil {
 		return ExpressionView{}, err
@@ -260,7 +260,7 @@ func (s *Service) Delete(ctx context.Context, userUUID string, input DeleteInput
 		return fault.New(fault.Unauthenticated, "请先登录")
 	}
 	if !id.Valid(input.ExpressionUUID) {
-		return fault.New(fault.Invalid, "表达标识无效")
+		return fault.New(fault.Invalid, "观点标识无效")
 	}
 	return s.repo.SoftDelete(ctx, input.ExpressionUUID, userUUID)
 }
@@ -286,7 +286,7 @@ func (s *Service) validateActions(ctx context.Context, authorUUID string, raw []
 		ids = append(ids, v)
 	}
 	if len(ids) > maxEvidenceActions {
-		return nil, nil, fault.New(fault.Invalid, "单篇表达最多关联 20 条个人行动依据")
+		return nil, nil, fault.New(fault.Invalid, "单条观点最多关联 20 条个人行动依据")
 	}
 	if len(ids) == 0 {
 		return []string{}, nil, nil
@@ -311,10 +311,10 @@ func (s *Service) validateCitations(ctx context.Context, graphUUID, authorUUID s
 	for _, item := range raw {
 		src := strings.TrimSpace(item.SourceExpressionUUID)
 		if !id.Valid(src) {
-			return nil, nil, fault.New(fault.Invalid, "被引用表达标识无效")
+			return nil, nil, fault.New(fault.Invalid, "被引用观点标识无效")
 		}
 		if existing != nil && src == existing.UUID {
-			return nil, nil, fault.New(fault.Invalid, "不能引用当前表达自身")
+			return nil, nil, fault.New(fault.Invalid, "不能引用当前观点自身")
 		}
 		if _, ok := seen[src]; ok {
 			continue
@@ -335,7 +335,7 @@ func (s *Service) validateCitations(ctx context.Context, graphUUID, authorUUID s
 		sourceIDs = append(sourceIDs, src)
 	}
 	if len(clean) > maxExpressionCites {
-		return nil, nil, fault.New(fault.Invalid, "单篇表达最多引用 20 篇他人表达")
+		return nil, nil, fault.New(fault.Invalid, "单条观点最多引用 20 条他人观点")
 	}
 	found, err := s.repo.FindExpressionsByUUIDs(ctx, graphUUID, sourceIDs)
 	if err != nil {
@@ -349,10 +349,10 @@ func (s *Service) validateCitations(ctx context.Context, graphUUID, authorUUID s
 	for _, item := range clean {
 		src, ok := byID[item.SourceExpressionUUID]
 		if !ok {
-			return nil, nil, fault.New(fault.Invalid, "只能引用本图内已存在的表达")
+			return nil, nil, fault.New(fault.Invalid, "只能引用本图内已存在的观点")
 		}
 		if src.AuthorUUID == authorUUID {
-			return nil, nil, fault.New(fault.Invalid, "暂不支持引用自己的表达，请引用他人的表达")
+			return nil, nil, fault.New(fault.Invalid, "暂不支持引用自己的观点，请引用他人的观点")
 		}
 		if existing != nil {
 			hasCycle, err := s.repo.HasCitationPath(ctx, graphUUID, existing.UUID, src.UUID)

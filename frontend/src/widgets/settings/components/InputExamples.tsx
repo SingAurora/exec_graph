@@ -21,7 +21,7 @@ export function InputExamples() {
         <div className="flex items-center gap-3"><button className="quiet-button cursor-not-allowed opacity-40" type="button" disabled>不可用</button><span className="text-[11px] text-muted">{pressed ? '已执行主要操作' : '等待操作'}</span></div>
       </ShowcaseCard>
       <ShowcaseCard name="文本输入" term="Input / Textarea" source="原生控件" description="Input 输入一行内容，Textarea 输入多行内容。标签说明字段，提示文字提供示例。">
-        <label className="grid gap-1.5 text-[11px] text-muted">行动图名称<input className="h-9 w-full rounded-md border border-line bg-surface px-2.5 text-xs text-ink outline-none focus:border-signal" value={name} onChange={(event) => setName(event.target.value)} placeholder="填写行动图名称" /></label>
+        <label className="grid gap-1.5 text-[11px] text-muted">引文图名称<input className="h-9 w-full rounded-md border border-line bg-surface px-2.5 text-xs text-ink outline-none focus:border-signal" value={name} onChange={(event) => setName(event.target.value)} placeholder="填写引文图名称" /></label>
         <label className="grid gap-1.5 text-[11px] text-muted">补充内容<textarea className="min-h-16 w-full resize-y rounded-md border border-line bg-surface px-2.5 py-2 text-xs leading-[1.7] text-ink outline-none focus:border-signal" value={note} onChange={(event) => setNote(event.target.value)} placeholder="写下补充内容" rows={2} /></label>
       </ShowcaseCard>
       <ShowcaseCard name="下拉选择器" term="Select" source="项目封装 · Radix UI" description="从固定选项中选择一个值，适合排序、性别等字段。它选择值，不执行菜单动作。">
@@ -33,7 +33,7 @@ export function InputExamples() {
         <p className="text-[11px] text-muted">{checked ? '已勾选' : '未勾选'}</p>
       </ShowcaseCard>
       <ShowcaseCard name="单选组" term="Radio Group" source="Radix UI 基础组件" description="在一组互斥选项中只选一个，选项少时可全部展开，方便比较。">
-        <RadioGroup.Root className="flex flex-wrap gap-5" value={document} onValueChange={setDocument}>{[{ value: 'record', label: '记录' }, { value: 'expression', label: '表达' }].map((option) => <div className="flex items-center gap-2" key={option.value}><RadioGroup.Item id={`${id}-${option.value}`} value={option.value} className="grid size-4 shrink-0 place-items-center rounded-full border border-line bg-surface outline-none data-[state=checked]:border-signal focus-visible:ring-2 focus-visible:ring-signal/25"><RadioGroup.Indicator className="size-2 rounded-full bg-signal" /></RadioGroup.Item><label htmlFor={`${id}-${option.value}`} className="cursor-pointer text-xs">{option.label}</label></div>)}</RadioGroup.Root>
+        <RadioGroup.Root className="flex flex-wrap gap-5" value={document} onValueChange={setDocument}>{[{ value: 'record', label: '记录' }, { value: 'expression', label: '观点' }].map((option) => <div className="flex items-center gap-2" key={option.value}><RadioGroup.Item id={`${id}-${option.value}`} value={option.value} className="grid size-4 shrink-0 place-items-center rounded-full border border-line bg-surface outline-none data-[state=checked]:border-signal focus-visible:ring-2 focus-visible:ring-signal/25"><RadioGroup.Indicator className="size-2 rounded-full bg-signal" /></RadioGroup.Item><label htmlFor={`${id}-${option.value}`} className="cursor-pointer text-xs">{option.label}</label></div>)}</RadioGroup.Root>
         <p className="text-[11px] text-muted">示例：选择默认阅读哪一份文档</p>
       </ShowcaseCard>
       <ShowcaseCard name="开关" term="Switch" source="Radix UI 基础组件" description="表示立即生效的开或关，适合界面偏好。复选框更适合需要一起提交的表单选项。">

@@ -52,7 +52,7 @@ export function ProfileHighlights({ profile, self, actions, graphs, highlightIte
   return (
     <section className="border-b border-line py-5">
       <div className="mb-4 flex items-center justify-between gap-3">
-        <h3 className="text-sm font-semibold">精选表达</h3>
+        <h3 className="text-sm font-semibold">精选观点</h3>
         {self && entries.length > 0 && (
           <button ref={editRef} type="button" className="text-button text-xs" onClick={() => setEditing(true)}>
             <Pencil size={13} />
@@ -62,10 +62,10 @@ export function ProfileHighlights({ profile, self, actions, graphs, highlightIte
       </div>
       {!entries.length && (
         <div className="rounded-lg border border-dashed border-line bg-surface/40 px-4 py-5 text-center">
-          <p className="text-sm text-muted">挑几条最能代表你想法的表达放在这里，最多 5 条</p>
+          <p className="text-sm text-muted">挑几条最能代表你想法的观点放在这里，最多 5 条</p>
           <button ref={editRef} type="button" className="quiet-button mt-3 text-xs" onClick={() => setEditing(true)}>
             <Plus size={14} />
-            挑选表达
+            挑选观点
           </button>
         </div>
       )}

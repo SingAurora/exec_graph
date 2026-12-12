@@ -49,7 +49,7 @@ describe('sortExpressions and sort dropdowns', () => {
 
   test('renders select triggers for expression and user sort filters with all three sort labels', () => {
     const renderExpr = (value, size) => renderToStaticMarkup(createElement(ExpressionSortFilter, { value, size, onChange() {} }))
-    expect(renderExpr('citations')).toContain('title="表达排序"')
+    expect(renderExpr('citations')).toContain('title="观点排序"')
     expect(renderExpr('citations')).toContain('最多引用')
     expect(renderExpr('recent')).toContain('近期活跃')
     expect(renderExpr('latest', 'wide')).toContain('最新发布')

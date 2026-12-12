@@ -35,7 +35,7 @@ describe('PublicProfile', () => {
     )
 
     expect(html).toContain('福建省')
-    expect(html).toContain('data-tooltip="12 条表达"')
+    expect(html).toContain('data-tooltip="12 条观点"')
     expect(html).toContain('data-tooltip="34 条行动"')
     expect(html).toContain('data-tooltip="8 次被引用"')
     expect(html).not.toContain('</strong> 表达')
@@ -44,7 +44,7 @@ describe('PublicProfile', () => {
 
     const headerHtml = html.match(/<header[^>]*>[\s\S]*?<\/header>/)?.[0] ?? ''
     const locationIndex = headerHtml.indexOf('福建省')
-    const exprIndex = headerHtml.indexOf('12 条表达')
+    const exprIndex = headerHtml.indexOf('12 条观点')
     const actionIndex = headerHtml.indexOf('34 条行动')
     const citationIndex = headerHtml.indexOf('8 次被引用')
     const bioIndex = headerHtml.indexOf('认真吃饭')
@@ -99,12 +99,12 @@ describe('PublicProfile', () => {
     expect(html).toContain('max-h-[420px] overflow-y-auto overscroll-contain rounded-lg border border-line')
     expect(html).toContain('完成 5 公里晨跑')
     expect(html).toContain('晨跑计划')
-    expect(html).toContain('挑几条最能代表你想法的表达放在这里，最多 5 条')
-    expect(html).toContain('挑选表达')
+    expect(html).toContain('挑几条最能代表你想法的观点放在这里，最多 5 条')
+    expect(html).toContain('挑选观点')
 
     const headerIndex = html.indexOf('<header')
     const homePanelIndex = html.indexOf('role="tabpanel"')
-    const highlightsIndex = html.indexOf('精选表达')
+    const highlightsIndex = html.indexOf('精选观点')
     const timelineIndex = html.indexOf('时间线')
     expect(homePanelIndex).toBeGreaterThan(-1)
     expect(headerIndex).toBeGreaterThan(homePanelIndex)
@@ -199,7 +199,7 @@ describe('PublicProfile', () => {
       ),
     )
 
-    expect(html).toContain('精选表达')
+    expect(html).toContain('精选观点')
     expect(html).toContain('data-highlight-node="node-old"')
     expect(html).toContain('为什么只记录真实推进')
     expect(html).toContain('先行动，再表达：让观点长在具体实践之上。')
@@ -402,7 +402,7 @@ describe('PublicProfile', () => {
       ),
     )
     expect(ownerEmptyHtml).toContain('新建图')
-    expect(ownerEmptyHtml).toContain('你还没有创建过行动图')
+    expect(ownerEmptyHtml).toContain('你还没有创建过引文图')
     expect(ownerEmptyHtml).not.toContain('管理行动图')
     const graphsTabPos = ownerEmptyHtml.indexOf('data-profile-subtab="graphs"')
     const createGraphPos = ownerEmptyHtml.indexOf('新建图')
@@ -435,7 +435,7 @@ describe('PublicProfile', () => {
     )
     expect(ownerLoadingHtml).toContain('animate-pulse')
     expect(ownerLoadingHtml).not.toContain('暂无内容')
-    expect(ownerLoadingHtml).not.toContain('你还没有创建过行动图')
+    expect(ownerLoadingHtml).not.toContain('你还没有创建过引文图')
 
     const visitorHtml = renderToStaticMarkup(
       createElement(
@@ -460,6 +460,6 @@ describe('PublicProfile', () => {
       ),
     )
     expect(visitorHtml).not.toContain('新建图')
-    expect(visitorHtml).not.toContain('你还没有创建过行动图')
+    expect(visitorHtml).not.toContain('你还没有创建过引文图')
   })
 })

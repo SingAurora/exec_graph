@@ -89,13 +89,13 @@ func (t *problemTransaction) LoadSubmissionCandidate(actorID, problemID, nodeID 
 		return zero, err
 	}
 	if exprGraphUUID != prob.GraphUUID {
-		return zero, fault.New(fault.Conflict, "所选表达不属于该问题所在行动图")
+		return zero, fault.New(fault.Conflict, "所选观点不属于该问题所在引文图")
 	}
 	if candidate.AuthorID != actorID {
-		return zero, fault.New(fault.Forbidden, "只能提交自己的表达参与问题回应")
+		return zero, fault.New(fault.Forbidden, "只能提交自己的观点参与问题回应")
 	}
 	if strings.TrimSpace(candidate.ExpressionMarkdown) == "" {
-		return zero, fault.New(fault.Invalid, "请先为该节点生成非空表达后再提交评审")
+		return zero, fault.New(fault.Invalid, "请先为该节点生成非空观点后再提交评审")
 	}
 	if err := ensureNodeNotAcceptedForAnyProblem(t.DB, problemID, nodeID); err != nil {
 		return zero, err
@@ -259,7 +259,7 @@ func loadCandidateNode(db *gorm.DB, nodeID string) (app.CandidateNode, error) {
 	var expr model.Expression
 	err := db.Where("uuid = ? AND deleted_at IS NULL", nodeID).Take(&expr).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return app.CandidateNode{}, fault.New(fault.NotFound, "表达不存在")
+		return app.CandidateNode{}, fault.New(fault.NotFound, "观点不存在")
 	}
 	if err != nil {
 		return app.CandidateNode{}, err
@@ -415,5 +415,5 @@ func ensureNodeNotAcceptedForAnyProblem(db *gorm.DB, problemID, nodeID string) e
 	if existing.ProblemUUID == problemID {
 		return fault.New(fault.Conflict, "该节点已作为有效回答提交过此问题")
 	}
-	return fault.New(fault.Conflict, "该表达已关联其他问题，每条表达最多关联一个问题")
+	return fault.New(fault.Conflict, "该观点已关联其他问题，每条观点最多关联一个问题")
 }

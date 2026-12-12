@@ -69,7 +69,7 @@ export function ChooseProfileHighlights({ userUuid, highlights, initialEntries, 
     return (
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-muted">
-          <HighlightedText text={resolvedGraph?.title ?? '行动图'} query={keyword} />
+          <HighlightedText text={resolvedGraph?.title ?? '引文图'} query={keyword} />
           <time className="tabular-nums" dateTime={node.createdAt} title={formatFullPublicationTime(node.createdAt)}>{formatPublicationTime(node.createdAt)}</time>
         </div>
         {title && (
@@ -85,16 +85,16 @@ export function ChooseProfileHighlights({ userUuid, highlights, initialEntries, 
   }
 
   return (
-    <Dialog open title="编辑精选表达" description="最多选择 5 条最能代表你想法的表达。添加、移出和排序在保存后生效。" className="w-[min(calc(100%-32px),640px)] rounded-lg p-6" returnFocusRef={returnFocusRef} onOpenChange={(open) => { if (!open && !save.isPending) onClose() }}>
+    <Dialog open title="编辑精选观点" description="最多选择 5 条最能代表你想法的观点。添加、移出和排序在保存后生效。" className="w-[min(calc(100%-32px),640px)] rounded-lg p-6" returnFocusRef={returnFocusRef} onOpenChange={(open) => { if (!open && !save.isPending) onClose() }}>
       <div className="mt-5">
         <fieldset disabled={save.isPending} className="contents">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-3"><span className="text-xs tabular-nums text-muted">已选 {draft.length} / {profileHighlightLimit}</span>
-            <button ref={addRef} type="button" className="text-button text-sm" onClick={() => { scrollRef.current?.scrollTo({ top: 0 }); setAdding((current) => !current) }}>{adding ? <ArrowLeft size={15} /> : <Plus size={15} />}{adding ? '返回已选' : '添加表达'}</button>
+            <button ref={addRef} type="button" className="text-button text-sm" onClick={() => { scrollRef.current?.scrollTo({ top: 0 }); setAdding((current) => !current) }}>{adding ? <ArrowLeft size={15} /> : <Plus size={15} />}{adding ? '返回已选' : '添加观点'}</button>
           </div>
           {draft.length >= profileHighlightLimit && <p className="mb-2 text-xs text-muted">已选满 5 个，可先移出再添加</p>}
           <section ref={scrollRef} hidden={adding} className="max-h-[50dvh] overflow-x-hidden overflow-y-auto overscroll-contain pr-4 [scrollbar-gutter:stable]">
-            <h3 className="text-sm font-semibold">精选表达</h3>
-            {!selected.length && <p className="py-5 text-sm text-muted">尚未挑选精选表达</p>}
+            <h3 className="text-sm font-semibold">精选观点</h3>
+            {!selected.length && <p className="py-5 text-sm text-muted">尚未挑选精选观点</p>}
             <ol className="divide-y divide-line">{selected.map((entry, index) => <li key={entry.node.uuid} className="py-3">
               <div className="flex items-start gap-3"><span className="w-4 shrink-0 text-sm tabular-nums text-muted">{index + 1}</span>{describe(entry)}</div>
               <div className="mt-2 flex justify-end gap-1">

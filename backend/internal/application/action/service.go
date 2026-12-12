@@ -179,7 +179,7 @@ func (s *Service) Update(ctx context.Context, actor identity.Actor, input Update
 func (s *Service) UpdateExpression(ctx context.Context, actor identity.Actor, input UpdateExpressionInput) (catalogue.ActionView, error) {
 	var out catalogue.ActionView
 	if !id.Valid(input.NodeID) || !id.Valid(input.GenerationID) || input.ExpectedVersion == 0 {
-		return out, fault.New(fault.Invalid, "表达修改参数不合法")
+		return out, fault.New(fault.Invalid, "观点修改参数不合法")
 	}
 	err := s.store.Within(ctx, actor, func(tx Transaction) error {
 		graph, node, err := editable(tx, input.NodeID, input.ExpectedVersion)
@@ -187,7 +187,7 @@ func (s *Service) UpdateExpression(ctx context.Context, actor identity.Actor, in
 			return err
 		}
 		if node.AuthorID != actor.UserID {
-			return fault.New(fault.Forbidden, "只能修改自己的表达")
+			return fault.New(fault.Forbidden, "只能修改自己的观点")
 		}
 		generation, err := tx.Generation(input.GenerationID)
 		if err != nil {
@@ -200,7 +200,7 @@ func (s *Service) UpdateExpression(ctx context.Context, actor identity.Actor, in
 			return fault.New(fault.Forbidden, "不能确认他人的生成结果")
 		}
 		if generation.Mode != "expression" || generation.GraphID != graph.ID || generation.ConversationNodeID != node.ID || generation.BaseVersion != node.Version || generation.Guide != graph.Guide || generation.InheritedExpressionID != node.Expression.ID {
-			return fault.New(fault.Conflict, "表达生成背景已变化，请重新生成")
+			return fault.New(fault.Conflict, "观点生成背景已变化，请重新生成")
 		}
 		if err := ValidateDocument(generation.Expression, false); err != nil {
 			return err
@@ -266,10 +266,10 @@ func (s *Service) ClearExpression(ctx context.Context, actor identity.Actor, inp
 			return err
 		}
 		if node.AuthorID != actor.UserID {
-			return fault.New(fault.Forbidden, "只能清空自己的表达")
+			return fault.New(fault.Forbidden, "只能清空自己的观点")
 		}
 		if strings.TrimSpace(node.Expression.Markdown) == "" {
-			return fault.New(fault.Conflict, "当前节点暂无可清空的表达")
+			return fault.New(fault.Conflict, "当前节点暂无可清空的观点")
 		}
 		if err := revise(tx, actor, graph.ID, node, "expression", node.Expression, DocumentUpdate{Mode: "clear"}, "", "", true); err != nil {
 			return err

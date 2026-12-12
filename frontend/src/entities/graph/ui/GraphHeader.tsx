@@ -17,7 +17,7 @@ type GraphHeaderProps = {
   actions?: ReactNode
 }
 
-/** 图文分离式行动图头部：上方干净的 5:1 横幅支持点击预览，下方纯纸色区域展示圆角方形头像、标题、4 项统计、最近活跃与操作按钮。 */
+/** 图文分离式引文图头部：上方干净的 5:1 横幅支持点击预览，下方纯纸色区域展示圆角方形头像、标题、4 项统计、最近活跃与操作按钮。 */
 export function GraphHeader({
   graph,
   participantCount,
@@ -35,7 +35,7 @@ export function GraphHeader({
 
   const statItems = [
     { icon: UsersRound, count: participantCount, label: `${participantCount} 人参与` },
-    { icon: MessageCircle, count: expressionCount, label: `${expressionCount} 条表达` },
+    { icon: MessageCircle, count: expressionCount, label: `${expressionCount} 条观点` },
     { icon: Link2, count: citationCount, label: `${citationCount} 条引用` },
     { icon: Footprints, count: actionCount, label: `${actionCount} 条行动` },
   ]

@@ -231,7 +231,7 @@ export function Discovery({
             : 'sticky top-0 z-20 mt-[23px] bg-paper pb-3'}
         >
           <TabsList showDivider={false} compact>
-            <TabsTrigger value="expressions"><span className="inline-flex items-center gap-1.5"><MessageCircle size={16} />表达</span></TabsTrigger>
+            <TabsTrigger value="expressions"><span className="inline-flex items-center gap-1.5"><MessageCircle size={16} />观点</span></TabsTrigger>
             <TabsTrigger value="problems"><span className="inline-flex items-center gap-1.5"><Target size={16} />问题</span></TabsTrigger>
           </TabsList>
           <div className={showAside ? 'mt-3 grid grid-cols-[minmax(0,1fr)_276px] gap-7 max-[800px]:grid-cols-1' : 'mt-3'}>
@@ -239,7 +239,7 @@ export function Discovery({
               {tab === 'expressions' && (
                 <>
                   <div className="min-w-0 flex-1">
-                    <DiscoverySearch label="表达" placeholder="搜索表达标题或正文" value={query} size="wide" onChange={setQuery} onSubmit={() => setSubmittedQuery(query.trim())} onClear={() => { setQuery(''); setSubmittedQuery('') }} />
+                    <DiscoverySearch label="观点" placeholder="搜索观点标题或正文" value={query} size="wide" onChange={setQuery} onSubmit={() => setSubmittedQuery(query.trim())} onClear={() => { setQuery(''); setSubmittedQuery('') }} />
                   </div>
                   <ExpressionSortFilter value={expressionSort} onChange={setExpressionSort} size="wide" />
                 </>
@@ -255,7 +255,7 @@ export function Discovery({
             </div>
           </div>
         </div>
-        {tab === 'expressions' && submittedQuery && !isLoading && <p className="mt-1 px-1 text-xs leading-5 text-muted">找到 {expressionTotal} 条表达</p>}
+        {tab === 'expressions' && submittedQuery && !isLoading && <p className="mt-1 px-1 text-xs leading-5 text-muted">找到 {expressionTotal} 条观点</p>}
         {tab === 'problems' && submittedProblemQuery && !problemsLoading && <p className="mt-1 px-1 text-xs leading-5 text-muted">找到 {problemTotal} 个问题</p>}
         {tab === 'expressions' && remoteFeed && isLoading && <div className="pt-5"><ListSkeleton rows={3} /></div>}
         {tab === 'expressions' && remoteFeed && error && <p className="mt-4 px-1 text-sm text-coral">{error.message}</p>}
@@ -268,9 +268,9 @@ export function Discovery({
                 {remoteFeed ? (
                   remotePaperExpressions.length === 0 ? (
                     submittedQuery ? (
-                      <EmptyState compact title="没有找到匹配的表达" description="换个关键词试试" />
+                      <EmptyState compact title="没有找到匹配的观点" description="换个关键词试试" />
                     ) : (
-                      <EmptyState title="还没有公开的表达" />
+                      <EmptyState title="还没有公开的观点" />
                     )
                   ) : (
                     <div className="min-w-0">

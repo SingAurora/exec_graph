@@ -108,7 +108,7 @@ func (s *Scope) LockGraph(uuid string) (model.Graph, error) {
 	var graph model.Graph
 	err := s.DB.Clauses(clause.Locking{Strength: "UPDATE"}).Where("uuid = ? AND deleted_at IS NULL", uuid).Take(&graph).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return graph, fault.New(fault.NotFound, "行动图不存在")
+		return graph, fault.New(fault.NotFound, "引文图不存在")
 	}
 	return graph, err
 }

@@ -170,7 +170,7 @@ function ProfileSlot({ userUuid, followingIds, request, active, ...props }: Prof
       seen.add(item.graphUuid)
       out.push({
         uuid: item.graphUuid,
-        title: item.graphTitle || '行动图',
+        title: item.graphTitle || '引文图',
         description: '',
         ownerUuid: item.authorUuid,
         participantUuids: [],

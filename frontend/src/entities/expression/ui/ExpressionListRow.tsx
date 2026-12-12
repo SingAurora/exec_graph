@@ -36,7 +36,7 @@ export function ExpressionListRow({ expression, searchQuery, showGraphLink = tru
     <article className="group relative isolate min-w-0 py-5" data-expression-id={expression.uuid}>
       <button
         type="button"
-        title="阅读表达全文"
+        title="阅读观点全文"
         onClick={() => onOpen(expression)}
         className="absolute inset-x-0 inset-y-1 z-0 w-full cursor-pointer rounded-lg border-0 bg-transparent p-0 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-signal"
       />

@@ -125,8 +125,8 @@ describe('DiscoveryProblemList', () => {
       ),
     )
     const tabsEnd = html.indexOf('问题</span></button>')
-    const searchPos = html.indexOf('placeholder="搜索表达标题或正文"')
-    const sortPos = html.indexOf('title="表达排序"')
+    const searchPos = html.indexOf('placeholder="搜索观点标题或正文"')
+    const sortPos = html.indexOf('title="观点排序"')
     expect(tabsEnd).toBeGreaterThan(-1)
     expect(searchPos).toBeGreaterThan(tabsEnd)
     expect(sortPos).toBeGreaterThan(searchPos)

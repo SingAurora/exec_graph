@@ -40,13 +40,13 @@ export function GraphCitationEdgePane({ citation, onBack, onOpenExpression }: Pr
           <strong className="font-medium text-ink">{citation.targetAuthor?.name || '作者'}</strong>
           {' 引用了 '}
           <strong className="font-medium text-ink">{citation.sourceAuthor?.name || '他人'}</strong>
-          {' 的表达'}
+          {' 的观点'}
         </span>
       </div>
 
       {citation.opinion && (
         <section className="rounded-xl border border-line/80 bg-surface p-4">
-          <h3 className="text-xs font-semibold text-muted">引用观点</h3>
+          <h3 className="text-xs font-semibold text-muted">引用理由</h3>
           <p className="mt-1.5 text-sm leading-7 text-ink">{citation.opinion}</p>
         </section>
       )}
@@ -57,9 +57,9 @@ export function GraphCitationEdgePane({ citation, onBack, onOpenExpression }: Pr
           onClick={() => onOpenExpression(citation.sourceExpressionUuid)}
           className="group cursor-pointer rounded-xl border border-line/80 bg-surface p-4 text-left transition hover:border-signal/45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
         >
-          <div className="text-xs text-muted">被引用表达 · {citation.sourceAuthor?.name || '作者'}</div>
+          <div className="text-xs text-muted">被引用观点 · {citation.sourceAuthor?.name || '作者'}</div>
           <div className="mt-1 text-sm font-semibold leading-6 text-ink transition-colors group-hover:text-signal">
-            {citation.sourceTitle || '无标题表达'}
+            {citation.sourceTitle || '无标题观点'}
           </div>
           {citation.sourceMarkdownExcerpt && (
             <p className="mt-1 line-clamp-2 text-xs leading-5 text-copy">{citation.sourceMarkdownExcerpt}</p>
@@ -71,9 +71,9 @@ export function GraphCitationEdgePane({ citation, onBack, onOpenExpression }: Pr
           onClick={() => onOpenExpression(citation.targetExpressionUuid)}
           className="group cursor-pointer rounded-xl border border-line/80 bg-surface p-4 text-left transition hover:border-signal/45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
         >
-          <div className="text-xs text-muted">发起引用的表达 · {citation.targetAuthor?.name || '作者'}</div>
+          <div className="text-xs text-muted">发起引用的观点 · {citation.targetAuthor?.name || '作者'}</div>
           <div className="mt-1 text-sm font-semibold leading-6 text-ink transition-colors group-hover:text-signal">
-            {citation.targetTitle || '无标题表达'}
+            {citation.targetTitle || '无标题观点'}
           </div>
         </button>
       </div>

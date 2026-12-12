@@ -19,13 +19,13 @@ const options = [
   { value: 'latest', label: '最新发布' },
 ]
 
-/** 表达列表共用的排序下拉选择：支持最多引用、近期活跃与最新发布。 */
+/** 观点列表共用的排序下拉选择：支持最多引用、近期活跃与最新发布。 */
 export function ExpressionSortFilter({ value, onChange, size = 'standard' }: Props) {
   return (
     <span className="inline-flex shrink-0 items-center gap-1.5 text-xs text-muted">
       排序
       <Select
-        label="表达排序"
+        label="观点排序"
         value={value}
         options={options}
         onValueChange={(next) => onChange(next as ExpressionSort)}

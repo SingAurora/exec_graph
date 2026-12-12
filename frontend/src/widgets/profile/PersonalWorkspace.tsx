@@ -26,12 +26,12 @@ export function PersonalWorkspace({ profile, users, graphs, actions, onCreateGra
   const profileHref = '#profile?userUuid=' + encodeURIComponent(profile.uuid)
   const stats = [
     { value: ownActions.length, label: '行动', href: profileHref + '&tab=actions' },
-    { value: expressions.length, label: '表达', href: profileHref + '&tab=expressions' },
+    { value: expressions.length, label: '观点', href: profileHref + '&tab=expressions' },
     { value: related.length, label: '图', href: '#my?tab=graphs' },
   ]
   const sections = [
     { id: 'actions', title: '最近行动', mode: 'objective' as const, nodes: ownActions.slice(0, recentItemLimit), empty: '还没有行动记录' },
-    { id: 'expressions', title: '最近表达', mode: 'expression' as const, nodes: expressions.slice(0, recentItemLimit), empty: '还没有表达' },
+    { id: 'expressions', title: '最近观点', mode: 'expression' as const, nodes: expressions.slice(0, recentItemLimit), empty: '还没有观点' },
   ]
   return (
     <section className="pt-7">
@@ -57,8 +57,8 @@ export function PersonalWorkspace({ profile, users, graphs, actions, onCreateGra
                   <time className="text-[11px] leading-5 text-muted" dateTime={lastOwnActionAt ?? graph.createdAt} title={formatFullPublicationTime(lastOwnActionAt ?? graph.createdAt)}>{lastOwnActionAt ? '最近参与 ' : '创建于 '}{formatPublicationTime(lastOwnActionAt ?? graph.createdAt)}</time>
                 </span>
               </button>)}
-            </div> : <p className="py-4 text-center text-sm leading-6 text-muted">还没有参与或发起的行动图</p>}
-            <div className="mt-4 flex justify-end"><a className="inline-flex items-center gap-1 text-xs text-muted hover:text-signal" href="#my?tab=graphs">全部行动图<ArrowRight size={13} /></a></div>
+            </div> : <p className="py-4 text-center text-sm leading-6 text-muted">还没有参与或发起的引文图</p>}
+            <div className="mt-4 flex justify-end"><a className="inline-flex items-center gap-1 text-xs text-muted hover:text-signal" href="#my?tab=graphs">全部引文图<ArrowRight size={13} /></a></div>
           </section>
         </aside>
       </div>

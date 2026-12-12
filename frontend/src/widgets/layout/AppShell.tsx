@@ -81,7 +81,7 @@ export function AppShell({
         following: '关注',
         home: '发现',
         settings: '设置',
-        graph: graphTitle ?? '行动图',
+        graph: graphTitle ?? '引文图',
         problem: '问题详情',
         action: '行动详情',
         'action-create': '记录行动',

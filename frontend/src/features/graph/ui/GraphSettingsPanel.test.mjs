@@ -71,7 +71,7 @@ describe('GraphSettingsPanel & DeleteGraph rendering', () => {
 
     expect(html).not.toContain('>图设置<')
     expect(html).toContain('基本信息')
-    expect(html).toContain('表达提示词')
+    expect(html).toContain('观点提示词')
     expect(html).toContain('flex flex-wrap items-start gap-x-6 gap-y-4')
     expect(html).toContain('图头像')
     expect(html).toContain('背景图')
@@ -101,7 +101,7 @@ describe('GraphSettingsPanel & DeleteGraph rendering', () => {
       onDelete: () => false,
     }))
 
-    expect(html).toContain('删除行动图')
+    expect(html).toContain('删除引文图')
     expect(html).toContain('已有其他人参与，仅图主可删除')
   })
 })

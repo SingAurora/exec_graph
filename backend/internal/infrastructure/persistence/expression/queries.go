@@ -19,7 +19,7 @@ func (r *Repository) FindExpressionByUUID(ctx context.Context, expressionUUID st
 	var row model.Expression
 	if err := r.db.WithContext(ctx).Where("uuid = ? AND deleted_at IS NULL", expressionUUID).First(&row).Error; err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return app.StoredExpression{}, fault.New(fault.NotFound, "表达不存在")
+			return app.StoredExpression{}, fault.New(fault.NotFound, "观点不存在")
 		}
 		return app.StoredExpression{}, err
 	}

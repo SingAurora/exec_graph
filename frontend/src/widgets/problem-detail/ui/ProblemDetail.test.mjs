@@ -146,7 +146,7 @@ describe('graph problem workbench & routing', () => {
     expect(html).toContain('模型：deepseek-reasoner')
     expect(html).toContain('规则核验')
     expect(html).toContain('你最近提交的节点 Abc123 暂未通过规则评审')
-    expect(html).toContain('修改表达后重新提交')
+    expect(html).toContain('修改观点后重新提交')
   })
 
   test('ProblemDetailContent renders empty state cleanly when problem has no answers yet', () => {
@@ -200,8 +200,8 @@ describe('graph problem workbench & routing', () => {
       onSubmitExistingNode() {},
       onEditExpressionForProblem() {},
     }))
-    expect(respondHtml).toContain('新建行动并生成表达')
-    expect(respondHtml).toContain('选择本图已有表达（1）')
+    expect(respondHtml).toContain('新建行动并生成观点')
+    expect(respondHtml).toContain('选择本图已有观点（1）')
     expect(respondHtml).toContain('下一步：填写行动')
   })
 

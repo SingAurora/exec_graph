@@ -114,7 +114,7 @@ export function CreateProblemForm({ problem, onClose, onSubmit }: Omit<CreatePro
             readOnly={importingRule}
             value={ruleText}
             onChange={(event) => setRuleText(event.target.value)}
-            placeholder="写明有效回答需要满足什么条件、是否需要引用已有表达，以及怎样判断回答更好。"
+            placeholder="写明有效回答需要满足什么条件、是否需要引用已有观点，以及怎样判断回答更好。"
           />
           <label className="grid gap-1 text-xs text-muted">
             导入 Markdown 文件（替换当前规则）

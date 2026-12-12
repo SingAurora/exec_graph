@@ -20,13 +20,13 @@ const options = [
   { value: 'name', label: '按名称' },
 ]
 
-/** 发现页行动图列表的排序选择：支持按参与人数、最近活跃、最新创建或名称排序。 */
+/** 发现页引文图列表的排序选择：支持按参与人数、最近活跃、最新创建或名称排序。 */
 export function GraphSortFilter({ value, onChange, size = 'standard' }: Props) {
   return (
     <span className="inline-flex shrink-0 items-center gap-1.5 text-xs text-muted">
       排序
       <Select
-        label="行动图排序"
+        label="引文图排序"
         value={value}
         options={options}
         onValueChange={(next) => onChange(next as GraphSort)}

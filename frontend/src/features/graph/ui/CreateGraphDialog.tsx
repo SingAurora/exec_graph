@@ -31,7 +31,7 @@ export function CreateGraphDialog({ onClose, onCreate, returnFocusRef }: CreateG
   }
 
   return (
-    <Dialog open title="发起行动图" description="创建一个公开的行动图，之后可以随时创建行动。" className="w-[min(calc(100%-40px),480px)] rounded-lg p-[26px]" returnFocusRef={returnFocusRef} onOpenChange={(open) => { if (!open && !saving) onClose() }}>
+    <Dialog open title="新建引文图" description="创建一个公开的引文图，之后可以随时发表观点与发起问题。" className="w-[min(calc(100%-40px),480px)] rounded-lg p-[26px]" returnFocusRef={returnFocusRef} onOpenChange={(open) => { if (!open && !saving) onClose() }}>
       <form className="mt-[23px] grid gap-2" noValidate onSubmit={(event) => { event.preventDefault(); submit() }}>
         <fieldset className="contents" disabled={saving}>
         <div className="mt-2 grid gap-1.5">
@@ -48,7 +48,7 @@ export function CreateGraphDialog({ onClose, onCreate, returnFocusRef }: CreateG
           </div>
           <div className="flex items-center gap-2 text-xs leading-5 text-muted"><Switch id="graph-create-description-markdown" checked={descriptionMarkdown} onCheckedChange={setDescriptionMarkdown} /><label htmlFor="graph-create-description-markdown">Markdown格式</label></div>
         </div>
-        <div className="mt-[15px] flex justify-end gap-[9px]"><button className="quiet-button" type="button" onClick={onClose}>取消</button><button className="primary-button" type="submit" disabled={!title.trim() || Boolean(titleError || descriptionError)}>发起行动图</button></div>
+        <div className="mt-[15px] flex justify-end gap-[9px]"><button className="quiet-button" type="button" onClick={onClose}>取消</button><button className="primary-button" type="submit" disabled={!title.trim() || Boolean(titleError || descriptionError)}>新建引文图</button></div>
         </fieldset>
         {error && <p className="text-xs text-coral">{error}</p>}
       </form>

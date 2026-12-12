@@ -29,7 +29,7 @@ describe('ExpressionStanceSection', () => {
     expect(html).toContain('认可 0')
     expect(html).toContain('质疑 0')
     expect(html).toContain('反对 0')
-    expect(html).toContain('登录后可对这条表达发表认可、质疑或反对表态')
+    expect(html).toContain('登录后可对这条观点发表认可、质疑或反对表态')
   })
 
   test('renders 256-char capped textarea, unified placeholder without bottom duplicate hint, and collapses empty opinion paragraphs', () => {
@@ -115,7 +115,7 @@ describe('ExpressionStanceSection', () => {
     expect(html).toContain('结论扎实')
     expect(html).not.toContain('<form')
     expect(html).not.toContain('<textarea')
-    expect(html).not.toContain('登录后可对这条表达发表')
+    expect(html).not.toContain('登录后可对这条观点发表')
   })
 
   test('canSubmitExpressionStance treats opinion as optional for adopt/doubt/reject and enforces 256-rune limit', () => {

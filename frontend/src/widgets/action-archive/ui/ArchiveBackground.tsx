@@ -35,10 +35,10 @@ export function ArchiveBackground({ node, actions, onSelectSource }: { node: Act
           {references.map((reference) => <section className="py-4" key={reference.uuid}>
             <div className="flex items-baseline gap-2 text-sm">
               <span className="shrink-0 text-xs text-muted">{reference.isCitation ? '引用' : reference.incorporated ? '合入' : '承接'}</span>
-              <button className="border-0 bg-transparent p-0 text-left text-sm text-signal hover:underline" type="button" onClick={() => onSelectSource(reference.source.uuid)} title={`查看被引用表达 ${getNodeCode(reference.source)}的形成过程`}>{getNodeCode(reference.source)}</button>
+              <button className="border-0 bg-transparent p-0 text-left text-sm text-signal hover:underline" type="button" onClick={() => onSelectSource(reference.source.uuid)} title={`查看被引用观点 ${getNodeCode(reference.source)}的形成过程`}>{getNodeCode(reference.source)}</button>
             </div>
             <p className={`mt-2 text-xs ${reference.stance === 'reject' ? 'text-coral' : 'text-muted'}`}>{reference.isCitation && reference.stance ? `引用 · ${stanceLabels[reference.stance]}` : '行动接续'}</p>
-            {reference.opinion?.trim() && <p className="mt-1 text-xs leading-6 text-muted">观点：{reference.opinion}</p>}
+            {reference.opinion?.trim() && <p className="mt-1 text-xs leading-6 text-muted">引用理由：{reference.opinion}</p>}
             {reference.snapshot.trim() && <p className="mt-2 line-clamp-3 whitespace-pre-wrap rounded-md bg-surface/70 px-3 py-2 text-xs leading-6 text-muted">{reference.snapshot}</p>}
           </section>)}
         </div>

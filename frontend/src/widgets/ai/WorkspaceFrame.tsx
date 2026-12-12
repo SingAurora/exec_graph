@@ -126,7 +126,7 @@ export function WorkspaceFrame({ title, tabs = ['conversation', 'objective', 'ex
   return (
     <section className="relative flex h-[calc(100dvh-116px)] min-h-[500px] flex-col">
       <header className="relative flex min-h-9 shrink-0 items-center gap-3">
-        <div className="absolute -left-[38px] top-0 z-10"><button className="inline-flex size-8 shrink-0 items-center justify-center rounded-md border-0 bg-transparent p-0 text-muted transition-colors hover:bg-soft hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal" type="button" title="返回行动图" onClick={onBack}><ArrowLeft size={18} strokeWidth={1.8} /></button></div>
+        <div className="absolute -left-[38px] top-0 z-10"><button className="inline-flex size-8 shrink-0 items-center justify-center rounded-md border-0 bg-transparent p-0 text-muted transition-colors hover:bg-soft hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal" type="button" title="返回引文图" onClick={onBack}><ArrowLeft size={18} strokeWidth={1.8} /></button></div>
         <h2 className="text-lg font-semibold tracking-[-.02em]">{title}</h2>
         <div className="ml-auto flex min-w-0 items-center justify-end gap-2">{draftControls}{help}</div>
       </header>
@@ -137,8 +137,8 @@ export function WorkspaceFrame({ title, tabs = ['conversation', 'objective', 'ex
               {tabs.map((value) => <TabsTrigger key={value} value={value}><span className="inline-flex items-center gap-1.5">
                 {value === 'conversation' ? <><Sparkles size={16} />AI 对话</>
                   : value === 'objective' ? <><Footprints size={16} />行动</>
-                    : value === 'citations' ? <><Link2 size={16} />引用表达{citationsBadge ? ` · ${citationsBadge}` : ''}</>
-                      : value === 'expression' ? <><MessageCircle size={16} />表达</>
+                    : value === 'citations' ? <><Link2 size={16} />引用观点{citationsBadge ? ` · ${citationsBadge}` : ''}</>
+                      : value === 'expression' ? <><MessageCircle size={16} />观点</>
                         : <><BookOpen size={16} />默认效果</>}
               </span></TabsTrigger>)}
             </TabsList>
@@ -219,7 +219,7 @@ export function WorkspaceFrame({ title, tabs = ['conversation', 'objective', 'ex
           <div><p className="text-xs text-muted">{context?.label ?? '当前行动'}</p><p className="mt-1 font-medium leading-6">{context?.label ?? '当前上下文'}</p></div>
           <div><p className="mb-2 text-xs font-medium text-muted">历史节点</p>{context?.facts.length ? context.facts.map((fact) => <p className="py-1 text-xs leading-5" key={fact.number}><span className="mr-2 tabular-nums text-muted">#{fact.number}</span>{fact.title}</p>) : <p className="text-xs text-muted">暂无历史节点</p>}</div>
           <div className="mt-2 flex justify-end gap-3">
-            <button className="quiet-button" type="button" onClick={() => { setNodeInfoOpen(false); onBack() }}>返回行动图</button>
+            <button className="quiet-button" type="button" onClick={() => { setNodeInfoOpen(false); onBack() }}>返回引文图</button>
             <button className="primary-button" type="button" onClick={() => setNodeInfoOpen(false)}>关闭</button>
           </div>
         </div>

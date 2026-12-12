@@ -85,7 +85,7 @@ describe('ActionGraph node avatar and styles', () => {
     expect(html).not.toContain('fill="var(--signal)"')
     expect(html).toContain('data-selected="true"')
     expect(html).toContain('data-locate-pulse="node-1"')
-    expect(html).toContain('title="乔 · 节点 A1B2，深度 2，含表达，已钉住链路"')
+    expect(html).toContain('title="乔 · 节点 A1B2，深度 2，含观点，已钉住链路"')
   })
 
   test('falls back to author initial without expression badge and marks outside opacity state', () => {

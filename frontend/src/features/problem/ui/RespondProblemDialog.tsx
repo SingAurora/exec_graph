@@ -43,7 +43,7 @@ export function RespondProblemBody({
           onClick={() => setMode('new-action')}
           className="rounded-md px-3 py-2 text-xs font-medium text-muted transition data-[active=true]:bg-surface data-[active=true]:text-signal data-[active=true]:shadow-xs"
         >
-          新建行动并生成表达
+          新建行动并生成观点
         </button>
         <button
           type="button"
@@ -51,7 +51,7 @@ export function RespondProblemBody({
           onClick={() => setMode('existing-node')}
           className="rounded-md px-3 py-2 text-xs font-medium text-muted transition data-[active=true]:bg-surface data-[active=true]:text-signal data-[active=true]:shadow-xs"
         >
-          选择本图已有表达（{myExpressionNodes.length}）
+          选择本图已有观点（{myExpressionNodes.length}）
         </button>
       </div>
 
@@ -75,12 +75,12 @@ export function RespondProblemBody({
                 ))}
               </select>
               <p className="text-xs leading-5 text-muted">
-                保存行动后会进入生成表达页面。发布表达后，AI 将按问题规则评审。
+                保存行动后会进入生成观点页面。发布观点后，AI 将按问题规则评审。
               </p>
             </div>
           ) : (
             <p className="rounded-lg bg-soft/75 px-3.5 py-3 text-xs leading-5 text-muted">
-              当前行动图尚无节点，将为你创建起始行动。记录行动并生成表达后会自动提交本题第 1 次评审。
+              当前引文图尚无节点，将为你创建起始行动。记录行动并生成观点后会自动提交本题第 1 次评审。
             </p>
           )}
           <div className="flex justify-end gap-2 pt-1">
@@ -99,7 +99,7 @@ export function RespondProblemBody({
         <div className="grid gap-2.5">
           {myExpressionNodes.length === 0 ? (
             <p className="rounded-lg bg-soft/75 px-3.5 py-4 text-center text-xs leading-6 text-muted">
-              你在本图还没有已发布的表达节点，请切换到「新建行动并生成表达」。
+              你在本图还没有已发布的观点节点，请切换到「新建行动并生成观点」。
             </p>
           ) : (
             myExpressionNodes.map((node) => {
@@ -125,7 +125,7 @@ export function RespondProblemBody({
                   <div className="flex shrink-0 items-center gap-2">
                     {attachedProblem ? (
                       <span className="text-xs text-muted">
-                        {isAttachedToCurrent ? '已提交' : '每条表达最多关联一个问题'}
+                        {isAttachedToCurrent ? '已提交' : '每条观点最多关联一个问题'}
                       </span>
                     ) : (
                       <button
@@ -159,7 +159,7 @@ export function RespondProblemDialog(props: RespondProblemDialogProps) {
     <Dialog
       open
       title="回应此问题"
-      description="AI 将按问题的 Markdown 规则检查所选表达和实际提交的引用。"
+      description="AI 将按问题的 Markdown 规则检查所选观点和实际提交的引用。"
       className="max-h-[min(84dvh,680px)] w-[min(calc(100%-32px),560px)] overflow-y-auto rounded-lg p-[26px]"
       onOpenChange={(open) => {
         if (!open && !submitting) onClose()

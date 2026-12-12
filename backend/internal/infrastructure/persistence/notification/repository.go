@@ -232,7 +232,7 @@ func WriteCitationsPublished(tx *gorm.DB, nodeID string) error {
 			summary = excerpt(ref.Snapshot)
 		}
 		if title == "" {
-			title = "引用了表达"
+			title = "引用了观点"
 		}
 		for _, recipient := range recipients {
 			if recipient == target.AuthorUUID {

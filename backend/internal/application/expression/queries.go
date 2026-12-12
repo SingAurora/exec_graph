@@ -12,7 +12,7 @@ import (
 // GetInfo 读取单篇表达详情：突出最终观点文本，同时附带依据行动、引文、被引用列表和已确认 AI 对话记录。
 func (s *Service) GetInfo(ctx context.Context, expressionUUID string) (ExpressionDetailView, error) {
 	if !id.Valid(expressionUUID) {
-		return ExpressionDetailView{}, fault.New(fault.Invalid, "表达标识无效")
+		return ExpressionDetailView{}, fault.New(fault.Invalid, "观点标识无效")
 	}
 	expr, err := s.repo.FindExpressionByUUID(ctx, expressionUUID)
 	if err != nil {

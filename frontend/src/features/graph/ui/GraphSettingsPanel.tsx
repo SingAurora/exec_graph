@@ -309,7 +309,7 @@ function PromptSettings({ values, onChange, onRestoreDefault, canRestoreDefault 
     <div className={className}>
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-1">
-          <h3 className="text-sm font-semibold text-ink">表达提示词</h3>
+          <h3 className="text-sm font-semibold text-ink">观点提示词</h3>
           <HelpPopover name="graph-directions" />
         </div>
         {!readOnly && canRestoreDefault && onRestoreDefault && (

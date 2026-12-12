@@ -22,13 +22,13 @@ function ToggleProfileHighlightAction({ nodeUuid, currentUser }: { nodeUuid: str
       syncProfileHighlightsCache(queryClient, user)
       showToast({
         kind: 'info',
-        message: nextIds.includes(nodeUuid) ? '已加入精选表达' : '已移出精选表达',
+        message: nextIds.includes(nodeUuid) ? '已加入精选观点' : '已移出精选观点',
       })
     },
     onError(error) {
       showToast({
         kind: 'error',
-        message: error instanceof Error ? error.message : '更新精选表达失败',
+        message: error instanceof Error ? error.message : '更新精选观点失败',
       })
     },
   })
@@ -42,7 +42,7 @@ function ToggleProfileHighlightAction({ nodeUuid, currentUser }: { nodeUuid: str
     if (ids.length >= profileHighlightLimit) {
       showToast({
         kind: 'warning',
-        message: '最多只能精选 5 条表达，请先在主页移出一条',
+        message: '最多只能精选 5 条观点，请先在主页移出一条',
       })
       return
     }
@@ -56,7 +56,7 @@ function ToggleProfileHighlightAction({ nodeUuid, currentUser }: { nodeUuid: str
       data-highlighted={isHighlighted}
       disabled={mutation.isPending}
       onClick={handleClick}
-      title={isHighlighted ? '从个人主页精选表达中移出' : '将这条表达加入个人主页精选'}
+      title={isHighlighted ? '从个人主页精选观点中移出' : '将这条观点加入个人主页精选'}
     >
       <Star size={14} fill={isHighlighted ? 'currentColor' : 'none'} />
       <span>{isHighlighted ? '已在精选' : '设为精选'}</span>

@@ -74,7 +74,7 @@ export function PersonalActionEditorDialog({ open, editing, onOpenChange, onSave
       onOpenChange={onOpenChange}
       eyebrow="个人行动库"
       title={editing ? '修改行动记录' : '记录一条新行动'}
-      description="记录真实做过的事，后续可在任意行动图写表达时选用为依据。"
+      description="记录真实做过的事，后续可在任意引文图写观点时选用为依据。"
       className="w-[min(100%-32px,620px)]"
     >
       <form className="mt-4 grid gap-4" onSubmit={handleSubmit}>
@@ -95,7 +95,7 @@ export function PersonalActionEditorDialog({ open, editing, onOpenChange, onSave
             rows={7}
             value={markdown}
             onChange={(event) => setMarkdown(event.target.value)}
-            placeholder="客观记录你做了什么、关键变量、耗时与真实结果，写表达时平台固定 AI 会直接以此为依据进行推理。"
+            placeholder="客观记录你做了什么、关键变量、耗时与真实结果，写观点时平台固定 AI 会直接以此为依据进行推理。"
             className="resize-y rounded-lg border border-line bg-paper p-3 text-sm leading-6 text-ink outline-none transition focus:border-signal"
           />
         </label>

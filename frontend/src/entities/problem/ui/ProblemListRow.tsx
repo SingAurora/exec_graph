@@ -47,7 +47,7 @@ export function ProblemListRow({ problem, searchQuery, updates, onOpen, onOpenGr
         <div className="mt-1.5 flex min-w-0 items-baseline gap-2 text-sm leading-6">
           <span className="shrink-0 text-xs font-medium text-signal">最佳</span>
           <span className="max-w-[35%] truncate text-muted">{best.author?.name ?? best.authorUuid}</span>
-          <span className="min-w-0 truncate text-copy">{best.expressionTitle.trim() || '未命名表达'}</span>
+          <span className="min-w-0 truncate text-copy">{best.expressionTitle.trim() || '未命名观点'}</span>
         </div>
       )}
 
@@ -59,7 +59,7 @@ export function ProblemListRow({ problem, searchQuery, updates, onOpen, onOpenGr
         ) : (
           <span className="inline-flex min-w-0 items-center gap-1.5">
             <Network size={12} className="shrink-0" />
-            <span className="truncate">{problem.graphTitle ?? '行动图'}</span>
+            <span className="truncate">{problem.graphTitle ?? '引文图'}</span>
           </span>
         )}
         <Tooltip content={answerCountLabel}>

@@ -54,7 +54,7 @@ export function PersonalActionComposer({ onBack, onCreated }: Props) {
       title="记录行动"
       badge="个人行动库"
       defaultView="edit"
-      placeholder="支持 Markdown 记录真实做过的事、关键变量、耗时与实测结果，写表达时可随时复用为依据。"
+      placeholder="支持 Markdown 记录真实做过的事、关键变量、耗时与实测结果，写观点时可随时复用为依据。"
       submitLabel="发布行动"
       submittingLabel="发布中…"
       onBack={onBack}

@@ -12,9 +12,9 @@ type Props = {
   onReset: () => void
 }
 
-const labels: Record<GraphSearchScope, string> = { expressions: '表达', actions: '行动', users: '用户' }
+const labels: Record<GraphSearchScope, string> = { expressions: '观点', actions: '行动', users: '用户' }
 const placeholders: Record<GraphSearchScope, string> = {
-  expressions: '搜索表达标题或正文',
+  expressions: '搜索观点标题或正文',
   actions: '搜索行动正文或节点编号',
   users: '搜索本图参与用户的昵称',
 }

@@ -109,7 +109,7 @@ export function RecentGraphsAside({ items, active = true, remote = false, onOpen
             <Popover.Trigger asChild>
               <button
                 type="button"
-                title="展开查看全部行动图"
+                title="展开查看全部引文图"
                 className="inline-flex cursor-pointer items-center gap-1 rounded-sm border-0 bg-transparent px-1 py-0.5 text-xs font-medium text-muted transition-colors hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
               >
                 <span>全部</span>
@@ -127,7 +127,7 @@ export function RecentGraphsAside({ items, active = true, remote = false, onOpen
                 className="z-50 flex max-h-[min(78vh,620px)] w-[min(460px,calc(100vw-32px))] flex-col overflow-hidden rounded-xl border border-line bg-paper shadow-[0_16px_44px_-12px_rgba(15,23,42,0.18)] outline-none"
               >
                 <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line px-4 py-3">
-                  <h3 className="text-sm font-semibold text-ink">全部行动图</h3>
+                  <h3 className="text-sm font-semibold text-ink">全部引文图</h3>
                   <button
                     type="button"
                     title="收起"
@@ -140,8 +140,8 @@ export function RecentGraphsAside({ items, active = true, remote = false, onOpen
                 <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-line/70 px-4 py-2.5">
                   <div className="min-w-0 flex-1">
                     <DiscoverySearch
-                      label="行动图"
-                      placeholder="搜索行动图标题或简介"
+                      label="引文图"
+                      placeholder="搜索引文图标题或简介"
                       value={keyword}
                       onChange={setKeyword}
                       onSubmit={() => setSubmittedKeyword(keyword.trim())}
@@ -183,8 +183,8 @@ export function RecentGraphsAside({ items, active = true, remote = false, onOpen
                                   <UsersRound size={11} />{participantCount}
                                 </span>
                               </Tooltip>
-                              <Tooltip content={`${expressionCount} 条表达`}>
-                                <span className="inline-flex items-center gap-1 whitespace-nowrap tabular-nums" data-tooltip={`${expressionCount} 条表达`}>
+                              <Tooltip content={`${expressionCount} 条观点`}>
+                                <span className="inline-flex items-center gap-1 whitespace-nowrap tabular-nums" data-tooltip={`${expressionCount} 条观点`}>
                                   <MessageCircle size={11} />{expressionCount}
                                 </span>
                               </Tooltip>

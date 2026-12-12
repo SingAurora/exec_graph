@@ -74,12 +74,12 @@ func (s *Service) Update(ctx context.Context, actor identity.Actor, input Update
 func (s *Service) SetHighlights(ctx context.Context, actor identity.Actor, input SetHighlightsInput) (identity.AccountView, error) {
 	var out identity.AccountView
 	if input.ExpectedVersion == 0 || input.ExpressionNodeIDs == nil || len(input.ExpressionNodeIDs) > constants.HighlightLimit {
-		return out, fault.New(fault.Invalid, "请提交最多五个精选表达，空数组表示清空")
+		return out, fault.New(fault.Invalid, "请提交最多五个精选观点，空数组表示清空")
 	}
 	seen := map[string]bool{}
 	for _, uuid := range input.ExpressionNodeIDs {
 		if !id.Valid(uuid) || seen[uuid] {
-			return out, fault.New(fault.Invalid, "精选表达标识不合法或重复")
+			return out, fault.New(fault.Invalid, "精选观点标识不合法或重复")
 		}
 		seen[uuid] = true
 	}
@@ -92,11 +92,11 @@ func (s *Service) SetHighlights(ctx context.Context, actor identity.Actor, input
 			return err
 		}
 		if len(candidates) != len(input.ExpressionNodeIDs) {
-			return fault.New(fault.Invalid, "所选表达已不可用")
+			return fault.New(fault.Invalid, "所选观点已不可用")
 		}
 		for _, c := range candidates {
 			if (c.BranchAuthorID != actor.UserID && c.LocalExpressionActorID != actor.UserID) || c.EffectiveExpressionActorID != actor.UserID || strings.TrimSpace(c.Markdown) == "" {
-				return fault.New(fault.Forbidden, "只能精选本人分支上的非空本人表达")
+				return fault.New(fault.Forbidden, "只能精选本人分支上的非空本人观点")
 			}
 		}
 		if err := tx.SetHighlights(input); err != nil {

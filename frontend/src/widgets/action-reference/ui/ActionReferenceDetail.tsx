@@ -20,12 +20,12 @@ type Props = {
 }
 
 const stanceLabels: Record<NonNullable<ActionReference['stance']>, string> = {
-  adopt: '认可这条表达',
-  doubt: '质疑这条表达',
-  reject: '反对这条表达',
+  adopt: '认可这条观点',
+  doubt: '质疑这条观点',
+  reject: '反对这条观点',
 }
 
-/** 选中箭头的详情：引用双方、表达快照、态度和观点。 */
+/** 选中箭头的详情：引用双方、观点快照、态度和引用理由。 */
 export function ActionReferenceDetail({ reference, actions, users, onSelectNode, onHide, onViewExpressions }: Props) {
   const { source, target, incorporated, isCitation, stance, opinion, snapshot } = reference
   const userById = new Map(users.map((user) => [user.uuid, user]))
@@ -35,31 +35,31 @@ export function ActionReferenceDetail({ reference, actions, users, onSelectNode,
       <header className="px-6 pb-2 pt-5">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-1"><span className="text-xs text-muted">引用关系</span><HelpPopover name="reference-relationship" /></div>
-          <div className="flex items-center gap-2"><span className="text-xs text-muted">节点 {getNodeCode(source)} → {getNodeCode(target)}</span>{onViewExpressions && <button className="text-button text-xs" type="button" onClick={onViewExpressions}><MessageCircle size={14}/>查看表达</button>}<DetailPanelControls onHide={onHide} /></div>
+          <div className="flex items-center gap-2"><span className="text-xs text-muted">节点 {getNodeCode(source)} → {getNodeCode(target)}</span>{onViewExpressions && <button className="text-button text-xs" type="button" onClick={onViewExpressions}><MessageCircle size={14}/>查看观点</button>}<DetailPanelControls onHide={onHide} /></div>
         </div>
         <h3 className="mt-2 flex items-center gap-2 text-xl font-semibold leading-[1.55] tracking-[-.02em]">
           {incorporated ? <GitMerge size={20} className="text-signal" /> : <Link2 size={20} className="text-signal" />}
-          {isCitation ? '引用表达' : incorporated ? '引用行动背景' : '承接行动'}
+          {isCitation ? '引用观点' : incorporated ? '引用行动背景' : '承接行动'}
         </h3>
       </header>
 
       <section className="px-6 py-4">
-        <h4 className="text-sm font-medium">{isCitation ? '引用态度与观点' : '关系'}</h4>
+        <h4 className="text-sm font-medium">{isCitation ? '引用态度与理由' : '关系'}</h4>
         {!isCitation && <p className="mt-3 text-sm text-muted">这是一条行动接续边，没有引用态度。</p>}
         {isCitation && stance && <>
           <p className={`mt-3 text-sm ${stance === 'reject' ? 'text-coral' : stance === 'adopt' ? 'text-signal' : 'text-muted'}`}>{stanceLabels[stance]}</p>
-          {opinion?.trim() && <p className="mt-2 whitespace-pre-wrap text-sm leading-[1.85] text-copy">观点：{opinion}</p>}
+          {opinion?.trim() && <p className="mt-2 whitespace-pre-wrap text-sm leading-[1.85] text-copy">理由：{opinion}</p>}
         </>}
       </section>
 
       <section className="px-6 py-4">
-        <ReferenceNode label="被引用表达" node={source} actions={actions} author={userById.get(source.authorUuid)} onSelect={onSelectNode} />
+        <ReferenceNode label="被引用观点" node={source} actions={actions} author={userById.get(source.authorUuid)} onSelect={onSelectNode} />
         <div className="my-2 ml-4 h-5 border-l border-line" />
         <ReferenceNode label="引用方行动" node={target} actions={actions} author={userById.get(target.authorUuid)} onSelect={onSelectNode} />
       </section>
 
       <section className="action-reading-document px-6 py-4">
-        <h4 className="text-sm font-medium">引用时的表达快照</h4>
+        <h4 className="text-sm font-medium">引用时的观点快照</h4>
         <p className="mt-3 whitespace-pre-wrap rounded-md bg-soft px-3 py-2 text-sm leading-[1.85] text-copy">{snapshot || '没有快照'}</p>
       </section>
     </article>

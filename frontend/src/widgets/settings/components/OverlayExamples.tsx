@@ -31,7 +31,7 @@ export function OverlayExamples() {
         <p className="text-[11px] text-muted">悬浮在图标上，或用 Tab 聚焦</p>
       </ShowcaseCard>
 
-      <ShowcaseCard name="模态对话框" term="Dialog / Modal" source="项目封装 · Radix UI" description="居中展开并暂时隔开底层页面，适合编辑表单、发起行动图等完整操作。">
+      <ShowcaseCard name="模态对话框" term="Dialog / Modal" source="项目封装 · Radix UI" description="居中展开并暂时隔开底层页面，适合编辑表单、新建引文图等完整操作。">
         <div><button ref={dialogTrigger} className="quiet-button" type="button" onClick={() => { setTitle(savedTitle); setDialogOpen(true) }}>编辑演示标题</button></div>
         <p className="truncate text-[11px] text-muted">{savedTitle}</p>
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen} title="编辑演示标题" description="修改标题后保存，仅更新组件演示。" returnFocusRef={dialogTrigger}>

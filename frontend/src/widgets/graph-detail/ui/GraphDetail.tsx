@@ -184,7 +184,7 @@ export function GraphDetail({
   const canEditGraph = graph.ownerUuid === currentUserUuid
   const isParticipant = canEditGraph || participantUuids.includes(currentUserUuid)
   const canAccessSettings = canEditGraph || isParticipant
-  const deletionDisabledReason = canEditGraph && expressionTotal === 0 ? undefined : (canEditGraph ? '当前图下已有表达，暂不可删除' : '仅图主可删除行动图')
+  const deletionDisabledReason = canEditGraph && expressionTotal === 0 ? undefined : (canEditGraph ? '当前图下已有观点，暂不可删除' : '仅图主可删除引文图')
 
   const switchTab = (nextTab: GraphTab) => {
     if (nextTab === activeTab) return
@@ -295,7 +295,7 @@ export function GraphDetail({
               <EmptyState
                 compact
                 title="引文网络尚未生长"
-                description="在右侧发布表达并引用他人观点后，节点与引用关系会实时呈现在这里。"
+                description="在右侧发布观点并引用他人观点后，节点与引用关系会实时呈现在这里。"
               />
             </div>
           ) : (
@@ -345,7 +345,7 @@ export function GraphDetail({
                     <button
                       type="button"
                       className="text-button text-xs"
-                      title="在左侧节点图中居中定位此表达"
+                      title="在左侧节点图中居中定位这条观点"
                       onClick={() => setLocateRequest((value) => value + 1)}
                     >
                       <LocateFixed size={14} />
@@ -389,7 +389,7 @@ export function GraphDetail({
                   <div className="min-w-0 flex-1">
                     <TabsList flush showDivider={false} compact>
                       <TabsTrigger value="expressions">
-                        <span className="inline-flex items-center gap-1.5"><MessageCircle size={15} />表达</span>
+                        <span className="inline-flex items-center gap-1.5"><MessageCircle size={15} />观点</span>
                       </TabsTrigger>
                       <TabsTrigger value="problems">
                         <span className="inline-flex items-center gap-1.5"><Target size={15} />问题</span>
@@ -404,17 +404,17 @@ export function GraphDetail({
                   <div className="flex shrink-0 items-center gap-2">
                     <button
                       type="button"
-                      title="结合个人行动依据与本图他人引用，与固定 AI 对话生成新表达"
+                      title="结合个人行动依据与本图他人引用，与固定 AI 对话生成新观点"
                       onClick={openWriteExpression}
                       className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-signal px-3 py-1.5 text-xs font-medium text-white transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
                     >
                       <PenLine size={13} />
-                      写表达
+                      写观点
                     </button>
                     <button
                       ref={createProblemButtonRef}
                       type="button"
-                      title="在这张行动图下发起新问题"
+                      title="在这张引文图下发起新问题"
                       onClick={openCreateProblem}
                       className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1.5 text-xs font-medium text-ink transition hover:border-signal/45 hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
                     >
@@ -430,8 +430,8 @@ export function GraphDetail({
                       <>
                         <div className="min-w-0 flex-1">
                           <SearchInput
-                            label="表达"
-                            placeholder="搜索表达标题或正文"
+                            label="观点"
+                            placeholder="搜索观点标题或正文"
                             value={tabSearch.drafts.expressions}
                             onChange={(value) => setTabSearch((current) => updateGraphTabDraft(current, 'expressions', value))}
                             onSubmit={() => setTabSearch((current) => submitGraphTabSearch(current, 'expressions'))}
@@ -465,15 +465,15 @@ export function GraphDetail({
               <div ref={rightScrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1 pb-6">
                 <TabsContent value="expressions" keepMounted>
                   {tabSearch.submitted.expressions && !expressionsQuery.isLoading && (
-                    <p className="pb-2 text-xs leading-5 text-muted">找到 {expressionTotal} 条表达</p>
+                    <p className="pb-2 text-xs leading-5 text-muted">找到 {expressionTotal} 条观点</p>
                   )}
                   {expressionsQuery.isLoading ? (
                     <div className="pt-4"><ListSkeleton rows={3} /></div>
                   ) : expressionItems.length === 0 ? (
                     tabSearch.submitted.expressions ? (
-                      <EmptyState compact title="没有找到匹配的表达" description="换个关键词试试" />
+                      <EmptyState compact title="没有找到匹配的观点" description="换个关键词试试" />
                     ) : (
-                      <EmptyState title="这张图还没有发布表达" description="点击右上角「写表达」，选用你的个人行动依据与固定 AI 对话生成第一篇表达。" />
+                      <EmptyState title="这张图还没有发布观点" description="点击右上角「写观点」，选用你的个人行动依据与固定 AI 对话生成第一条观点。" />
                     )
                   ) : (
                     <div className="min-w-0">

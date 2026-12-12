@@ -249,7 +249,7 @@ func (r *Repository) Graph(ctx context.Context, value string) (app.GraphView, er
 	var graph model.Graph
 	err = r.db.WithContext(ctx).Where("uuid = ? AND deleted_at IS NULL", uuid).Take(&graph).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return app.GraphView{}, fault.New(fault.NotFound, "行动图不存在")
+		return app.GraphView{}, fault.New(fault.NotFound, "引文图不存在")
 	}
 	if err != nil {
 		return app.GraphView{}, err

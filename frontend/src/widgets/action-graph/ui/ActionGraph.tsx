@@ -233,7 +233,7 @@ export function ActionGraph({ actions, highlightedPath, users, selectedId, selec
           <svg className="action-graph-edge-targets" width={GRAPH_WIDTH} height={layout.height}>
             {hitPaths.map((edge) => {
               const reference = referenceById.get(edge.id)!
-              const label = `节点 ${reference.source.code || reference.source.number} → ${reference.target.code || reference.target.number}，${reference.isCitation ? `引用表达，${reference.stance === 'adopt' ? '认可' : reference.stance === 'doubt' ? '质疑' : '反对'}` : '行动接续'}`
+              const label = `节点 ${reference.source.code || reference.source.number} → ${reference.target.code || reference.target.number}，${reference.isCitation ? `引用观点，${reference.stance === 'adopt' ? '认可' : reference.stance === 'doubt' ? '质疑' : '反对'}` : '行动接续'}`
               return (
                 <path key={edge.id} d={edge.path} tabIndex={0}
                   onClick={() => selectReference(edge.id)}
@@ -331,7 +331,7 @@ export function ActionGraphNodeButton({
       className="action-graph-node-target"
       style={{ left, top }}
       type="button"
-      title={`${authorName} · 节点 ${node.code || node.number}，深度 ${level}${hasExpression ? '，含表达' : ''}${isHighlightTip ? '，已钉住链路' : ''}`}
+      title={`${authorName} · 节点 ${node.code || node.number}，深度 ${level}${hasExpression ? '，含观点' : ''}${isHighlightTip ? '，已钉住链路' : ''}`}
       data-action-id={node.uuid}
       data-highlight-tip={isHighlightTip ? 'true' : undefined}
       data-selected={selected ? 'true' : undefined}

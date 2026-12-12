@@ -193,13 +193,13 @@ func parse(content, mode string, hasParent bool, sources []action.GenerationSour
 			raw.Reply = "已整理本次行动，请在“行动”标签页查看草稿。"
 		case "expression":
 			if raw.Expression == nil {
-				return Draft{}, fault.New(fault.Invalid, "这次表达整理没有完成，请重新发送。")
+				return Draft{}, fault.New(fault.Invalid, "这次观点整理没有完成，请重新发送。")
 			}
-			raw.Reply = "已更新表达草稿，请在“表达”标签页查看。"
+			raw.Reply = "已更新观点草稿，请在“观点”标签页查看。"
 		}
 	}
 	if mode == "expression" && (raw.Title != "" || raw.Objective != "") {
-		return Draft{}, fault.New(fault.Invalid, "表达修改不能携带新行动事实")
+		return Draft{}, fault.New(fault.Invalid, "观点修改不能携带新行动事实")
 	}
 	doc := action.DocumentUpdate{Mode: "clear"}
 	if raw.Expression != nil {
@@ -211,7 +211,7 @@ func parse(content, mode string, hasParent bool, sources []action.GenerationSour
 			return Draft{}, fault.New(fault.Invalid, "继承或清空不能携带文稿")
 		}
 		if doc.Mode == "update" && len([]rune(doc.Title)) > constants.ExpressionTitleLimit {
-			return Draft{}, fault.New(fault.Invalid, "表达标题超过 32 字")
+			return Draft{}, fault.New(fault.Invalid, "观点标题超过 32 字")
 		}
 		if err := action.ValidateDocument(doc, mode == "action" && hasParent); err != nil {
 			return Draft{}, err

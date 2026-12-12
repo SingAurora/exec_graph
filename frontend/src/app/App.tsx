@@ -266,7 +266,7 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
   const updateGraph = async (graphUuid: string, patch: Pick<Graph, 'title' | 'description' | 'descriptionMarkdown' | 'avatar' | 'backgroundImage' | 'expressionPrompt'>) => {
     const graph = graphs.find((item) => item.uuid === graphUuid)
     if (!graph) {
-      throw new Error('行动图不存在')
+      throw new Error('引文图不存在')
     }
     const avatarAssetUuid = await imageAsset(patch.avatar, graph.avatar, graph.avatarAssetUuid, 'graph:' + graphUuid)
     const backgroundAssetUuid = await imageAsset(patch.backgroundImage, graph.backgroundImage, graph.backgroundAssetUuid, 'graph:' + graphUuid)
@@ -358,9 +358,9 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
               : route === 'action'
                 ? { label: personalActionFromMy ? '返回我的' : personalActionFromUser ? '返回主页' : '返回发现', onBack: personalActionReturn }
               : route === 'problem' && query.get('from') === 'following' ? { label: '返回关注', onBack: () => navigate('following') }
-                : route === 'problem' && selectedGraphUuid ? { label: '返回行动图', onBack: () => openGraph(selectedGraphUuid) }
+                : route === 'problem' && selectedGraphUuid ? { label: '返回引文图', onBack: () => openGraph(selectedGraphUuid) }
                 : route === 'profile' && (!viewingOwnProfile || profileBackHash !== 'my')
-                  ? { label: profileReturnGraph ? '返回行动图' : '返回', onBack: profileReturn }
+                  ? { label: profileReturnGraph ? '返回引文图' : '返回', onBack: profileReturn }
                   : undefined
       }
       onLogout={onLogout}
@@ -530,7 +530,7 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
         graphLoading
           ? <div className="pt-6"><ListSkeleton rows={4} /></div>
           : <div className="empty-state">
-            <p>行动图不存在或已删除</p>
+            <p>引文图不存在或已删除</p>
             <a className="quiet-button" href="#home">浏览发现</a>
           </div>
       )}

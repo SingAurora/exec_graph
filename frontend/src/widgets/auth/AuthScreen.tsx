@@ -121,7 +121,7 @@ export function AuthScreen({view}: AuthScreenProps) {
                     <a className="auth-brand" href="#home" title="引序 公开内容">
                         <Brand/>
                     </a>
-                    <p className="auth-tagline">先有行动，再有表达</p>
+                    <p className="auth-tagline">先有行动，再有观点</p>
                 </header>
                 <section className="auth-card">
                     <h1 id="auth-title" className="auth-title">{content.title}</h1>

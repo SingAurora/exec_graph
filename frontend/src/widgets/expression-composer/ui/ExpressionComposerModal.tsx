@@ -143,7 +143,7 @@ export function ExpressionComposerModal({
 
   const publishMutation = useMutation({
     mutationFn: async () => {
-      if (!generationUuid) throw new Error('请先通过与 AI 对话生成新一版表达后再发布')
+      if (!generationUuid) throw new Error('请先通过与 AI 对话生成新一版观点后再发布')
       if (revising) {
         return updateExpression({
           expressionUuid: revising.uuid,
@@ -157,7 +157,7 @@ export function ExpressionComposerModal({
       void queryClient.invalidateQueries({ queryKey: expressionKeys.all })
       void queryClient.invalidateQueries({ queryKey: ['profiles'] })
       void queryClient.invalidateQueries({ queryKey: ['graphs'] })
-      showToast({ message: revising ? '表达已更新' : '表达已发布' })
+      showToast({ message: revising ? '观点已更新' : '观点已发布' })
       onPublished?.(saved)
       onOpenChange(false)
     },
@@ -179,8 +179,8 @@ export function ExpressionComposerModal({
         open={open}
         onOpenChange={onOpenChange}
         eyebrow={graph.title}
-        title={revising ? '继续与固定 AI 对话修改表达' : '基于三前提与固定 AI 形成表达'}
-        description="选择个人行动依据与本图他人引用，在图的规范提示词下与固定 AI 对话生成最终表达。"
+        title={revising ? '继续与固定 AI 对话修改观点' : '基于三前提与固定 AI 形成观点'}
+        description="选择个人行动依据与本图他人引用，在图的规范提示词下与固定 AI 对话生成最终观点。"
         className="flex max-h-[90dvh] w-[min(100%-24px,1040px)] flex-col overflow-hidden p-5 sm:p-6"
       >
         <div className="mt-4 grid min-h-0 flex-1 grid-cols-1 gap-5 overflow-hidden lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
@@ -204,7 +204,7 @@ export function ExpressionComposerModal({
                 <div className="grid max-h-[260px] gap-3 overflow-y-auto border-t border-line/70 p-3.5 text-xs">
                   {/* 1. 图规范提示词 */}
                   <div>
-                    <p className="font-medium text-muted">1. 图表达规范</p>
+                    <p className="font-medium text-muted">1. 图观点规范</p>
                     <p className="mt-1 rounded bg-soft/70 px-2.5 py-1.5 leading-5 text-copy">
                       {graph.expressionPrompt?.trim() || '遵循真实行动依据与他人引文边界，清晰推导并给出可核验结论。'}
                     </p>
@@ -228,7 +228,7 @@ export function ExpressionComposerModal({
                     </div>
                     <div className="mt-1.5 grid gap-1.5">
                       {(myActionsQuery.data?.items ?? []).length === 0 ? (
-                        <p className="text-muted">行动库暂无记录，可点右侧快捷记一条，或直接纯引用他人表达。</p>
+                        <p className="text-muted">行动库暂无记录，可点右侧快捷记一条，或直接纯引用他人观点。</p>
                       ) : (
                         (myActionsQuery.data?.items ?? []).map((act) => {
                           const checked = selectedActionUuids.includes(act.uuid)
@@ -253,15 +253,15 @@ export function ExpressionComposerModal({
                     </div>
                   </div>
 
-                  {/* 3. 本图他人表达引用（禁止自引） */}
+                  {/* 3. 本图他人观点引用（禁止自引） */}
                   <div>
                     <p className="inline-flex items-center gap-1 font-medium text-muted">
                       <Link2 size={12} />
-                      3. 引用本图他人的表达（暂不含本人表达）
+                      3. 引用本图他人的观点（暂不含本人观点）
                     </p>
                     <div className="mt-1.5 grid gap-1.5">
                       {citableOthers.length === 0 ? (
-                        <p className="text-muted">本图暂无其他作者的表达可引用。</p>
+                        <p className="text-muted">本图暂无其他作者的观点可引用。</p>
                       ) : (
                         citableOthers.map((other) => {
                           const picked = selectedCitations.find((c) => c.sourceExpressionUuid === other.uuid)
@@ -315,7 +315,7 @@ export function ExpressionComposerModal({
             <div className="min-h-[180px] flex-1 overflow-y-auto rounded-lg border border-line bg-paper p-3">
               {messages.length === 0 ? (
                 <p className="text-xs leading-6 text-muted">
-                  在下方输入你的核心主张或追问方向，平台固定 AI 将基于上述三个前提与你对话并生成最终表达正文。
+                  在下方输入你的核心主张或追问方向，平台固定 AI 将基于上述三个前提与你对话并生成最终观点正文。
                 </p>
               ) : (
                 <div className="grid gap-2.5">
@@ -340,7 +340,7 @@ export function ExpressionComposerModal({
                 rows={2}
                 value={chatInput}
                 onChange={(e) => setChatInput(e.target.value)}
-                placeholder={messages.length === 0 ? '例如：结合我的两次实验，说明为什么火候和加水节奏比去皮更关键…' : '继续对话以微调结论、补充边界或改写表达…'}
+                placeholder={messages.length === 0 ? '例如：结合我的两次实验，说明为什么火候和加水节奏比去皮更关键…' : '继续对话以微调结论、补充边界或改写观点…'}
                 className="min-w-0 flex-1 resize-none rounded-lg border border-line bg-paper px-3 py-2 text-sm text-ink outline-none focus:border-signal"
               />
               <button
@@ -355,12 +355,12 @@ export function ExpressionComposerModal({
             {errorText && <p className="text-xs text-coral">{errorText}</p>}
           </div>
 
-          {/* 右栏：最终生成的表达正文预览 */}
+          {/* 右栏：最终生成的观点正文预览 */}
           <div className="flex min-h-0 flex-col rounded-lg border border-line bg-paper p-4">
             <div className="flex items-center justify-between gap-2 border-b border-line/70 pb-2.5">
               <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink">
                 <Sparkles size={14} className="text-signal" />
-                最终对外展示的表达文本
+                最终对外展示的观点文本
               </span>
               {draftModel && <span className="text-[11px] text-muted">{draftModel}</span>}
             </div>
@@ -392,7 +392,7 @@ export function ExpressionComposerModal({
                 onClick={() => publishMutation.mutate()}
                 className="rounded-lg bg-signal px-4 py-1.5 text-xs font-medium text-white transition hover:opacity-90 disabled:opacity-50"
               >
-                {publishMutation.isPending ? '保存中…' : (revising ? '确认更新表达' : '发布这篇表达')}
+                {publishMutation.isPending ? '保存中…' : (revising ? '确认更新观点' : '发布这条观点')}
               </button>
             </div>
           </div>

@@ -18,7 +18,7 @@ describe('AuthScreen', () => {
     expect(html).toContain('auth-layout')
     expect(html).toContain('auth-card')
     expect(html).toContain('引序')
-    expect(html).toContain('先有行动，再有表达')
+    expect(html).toContain('先有行动，再有观点')
     expect(html).not.toContain('app-backdrop')
     expect(html).not.toContain('auth-scene')
     expect(html).not.toContain('<img')

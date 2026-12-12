@@ -163,7 +163,7 @@ export function ExpressionStanceSection({ nodeUuid, viewer, isAuthor = false }: 
         </form>
       ) : (
         <p className="mt-3 rounded-lg bg-soft px-3 py-2 text-xs leading-5 text-muted">
-          登录后可对这条表达发表认可、质疑或反对表态。
+          登录后可对这条观点发表认可、质疑或反对表态。
         </p>
       )}
 
