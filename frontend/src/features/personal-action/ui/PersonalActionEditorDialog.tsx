@@ -60,6 +60,10 @@ export function PersonalActionEditorDialog({ open, editing, onOpenChange, onSave
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault()
+    if (!title.trim()) {
+      setErrorText('请填写行动标题')
+      return
+    }
     if (!markdown.trim()) {
       setErrorText('请填写行动过程或实测记录')
       return
@@ -79,9 +83,10 @@ export function PersonalActionEditorDialog({ open, editing, onOpenChange, onSave
     >
       <form className="mt-4 grid gap-4" onSubmit={handleSubmit}>
         <label className="grid gap-1.5 text-sm">
-          <span className="font-medium text-ink">简短标题（可选）</span>
+          <span className="font-medium text-ink">行动标题</span>
           <input
             type="text"
+            required
             maxLength={120}
             value={title}
             onChange={(event) => setTitle(event.target.value)}

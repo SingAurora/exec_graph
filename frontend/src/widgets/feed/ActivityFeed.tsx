@@ -45,7 +45,7 @@ const detailTabs: Array<{ value: ActivityDetailTab; label: string; icon: typeof 
 const searchConfigs: Record<SearchableDetailTab, { label: string; placeholder: string; unit: string }> = {
   expressions: { label: '观点', placeholder: '搜索观点标题或正文', unit: '条' },
   problems: { label: '问题', placeholder: '搜索问题标题或规则', unit: '个' },
-  actions: { label: '行动', placeholder: '搜索行动正文或节点编号', unit: '条' },
+  actions: { label: '行动', placeholder: '搜索行动标题或正文', unit: '条' },
   graphs: { label: '引文图', placeholder: '搜索引文图名称或简介', unit: '个' },
 }
 

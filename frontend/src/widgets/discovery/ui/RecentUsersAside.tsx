@@ -125,7 +125,7 @@ export function RecentUsersAside({ items, active = true, remote = false }: Props
                 className="z-50 flex max-h-[min(78vh,620px)] w-[min(460px,calc(100vw-32px))] flex-col overflow-hidden rounded-xl border border-line bg-paper shadow-[0_16px_44px_-12px_rgba(15,23,42,0.18)] outline-none"
               >
                 <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line px-4 py-3">
-                  <h3 className="text-sm font-semibold text-ink">全部用户</h3>
+                  <h3 className="text-sm font-semibold text-ink">用户</h3>
                   <button
                     type="button"
                     title="收起"

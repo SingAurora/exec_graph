@@ -118,6 +118,7 @@ export type ActionMarkdownEditorProps = {
   placeholder: string
   submitLabel: string
   submittingLabel?: string
+  submitDisabled?: boolean
   requireChange?: boolean
   onBack: () => void
   onSubmit: (markdown: string, images: PostImage[]) => Promise<boolean>
@@ -137,6 +138,7 @@ export function ActionMarkdownEditor({
   placeholder,
   submitLabel,
   submittingLabel = '提交中…',
+  submitDisabled = false,
   requireChange = false,
   onBack,
   onSubmit,
@@ -182,7 +184,7 @@ export function ActionMarkdownEditor({
   const overLimit = count > ACTION_CONTENT_LIMIT
   const imageOverLimit = referencedAssetUuids.length > ACTION_IMAGE_LIMIT
   const changed = trimmed !== initialMarkdown.trim()
-  const valid = draft.ready && trimmed.length > 0 && !overLimit && !imageOverLimit && !uploading && (!requireChange || changed)
+  const valid = draft.ready && trimmed.length > 0 && !overLimit && !imageOverLimit && !uploading && (!requireChange || changed) && !submitDisabled
 
   const draftImageSignature = draftImages
     .map((image) => image.assetUuid ?? '')

@@ -92,6 +92,18 @@ func TestPersonalActionLifecycle(t *testing.T) {
 	author := id.New()
 	other := id.New()
 
+	if _, err := svc.Create(context.Background(), author, CreateInput{
+		Title:    "   ",
+		Markdown: "正文不为空但缺少标题",
+	}); err == nil {
+		t.Fatalf("expected invalid error when title is empty")
+	} else {
+		var fe *fault.Error
+		if !errors.As(err, &fe) || fe.Code != fault.Invalid {
+			t.Fatalf("expected invalid fault for empty title, got %v", err)
+		}
+	}
+
 	created, err := svc.Create(context.Background(), author, CreateInput{
 		Title:    "周二晨跑 5 公里实测",
 		Markdown: "配速 5:40，前 2 公里心率偏高，热身延长 5 分钟后改善明显。",
@@ -114,6 +126,20 @@ func TestPersonalActionLifecycle(t *testing.T) {
 		var fe *fault.Error
 		if !errors.As(err, &fe) || fe.Code != fault.Forbidden {
 			t.Fatalf("expected forbidden fault, got %v", err)
+		}
+	}
+
+	if _, err := svc.Update(context.Background(), author, UpdateInput{
+		ActionUUID: created.UUID,
+		Title:      "",
+		Markdown:   "清空标题应当被拒绝",
+		Version:    1,
+	}); err == nil {
+		t.Fatalf("expected invalid error when updating title to empty")
+	} else {
+		var fe *fault.Error
+		if !errors.As(err, &fe) || fe.Code != fault.Invalid {
+			t.Fatalf("expected invalid fault for empty update title, got %v", err)
 		}
 	}
 

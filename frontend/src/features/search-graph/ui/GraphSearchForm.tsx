@@ -15,7 +15,7 @@ type Props = {
 const labels: Record<GraphSearchScope, string> = { expressions: '观点', actions: '行动', users: '用户' }
 const placeholders: Record<GraphSearchScope, string> = {
   expressions: '搜索观点标题或正文',
-  actions: '搜索行动正文或节点编号',
+  actions: '搜索行动标题或正文',
   users: '搜索本引文图参与用户的昵称',
 }
 

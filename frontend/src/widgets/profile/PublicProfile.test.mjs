@@ -245,7 +245,7 @@ describe('PublicProfile', () => {
     expect(actionsHtml).toMatch(/data-active="true"[^>]*data-profile-subtab="actions"|data-profile-subtab="actions"[^>]*data-active="true"/)
     expect(actionsHtml).toContain('data-profile-subtab="graphs"')
     expect(actionsHtml).not.toContain('data-profile-subtab="search"')
-    expect(actionsHtml).toContain('placeholder="搜索行动正文或节点编号"')
+    expect(actionsHtml).toContain('placeholder="搜索行动标题或正文"')
     expect(actionsHtml).toContain('h-10 w-full px-3')
     expect(actionsHtml.indexOf('mt-2.5 flex flex-wrap items-center gap-2.5')).toBeGreaterThan(actionsHtml.indexOf('data-profile-subtab="graphs"'))
     expect(actionsHtml).toMatch(/data-state="inactive"[^>]*><div class="pt-4"><header/)

@@ -148,6 +148,9 @@ func (s *Service) ListByAuthor(ctx context.Context, authorUUID, keyword string, 
 
 func validateContent(rawTitle, rawMarkdown string, rawImages []ImageInput) (string, string, []ImageInput, error) {
 	title := strings.TrimSpace(rawTitle)
+	if title == "" {
+		return "", "", nil, fault.New(fault.Invalid, "请填写行动标题")
+	}
 	if textinput.HasUnsafeCharacters(title) || utf8.RuneCountInString(title) > maxActionTitleRunes {
 		return "", "", nil, fault.New(fault.Invalid, "行动标题格式或长度不合法")
 	}

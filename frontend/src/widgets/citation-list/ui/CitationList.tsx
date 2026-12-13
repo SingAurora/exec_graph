@@ -71,7 +71,7 @@ export function CitationList({ references, users, active, infinite = true, searc
               <button
                 className={`absolute z-0 w-full cursor-pointer rounded-lg border-0 bg-transparent p-0 text-left focus-visible:outline-2 focus-visible:outline-signal ${dividers ? 'inset-x-0 inset-y-1 focus-visible:-outline-offset-2' : 'inset-0 focus-visible:outline-offset-2'}`}
                 type="button"
-                title={`查看引用详情：节点 ${getNodeCode(reference.source)} → ${getNodeCode(reference.target)}`}
+                title="查看引用详情"
                 onClick={() => onExplore(reference)}
               />
               <div className="pointer-events-none relative">

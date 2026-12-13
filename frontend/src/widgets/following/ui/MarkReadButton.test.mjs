@@ -216,7 +216,7 @@ describe('MarkReadButton', () => {
     expect(doubtArticle).not.toContain('>观点：')
     expect(doubtArticle).not.toContain('理由：')
     expect(doubtArticle).not.toContain('>的<')
-    expect(doubtArticle).toContain('title="查看引用详情：节点 A1b2C3 → D4e5F6"')
+    expect(doubtArticle).toContain('title="查看引用详情"')
     expect(doubtArticle).toContain('title="查看被引用观点：先炖还是先炒"')
     const pAuthorTarget = doubtArticle.indexOf('作者乙')
     const pStance = doubtArticle.indexOf('质疑')

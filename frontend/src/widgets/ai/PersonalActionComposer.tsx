@@ -37,6 +37,9 @@ export function PersonalActionComposer({ onBack, onCreated }: Props) {
   const queryClient = useQueryClient()
   const { showToast } = useToast()
   const [title, setTitle] = useState('')
+  const [titleTouched, setTitleTouched] = useState(false)
+  const trimmedTitle = title.trim()
+  const titleEmptyError = titleTouched && !trimmedTitle
 
   const createMutation = useMutation({
     mutationFn: (payload: { title: string; markdown: string; images: PersonalActionImageInput[] }) =>
@@ -57,24 +60,32 @@ export function PersonalActionComposer({ onBack, onCreated }: Props) {
       placeholder="支持 Markdown 记录真实做过的事、关键变量、耗时与实测结果，写观点时可随时复用为依据。"
       submitLabel="发布行动"
       submittingLabel="发布中…"
+      submitDisabled={!trimmedTitle}
       onBack={onBack}
       contextBar={(
-        <div className="rounded-xl border border-line bg-surface px-4 py-2.5">
-          <label className="sr-only" htmlFor="personal-action-create-title">简短标题（可选）</label>
+        <div className={`rounded-xl border bg-surface px-4 py-2.5 transition-colors ${titleEmptyError ? 'border-coral/70' : 'border-line'}`}>
+          <label className="sr-only" htmlFor="personal-action-create-title">行动标题（必填）</label>
           <input
             id="personal-action-create-title"
             type="text"
+            required
             maxLength={120}
             value={title}
             onChange={(event) => setTitle(event.target.value)}
-            placeholder="行动标题（可选，例如：中小火慢熬番茄对照实验）"
+            onBlur={() => setTitleTouched(true)}
+            placeholder="行动标题（必填，例如：中小火慢熬番茄对照实验）"
             className="w-full border-0 bg-transparent text-base font-semibold text-ink outline-none placeholder:font-normal placeholder:text-muted/65"
           />
+          {titleEmptyError && <p className="mt-1 text-xs text-coral">请填写行动标题</p>}
         </div>
       )}
       onSubmit={async (markdown, previewImages) => {
+        if (!trimmedTitle) {
+          setTitleTouched(true)
+          return false
+        }
         await createMutation.mutateAsync({
-          title: title.trim(),
+          title: trimmedTitle,
           markdown,
           images: buildCreateImages(markdown, previewImages),
         })

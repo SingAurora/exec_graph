@@ -160,12 +160,13 @@ export function PersonalActionMarkdownBox({
     [markdown, initialPostImages, uploadedImages],
   )
   const trimmedTitle = title.trim()
+  const titleEmpty = trimmedTitle.length === 0
   const trimmedMarkdown = markdown.trim()
   const count = [...trimmedMarkdown].length
   const overLimit = count > ACTION_CONTENT_LIMIT
   const imageOverLimit = referencedAssetUuids.length > ACTION_IMAGE_LIMIT
   const isDirty = trimmedTitle !== initialTitle.trim() || trimmedMarkdown !== initialMarkdown.trim()
-  const canSave = isDirty && trimmedMarkdown.length > 0 && !overLimit && !imageOverLimit && !uploading && !saving
+  const canSave = isDirty && !titleEmpty && trimmedMarkdown.length > 0 && !overLimit && !imageOverLimit && !uploading && !saving
 
   const applyEditResult = (element: HTMLTextAreaElement | null, result: MarkdownFormatResult) => {
     latestMarkdownRef.current = result.nextValue
@@ -424,15 +425,16 @@ export function PersonalActionMarkdownBox({
       {tab === 'edit' ? (
         <div className="bg-surface">
           <div className="border-b border-line/60 px-4 py-2.5">
-            <label className="sr-only" htmlFor="personal-action-title-input">行动标题</label>
+            <label className="sr-only" htmlFor="personal-action-title-input">行动标题（必填）</label>
             <input
               id="personal-action-title-input"
               type="text"
+              required
               maxLength={120}
               value={title}
               disabled={saving}
               onChange={(event) => onTitleChange(event.target.value)}
-              placeholder="行动标题（可选）"
+              placeholder="行动标题（必填）"
               className="w-full border-0 bg-transparent text-base font-semibold text-ink outline-none placeholder:text-muted/60"
             />
           </div>
@@ -462,8 +464,9 @@ export function PersonalActionMarkdownBox({
         </div>
       )}
 
-      {(overLimit || imageOverLimit || imageError) && (
+      {(titleEmpty || overLimit || imageOverLimit || imageError) && (
         <div className="grid gap-1 border-t border-line/70 bg-paper/60 px-4 py-2.5 text-xs text-coral">
+          {titleEmpty && <p>请填写行动标题后再保存</p>}
           {overLimit && <p>已超出 {ACTION_CONTENT_LIMIT} 字上限（超出 {count - ACTION_CONTENT_LIMIT} 字），请精简后再保存</p>}
           {imageOverLimit && <p>行动配图最多支持 {ACTION_IMAGE_LIMIT} 张（当前引用 {referencedAssetUuids.length} 张），请移除多余图片后再保存</p>}
           {imageError && <p>{imageError}</p>}
