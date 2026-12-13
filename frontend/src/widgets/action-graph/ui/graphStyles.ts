@@ -76,7 +76,6 @@ export function createGraphStyles(palette: GraphPalette): StylesheetJson {
         opacity: 1,
       },
     },
-    { selector: 'edge.active', style: { width: 3.6, 'line-color': palette.signal, 'target-arrow-color': palette.signal, opacity: 1, 'arrow-scale': 1.4 } },
     {
       selector: 'node.active',
       style: {

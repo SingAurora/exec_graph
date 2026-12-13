@@ -12,6 +12,7 @@ export type ActionReference = {
   stance?: CitationStance
   opinion?: string
   snapshot: string
+  createdAt?: string
 }
 
 /** 从节点 citations 还原引用表达边；接续边没有引用态度。 */
@@ -31,6 +32,7 @@ export function getActionReferences(actions: ActionNode[]): ActionReference[] {
       stance: citation?.stance,
       opinion: citation?.opinion,
       snapshot: citation?.snapshot ?? source.expressionMarkdown ?? '',
+      createdAt: citation?.createdAt,
     }]
   }))
 }

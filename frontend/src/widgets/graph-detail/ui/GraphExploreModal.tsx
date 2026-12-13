@@ -18,7 +18,6 @@ type GraphExploreModalProps = {
   users: UserProfile[]
   highlightedPath: ActionNode[]
   selectedId?: string
-  selectedReferenceUuid?: string
   background: GraphBackgroundPreferences
   focusRequest: number
   locateRequest: number
@@ -28,7 +27,6 @@ type GraphExploreModalProps = {
   onCreateAction: () => void
   onClearHighlight: () => void
   onSelectNode: (id: string) => void
-  onSelectReference: (id: string) => void
 }
 
 /** 近全屏悬浮画布探索工作台：脱离底层列表滚动与封面束缚，关闭即精准回到原阅读位置。 */
@@ -40,7 +38,6 @@ export function GraphExploreModal({
   users,
   highlightedPath,
   selectedId,
-  selectedReferenceUuid,
   background,
   focusRequest,
   locateRequest,
@@ -50,7 +47,6 @@ export function GraphExploreModal({
   onCreateAction,
   onClearHighlight,
   onSelectNode,
-  onSelectReference,
 }: GraphExploreModalProps) {
   return (
     <Dialog.Root open={open} onOpenChange={(next) => { if (!next) onClose() }}>
@@ -95,7 +91,6 @@ export function GraphExploreModal({
                   highlightedPath={highlightedPath}
                   users={users}
                   selectedId={selectedId}
-                  selectedReferenceUuid={selectedReferenceUuid}
                   background={background}
                   active={open}
                   focusRequest={focusRequest}
@@ -103,7 +98,6 @@ export function GraphExploreModal({
                   detailsVisible={detailsVisible}
                   onClearHighlight={onClearHighlight}
                   onSelect={onSelectNode}
-                  onSelectReference={onSelectReference}
                 />
                 <ActionReadingPane
                   readingKey={readingKey}

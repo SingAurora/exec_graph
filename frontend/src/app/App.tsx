@@ -17,7 +17,6 @@ import type { CreateActionInput, UpdateActionInput } from '../features/action/ap
 import type { GenerationView } from '../features/action-generation/api/generation'
 import { FollowingPage } from '../pages/FollowingPage'
 import type { ActionDocumentMode, ActionNode } from '../entities/action/model/types'
-import type { ActionReference } from '../entities/action/lib/references'
 import type { CreateGraphInput } from '../features/graph/model/types'
 import type { Graph } from '../entities/graph/model/types'
 import { FeedPage } from '../pages/FeedPage'
@@ -185,10 +184,6 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
       return undefined
     }
     const requestId = hash + ':' + revision
-    const referenceUuid = query.get('referenceUuid')
-    if (referenceUuid) {
-      return { requestId, referenceUuid }
-    }
     const targetProblemUuid = query.get('problemUuid')
     if (targetProblemUuid) {
       return {
@@ -231,10 +226,6 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
   const openNode = (node: Pick<ActionNode, 'graphUuid' | 'uuid'>, mode: ActionDocumentMode) => {
     setLastGraphUuid(node.graphUuid)
     navigate('graph?graphUuid=' + encodeURIComponent(node.graphUuid) + '&nodeUuid=' + encodeURIComponent(node.uuid) + '&document=' + mode)
-  }
-  const openReference = (reference: ActionReference) => {
-    setLastGraphUuid(reference.target.graphUuid)
-    navigate('graph?graphUuid=' + encodeURIComponent(reference.target.graphUuid) + '&referenceUuid=' + encodeURIComponent(reference.uuid))
   }
 
   const startAction = (graphUuid: string, parent?: ActionNode, targetProblemUuid?: string) => {
@@ -433,7 +424,7 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
       >
         <FollowingPage
           scope={profile.uuid} sources={sources} active={route === 'following'}
-          onOpenGraph={openGraph} onOpenNode={openNode} onOpenReference={openReference}
+          onOpenGraph={openGraph} onOpenNode={openNode}
           onOpenProblem={(graphUuid, targetProblemUuid, throughUpdateUuid) => {
             openProblem(graphUuid, targetProblemUuid, undefined, throughUpdateUuid)
           }}

@@ -82,9 +82,16 @@ export function GraphTooltipCard({ node, reference, users, citedByCount = 0 }: C
     const opinion = reference.opinion?.trim()
     return (
       <div className="space-y-2.5">
-        <div className="flex items-center gap-1.5 text-xs font-medium">
-          <CitationStanceBadge stance={stance} />
-          <span className={meta.cls}>{meta.label}</span>
+        <div className="flex items-center justify-between gap-2 text-xs font-medium">
+          <span className="inline-flex items-center gap-1.5">
+            <CitationStanceBadge stance={stance} />
+            <span className={meta.cls}>{meta.label}</span>
+          </span>
+          {reference.createdAt && (
+            <time className="shrink-0 font-normal tabular-nums text-muted" dateTime={reference.createdAt} title={formatFullPublicationTime(reference.createdAt)}>
+              {formatPublicationTime(reference.createdAt)}
+            </time>
+          )}
         </div>
         <p className="text-xs leading-5 text-muted">
           <strong className="font-medium text-ink">{targetAuthor}</strong>
@@ -93,7 +100,7 @@ export function GraphTooltipCard({ node, reference, users, citedByCount = 0 }: C
           {' 的观点'}
         </p>
         {opinion && (
-          <p className="line-clamp-4 rounded-md bg-soft/75 px-2.5 py-2 text-xs leading-5 text-copy">
+          <p className="whitespace-pre-wrap break-words rounded-md bg-soft/75 px-2.5 py-2 text-xs leading-5 text-copy">
             {opinion}
           </p>
         )}
@@ -118,7 +125,7 @@ export function GraphTooltip({ id, hover, node, reference, users, citedByCount }
         className="action-graph-tooltip"
         style={{
           left: Math.max(12, Math.min(hover.left + 12, window.innerWidth - 332)),
-          top: Math.max(12, Math.min(hover.top - 20, window.innerHeight - 304)),
+          top: Math.max(12, Math.min(hover.top - 20, window.innerHeight - 360)),
         }}
       >
         <GraphTooltipCard node={node} reference={reference} users={users} citedByCount={citedByCount} />

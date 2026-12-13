@@ -215,7 +215,6 @@ describe('GraphDetail split layout (fixed left graph + scrollable right tabs)', 
       onCreateAction() {},
       onClearHighlight() {},
       onSelectNode() {},
-      onSelectReference() {},
     }))
     expect(closedHtml).toBe('')
   })

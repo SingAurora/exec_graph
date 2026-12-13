@@ -2,7 +2,7 @@ import { Lightbulb, Link2, Target, UsersRound, Waypoints } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { ActionNode, ActionDocumentMode } from '../../../entities/action/model/types'
-import { getActionReferences, type ActionReference } from '../../../entities/action/lib/references'
+import { getActionReferences } from '../../../entities/action/lib/references'
 import { prioritizeUnread, prioritizeUnreadWithRetained } from '../../../entities/following/lib/prioritize'
 import { ExpressionListRow } from '../../../entities/expression/ui/ExpressionListRow'
 import { GraphContextLink } from '../../../entities/graph/ui/GraphContextLink'
@@ -30,14 +30,13 @@ type Props = {
   onOpenGraph: (id: string) => void
   onOpenProblem: (graphUuid: string, problemUuid: string, throughUpdateUuid?: string) => void
   onOpenNode: (node: ActionNode, mode: ActionDocumentMode) => void
-  onOpenReference?: (reference: ActionReference) => void
   onSetGraphFollow: (id: string, following: boolean) => boolean | Promise<boolean>
   onSetUserFollow: (id: string, following: boolean) => boolean | Promise<boolean>
   onSetProblemFollow?: (id: string, following: boolean) => boolean | Promise<boolean>
 }
 
 /** 关注问题带来有效回答与规则更新，关注用户带来新引用。 */
-export function Following({ scope, active, initialTab = 'expressions', sources: sourcesProp, onOpenGraph, onOpenProblem, onOpenNode, onOpenReference, onSetGraphFollow, onSetUserFollow, onSetProblemFollow }: Props) {
+export function Following({ scope, active, initialTab = 'expressions', sources: sourcesProp, onOpenGraph, onOpenProblem, onOpenNode, onSetGraphFollow, onSetUserFollow, onSetProblemFollow }: Props) {
   const [tab, setTab] = useState<FollowingTab>(initialTab)
   const client = useQueryClient()
   const scrollPositions = useRef<Partial<Record<FollowingTab, number>>>({})
@@ -271,7 +270,7 @@ export function Following({ scope, active, initialTab = 'expressions', sources: 
         ))}
       </TabsContent>
       <TabsContent value="problems" keepMounted className="pt-2"><FollowedProblemList scope={scope} active={active && tab === 'problems'} followingProblemUuids={source.problemUuids} onOpenGraph={onOpenGraph} onOpenProblem={onOpenProblem} onSetProblemFollow={onSetProblemFollow} /></TabsContent>
-      <TabsContent value="citations" keepMounted className="pt-2">{loading(citations) ?? <CitationList references={citationReferences} users={displayUsers} active={active && tab === 'citations'} infinite={false} showEnd unreadTargetUuids={unreadCitationNodes} onExplore={(reference) => { markCitationRead(reference); if (onOpenReference) onOpenReference(reference); else onOpenNode(reference.target, 'expression') }} onOpenSource={(reference) => { markCitationRead(reference); onOpenNode(reference.source, 'expression') }} renderContext={citationContext} renderTrailing={renderCitationTrailing} />}</TabsContent>
+      <TabsContent value="citations" keepMounted className="pt-2">{loading(citations) ?? <CitationList references={citationReferences} users={displayUsers} active={active && tab === 'citations'} infinite={false} showEnd unreadTargetUuids={unreadCitationNodes} onExplore={(reference) => { markCitationRead(reference); onOpenNode(reference.target, 'expression') }} onOpenSource={(reference) => { markCitationRead(reference); onOpenNode(reference.source, 'expression') }} renderContext={citationContext} renderTrailing={renderCitationTrailing} />}</TabsContent>
       <TabsContent value="graphs" keepMounted className="pt-2">{loading(graphsQuery) ?? <FollowedDirectory kind="graphs" graphs={graphsQuery.data?.items ?? []} users={followedUsers} actions={expressionActions} onOpenGraph={onOpenGraph} onSetGraphFollow={onSetGraphFollow} onSetUserFollow={onSetUserFollow} followingGraphUuids={source.graphUuids} followingUserUuids={source.userUuids} />}</TabsContent>
       <TabsContent value="users" keepMounted className="pt-2">{loading(usersQuery) ?? <FollowedDirectory kind="users" graphs={graphsQuery.data?.items ?? []} users={followedUsers} actions={expressionActions} onOpenGraph={onOpenGraph} onSetGraphFollow={onSetGraphFollow} onSetUserFollow={onSetUserFollow} followingGraphUuids={source.graphUuids} followingUserUuids={source.userUuids} />}</TabsContent>
       </div>

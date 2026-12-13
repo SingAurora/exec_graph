@@ -36,16 +36,13 @@ export function GuestApp({ remoteFeed = false }: GuestAppProps) {
   }
 
   const nodeUuid = query.get('nodeUuid')
-  const referenceUuid = query.get('referenceUuid')
   const guestProblemUuid = route === 'graph' ? query.get('problemUuid') : null
   const document = query.get('document')
   const externalFocus = nodeUuid
     ? { requestId: `guest:${nodeUuid}:${document ?? 'objective'}`, nodeUuid, mode: (document === 'expression' ? document : 'objective') as ActionDocumentMode }
-    : referenceUuid
-      ? { requestId: `guest:${referenceUuid}`, referenceUuid }
-      : guestProblemUuid
-        ? { requestId: `guest:problem:${guestProblemUuid}`, problemUuid: guestProblemUuid }
-        : undefined
+    : guestProblemUuid
+      ? { requestId: `guest:problem:${guestProblemUuid}`, problemUuid: guestProblemUuid }
+      : undefined
 
   const isGraphRoute = route === 'graph' && Boolean(selectedGraph)
   const isProfileRoute = route === 'profile' && Boolean(profileUserUuid)

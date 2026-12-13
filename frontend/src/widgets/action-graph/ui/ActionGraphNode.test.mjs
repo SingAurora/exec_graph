@@ -69,7 +69,7 @@ describe('ActionGraph node avatar, layout, tooltip and styles', () => {
     expect(bySelector.get('node.list-hovered')).toMatchObject({ 'border-color': palette.signal, opacity: 1 })
 
     expect(bySelector.get('edge.related')).toMatchObject({ width: 2.6, 'line-color': palette.signal, 'arrow-scale': 1.3, opacity: 1 })
-    expect(bySelector.get('edge.active')).toMatchObject({ width: 3.6, 'line-color': palette.signal, 'arrow-scale': 1.4, opacity: 1 })
+    expect(bySelector.has('edge.active')).toBe(false)
     expect(bySelector.get('node.active')).toMatchObject({
       'border-width': 3.5,
       'border-color': palette.signal,
@@ -227,6 +227,7 @@ describe('ActionGraph node avatar, layout, tooltip and styles', () => {
         stance: 'doubt',
         opinion: '火候偏大时蛋香更浓，但番茄容易糊底，建议拆开控温。',
         snapshot: '',
+        createdAt: '2026-12-08T14:30:00+08:00',
       },
       users,
     }))
@@ -234,6 +235,8 @@ describe('ActionGraph node avatar, layout, tooltip and styles', () => {
     expect(edgeHtml).toContain('林深')
     expect(edgeHtml).toContain('乔')
     expect(edgeHtml).toContain('火候偏大时蛋香更浓，但番茄容易糊底，建议拆开控温。')
+    expect(edgeHtml).toContain('<time')
+    expect(edgeHtml).not.toContain('line-clamp-4')
     expect(edgeHtml).toContain('先炒蛋再下番茄更稳')
     expect(edgeHtml).toContain('中小火慢炒番茄更易出沙')
   })

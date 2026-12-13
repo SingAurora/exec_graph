@@ -37,7 +37,6 @@ import {
   submitGraphTabSearch,
   updateGraphTabDraft,
 } from '../lib/tab-search'
-import { GraphCitationEdgePane } from './GraphCitationEdgePane'
 
 /** 图详情接收业务数据及应用层回调；界面不直接组装底层基础设施。 */
 export type GraphDetailProps = {
@@ -45,7 +44,6 @@ export type GraphDetailProps = {
   active?: boolean
   externalFocus?: { requestId: string } & (
     | { nodeUuid: string; mode: ActionDocumentMode }
-    | { referenceUuid: string }
     | { problemUuid: string; submitNodeUuid?: string; throughUpdateUuid?: string }
   )
   currentUserUuid: string
@@ -107,9 +105,6 @@ export function GraphDetail({
   const [readingExprUuid, setReadingExprUuid] = useState<string | null>(
     externalFocus && 'nodeUuid' in externalFocus ? externalFocus.nodeUuid : null,
   )
-  const [selectedReferenceUuid, setSelectedReferenceUuid] = useState<string | null>(
-    externalFocus && 'referenceUuid' in externalFocus ? externalFocus.referenceUuid : null,
-  )
   const [readingProblemUuid, setReadingProblemUuid] = useState<string | null>(
     externalFocus && 'problemUuid' in externalFocus ? externalFocus.problemUuid : null,
   )
@@ -157,9 +152,9 @@ export function GraphDetail({
 
   useEffect(() => observeListEnd(
     exprEndRef.current,
-    active && !readingExprUuid && !selectedReferenceUuid && activeTab === 'expressions' && Boolean(hasMoreExpressions) && !fetchingMoreExpressions,
+    active && !readingExprUuid && activeTab === 'expressions' && Boolean(hasMoreExpressions) && !fetchingMoreExpressions,
     () => { void fetchMoreExpressions() },
-  ), [active, readingExprUuid, selectedReferenceUuid, activeTab, hasMoreExpressions, fetchingMoreExpressions, fetchMoreExpressions])
+  ), [active, readingExprUuid, activeTab, hasMoreExpressions, fetchingMoreExpressions, fetchMoreExpressions])
 
   const expressionItems = useMemo(() => {
     const seen = new Set<string>()
@@ -179,26 +174,15 @@ export function GraphDetail({
     [networkQuery.data, users],
   )
 
-  const networkCitations = networkQuery.data?.citations
-  const citationByReferenceKey = useMemo(() => {
-    const map = new Map<string, NonNullable<typeof networkCitations>[number]>()
-    for (const cite of networkCitations ?? []) {
-      map.set(`${cite.sourceExpressionUuid}:${cite.targetExpressionUuid}`, cite)
-    }
-    return map
-  }, [networkCitations])
-
-  const selectedCitation = selectedReferenceUuid ? citationByReferenceKey.get(selectedReferenceUuid) : undefined
-
   // 只在选中表达详情时高亮对应链路；在列表浏览时保持空数组，左图安静稳定不变。
   const highlightedPath = useMemo(() => {
-    if (!readingExprUuid || selectedReferenceUuid) return []
+    if (!readingExprUuid) return []
     const tip = networkGraph.actions.find((node) => node.uuid === readingExprUuid)
     if (!tip) return []
     const contextIds = getActionContextIds(networkGraph.actions, tip.uuid)
     const chain = networkGraph.actions.filter((node) => contextIds.has(node.uuid) && node.uuid !== tip.uuid)
     return [...chain, tip]
-  }, [networkGraph.actions, readingExprUuid, selectedReferenceUuid])
+  }, [networkGraph.actions, readingExprUuid])
 
   const expressionTotal = expressionsQuery.data?.pages[0]?.total ?? graph.expressionCount ?? expressionItems.length
   const participantUuids = useMemo(() => {
@@ -220,33 +204,25 @@ export function GraphDetail({
   }
 
   useLayoutEffect(() => {
-    if (!active || readingExprUuid || selectedReferenceUuid || readingProblemUuid) return
+    if (!active || readingExprUuid || readingProblemUuid) return
     const frame = requestAnimationFrame(() => {
       if (rightScrollRef.current) rightScrollRef.current.scrollTop = tabScroll.current[activeTab] ?? 0
     })
     return () => cancelAnimationFrame(frame)
-  }, [active, activeTab, readingExprUuid, selectedReferenceUuid, readingProblemUuid])
+  }, [active, activeTab, readingExprUuid, readingProblemUuid])
 
   useLayoutEffect(() => {
     if (!active || !externalFocus || externalFocus.requestId === handledExternalFocus.current) return
     handledExternalFocus.current = externalFocus.requestId
     if ('nodeUuid' in externalFocus) {
-      setSelectedReferenceUuid(null)
       setReadingProblemUuid(null)
       setProblemMeta(null)
       setReadingExprUuid(externalFocus.nodeUuid)
       setGraphExpanded(false)
       setFocusRequest((value) => value + 1)
-    } else if ('referenceUuid' in externalFocus) {
-      setReadingExprUuid(null)
-      setReadingProblemUuid(null)
-      setProblemMeta(null)
-      setSelectedReferenceUuid(externalFocus.referenceUuid)
-      setGraphExpanded(false)
     } else if ('problemUuid' in externalFocus) {
       setActiveTab('problems')
       setReadingExprUuid(null)
-      setSelectedReferenceUuid(null)
       setReadingProblemUuid(externalFocus.problemUuid)
       setProblemMeta({
         submitNodeUuid: externalFocus.submitNodeUuid,
@@ -257,10 +233,9 @@ export function GraphDetail({
   }, [active, externalFocus])
 
   const openExpressionDetail = (expressionUuid: string) => {
-    if (rightScrollRef.current && !readingExprUuid && !selectedReferenceUuid && !readingProblemUuid) {
+    if (rightScrollRef.current && !readingExprUuid && !readingProblemUuid) {
       tabScroll.current[activeTab] = rightScrollRef.current.scrollTop
     }
-    setSelectedReferenceUuid(null)
     setReadingProblemUuid(null)
     setProblemMeta(null)
     setReadingExprUuid(expressionUuid)
@@ -271,27 +246,12 @@ export function GraphDetail({
     })
   }
 
-  const openReferenceDetail = (referenceKey: string) => {
-    if (rightScrollRef.current && !readingExprUuid && !selectedReferenceUuid && !readingProblemUuid) {
-      tabScroll.current[activeTab] = rightScrollRef.current.scrollTop
-    }
-    setReadingExprUuid(null)
-    setReadingProblemUuid(null)
-    setProblemMeta(null)
-    setSelectedReferenceUuid(referenceKey)
-    setGraphExpanded(false)
-    requestAnimationFrame(() => {
-      if (rightScrollRef.current) rightScrollRef.current.scrollTop = 0
-    })
-  }
-
   const openProblemDetail = (problemUuid: string) => {
-    if (rightScrollRef.current && !readingExprUuid && !selectedReferenceUuid && !readingProblemUuid) {
+    if (rightScrollRef.current && !readingExprUuid && !readingProblemUuid) {
       tabScroll.current[activeTab] = rightScrollRef.current.scrollTop
     }
     setActiveTab('problems')
     setReadingExprUuid(null)
-    setSelectedReferenceUuid(null)
     setReadingProblemUuid(problemUuid)
     setProblemMeta(null)
     setGraphExpanded(false)
@@ -302,7 +262,6 @@ export function GraphDetail({
 
   const closeDetailToList = () => {
     setReadingExprUuid(null)
-    setSelectedReferenceUuid(null)
     setReadingProblemUuid(null)
     setProblemMeta(null)
   }
@@ -324,7 +283,7 @@ export function GraphDetail({
   }
 
   const isAuthenticated = Boolean(currentUserUuid)
-  const inDetailMode = Boolean(readingExprUuid || selectedCitation || readingProblemUuid)
+  const inDetailMode = Boolean(readingExprUuid || readingProblemUuid)
   const backToListLabel = activeTab === 'problems' ? '返回问题列表' : activeTab === 'expressions' ? '返回观点列表' : '返回列表'
 
   return (
@@ -380,7 +339,6 @@ export function GraphDetail({
               highlightedPath={highlightedPath}
               users={networkGraph.users}
               selectedId={readingExprUuid ?? undefined}
-              selectedReferenceUuid={selectedReferenceUuid ?? undefined}
               hoveredNodeUuid={!inDetailMode && activeTab === 'expressions' ? hoveredListExprUuid : null}
               background={background}
               active={active}
@@ -398,7 +356,6 @@ export function GraphDetail({
                 </button>
               )}
               onSelect={openExpressionDetail}
-              onSelectReference={openReferenceDetail}
               onClearHighlight={closeDetailToList}
             />
           )}
@@ -443,13 +400,7 @@ export function GraphDetail({
                     }}
                   />
                 )}
-                {selectedCitation && !readingExprUuid && (
-                  <GraphCitationEdgePane
-                    citation={selectedCitation}
-                    onOpenExpression={openExpressionDetail}
-                  />
-                )}
-                {readingProblemUuid && !readingExprUuid && !selectedCitation && (
+                {readingProblemUuid && !readingExprUuid && (
                   <ProblemDetail
                     key={readingProblemUuid}
                     embedded

@@ -27,7 +27,7 @@ export function ActionGraphLegend() {
         </span>
       </div>
       <p className="border-t border-line/70 pt-2 text-[11px] leading-5 text-muted/85">
-        拖拽空白处平移 · 滚轮缩放 · 点击节点或连线查看详情
+        拖拽空白处平移 · 滚轮缩放 · 点击节点看观点，悬浮连线看引用
       </p>
     </div>
   )

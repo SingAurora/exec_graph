@@ -22,7 +22,6 @@ type Props = {
   highlightedPath: ActionNode[]
   users: UserProfile[]
   selectedId?: string
-  selectedReferenceUuid?: string
   hoveredNodeUuid?: string | null
   background: GraphBackgroundPreferences
   active?: boolean
@@ -31,12 +30,11 @@ type Props = {
   detailsVisible?: boolean
   extraControls?: ReactNode
   onSelect: (id: string) => void
-  onSelectReference: (id: string) => void
   onClearHighlight: () => void
 }
 
 /** Cytoscape 引文节点图：虚线与徽标表示观点引用立场；React 管理交互节点、工具栏与左下角悬浮图例。 */
-export function ActionGraph({ actions, highlightedPath, users, selectedId, selectedReferenceUuid, hoveredNodeUuid = null, background, active = true, focusRequest = 0, locateRequest = 0, detailsVisible = true, extraControls, onSelect, onSelectReference, onClearHighlight }: Props) {
+export function ActionGraph({ actions, highlightedPath, users, selectedId, hoveredNodeUuid = null, background, active = true, focusRequest = 0, locateRequest = 0, detailsVisible = true, extraControls, onSelect, onClearHighlight }: Props) {
   const container = useRef<HTMLDivElement>(null)
   const targets = useRef<HTMLDivElement>(null)
   const graphRef = useRef<Core | null>(null)
@@ -48,14 +46,14 @@ export function ActionGraph({ actions, highlightedPath, users, selectedId, selec
   const [doubtMarkers, setDoubtMarkers] = useState<EdgeMarker[]>([])
   const locateTrigger = `${focusRequest}:${locateRequest}`
   const [locatePulse, setLocatePulse] = useState<{ id: string; seq: number } | null>(() => (
-    focusRequest + locateRequest > 0 && selectedId && !selectedReferenceUuid
+    focusRequest + locateRequest > 0 && selectedId
       ? { id: selectedId, seq: 1 }
       : null
   ))
   const [lastLocateTrigger, setLastLocateTrigger] = useState(locateTrigger)
   if (locateTrigger !== lastLocateTrigger) {
     setLastLocateTrigger(locateTrigger)
-    if (selectedId && !selectedReferenceUuid) {
+    if (selectedId) {
       setLocatePulse((prev) => ({ id: selectedId, seq: (prev?.seq ?? 0) + 1 }))
     }
   }
@@ -71,17 +69,13 @@ export function ActionGraph({ actions, highlightedPath, users, selectedId, selec
   const palette = useGraphPalette()
   const hoveredNode = hover?.kind === 'node' ? actions.find((node) => node.uuid === hover.id) : undefined
   const hoveredReference = hover?.kind === 'reference' ? referenceById.get(hover.id) : undefined
-  const selectedReference = useMemo(
-    () => (selectedReferenceUuid ? referenceById.get(selectedReferenceUuid) : undefined),
-    [referenceById, selectedReferenceUuid],
-  )
   const selectedNode = useMemo(
-    () => (!selectedReference && selectedId ? actions.find((node) => node.uuid === selectedId) : undefined),
-    [actions, selectedId, selectedReference],
+    () => (selectedId ? actions.find((node) => node.uuid === selectedId) : undefined),
+    [actions, selectedId],
   )
   const directSourceIds = useMemo(
-    () => new Set(selectedReference ? [selectedReference.source.uuid, selectedReference.target.uuid] : selectedNode ? getActionParentUuids(selectedNode) : []),
-    [selectedReference, selectedNode],
+    () => new Set(selectedNode ? getActionParentUuids(selectedNode) : []),
+    [selectedNode],
   )
   const directChildIds = useMemo(() => {
     const ids = new Set<string>()
@@ -103,11 +97,10 @@ export function ActionGraph({ actions, highlightedPath, users, selectedId, selec
     for (const reference of layout.references) {
       const inContext = highlightContext.has(reference.source.uuid) && highlightContext.has(reference.target.uuid)
       const isDirectLink = Boolean(selectedNode && (reference.target.uuid === selectedNode.uuid || reference.source.uuid === selectedNode.uuid))
-      const isSelectedRef = selectedReference?.uuid === reference.uuid
-      if (!inContext && !isDirectLink && !isSelectedRef) ids.add(reference.uuid)
+      if (!inContext && !isDirectLink) ids.add(reference.uuid)
     }
     return ids
-  }, [highlightContext, layout.references, selectedNode, selectedReference])
+  }, [highlightContext, layout.references, selectedNode])
 
   useEffect(() => {
     // Cytoscape 直接管理画布 DOM，放入 effect 创建；清理时销毁实例，避免重复监听和资源泄漏。
@@ -135,7 +128,7 @@ export function ActionGraph({ actions, highlightedPath, users, selectedId, selec
   }, [palette, layout])
 
   const { zoom, changeZoom, locate, fit } = useGraphViewport({ graphRef, container, targets, active,
-    focusId: selectedReferenceUuid ?? selectedId, selectionId: selectedReferenceUuid ?? selectedId,
+    focusId: selectedId, selectionId: selectedId,
     focusRequest, locateRequest, generation: layout, onMove: () => setHover(null) })
 
   useEffect(() => {
@@ -162,10 +155,9 @@ export function ActionGraph({ actions, highlightedPath, users, selectedId, selec
         if (selectedNode && (targetUuid === selectedNode.uuid || sourceUuid === selectedNode.uuid)) edge.addClass('related')
         if (outsideEdgeIds.has(edge.id())) edge.addClass('outside')
       })
-      const activeId = selectedReference?.uuid ?? selectedId
-      if (activeId) graph.getElementById(activeId).addClass('active')
+      if (selectedId) graph.getElementById(selectedId).addClass('active')
     })
-  }, [selectedId, selectedNode, selectedReference, directSourceIds, directChildIds, activeNodeIds, outsideEdgeIds, layout, palette, active, highlightedPath, highlightTip, highlightContext])
+  }, [selectedId, selectedNode, directSourceIds, directChildIds, activeNodeIds, outsideEdgeIds, layout, palette, active, highlightedPath, highlightTip, highlightContext])
 
   useEffect(() => {
     const graph = graphRef.current
@@ -195,7 +187,6 @@ export function ActionGraph({ actions, highlightedPath, users, selectedId, selec
   }
 
   function selectNode(id: string) { setHover(null); setLocatePulse(null); onSelect(id) }
-  function selectReference(id: string) { setHover(null); onSelectReference(id) }
   function locateNode(id?: string) {
     locate(id)
     if (id) setLocatePulse((prev) => ({ id, seq: (prev?.seq ?? 0) + 1 }))
@@ -253,8 +244,6 @@ export function ActionGraph({ actions, highlightedPath, users, selectedId, selec
           <svg className="action-graph-edge-targets" width={layout.width} height={layout.height}>
             {hitPaths.map((edge) => (
               <path key={edge.id} d={edge.path} tabIndex={0}
-                onClick={() => selectReference(edge.id)}
-                onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectReference(edge.id) } }}
                 onMouseEnter={(event) => showHover('reference', edge.id, event)} onMouseLeave={() => setHover(null)}
                 onFocus={(event) => showHover('reference', edge.id, event)} onBlur={() => setHover(null)} />
             ))}
@@ -292,7 +281,7 @@ export function ActionGraph({ actions, highlightedPath, users, selectedId, selec
                 citationTier={layout.citationTiers.get(node.uuid) ?? 0}
                 isHighlightTip={highlightTip?.uuid === node.uuid}
                 isListHovered={isListHovered}
-                selected={node.uuid === selectedId && !selectedReferenceUuid}
+                selected={node.uuid === selectedId}
                 locatePulseSeq={locatePulse?.id === node.uuid ? locatePulse.seq : 0}
                 outside={outside}
                 left={position.x}

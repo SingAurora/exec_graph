@@ -20,7 +20,7 @@
   .action-graph-surface { position: absolute; inset: 0; cursor: grab; }
   .action-graph-surface:active { cursor: grabbing; }
   .action-graph-edge-targets { position: absolute; inset: 0; max-width: none; overflow: visible; pointer-events: none; }
-  .action-graph-edge-targets > path { fill: none; stroke: transparent; stroke-width: 14px; pointer-events: stroke; cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; }
+  .action-graph-edge-targets > path { fill: none; stroke: transparent; stroke-width: 14px; pointer-events: stroke; cursor: default; outline: none; -webkit-tap-highlight-color: transparent; }
   /* SVG focus outlines can surround the entire curve bounds; trace the path instead. */
   .action-graph-edge-targets > path:focus, .action-graph-edge-targets > path:focus-visible { outline: none; }
   .action-graph-edge-targets > path:focus-visible { stroke: color-mix(in srgb, var(--signal) 12%, transparent); }
@@ -49,5 +49,5 @@
   }
   .action-graph-node-target:hover { background: color-mix(in srgb, var(--signal) 5%, transparent); }
   .action-graph-node-target:focus-visible { outline: 2px solid var(--signal); outline-offset: 3px; }
-  .action-graph-tooltip { position: fixed; z-index: 80; width: 320px; max-height: min(300px, calc(100dvh - 24px)); overflow: hidden; padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); box-shadow: var(--shadow); pointer-events: none; }
+  .action-graph-tooltip { position: fixed; z-index: 80; width: 320px; max-height: min(420px, calc(100dvh - 24px)); overflow: hidden; padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); box-shadow: var(--shadow); pointer-events: none; }
 }
