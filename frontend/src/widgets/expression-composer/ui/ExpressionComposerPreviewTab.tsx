@@ -11,7 +11,6 @@ type Props = {
   draftModel: string
   draftTitleLength: number
   draftMarkdownLength: number
-  onOpenChat: () => void
 }
 
 /** 写观点工作台「观点」Tab：全宽文章样式预览最终将发布的标题与正文，并展示字数与模型信息。 */
@@ -21,7 +20,6 @@ export function ExpressionComposerPreviewTab({
   draftModel,
   draftTitleLength,
   draftMarkdownLength,
-  onOpenChat,
 }: Props) {
   return (
     <div className="h-full overflow-y-auto overscroll-contain bg-paper px-6 py-6 thin-scroll" data-composer-preview>
@@ -49,19 +47,12 @@ export function ExpressionComposerPreviewTab({
         </article>
       ) : (
         <div className="grid h-full min-h-[240px] place-items-center text-center">
-          <div className="grid max-w-[360px] justify-items-center gap-2.5">
+          <div className="grid max-w-[340px] justify-items-center gap-2">
             <Lightbulb size={22} className="text-muted/70" />
-            <p className="text-sm font-medium text-ink">尚未生成观点预览</p>
+            <p className="text-sm font-medium text-ink">还没有生成观点</p>
             <p className="text-xs leading-6 text-muted">
-              先在「AI 对话」中输入你的核心主张并完成一轮推理，最终生成的标题与正文会呈现于此。
+              在「AI 对话」中聊出你的想法后，最终要发布的标题和正文会生成在这里。
             </p>
-            <button
-              type="button"
-              onClick={onOpenChat}
-              className="quiet-button mt-1 text-xs"
-            >
-              去 AI 对话
-            </button>
           </div>
         </div>
       )}

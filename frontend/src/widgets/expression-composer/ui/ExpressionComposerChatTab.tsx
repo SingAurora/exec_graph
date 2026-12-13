@@ -9,7 +9,6 @@ import type { SelectedProblemItem } from './ExpressionProblemPickerDialog'
 export type ProblemRuleStatus = 'none' | 'pending' | 'failed' | 'passed'
 
 type Props = {
-  expressionPrompt?: string
   selectedProblem: SelectedProblemItem | null
   problemRuleStatus: ProblemRuleStatus
   problemRuleFeedback: string
@@ -33,7 +32,6 @@ type Props = {
 
 /** 写观点工作台「AI 对话」Tab：用户提问靠右柔底气泡、AI 回复全宽无气泡 Markdown，底部固定一体式输入区。 */
 export function ExpressionComposerChatTab({
-  expressionPrompt,
   selectedProblem,
   problemRuleStatus,
   problemRuleFeedback,
@@ -64,6 +62,10 @@ export function ExpressionComposerChatTab({
   }, [lastMsgId, sending, problemRuleStatus])
 
   const problemRuleSummary = selectedProblem?.ruleText ? getMarkdownSummary(selectedProblem.ruleText) : ''
+  const hasAnyRelation = Boolean(selectedProblem) || selectedActionCount > 0 || selectedCitationCount > 0
+  const inputPlaceholder = messages.length === 0
+    ? (selectedProblem ? '围绕所选问题说说你的想法…' : '说说你的想法…')
+    : (problemRuleStatus === 'failed' ? '按规则反馈补充内容…' : '继续对话调整观点…')
 
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-paper" data-composer-chat>
@@ -120,16 +122,13 @@ export function ExpressionComposerChatTab({
           </div>
         )}
         {messages.length === 0 ? (
-          <div className="grid max-w-[620px] gap-3 py-2 text-sm leading-7 text-muted">
-            <p className="text-copy">
-              在下方输入你的核心主张或追问方向，AI 会结合已选的行动依据、引用观点与本引文图规范，帮你整理出可发布的观点正文。
+          <div className="grid max-w-[560px] gap-1.5 py-2 text-sm leading-7">
+            <p className="text-copy">说说你想表达的想法，AI 会帮你整理成一条观点。</p>
+            <p className="text-xs leading-6 text-muted">
+              {hasAnyRelation
+                ? '已选的关联内容会自动带入本轮对话。'
+                : '如需结合个人行动、引用观点或回应问题，可先在「关联」中挑选。'}
             </p>
-            {expressionPrompt?.trim() && (
-              <div className="rounded-xl border border-line/75 bg-surface px-4 py-3 text-xs leading-6 text-copy">
-                <span className="font-medium text-muted">本引文图规范：</span>
-                {expressionPrompt.trim()}
-              </div>
-            )}
           </div>
         ) : (
           <div className="grid gap-5">
@@ -218,15 +217,7 @@ export function ExpressionComposerChatTab({
               value={chatInput}
               disabled={sending}
               onChange={(e) => onChatInputChange(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-                  e.preventDefault()
-                  if (chatInput.trim() && !chatOverLimit && !sending && missingCitationOpinionCount === 0) {
-                    e.currentTarget.form?.requestSubmit()
-                  }
-                }
-              }}
-              placeholder={messages.length === 0 ? '输入你想表达的核心观点或论证方向（Enter 发送，Shift + Enter 换行）…' : '继续对话以微调结论、补充边界或调整表述…'}
+              placeholder={inputPlaceholder}
               className="min-h-12 max-h-36 w-full resize-none overflow-y-auto border-0 bg-transparent text-sm leading-6 text-ink outline-none"
             />
           </div>

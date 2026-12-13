@@ -365,7 +365,6 @@ export function ExpressionComposer({
 
           <TabsContent value="chat" keepMounted className="flex min-h-0 flex-1 flex-col">
             <ExpressionComposerChatTab
-              expressionPrompt={graph.expressionPrompt}
               selectedProblem={selectedProblem}
               problemRuleStatus={problemRuleStatus}
               problemRuleFeedback={problemRuleFeedback}
@@ -410,7 +409,6 @@ export function ExpressionComposer({
               draftModel={draftModel}
               draftTitleLength={draftTitleLength}
               draftMarkdownLength={draftMarkdownLength}
-              onOpenChat={() => setActiveTab('chat')}
             />
           </TabsContent>
         </TabsRoot>
