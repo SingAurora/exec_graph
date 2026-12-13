@@ -63,7 +63,7 @@ describe('ExpressionComposer standalone workbench', () => {
     expect(html).toContain('选择行动')
     expect(html).toContain('选择观点')
     expect(html).toContain('暂未关联行动依据')
-    expect(html).toContain('暂未引用他人观点')
+    expect(html).toContain('暂未引用观点')
     expect(html).not.toContain('快捷记行动')
     expect(html).toContain('尚未生成观点预览')
     expect(html).not.toContain('role="dialog"')
@@ -105,6 +105,17 @@ describe('ExpressionComposer standalone workbench', () => {
           opinion: '实测一致，去皮确实明显更顺滑。',
           createdAt: '2026-12-01T09:00:00+08:00',
         },
+        {
+          uuid: 'cit-self',
+          sourceExpressionUuid: 'expr-self-prev',
+          sourceTitle: '我自己的前序观点',
+          sourceMarkdownExcerpt: '先控制火候再放盐。',
+          sourceAuthor: { uuid: 'user-1', name: '乔', avatar: '' },
+          targetExpressionUuid: 'expr-1',
+          stance: 'doubt',
+          opinion: '会被强制替换为固定文案',
+          createdAt: '2026-12-01T09:05:00+08:00',
+        },
       ],
       citedBy: [],
       messages: [
@@ -123,12 +134,16 @@ describe('ExpressionComposer standalone workbench', () => {
 
     expect(html).toContain('修改观点')
     expect(html).toContain('确认更新观点')
-    expect(html).toContain('已关联：行动 1 · 引用 1')
+    expect(html).toContain('已关联：行动 1 · 引用 2')
     expect(html).toContain('data-selected-action="act-1"')
     expect(html).toContain('中小火慢熬对照')
     expect(html).toContain('data-selected-citation="expr-other"')
     expect(html).toContain('去皮番茄的汤底更顺滑')
     expect(html).toContain('实测一致，去皮确实明显更顺滑。')
+    expect(html).toContain('data-selected-citation="expr-self-prev"')
+    expect(html).toContain('data-self-citation-locked="true"')
+    expect(html).toContain('延续本人既有观点')
+    expect(html).not.toContain('会被强制替换为固定文案')
     expect(html).toContain('data-chat-side="right"')
     expect(html).toContain('data-chat-bubble="true"')
     expect(html).toContain('data-chat-side="left"')

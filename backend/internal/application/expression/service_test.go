@@ -8,6 +8,7 @@ import (
 	"time"
 
 	appgen "github.com/singaurora/exec-graph/backend/internal/application/generation"
+	"github.com/singaurora/exec-graph/backend/internal/shared/constants"
 	"github.com/singaurora/exec-graph/backend/internal/shared/fault"
 	"github.com/singaurora/exec-graph/backend/internal/shared/id"
 )
@@ -195,11 +196,11 @@ func (r *fakeExprRepo) LoadGraphNetwork(_ context.Context, _ string) ([]StoredEx
 	return nil, nil, nil
 }
 
-func TestExpressionGenerateCreateUpdateAndNoSelfCitation(t *testing.T) {
+func TestExpressionGenerateCreateUpdateAndSelfCitation(t *testing.T) {
 	repo := newFakeExprRepo()
 	ai := &fakeAI{
-		model:     "deepseek-reasoner",
-		replyJSON: `{"reply":"已结合你的晨跑实测和他人结论整理观点。","title":"热身延长 5 分钟可稳定前程心率","markdown":"结合实测数据，将动态热身从 3 分钟延长至 8 分钟后，前两公里心率波动下降明显。"}`,
+		model:     "deepseek-flash",
+		replyJSON: `{"reply":"已结合你的晨跑实测和既有观点整理新结论。","title":"热身延长 5 分钟可稳定前程心率","markdown":"结合实测数据，将动态热身从 3 分钟延长至 8 分钟后，前两公里心率波动下降明显。"}`,
 	}
 	svc := New(repo, ai)
 
@@ -215,18 +216,24 @@ func TestExpressionGenerateCreateUpdateAndNoSelfCitation(t *testing.T) {
 	repo.exprs[bobExprID] = StoredExpression{UUID: bobExprID, GraphUUID: graphID, AuthorUUID: bob, Title: "前程压配速比热身更关键", Markdown: "直接慢跑起速即可。"}
 	repo.exprs[aliceOwnExprID] = StoredExpression{UUID: aliceOwnExprID, GraphUUID: graphID, AuthorUUID: alice, Title: "我自己的旧表达", Markdown: "旧内容"}
 
-	// 禁止引用自己的表达
-	if _, err := svc.Generate(context.Background(), alice, GenerateInput{
+	// 允许引用自己的既有观点，但立场强制固定为 adopt 且理由固定为 SelfCitationFixedOpinion
+	selfGen, err := svc.Generate(context.Background(), alice, GenerateInput{
 		GraphUUID: graphID,
-		Citations: []CitationInput{{SourceExpressionUUID: aliceOwnExprID, Stance: "adopt"}},
-		Message:   "想引用我自己的旧表达",
-	}); err == nil {
-		t.Fatalf("expected self-citation to be rejected")
-	} else {
-		var fe *fault.Error
-		if !errors.As(err, &fe) || fe.Code != fault.Invalid {
-			t.Fatalf("expected invalid fault, got %v", err)
-		}
+		Citations: []CitationInput{{
+			SourceExpressionUUID: aliceOwnExprID,
+			Stance:               "reject",
+			Opinion:              "前端试图自定义自引理由",
+		}},
+		Message: "延续我之前的旧观点继续补充",
+	})
+	if err != nil {
+		t.Fatalf("expected self-citation to succeed, got %v", err)
+	}
+	if len(selfGen.Citations) != 1 || selfGen.Citations[0].Stance != "adopt" || selfGen.Citations[0].Opinion != constants.SelfCitationFixedOpinion {
+		t.Fatalf("expected self-citation to lock stance=adopt and fixed opinion, got %+v", selfGen.Citations)
+	}
+	if !strings.Contains(ai.lastMessages[0].Content, constants.SelfCitationFixedOpinion) {
+		t.Fatalf("expected AI prompt to receive fixed self-citation opinion")
 	}
 
 	// 正常三前提生成 + 发布
@@ -247,6 +254,21 @@ func TestExpressionGenerateCreateUpdateAndNoSelfCitation(t *testing.T) {
 	created, err := svc.Create(context.Background(), alice, CreateInput{GenerationUUID: gen.GenerationUUID})
 	if err != nil || created.Version != 1 || created.Title != "热身延长 5 分钟可稳定前程心率" {
 		t.Fatalf("create failed: %+v, %v", created, err)
+	}
+
+	// 仍禁止引用当前正在修改的观点自身
+	if _, err := svc.Generate(context.Background(), alice, GenerateInput{
+		GraphUUID:      graphID,
+		ExpressionUUID: created.UUID,
+		Citations:      []CitationInput{{SourceExpressionUUID: created.UUID, Stance: "adopt"}},
+		Message:        "试图引用自身",
+	}); err == nil {
+		t.Fatalf("expected citing current expression itself to be rejected")
+	} else {
+		var fe *fault.Error
+		if !errors.As(err, &fe) || fe.Code != fault.Invalid {
+			t.Fatalf("expected invalid fault, got %v", err)
+		}
 	}
 
 	// 继续对话修改

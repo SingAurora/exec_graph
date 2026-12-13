@@ -213,9 +213,11 @@ func (s *Service) Create(ctx context.Context, userUUID string, input CreateInput
 	if gen.ExpressionUUID != nil && *gen.ExpressionUUID != "" {
 		return ExpressionView{}, fault.New(fault.Invalid, "该生成记录用于修改已有观点，请调用更新接口")
 	}
-	if _, _, err := s.validateCitations(ctx, gen.GraphUUID, userUUID, nil, gen.Citations); err != nil {
+	cleanCites, _, err := s.validateCitations(ctx, gen.GraphUUID, userUUID, nil, gen.Citations)
+	if err != nil {
 		return ExpressionView{}, err
 	}
+	gen.Citations = cleanCites
 	created, err := s.repo.ConfirmCreate(ctx, gen, userUUID)
 	if err != nil {
 		return ExpressionView{}, err
@@ -257,9 +259,11 @@ func (s *Service) Update(ctx context.Context, userUUID string, input UpdateInput
 	if existing.GraphUUID != gen.GraphUUID {
 		return ExpressionView{}, fault.New(fault.Invalid, "生成记录与观点所属引文图不一致")
 	}
-	if _, _, err := s.validateCitations(ctx, existing.GraphUUID, userUUID, &existing, gen.Citations); err != nil {
+	cleanCites, _, err := s.validateCitations(ctx, existing.GraphUUID, userUUID, &existing, gen.Citations)
+	if err != nil {
 		return ExpressionView{}, err
 	}
+	gen.Citations = cleanCites
 	updated, err := s.repo.ConfirmUpdate(ctx, input.ExpressionUUID, userUUID, input.Version, gen)
 	if err != nil {
 		return ExpressionView{}, err
@@ -348,7 +352,7 @@ func (s *Service) validateCitations(ctx context.Context, graphUUID, authorUUID s
 		sourceIDs = append(sourceIDs, src)
 	}
 	if len(clean) > maxExpressionCites {
-		return nil, nil, fault.New(fault.Invalid, "单条观点最多引用 20 条他人观点")
+		return nil, nil, fault.New(fault.Invalid, "单条观点最多引用 20 条观点")
 	}
 	found, err := s.repo.FindExpressionsByUUIDs(ctx, graphUUID, sourceIDs)
 	if err != nil {
@@ -359,13 +363,14 @@ func (s *Service) validateCitations(ctx context.Context, graphUUID, authorUUID s
 		byID[f.UUID] = f
 	}
 	premises := make([]CitationPremise, 0, len(clean))
-	for _, item := range clean {
-		src, ok := byID[item.SourceExpressionUUID]
+	for i := range clean {
+		src, ok := byID[clean[i].SourceExpressionUUID]
 		if !ok {
 			return nil, nil, fault.New(fault.Invalid, "只能引用本引文图内已存在的观点")
 		}
 		if src.AuthorUUID == authorUUID {
-			return nil, nil, fault.New(fault.Invalid, "暂不支持引用自己的观点，请引用他人的观点")
+			clean[i].Stance = "adopt"
+			clean[i].Opinion = constants.SelfCitationFixedOpinion
 		}
 		if existing != nil {
 			hasCycle, err := s.repo.HasCitationPath(ctx, graphUUID, existing.UUID, src.UUID)
@@ -376,8 +381,8 @@ func (s *Service) validateCitations(ctx context.Context, graphUUID, authorUUID s
 				return nil, nil, fault.New(fault.Invalid, "引用关系不能形成循环")
 			}
 		}
-		src.Stance = item.Stance
-		src.Opinion = item.Opinion
+		src.Stance = clean[i].Stance
+		src.Opinion = clean[i].Opinion
 		premises = append(premises, src)
 	}
 	return clean, premises, nil

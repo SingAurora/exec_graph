@@ -1,5 +1,8 @@
-import { Footprints, Link2, Plus, X } from 'lucide-react'
-import { EXPRESSION_CITATION_OPINION_LIMIT } from '../../../entities/expression/model/limits'
+import { Footprints, Link2, Lock, Plus, X } from 'lucide-react'
+import {
+  EXPRESSION_CITATION_OPINION_LIMIT,
+  SELF_CITATION_FIXED_OPINION,
+} from '../../../entities/expression/model/limits'
 import type {
   CitationInput,
   EvidenceActionView,
@@ -126,7 +129,7 @@ export function ExpressionComposerRelationsTab({
 
           {selectedCitations.length === 0 ? (
             <p className="rounded-xl border border-dashed border-line bg-surface/50 px-4 py-6 text-center text-xs leading-6 text-muted">
-              暂未引用他人观点，点击右上角「选择观点」从本引文图中挑选。
+              暂未引用观点，点击右上角「选择观点」从本引文图中挑选。
             </p>
           ) : (
             <div className="grid gap-2.5">
@@ -134,6 +137,7 @@ export function ExpressionComposerRelationsTab({
                 <div
                   key={item.sourceExpressionUuid}
                   data-selected-citation={item.sourceExpressionUuid}
+                  data-self-citation-locked={item.isSelf ? 'true' : undefined}
                   className="rounded-xl border border-line/80 bg-surface"
                 >
                   <div className="flex items-start gap-3 px-4 py-3">
@@ -142,8 +146,13 @@ export function ExpressionComposerRelationsTab({
                         <span className="min-w-0 truncate text-sm font-medium leading-6 text-ink">
                           {item.sourceTitle || '观点'}
                         </span>
-                        {item.sourceAuthorName && (
-                          <span className="shrink-0 text-xs text-muted">{item.sourceAuthorName}</span>
+                        {(item.isSelf || item.sourceAuthorName) && (
+                          <span className="inline-flex shrink-0 items-center gap-1.5 text-xs text-muted">
+                            {item.isSelf && (
+                              <span className="rounded bg-soft px-1.5 py-0.5 text-[10px] font-medium text-signal">本人</span>
+                            )}
+                            {item.sourceAuthorName}
+                          </span>
                         )}
                       </div>
                       {item.sourceSummary && (
@@ -161,28 +170,40 @@ export function ExpressionComposerRelationsTab({
                   </div>
 
                   <div className="border-t border-line/60 px-4 py-3">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <div className="flex shrink-0 items-center gap-1.5">
-                        {stanceOptions.map((opt) => (
-                          <button
-                            key={opt.value}
-                            type="button"
-                            onClick={() => onUpdateCitation(item.sourceExpressionUuid, { stance: opt.value })}
-                            className={`cursor-pointer rounded-full border px-2.5 py-0.5 text-xs font-medium transition ${item.stance === opt.value ? opt.activeCls : 'border-line bg-paper text-muted hover:text-ink'}`}
-                          >
-                            {opt.label}
-                          </button>
-                        ))}
+                    {item.isSelf ? (
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="inline-flex shrink-0 items-center rounded-full border border-adopt/50 bg-adopt/12 px-2.5 py-0.5 text-xs font-medium text-adopt">
+                          认可
+                        </span>
+                        <span className="inline-flex h-8 min-w-[200px] flex-1 items-center gap-1.5 rounded-lg border border-line/70 bg-soft/60 px-3 text-xs text-muted select-none">
+                          <Lock size={12} className="shrink-0 opacity-75" />
+                          <span className="truncate">{SELF_CITATION_FIXED_OPINION}</span>
+                        </span>
                       </div>
-                      <input
-                        type="text"
-                        maxLength={EXPRESSION_CITATION_OPINION_LIMIT}
-                        value={item.opinion ?? ''}
-                        onChange={(e) => onUpdateCitation(item.sourceExpressionUuid, { opinion: e.target.value })}
-                        placeholder="补充引用理由（选填，最多 256 字）"
-                        className="h-8 min-w-[200px] flex-1 rounded-lg border border-line bg-paper px-3 text-xs text-ink outline-none transition focus:border-signal"
-                      />
-                    </div>
+                    ) : (
+                      <div className="flex flex-wrap items-center gap-2">
+                        <div className="flex shrink-0 items-center gap-1.5">
+                          {stanceOptions.map((opt) => (
+                            <button
+                              key={opt.value}
+                              type="button"
+                              onClick={() => onUpdateCitation(item.sourceExpressionUuid, { stance: opt.value })}
+                              className={`cursor-pointer rounded-full border px-2.5 py-0.5 text-xs font-medium transition ${item.stance === opt.value ? opt.activeCls : 'border-line bg-paper text-muted hover:text-ink'}`}
+                            >
+                              {opt.label}
+                            </button>
+                          ))}
+                        </div>
+                        <input
+                          type="text"
+                          maxLength={EXPRESSION_CITATION_OPINION_LIMIT}
+                          value={item.opinion ?? ''}
+                          onChange={(e) => onUpdateCitation(item.sourceExpressionUuid, { opinion: e.target.value })}
+                          placeholder="补充引用理由（选填，最多 256 字）"
+                          className="h-8 min-w-[200px] flex-1 rounded-lg border border-line bg-paper px-3 text-xs text-ink outline-none transition focus:border-signal"
+                        />
+                      </div>
+                    )}
                   </div>
                 </div>
               ))}

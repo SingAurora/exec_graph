@@ -145,9 +145,9 @@ func (r *Repository) ListFollowingCitations(ctx context.Context, userUUID string
 		Joins("INNER JOIN expressions AS se ON se.uuid = ec.source_expression_uuid AND se.deleted_at IS NULL").
 		Joins("INNER JOIN expressions AS te ON te.uuid = ec.target_expression_uuid AND te.deleted_at IS NULL").
 		Where(`(
-			se.author_uuid = ?
+			(se.author_uuid = ? AND te.author_uuid <> ?)
 			OR te.author_uuid IN (SELECT followed_user_uuid FROM user_follows WHERE follower_uuid = ?)
-		)`, userUUID, userUUID)
+		)`, userUUID, userUUID, userUUID)
 	var total int64
 	if err := base.Count(&total).Error; err != nil {
 		return nil, 0, err

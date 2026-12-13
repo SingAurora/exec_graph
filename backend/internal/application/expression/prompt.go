@@ -11,7 +11,7 @@ import (
 	"github.com/singaurora/exec-graph/backend/internal/shared/fault"
 )
 
-const defaultVenuePrompt = "围绕真实行动依据和所引用的他人观点展开严谨推演，先厘清前提与边界，再给出清晰可核验的结论；禁止编造未提供的行动事实。"
+const defaultVenuePrompt = "围绕真实行动依据和所引用的观点展开严谨推演，先厘清前提与边界，再给出清晰可核验的结论；禁止编造未提供的行动事实。"
 
 type aiJSONOutput struct {
 	Reply    string `json:"reply"`
@@ -42,7 +42,7 @@ func buildPromptMessages(
 	sys.WriteString(venuePrompt)
 	sys.WriteString("\n\n2. 作者选用的个人行动依据（客观事实，不可虚构）：\n")
 	if len(actions) == 0 {
-		sys.WriteString("（本轮未勾选个人行动依据，请基于引用的他人观点与作者对话进行严谨综述或分析，不要虚构实测经历。）\n")
+		sys.WriteString("（本轮未勾选个人行动依据，请基于引用的观点与作者对话进行严谨综述或分析，不要虚构实测经历。）\n")
 	} else {
 		for i, act := range actions {
 			sys.WriteString(fmt.Sprintf("- [行动 %d] ", i+1))
@@ -52,9 +52,9 @@ func buildPromptMessages(
 			sys.WriteString(strings.TrimSpace(act.Markdown) + "\n")
 		}
 	}
-	sys.WriteString("\n3. 作者引用的本引文图他人观点：\n")
+	sys.WriteString("\n3. 作者引用的本引文图观点：\n")
 	if len(citations) == 0 {
-		sys.WriteString("（本轮未引用其他人的观点。）\n")
+		sys.WriteString("（本轮未引用其他观点。）\n")
 	} else {
 		for i, cit := range citations {
 			sys.WriteString(fmt.Sprintf("- [引用 %d] 作者：%s｜立场：%s", i+1, cit.AuthorName, stanceLabel(cit.Stance)))

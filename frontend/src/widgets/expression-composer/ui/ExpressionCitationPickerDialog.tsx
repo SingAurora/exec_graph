@@ -2,6 +2,7 @@ import { Check, Search, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { readGraphExpressions } from '../../../entities/expression/api/expressions'
+import { SELF_CITATION_FIXED_OPINION } from '../../../entities/expression/model/limits'
 import type { CitationInput, ExpressionView } from '../../../entities/expression/model/types'
 import { getMarkdownSummary } from '../../../shared/lib/markdownSummary'
 import { Dialog } from '../../../shared/ui/dialog/Dialog'
@@ -11,6 +12,7 @@ export type SelectedCitationItem = CitationInput & {
   sourceTitle: string
   sourceSummary: string
   sourceAuthorName: string
+  isSelf: boolean
 }
 
 type Props = {
@@ -66,9 +68,9 @@ export function ExpressionCitationPickerDialog({
     enabled: open && Boolean(graphUuid),
   })
 
-  // 禁止自引，只展示本引文图内其他作者的观点。
+  // 允许引用本人及他人的既有观点，仅排除当前正在编辑的观点自身。
   const items = (query.data?.pages.flatMap((page) => page.items) ?? []).filter(
-    (expr) => expr.authorUuid !== currentUserUuid && expr.uuid !== excludeExpressionUuid,
+    (expr) => expr.uuid !== excludeExpressionUuid,
   )
   const selectedIds = new Set(draft.map((c) => c.sourceExpressionUuid))
 
@@ -80,15 +82,17 @@ export function ExpressionCitationPickerDialog({
       const existing = selectedCitations.find((item) => item.sourceExpressionUuid === expr.uuid)
       if (existing) return [...curr, existing]
       const summary = getMarkdownSummary(expr.markdown)
+      const isSelf = expr.authorUuid === currentUserUuid
       return [
         ...curr,
         {
           sourceExpressionUuid: expr.uuid,
           stance: 'adopt',
-          opinion: '',
+          opinion: isSelf ? SELF_CITATION_FIXED_OPINION : '',
           sourceTitle: expr.title || summary.slice(0, 32) || '观点',
           sourceSummary: summary,
           sourceAuthorName: expr.author?.name || expr.authorUuid,
+          isSelf,
         },
       ]
     })
@@ -99,7 +103,7 @@ export function ExpressionCitationPickerDialog({
       open={open}
       onOpenChange={onOpenChange}
       title="选择引用观点"
-      description="从当前引文图的他人观点中搜索并勾选需要引用的观点。"
+      description="从当前引文图的观点中搜索并勾选需要引用的观点。"
       className="max-w-[600px]"
     >
       <div className="mt-4 flex flex-col gap-3.5" data-citation-picker-dialog>
@@ -109,7 +113,7 @@ export function ExpressionCitationPickerDialog({
             type="text"
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
-            placeholder="搜索本引文图他人观点标题或正文…"
+            placeholder="搜索本引文图观点标题或正文…"
             className="min-w-0 flex-1 border-0 bg-transparent text-sm text-ink outline-none"
           />
           {keyword && (
@@ -143,12 +147,13 @@ export function ExpressionCitationPickerDialog({
             </div>
           ) : items.length === 0 ? (
             <div className="grid min-h-[180px] place-items-center text-center text-xs text-muted">
-              {debouncedKeyword ? `未找到与「${debouncedKeyword}」相关的他人观点` : '当前引文图暂无其他作者的观点可供引用'}
+              {debouncedKeyword ? `未找到与「${debouncedKeyword}」相关的观点` : '当前引文图暂无可供引用的观点'}
             </div>
           ) : (
             <div className="grid gap-2">
               {items.map((expr) => {
                 const checked = selectedIds.has(expr.uuid)
+                const isSelf = expr.authorUuid === currentUserUuid
                 const summary = getMarkdownSummary(expr.markdown)
                 return (
                   <button
@@ -166,7 +171,10 @@ export function ExpressionCitationPickerDialog({
                         <span className="min-w-0 truncate text-sm font-medium leading-5 text-ink">
                           {expr.title || summary.slice(0, 32) || '观点'}
                         </span>
-                        <span className="shrink-0 text-xs text-muted">
+                        <span className="inline-flex shrink-0 items-center gap-1.5 text-xs text-muted">
+                          {isSelf && (
+                            <span className="rounded bg-soft px-1.5 py-0.5 text-[10px] font-medium text-signal">本人</span>
+                          )}
                           {expr.author?.name || expr.authorUuid}
                         </span>
                       </div>

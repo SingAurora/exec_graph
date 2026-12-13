@@ -13,6 +13,7 @@ import {
   EXPRESSION_CHAT_MESSAGE_LIMIT,
   EXPRESSION_MARKDOWN_LIMIT,
   EXPRESSION_TITLE_LIMIT,
+  SELF_CITATION_FIXED_OPINION,
 } from '../../../entities/expression/model/limits'
 import type {
   CitationInput,
@@ -46,14 +47,16 @@ type Props = {
   onPublished: (expr: ExpressionView) => void
 }
 
-function toSelectedCitation(c: ExpressionCitationView): SelectedCitationItem {
+function toSelectedCitation(c: ExpressionCitationView, currentUserUuid: string): SelectedCitationItem {
+  const isSelf = Boolean(currentUserUuid && c.sourceAuthor?.uuid === currentUserUuid)
   return {
     sourceExpressionUuid: c.sourceExpressionUuid,
-    stance: c.stance,
-    opinion: c.opinion,
+    stance: isSelf ? 'adopt' : c.stance,
+    opinion: isSelf ? SELF_CITATION_FIXED_OPINION : c.opinion,
     sourceTitle: c.sourceTitle || '观点',
     sourceSummary: c.sourceMarkdownExcerpt ?? '',
     sourceAuthorName: c.sourceAuthor?.name ?? '',
+    isSelf,
   }
 }
 
@@ -83,7 +86,7 @@ export function ExpressionComposer({
     () => revising?.evidenceActions ?? [],
   )
   const [selectedCitations, setSelectedCitations] = useState<SelectedCitationItem[]>(
-    () => revising?.citations.map(toSelectedCitation) ?? [],
+    () => revising?.citations.map((c) => toSelectedCitation(c, currentUserUuid)) ?? [],
   )
   const [conversationUuid, setConversationUuid] = useState<string | undefined>(
     () => revising?.conversationUuid || undefined,
@@ -102,13 +105,13 @@ export function ExpressionComposer({
     if (!revising || hydratedRef.current === revising.uuid) return
     hydratedRef.current = revising.uuid
     setSelectedActions(revising.evidenceActions)
-    setSelectedCitations(revising.citations.map(toSelectedCitation))
+    setSelectedCitations(revising.citations.map((c) => toSelectedCitation(c, currentUserUuid)))
     setConversationUuid(revising.conversationUuid || undefined)
     setMessages(revising.messages)
     setDraftTitle(revising.title)
     setDraftMarkdown(revising.markdown)
     setDraftModel(revising.model)
-  }, [revising])
+  }, [revising, currentUserUuid])
 
   const removeAction = (uuid: string) => {
     setSelectedActions((curr) => curr.filter((a) => a.uuid !== uuid))
@@ -119,7 +122,10 @@ export function ExpressionComposer({
   }
 
   const updateCitation = (sourceUuid: string, patch: Partial<CitationInput>) => {
-    setSelectedCitations((curr) => curr.map((c) => (c.sourceExpressionUuid === sourceUuid ? { ...c, ...patch } : c)))
+    setSelectedCitations((curr) => curr.map((c) => {
+      if (c.sourceExpressionUuid !== sourceUuid || c.isSelf) return c
+      return { ...c, ...patch }
+    }))
   }
 
   const generateMutation = useMutation({
