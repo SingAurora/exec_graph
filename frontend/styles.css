@@ -138,6 +138,12 @@
   .workspace-chat-input::-webkit-scrollbar-track { background: transparent; }
   .workspace-chat-input::-webkit-scrollbar-thumb { border-radius: 999px; background: var(--line); }
   .workspace-chat-input::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+  /* 独立列表滚动区：负右边距把细滚动条推入留白区，保持正文与页头严格右对齐且不撑宽页面。 */
+  .list-scroll { margin-right: -16px; padding-right: 16px; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+  .list-scroll::-webkit-scrollbar { width: 6px; }
+  .list-scroll::-webkit-scrollbar-track { background: transparent; }
+  .list-scroll::-webkit-scrollbar-thumb { border-radius: 999px; background: var(--line); }
+  .list-scroll::-webkit-scrollbar-thumb:hover { background: var(--muted); }
   /* 摘要最多显示三行，超出的内容截断；不会改变原始正文。 */
   .post-summary-clamp { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
   /* 个人时间线摘要最多两行，末尾省略号。 */

@@ -143,7 +143,7 @@ describe('Discovery layout and tabs', () => {
     expect(html).toContain('没有更多了')
     // 顶部筛选栏固定在列表滚动容器之外，左侧列表独立滚动且不依赖整页 sticky
     const searchPos = html.indexOf('placeholder="搜索观点标题或正文"')
-    const listScrollPos = html.indexOf('min-h-0 min-w-0 overflow-y-auto overscroll-contain')
+    const listScrollPos = html.indexOf('min-h-0 min-w-0 overflow-y-auto overscroll-contain list-scroll')
     const exprPos = html.indexOf('表达标题 1')
     expect(searchPos).toBeGreaterThan(-1)
     expect(listScrollPos).toBeGreaterThan(searchPos)

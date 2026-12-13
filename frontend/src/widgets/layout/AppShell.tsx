@@ -102,9 +102,9 @@ export function AppShell({
         // 两栏布局：左侧固定导航，右侧为主内容区；全站保持统一的左右宽度，引文图详情、写观点、发现页与关注页锁定视口高度以支持内部列表滚动。
         <div
             className={'relative isolate mx-auto grid w-[min(1360px,calc(100%-72px))] grid-cols-[224px_minmax(0,1040px)] gap-[52px] max-[1000px]:w-[min(960px,calc(100%-48px))] max-[1000px]:grid-cols-[190px_minmax(0,1fr)] max-[1000px]:gap-[36px] ' + (isWorkbenchFullHeightView
-                ? 'h-dvh min-h-[600px] overflow-hidden max-[1000px]:h-auto max-[1000px]:min-h-screen max-[1000px]:overflow-visible'
+                ? 'h-dvh min-h-[600px] overflow-y-clip max-[1000px]:h-auto max-[1000px]:min-h-screen max-[1000px]:overflow-visible'
                 : isListFullHeightView
-                    ? 'h-dvh min-h-[600px] overflow-hidden max-[800px]:h-auto max-[800px]:min-h-screen max-[800px]:overflow-visible'
+                    ? 'h-dvh min-h-[600px] overflow-y-clip max-[800px]:h-auto max-[800px]:min-h-screen max-[800px]:overflow-visible'
                     : 'min-h-screen')}>
             <AppBackdrop/>
             {/* ── 左侧栏：品牌、全局导航、资料与账户操作 ── */}
@@ -137,9 +137,9 @@ export function AppShell({
             </aside>
             {/* ── 主内容区 ── */}
             <main className={'relative min-w-0 pt-[30px] ' + (isWorkbenchFullHeightView
-                ? 'flex h-full min-h-0 flex-col overflow-hidden pb-4 max-[1000px]:h-auto max-[1000px]:overflow-visible'
+                ? 'flex h-full min-h-0 flex-col overflow-y-clip pb-4 max-[1000px]:h-auto max-[1000px]:overflow-visible'
                 : isListFullHeightView
-                    ? 'flex h-full min-h-0 flex-col overflow-hidden pb-0 max-[800px]:h-auto max-[800px]:overflow-visible max-[800px]:pb-20'
+                    ? 'flex h-full min-h-0 flex-col overflow-y-clip pb-0 max-[800px]:h-auto max-[800px]:overflow-visible max-[800px]:pb-20'
                     : 'pb-20')} id="top">
                 {activeView === 'graph' && backAction && <GraphBackButton action={backAction}/>}
                 {activeView !== 'graph' && activeView !== 'publish' && activeView !== 'action-create' && activeView !== 'expression-compose' &&

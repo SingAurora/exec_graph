@@ -327,7 +327,7 @@ export function GraphDetail({
   const inDetailMode = Boolean(readingExprUuid || selectedCitation || readingProblemUuid)
 
   return (
-    <section className="flex h-full min-h-0 flex-col overflow-hidden max-[1000px]:h-auto max-[1000px]:overflow-visible">
+    <section className="flex h-full min-h-0 flex-col overflow-y-clip max-[1000px]:h-auto max-[1000px]:overflow-visible">
       <div className="shrink-0">
         <GraphHeader
           graph={graph}
@@ -393,10 +393,10 @@ export function GraphDetail({
         {/* 右侧独立滚动内容区（3 个 Tab 或点击后的详情） */}
         <div
           hidden={graphExpanded}
-          className="flex min-h-0 min-w-0 flex-col overflow-hidden max-[960px]:overflow-visible"
+          className="flex min-h-0 min-w-0 flex-col overflow-y-clip max-[960px]:overflow-visible"
         >
           {inDetailMode ? (
-            <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+            <div className="flex min-h-0 flex-1 flex-col overflow-y-clip">
               {readingExprUuid && (
                 <>
                   <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line/70 pb-3">
@@ -414,7 +414,7 @@ export function GraphDetail({
                       定位节点
                     </button>
                   </div>
-                  <div ref={rightScrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain pt-4 pr-1 pb-6">
+                  <div ref={rightScrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain list-scroll pt-4 pb-6 max-[960px]:mr-0 max-[960px]:pr-0">
                     <ExpressionDetailBody
                       key={readingExprUuid}
                       expressionUuid={readingExprUuid}
@@ -431,7 +431,7 @@ export function GraphDetail({
                 </>
               )}
               {selectedCitation && !readingExprUuid && (
-                <div ref={rightScrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1 pb-6">
+                <div ref={rightScrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain list-scroll pb-6 max-[960px]:mr-0 max-[960px]:pr-0">
                   <GraphCitationEdgePane
                     citation={selectedCitation}
                     onBack={closeDetailToList}
@@ -447,7 +447,7 @@ export function GraphDetail({
                       返回列表
                     </button>
                   </div>
-                  <div ref={rightScrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain pt-4 pr-1 pb-6">
+                  <div ref={rightScrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain list-scroll pt-4 pb-6 max-[960px]:mr-0 max-[960px]:pr-0">
                     <ProblemDetail
                       key={readingProblemUuid}
                       embedded
@@ -483,7 +483,7 @@ export function GraphDetail({
             <TabsRoot
               value={activeTab}
               onValueChange={(value) => switchTab(value as GraphTab)}
-              className="flex min-h-0 flex-1 flex-col overflow-hidden"
+              className="flex min-h-0 flex-1 flex-col overflow-y-clip"
             >
               <div className="shrink-0 bg-paper pb-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -565,7 +565,7 @@ export function GraphDetail({
                 )}
               </div>
 
-              <div ref={rightScrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1 pb-6">
+              <div ref={rightScrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain list-scroll pb-6 max-[960px]:mr-0 max-[960px]:pr-0">
                 <TabsContent value="expressions" keepMounted>
                   {tabSearch.submitted.expressions && !expressionsQuery.isLoading && (
                     <p className="pb-2 text-xs leading-5 text-muted">找到 {expressionTotal} 条观点</p>

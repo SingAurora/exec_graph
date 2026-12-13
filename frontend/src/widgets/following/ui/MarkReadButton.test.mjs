@@ -330,7 +330,7 @@ describe('MarkReadButton', () => {
     ))
     expect(followingHtml).not.toContain('overflow-y-auto overscroll-contain pr-2')
     const readAllPos = followingHtml.indexOf('全部已读')
-    const scrollPos = followingHtml.indexOf('overflow-y-auto overscroll-contain')
+    const scrollPos = followingHtml.indexOf('overflow-y-auto overscroll-contain list-scroll')
     const panelPos = followingHtml.indexOf('outline-none data-[state=inactive]:hidden')
     expect(readAllPos).toBeGreaterThan(-1)
     expect(scrollPos).toBeGreaterThan(readAllPos)

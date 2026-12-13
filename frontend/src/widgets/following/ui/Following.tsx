@@ -203,11 +203,11 @@ export function Following({ scope, active, initialTab = 'expressions', sources: 
     : state.isError ? <p className="empty-state">{(state.error as Error)?.message ?? '加载失败'}</p> : null
 
   return (
-    <section className="flex min-h-0 flex-1 flex-col overflow-hidden max-[800px]:h-auto max-[800px]:overflow-visible">
+    <section className="flex min-h-0 flex-1 flex-col overflow-y-clip max-[800px]:h-auto max-[800px]:overflow-visible">
       <TabsRoot
         value={tab}
         onValueChange={(value) => switchTab(value as FollowingTab)}
-        className="flex min-h-0 flex-1 flex-col overflow-hidden max-[800px]:overflow-visible"
+        className="flex min-h-0 flex-1 flex-col overflow-y-clip max-[800px]:overflow-visible"
       >
         <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 bg-paper pt-[23px] pb-1.5">
           <TabsList showDivider={false} compact>
@@ -219,7 +219,7 @@ export function Following({ scope, active, initialTab = 'expressions', sources: 
           </TabsList>
           {currentNotificationType && <button className="text-button text-xs" type="button" disabled={readAll.isPending || !currentUnread} onClick={handleReadAll}>全部已读</button>}
         </div>
-        <div ref={contentRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain max-[800px]:overflow-visible">
+        <div ref={contentRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain list-scroll max-[800px]:mr-0 max-[800px]:overflow-visible max-[800px]:pr-0">
       <TabsContent value="expressions" keepMounted className="pt-2">
         {loading(expressions) ?? (visibleExpressionNodes.length > 0 ? (
           <div>

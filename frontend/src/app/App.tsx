@@ -396,7 +396,7 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
       </div>
       <div
         hidden={route !== 'home'}
-        className={route === 'home' ? 'flex min-h-0 flex-1 flex-col overflow-hidden max-[800px]:overflow-visible' : undefined}
+        className={route === 'home' ? 'flex min-h-0 flex-1 flex-col overflow-y-clip max-[800px]:overflow-visible' : undefined}
       >
         <FeedPage
           actions={actions} graphs={graphs} users={users} active={route === 'home'} remoteFeed
@@ -414,7 +414,7 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
       )}
       <div
         hidden={route !== 'following'}
-        className={route === 'following' ? 'flex min-h-0 flex-1 flex-col overflow-hidden max-[800px]:overflow-visible' : undefined}
+        className={route === 'following' ? 'flex min-h-0 flex-1 flex-col overflow-y-clip max-[800px]:overflow-visible' : undefined}
       >
         <FollowingPage
           scope={profile.uuid} sources={sources} active={route === 'following'}
@@ -432,7 +432,7 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
       {selectedGraph && (
         <div
           hidden={route !== 'graph'}
-          className={route === 'graph' ? 'flex min-h-0 flex-1 flex-col overflow-hidden max-[1000px]:overflow-visible' : undefined}
+          className={route === 'graph' ? 'flex min-h-0 flex-1 flex-col overflow-y-clip max-[1000px]:overflow-visible' : undefined}
         >
           <GraphPage
             key={selectedGraph.uuid} active={route === 'graph'} graph={selectedGraph}

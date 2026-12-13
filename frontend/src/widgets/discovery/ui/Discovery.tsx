@@ -219,11 +219,11 @@ export function Discovery({
   }
 
   return (
-    <section className="flex min-h-0 flex-1 flex-col overflow-hidden max-[800px]:h-auto max-[800px]:overflow-visible">
+    <section className="flex min-h-0 flex-1 flex-col overflow-y-clip max-[800px]:h-auto max-[800px]:overflow-visible">
       <TabsRoot
         value={tab}
         onValueChange={(value) => switchTab(value as DiscoveryTab)}
-        className="flex min-h-0 flex-1 flex-col overflow-hidden max-[800px]:overflow-visible"
+        className="flex min-h-0 flex-1 flex-col overflow-y-clip max-[800px]:overflow-visible"
       >
         <div
           className={compactTop
@@ -272,10 +272,10 @@ export function Discovery({
           </div>
         </div>
         <div className={showAside
-          ? 'mt-1 grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_276px] grid-rows-[minmax(0,1fr)] gap-7 overflow-hidden max-[800px]:grid-cols-1 max-[800px]:grid-rows-none max-[800px]:overflow-visible'
-          : 'mt-1 grid min-h-0 flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)] overflow-hidden max-[800px]:grid-rows-none max-[800px]:overflow-visible'}
+          ? 'mt-1 grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_276px] grid-rows-[minmax(0,1fr)] gap-7 overflow-y-clip max-[800px]:grid-cols-1 max-[800px]:grid-rows-none max-[800px]:overflow-visible'
+          : 'mt-1 grid min-h-0 flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)] overflow-y-clip max-[800px]:grid-rows-none max-[800px]:overflow-visible'}
         >
-          <div ref={listScrollRef} className="min-h-0 min-w-0 overflow-y-auto overscroll-contain max-[800px]:overflow-visible">
+          <div ref={listScrollRef} className="min-h-0 min-w-0 overflow-y-auto overscroll-contain list-scroll max-[800px]:mr-0 max-[800px]:overflow-visible max-[800px]:pr-0">
             {tab === 'expressions' && submittedQuery && !isLoading && <p className="mt-1 px-1 text-xs leading-5 text-muted">找到 {expressionTotal} 条观点</p>}
             {tab === 'problems' && submittedProblemQuery && !problemsLoading && <p className="mt-1 px-1 text-xs leading-5 text-muted">找到 {problemTotal} 个问题</p>}
             <TabsContent value="expressions" keepMounted>
@@ -324,7 +324,7 @@ export function Discovery({
             </TabsContent>
           </div>
           {showAside && (
-            <aside className="flex min-h-0 min-w-0 flex-col gap-4 overflow-y-auto overscroll-contain pt-2 pb-6 max-[800px]:overflow-visible max-[800px]:pt-4">
+            <aside className="flex min-h-0 min-w-0 flex-col gap-4 overflow-y-auto overscroll-contain list-scroll pt-2 pb-6 max-[800px]:mr-0 max-[800px]:overflow-visible max-[800px]:pt-4 max-[800px]:pr-0">
               <RecentGraphsAside items={graphActivities} active={active} remote={remoteFeed} onOpen={onOpenGraph} />
               <RecentUsersAside items={localRecentUsers} active={active} remote={remoteFeed} />
             </aside>
