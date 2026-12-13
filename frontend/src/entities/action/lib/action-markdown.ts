@@ -53,6 +53,7 @@ export type MarkdownFormatResult = {
 }
 
 const markdownAssetImagePattern = /!\[[^[\]\r\n]*\]\(asset:([0-9a-fA-F-]{36})\)/g
+const uploadingPlaceholderPattern = /!\[[^[\]\r\n]*\]\(uploading:([a-zA-Z0-9_-]+)\)/g
 const genericImageNames = new Set(['image', 'img', 'photo', 'picture', 'screenshot', 'paste', 'pasted', 'action-image'])
 
 function isHttpUrl(value: string): boolean {
@@ -311,6 +312,115 @@ export function insertMarkdownImages(
     nextValue: result.nextValue,
     selectionStart: result.selectionStart,
     selectionEnd: result.selectionStart,
+  }
+}
+
+/** 生成单张图片上传中的行内 Markdown 占位锚点。 */
+export function formatUploadingImagePlaceholder(alt: string, token: string): string {
+  const cleanAlt = alt.replace(/[\r\n[\]]/g, ' ').trim() || '配图'
+  return `![上传中：${cleanAlt}…](uploading:${token})`
+}
+
+/** 统计正文中仍未完成的图片上传占位锚点数量。 */
+export function countUploadingImagePlaceholders(markdown: string): number {
+  return Array.from(markdown.matchAll(uploadingPlaceholderPattern)).length
+}
+
+/** 选图/粘贴/拖拽后立即在光标处插入上传占位锚点，让用户立刻看到反馈并可继续编辑正文。 */
+export function insertUploadingImagePlaceholders(
+  value: string,
+  rawStart: number,
+  rawEnd: number,
+  entries: { alt: string; token: string }[],
+): MarkdownFormatResult {
+  const [start, end] = clampSelection(value, rawStart, rawEnd)
+  if (entries.length === 0) {
+    return { nextValue: value, selectionStart: start, selectionEnd: end }
+  }
+  const body = entries.map((entry) => formatUploadingImagePlaceholder(entry.alt, entry.token)).join('\n\n')
+  const result = insertBlock(value, start, end, body, body.length, 0)
+  return {
+    nextValue: result.nextValue,
+    selectionStart: result.selectionStart,
+    selectionEnd: result.selectionStart,
+  }
+}
+
+function adjustCursorAfterRangeEdit(pos: number, rangeStart: number, rangeEnd: number, replacementLength: number): number {
+  if (pos <= rangeStart) return pos
+  if (pos >= rangeEnd) return pos + (replacementLength - (rangeEnd - rangeStart))
+  return rangeStart + replacementLength
+}
+
+function findUploadingTokenRange(value: string, token: string): [number, number] | null {
+  for (const match of value.matchAll(uploadingPlaceholderPattern)) {
+    if (match[1] !== token || match.index === undefined) continue
+    return [match.index, match.index + match[0].length]
+  }
+  return null
+}
+
+/** 上传完成后将对应占位锚点原地替换为真实图片语法，并按差值平移用户当前光标，不干扰正在输入的文字。 */
+export function replaceUploadingImagePlaceholder(
+  value: string,
+  token: string,
+  entry: { alt: string; assetUuid: string },
+  cursorStart: number,
+  cursorEnd: number,
+): MarkdownFormatResult & { found: boolean } {
+  const range = findUploadingTokenRange(value, token)
+  if (!range) {
+    return { found: false, nextValue: value, selectionStart: cursorStart, selectionEnd: cursorEnd }
+  }
+  const [matchStart, matchEnd] = range
+  const cleanAlt = entry.alt.replace(/[\r\n[\]]/g, ' ').trim() || '配图'
+  const snippet = `![${cleanAlt}](asset:${entry.assetUuid})`
+  const nextValue = value.slice(0, matchStart) + snippet + value.slice(matchEnd)
+  return {
+    found: true,
+    nextValue,
+    selectionStart: adjustCursorAfterRangeEdit(cursorStart, matchStart, matchEnd, snippet.length),
+    selectionEnd: adjustCursorAfterRangeEdit(cursorEnd, matchStart, matchEnd, snippet.length),
+  }
+}
+
+/** 上传失败时清理对应占位锚点及多余换行，并同步修正当前光标位置。 */
+export function removeUploadingImagePlaceholder(
+  value: string,
+  token: string,
+  cursorStart: number,
+  cursorEnd: number,
+): MarkdownFormatResult & { found: boolean } {
+  const range = findUploadingTokenRange(value, token)
+  if (!range) {
+    return { found: false, nextValue: value, selectionStart: cursorStart, selectionEnd: cursorEnd }
+  }
+  let [removeStart, removeEnd] = range
+  let replacement = ''
+  const hasDoubleBefore = removeStart >= 2 && value.slice(removeStart - 2, removeStart) === '\n\n'
+  const hasDoubleAfter = value.slice(removeEnd, removeEnd + 2) === '\n\n'
+  const hasNewlineBefore = removeStart >= 1 && value[removeStart - 1] === '\n'
+  const hasNewlineAfter = value[removeEnd] === '\n'
+  if (hasDoubleBefore && hasDoubleAfter) {
+    removeStart -= 2
+  } else if (hasNewlineBefore && hasNewlineAfter) {
+    removeStart -= 1
+    replacement = ''
+  } else if (removeStart === 0 && hasDoubleAfter) {
+    removeEnd += 2
+  } else if (removeStart === 0 && hasNewlineAfter) {
+    removeEnd += 1
+  } else if (removeEnd === value.length && hasDoubleBefore) {
+    removeStart -= 2
+  } else if (removeEnd === value.length && hasNewlineBefore) {
+    removeStart -= 1
+  }
+  const nextValue = value.slice(0, removeStart) + replacement + value.slice(removeEnd)
+  return {
+    found: true,
+    nextValue,
+    selectionStart: adjustCursorAfterRangeEdit(cursorStart, removeStart, removeEnd, replacement.length),
+    selectionEnd: adjustCursorAfterRangeEdit(cursorEnd, removeStart, removeEnd, replacement.length),
   }
 }
 

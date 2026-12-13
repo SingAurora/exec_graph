@@ -10,6 +10,7 @@ import {
   List,
   ListOrdered,
   ListTodo,
+  Loader2,
   Minus,
   Pencil,
   Quote,
@@ -22,9 +23,12 @@ import { Fragment, useEffect, useMemo, useRef, useState, type ClipboardEvent, ty
 import {
   applyMarkdownFormat,
   applyMarkdownUrlPaste,
+  countUploadingImagePlaceholders,
   defaultActionImageAlt,
   extractReferencedAssetUuids,
-  insertMarkdownImages,
+  insertUploadingImagePlaceholders,
+  removeUploadingImagePlaceholder,
+  replaceUploadingImagePlaceholder,
   resolveActionPreviewImages,
   type MarkdownFormatAction,
   type MarkdownFormatResult,
@@ -135,12 +139,14 @@ export function PersonalActionMarkdownBox({
   const [uploadedImages, setUploadedImages] = useState<PostImage[]>([])
   const [localImageUrls, setLocalImageUrls] = useState<Record<string, string>>({})
   const [uploading, setUploading] = useState(false)
+  const [uploadProgress, setUploadProgress] = useState<{ current: number; total: number } | null>(null)
   const [dragging, setDragging] = useState(false)
   const [imageError, setImageError] = useState('')
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const imageInputRef = useRef<HTMLInputElement>(null)
   const latestMarkdownRef = useRef(markdown)
   const localUrlsRef = useRef<string[]>([])
+  const uploadTokenSeqRef = useRef(0)
 
   useEffect(() => {
     latestMarkdownRef.current = markdown
@@ -164,9 +170,10 @@ export function PersonalActionMarkdownBox({
   const trimmedMarkdown = markdown.trim()
   const count = [...trimmedMarkdown].length
   const overLimit = count > ACTION_CONTENT_LIMIT
+  const uploadingPlaceholderCount = useMemo(() => countUploadingImagePlaceholders(markdown), [markdown])
   const imageOverLimit = referencedAssetUuids.length > ACTION_IMAGE_LIMIT
   const isDirty = trimmedTitle !== initialTitle.trim() || trimmedMarkdown !== initialMarkdown.trim()
-  const canSave = isDirty && !titleEmpty && trimmedMarkdown.length > 0 && !overLimit && !imageOverLimit && !uploading && !saving
+  const canSave = isDirty && !titleEmpty && trimmedMarkdown.length > 0 && !overLimit && !imageOverLimit && !uploading && uploadingPlaceholderCount === 0 && !saving
 
   const applyEditResult = (element: HTMLTextAreaElement | null, result: MarkdownFormatResult) => {
     latestMarkdownRef.current = result.nextValue
@@ -192,25 +199,53 @@ export function PersonalActionMarkdownBox({
       setImageError('仅支持图片文件')
       return
     }
-    const remainingSlots = ACTION_IMAGE_LIMIT - extractReferencedAssetUuids(latestMarkdownRef.current).length
+    const activePlaceholders = countUploadingImagePlaceholders(latestMarkdownRef.current)
+    const remainingSlots = ACTION_IMAGE_LIMIT - extractReferencedAssetUuids(latestMarkdownRef.current).length - activePlaceholders
     if (remainingSlots <= 0) {
       setImageError(`行动配图最多支持 ${ACTION_IMAGE_LIMIT} 张`)
       return
     }
     const queue = imageFiles.slice(0, remainingSlots)
     const truncatedByLimit = imageFiles.length > remainingSlots
+    const errors: string[] = []
+    const validQueue: { file: File; alt: string; token: string }[] = []
+
+    for (const file of queue) {
+      if (file.size > imageUploadLimits.actionImage) {
+        errors.push(`「${file.name || '图片'}」超过 ${formatMegabytes(imageUploadLimits.actionImage)} 上限`)
+        continue
+      }
+      uploadTokenSeqRef.current += 1
+      validQueue.push({
+        file,
+        alt: defaultActionImageAlt(file.name),
+        token: `e${uploadTokenSeqRef.current}`,
+      })
+    }
+
+    if (validQueue.length === 0) {
+      if (truncatedByLimit) errors.push(`已达 ${ACTION_IMAGE_LIMIT} 张配图上限，超出部分未上传`)
+      if (errors.length > 0) setImageError(errors.join('；'))
+      return
+    }
+
     const element = textareaRef.current
-    let selectionStart = element?.selectionStart ?? latestMarkdownRef.current.length
-    let selectionEnd = element?.selectionEnd ?? selectionStart
+    const initStart = element?.selectionStart ?? latestMarkdownRef.current.length
+    const initEnd = element?.selectionEnd ?? initStart
+    const placeholderResult = insertUploadingImagePlaceholders(
+      latestMarkdownRef.current,
+      initStart,
+      initEnd,
+      validQueue.map(({ alt, token }) => ({ alt, token })),
+    )
+    applyEditResult(element, placeholderResult)
 
     setUploading(true)
-    const errors: string[] = []
+    setUploadProgress({ current: 1, total: validQueue.length })
     try {
-      for (const file of queue) {
-        if (file.size > imageUploadLimits.actionImage) {
-          errors.push(`「${file.name || '图片'}」超过 ${formatMegabytes(imageUploadLimits.actionImage)} 上限`)
-          continue
-        }
+      for (let idx = 0; idx < validQueue.length; idx += 1) {
+        const { file, alt, token } = validQueue[idx]
+        setUploadProgress({ current: idx + 1, total: validQueue.length })
         try {
           const blob = await compressImageFile(file, {
             maxWidth: 1600,
@@ -222,13 +257,43 @@ export function PersonalActionMarkdownBox({
           const objectUrl = URL.createObjectURL(blob)
           localUrlsRef.current.push(objectUrl)
           setLocalImageUrls((current) => ({ ...current, [asset.url]: objectUrl }))
-          const alt = defaultActionImageAlt(file.name)
-          const result = insertMarkdownImages(latestMarkdownRef.current, selectionStart, selectionEnd, [{ alt, assetUuid: asset.assetUuid }])
-          selectionStart = result.selectionStart
-          selectionEnd = result.selectionEnd
-          setUploadedImages((current) => [...current, { assetUuid: asset.assetUuid, url: asset.url, alt }])
-          applyEditResult(element, result)
+
+          const activeEl = textareaRef.current
+          const liveStart = activeEl?.selectionStart ?? latestMarkdownRef.current.length
+          const liveEnd = activeEl?.selectionEnd ?? liveStart
+          const wasFocused = Boolean(activeEl && document.activeElement === activeEl)
+          const replaced = replaceUploadingImagePlaceholder(
+            latestMarkdownRef.current,
+            token,
+            { alt, assetUuid: asset.assetUuid },
+            liveStart,
+            liveEnd,
+          )
+          if (replaced.found) {
+            latestMarkdownRef.current = replaced.nextValue
+            setMarkdown(replaced.nextValue)
+            setUploadedImages((current) => [...current, { assetUuid: asset.assetUuid, url: asset.url, alt }])
+            if (wasFocused && activeEl) {
+              requestAnimationFrame(() => {
+                activeEl.setSelectionRange(replaced.selectionStart, replaced.selectionEnd)
+              })
+            }
+          }
         } catch (cause) {
+          const activeEl = textareaRef.current
+          const liveStart = activeEl?.selectionStart ?? latestMarkdownRef.current.length
+          const liveEnd = activeEl?.selectionEnd ?? liveStart
+          const wasFocused = Boolean(activeEl && document.activeElement === activeEl)
+          const removed = removeUploadingImagePlaceholder(latestMarkdownRef.current, token, liveStart, liveEnd)
+          if (removed.found) {
+            latestMarkdownRef.current = removed.nextValue
+            setMarkdown(removed.nextValue)
+            if (wasFocused && activeEl) {
+              requestAnimationFrame(() => {
+                activeEl.setSelectionRange(removed.selectionStart, removed.selectionEnd)
+              })
+            }
+          }
           errors.push(cause instanceof Error ? cause.message : `「${file.name || '图片'}」上传失败`)
         }
       }
@@ -236,6 +301,7 @@ export function PersonalActionMarkdownBox({
       if (errors.length > 0) setImageError(errors.join('；'))
     } finally {
       setUploading(false)
+      setUploadProgress(null)
     }
   }
 
@@ -397,12 +463,12 @@ export function PersonalActionMarkdownBox({
           {renderFormatGroup(codeActionGroup)}
           <button
             type="button"
-            title={`上传图片（支持粘贴截图或拖拽，最多 ${ACTION_IMAGE_LIMIT} 张）`}
+            title={uploading ? '正在上传图片…' : `上传图片（支持粘贴截图或拖拽，最多 ${ACTION_IMAGE_LIMIT} 张）`}
             disabled={saving || uploading || referencedAssetUuids.length >= ACTION_IMAGE_LIMIT}
             onClick={() => imageInputRef.current?.click()}
             className="inline-grid size-7 cursor-pointer place-items-center rounded border-0 bg-transparent text-muted transition hover:bg-soft hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
           >
-            <ImagePlus size={15} />
+            {uploading ? <Loader2 size={15} className="animate-spin text-signal" /> : <ImagePlus size={15} />}
           </button>
           {renderFormatGroup(structureTailGroup)}
           <input
@@ -445,13 +511,25 @@ export function PersonalActionMarkdownBox({
             className="block min-h-[360px] w-full resize-y border-0 bg-transparent px-4 py-3.5 text-sm leading-7 text-ink outline-none"
             value={markdown}
             disabled={saving}
-            onChange={(event) => setMarkdown(event.target.value)}
+            onChange={(event) => {
+              latestMarkdownRef.current = event.target.value
+              setMarkdown(event.target.value)
+            }}
             onKeyDown={handleTextareaKeyDown}
             onPaste={handleTextareaPaste}
             placeholder="写下这次行动的过程、观察与结果…"
           />
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line/70 bg-paper/50 px-4 py-2 text-[11px] text-muted">
-            <span>{dragging ? '松开鼠标即可上传图片并插入正文' : `支持直接粘贴截图、拖拽图片或点击工具栏图片按钮上传（最多 ${ACTION_IMAGE_LIMIT} 张）`}</span>
+            {uploading ? (
+              <span className="inline-flex items-center gap-1.5 font-medium text-signal">
+                <Loader2 size={12} className="animate-spin" />
+                {uploadProgress && uploadProgress.total > 1
+                  ? `正在上传图片（${uploadProgress.current}/${uploadProgress.total}）…，可继续编辑正文，完成后自动替换占位`
+                  : '正在上传图片…，可继续编辑正文，完成后自动替换占位'}
+              </span>
+            ) : (
+              <span>{dragging ? '松开鼠标即可上传图片并插入正文' : `支持粘贴截图或拖拽上传图片（最多 ${ACTION_IMAGE_LIMIT} 张）`}</span>
+            )}
           </div>
         </div>
       ) : (

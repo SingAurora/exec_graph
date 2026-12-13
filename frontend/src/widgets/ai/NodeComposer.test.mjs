@@ -10,10 +10,14 @@ import { PersonalActionComposer } from './PersonalActionComposer.tsx'
 import {
   applyMarkdownFormat,
   applyMarkdownUrlPaste,
+  countUploadingImagePlaceholders,
   defaultActionImageAlt,
   extractReferencedAssetUuids,
   insertMarkdownImages,
+  insertUploadingImagePlaceholders,
   isActionComposerDraft,
+  removeUploadingImagePlaceholder,
+  replaceUploadingImagePlaceholder,
   resolveActionPreviewImages,
 } from '../../entities/action/lib/action-markdown.ts'
 import { NodeComposer } from './NodeComposer.tsx'
@@ -308,5 +312,49 @@ describe('direct node composer & markdown workbench', () => {
     expect(cardPos).toBeGreaterThan(-1)
     expect(titleInputPos).toBeGreaterThan(cardPos)
     expect(textareaPos).toBeGreaterThan(titleInputPos)
+  })
+
+  test('inline upload placeholders survive concurrent edits, swap in place without disrupting cursor, and clean up on failure', () => {
+    // 1. 在段落末尾插入上传占位锚点
+    const inserted = insertUploadingImagePlaceholders('第一段观察', 5, 5, [{ alt: '现场图', token: 'u1' }])
+    expect(inserted.nextValue).toBe('第一段观察\n![上传中：现场图…](uploading:u1)')
+    expect(countUploadingImagePlaceholders(inserted.nextValue)).toBe(1)
+
+    // 2. 上传期间用户在占位前补字、又在占位后继续打字，光标停在末尾
+    const editedWhileUploading = '前置补充：' + inserted.nextValue + '\n继续记录下一步实验'
+    const liveCursorAtEnd = editedWhileUploading.length
+    const swappedAfter = replaceUploadingImagePlaceholder(
+      editedWhileUploading,
+      'u1',
+      { alt: '现场图', assetUuid: imgOne },
+      liveCursorAtEnd,
+      liveCursorAtEnd,
+    )
+    expect(swappedAfter.found).toBe(true)
+    expect(swappedAfter.nextValue).toBe(`前置补充：第一段观察\n![现场图](asset:${imgOne})\n继续记录下一步实验`)
+    expect(swappedAfter.selectionStart).toBe(swappedAfter.nextValue.length)
+    expect(swappedAfter.selectionEnd).toBe(swappedAfter.nextValue.length)
+
+    // 3. 若光标停在占位前方，替换后光标保持原位不动
+    const swappedBefore = replaceUploadingImagePlaceholder(
+      editedWhileUploading,
+      'u1',
+      { alt: '现场图', assetUuid: imgOne },
+      3,
+      3,
+    )
+    expect(swappedBefore.selectionStart).toBe(3)
+    expect(swappedBefore.selectionEnd).toBe(3)
+
+    // 4. 若用户上传期间手动删掉了占位，不强行插回
+    const userDeleted = replaceUploadingImagePlaceholder('用户已删除占位', 'u1', { alt: '现场图', assetUuid: imgOne }, 4, 4)
+    expect(userDeleted.found).toBe(false)
+    expect(userDeleted.nextValue).toBe('用户已删除占位')
+
+    // 5. 上传失败时移除占位并清理多余换行，光标同步前移
+    const removed = removeUploadingImagePlaceholder(editedWhileUploading, 'u1', liveCursorAtEnd, liveCursorAtEnd)
+    expect(removed.found).toBe(true)
+    expect(removed.nextValue).toBe('前置补充：第一段观察\n继续记录下一步实验')
+    expect(removed.selectionStart).toBe(removed.nextValue.length)
   })
 })

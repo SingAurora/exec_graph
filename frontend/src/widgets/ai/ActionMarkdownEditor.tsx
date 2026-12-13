@@ -12,6 +12,7 @@ import {
   List,
   ListOrdered,
   ListTodo,
+  Loader2,
   Minus,
   Pencil,
   Quote,
@@ -31,10 +32,13 @@ import { MarkdownContent } from '../../shared/ui/MarkdownContent'
 import {
   applyMarkdownFormat,
   applyMarkdownUrlPaste,
+  countUploadingImagePlaceholders,
   defaultActionImageAlt,
   extractReferencedAssetUuids,
-  insertMarkdownImages,
+  insertUploadingImagePlaceholders,
   isActionComposerDraft,
+  removeUploadingImagePlaceholder,
+  replaceUploadingImagePlaceholder,
   resolveActionPreviewImages,
   type ActionComposerDraft,
   type ActionEditorView,
@@ -171,6 +175,7 @@ export function ActionMarkdownEditor({
   const [view, setView] = useState<ActionEditorView>(defaultView)
   const [publishing, setPublishing] = useState(false)
   const [uploading, setUploading] = useState(false)
+  const [uploadProgress, setUploadProgress] = useState<{ current: number; total: number } | null>(null)
   const [dragging, setDragging] = useState(false)
   const [imageError, setImageError] = useState('')
   const [error, setError] = useState('')
@@ -178,6 +183,7 @@ export function ActionMarkdownEditor({
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const imageInputRef = useRef<HTMLInputElement>(null)
   const localUrlsRef = useRef<string[]>([])
+  const uploadTokenSeqRef = useRef(0)
 
   useEffect(() => () => {
     for (const url of localUrlsRef.current) {
@@ -207,9 +213,10 @@ export function ActionMarkdownEditor({
   const trimmed = markdown.trim()
   const count = [...trimmed].length
   const overLimit = count > ACTION_CONTENT_LIMIT
+  const uploadingPlaceholderCount = useMemo(() => countUploadingImagePlaceholders(markdown), [markdown])
   const imageOverLimit = referencedAssetUuids.length > ACTION_IMAGE_LIMIT
   const changed = trimmed !== initialMarkdown.trim()
-  const valid = draft.ready && trimmed.length > 0 && !overLimit && !imageOverLimit && !uploading && (!requireChange || changed) && !submitDisabled
+  const valid = draft.ready && trimmed.length > 0 && !overLimit && !imageOverLimit && !uploading && uploadingPlaceholderCount === 0 && (!requireChange || changed) && !submitDisabled
 
   const draftImageSignature = draftImages
     .map((image) => image.assetUuid ?? '')
@@ -268,25 +275,54 @@ export function ActionMarkdownEditor({
       return
     }
     const currentReferenced = extractReferencedAssetUuids(latestDraftRef.current.markdown)
-    const remainingSlots = ACTION_IMAGE_LIMIT - currentReferenced.length
+    const activePlaceholders = countUploadingImagePlaceholders(latestDraftRef.current.markdown)
+    const remainingSlots = ACTION_IMAGE_LIMIT - currentReferenced.length - activePlaceholders
     if (remainingSlots <= 0) {
       setImageError(`行动配图最多支持 ${ACTION_IMAGE_LIMIT} 张`)
       return
     }
     const queue = imageFiles.slice(0, remainingSlots)
     const truncatedByLimit = imageFiles.length > remainingSlots
+    const errors: string[] = []
+    const validQueue: { file: File; alt: string; token: string }[] = []
+
+    for (const file of queue) {
+      if (file.size > imageUploadLimits.actionImage) {
+        errors.push(`「${file.name || '图片'}」超过 ${formatMegabytes(imageUploadLimits.actionImage)} 上限`)
+        continue
+      }
+      uploadTokenSeqRef.current += 1
+      validQueue.push({
+        file,
+        alt: defaultActionImageAlt(file.name),
+        token: `u${uploadTokenSeqRef.current}`,
+      })
+    }
+
+    if (validQueue.length === 0) {
+      if (truncatedByLimit) errors.push(`已达 ${ACTION_IMAGE_LIMIT} 张配图上限，超出部分未上传`)
+      if (errors.length > 0) setImageError(errors.join('；'))
+      return
+    }
+
+    // 选图/粘贴/拖拽瞬间在当前光标插入占位锚点，用户可立刻看到上传反馈并继续编辑任意位置。
     const element = textareaRef.current
-    let selectionStart = element?.selectionStart ?? latestDraftRef.current.markdown.length
-    let selectionEnd = element?.selectionEnd ?? selectionStart
+    const initStart = element?.selectionStart ?? latestDraftRef.current.markdown.length
+    const initEnd = element?.selectionEnd ?? initStart
+    const placeholderResult = insertUploadingImagePlaceholders(
+      latestDraftRef.current.markdown,
+      initStart,
+      initEnd,
+      validQueue.map(({ alt, token }) => ({ alt, token })),
+    )
+    applyEditResult(element, placeholderResult)
 
     setUploading(true)
-    const errors: string[] = []
+    setUploadProgress({ current: 1, total: validQueue.length })
     try {
-      for (const file of queue) {
-        if (file.size > imageUploadLimits.actionImage) {
-          errors.push(`「${file.name || '图片'}」超过 ${formatMegabytes(imageUploadLimits.actionImage)} 上限`)
-          continue
-        }
+      for (let idx = 0; idx < validQueue.length; idx += 1) {
+        const { file, alt, token } = validQueue[idx]
+        setUploadProgress({ current: idx + 1, total: validQueue.length })
         try {
           const blob = await compressImageFile(file, {
             maxWidth: 1600,
@@ -298,14 +334,41 @@ export function ActionMarkdownEditor({
           const objectUrl = URL.createObjectURL(blob)
           localUrlsRef.current.push(objectUrl)
           setLocalImageUrls((current) => ({ ...current, [asset.url]: objectUrl }))
-          const alt = defaultActionImageAlt(file.name)
-          const current = latestDraftRef.current
-          const result = insertMarkdownImages(current.markdown, selectionStart, selectionEnd, [{ alt, assetUuid: asset.assetUuid }])
-          selectionStart = result.selectionStart
-          selectionEnd = result.selectionEnd
-          const nextImages = [...(current.images ?? []), { assetUuid: asset.assetUuid, url: asset.url, alt }]
-          applyEditResult(element, result, nextImages)
+
+          const activeEl = textareaRef.current
+          const liveStart = activeEl?.selectionStart ?? latestDraftRef.current.markdown.length
+          const liveEnd = activeEl?.selectionEnd ?? liveStart
+          const wasFocused = Boolean(activeEl && document.activeElement === activeEl)
+          const replaced = replaceUploadingImagePlaceholder(
+            latestDraftRef.current.markdown,
+            token,
+            { alt, assetUuid: asset.assetUuid },
+            liveStart,
+            liveEnd,
+          )
+          if (replaced.found) {
+            const nextImages = [...(latestDraftRef.current.images ?? []), { assetUuid: asset.assetUuid, url: asset.url, alt }]
+            commitDraft(replaced.nextValue, nextImages)
+            if (wasFocused && activeEl) {
+              requestAnimationFrame(() => {
+                activeEl.setSelectionRange(replaced.selectionStart, replaced.selectionEnd)
+              })
+            }
+          }
         } catch (cause) {
+          const activeEl = textareaRef.current
+          const liveStart = activeEl?.selectionStart ?? latestDraftRef.current.markdown.length
+          const liveEnd = activeEl?.selectionEnd ?? liveStart
+          const wasFocused = Boolean(activeEl && document.activeElement === activeEl)
+          const removed = removeUploadingImagePlaceholder(latestDraftRef.current.markdown, token, liveStart, liveEnd)
+          if (removed.found) {
+            commitDraft(removed.nextValue)
+            if (wasFocused && activeEl) {
+              requestAnimationFrame(() => {
+                activeEl.setSelectionRange(removed.selectionStart, removed.selectionEnd)
+              })
+            }
+          }
           errors.push(cause instanceof Error ? cause.message : `「${file.name || '图片'}」上传失败`)
         }
       }
@@ -317,6 +380,7 @@ export function ActionMarkdownEditor({
       }
     } finally {
       setUploading(false)
+      setUploadProgress(null)
     }
   }
 
@@ -456,12 +520,12 @@ export function ActionMarkdownEditor({
               {renderFormatGroup(activeCodeGroup)}
               <button
                 type="button"
-                title={`上传图片（支持粘贴截图或拖拽，最多 ${ACTION_IMAGE_LIMIT} 张）`}
+                title={uploading ? '正在上传图片…' : `上传图片（支持粘贴截图或拖拽，最多 ${ACTION_IMAGE_LIMIT} 张）`}
                 disabled={view === 'preview' || !draft.ready || publishing || uploading || referencedAssetUuids.length >= ACTION_IMAGE_LIMIT}
                 onClick={() => imageInputRef.current?.click()}
                 className="inline-grid size-7 place-items-center rounded border-0 bg-transparent text-muted transition hover:bg-soft hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
               >
-                <ImagePlus size={15} />
+                {uploading ? <Loader2 size={15} className="animate-spin text-signal" /> : <ImagePlus size={15} />}
               </button>
               {!compactToolbar && renderFormatGroup(structureTailGroup)}
               <input
@@ -495,8 +559,15 @@ export function ActionMarkdownEditor({
                 ))}
               </div>
               {(referencedAssetUuids.length > 0 || uploading) && (
-                <span className={`text-[11px] tabular-nums ${imageOverLimit ? 'font-medium text-coral' : 'text-muted'}`}>
-                  {uploading ? '图片上传中…' : `图 ${referencedAssetUuids.length}/${ACTION_IMAGE_LIMIT}`}
+                <span className={`inline-flex items-center gap-1 text-[11px] tabular-nums ${uploading ? 'font-medium text-signal' : imageOverLimit ? 'font-medium text-coral' : 'text-muted'}`}>
+                  {uploading ? (
+                    <>
+                      <Loader2 size={11} className="animate-spin" />
+                      {uploadProgress && uploadProgress.total > 1 ? `上传中 ${uploadProgress.current}/${uploadProgress.total}` : '上传中…'}
+                    </>
+                  ) : (
+                    `图 ${referencedAssetUuids.length}/${ACTION_IMAGE_LIMIT}`
+                  )}
                 </span>
               )}
               <span className={`text-[11px] tabular-nums ${overLimit ? 'font-medium text-coral' : 'text-muted'}`}>
@@ -533,7 +604,16 @@ export function ActionMarkdownEditor({
             )}
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line bg-paper/60 px-4 py-2 text-[11px] text-muted">
-            <span>{dragging ? '松开鼠标即可上传图片并插入正文' : `支持粘贴截图或拖拽上传图片（最多 ${ACTION_IMAGE_LIMIT} 张）`}</span>
+            {uploading ? (
+              <span className="inline-flex items-center gap-1.5 font-medium text-signal">
+                <Loader2 size={12} className="animate-spin" />
+                {uploadProgress && uploadProgress.total > 1
+                  ? `正在上传图片（${uploadProgress.current}/${uploadProgress.total}）…，可继续编辑正文，完成后自动替换占位`
+                  : '正在上传图片…，可继续编辑正文，完成后自动替换占位'}
+              </span>
+            ) : (
+              <span>{dragging ? '松开鼠标即可上传图片并插入正文' : `支持粘贴截图或拖拽上传图片（最多 ${ACTION_IMAGE_LIMIT} 张）`}</span>
+            )}
           </div>
         </div>
 
