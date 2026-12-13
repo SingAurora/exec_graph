@@ -58,13 +58,14 @@ func (h *Handler) GetInfo(c *gin.Context) {
 	common.Reply(c, out)
 }
 
-// ProfileList 分页读取指定用户的公开行动库，支持关键词检索。
+// ProfileList 分页读取指定用户的公开行动库，支持关键词检索与排序。
 func (h *Handler) ProfileList(c *gin.Context) {
 	userUUID := strings.TrimSpace(c.Query("userUuid"))
 	keyword := c.Query("keyword")
+	sort := c.Query("sort")
 	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
 	pageSize, _ := strconv.Atoi(c.DefaultQuery("pageSize", "20"))
-	out, err := h.service.ListByAuthor(c.Request.Context(), userUUID, keyword, page, pageSize)
+	out, err := h.service.ListByAuthor(c.Request.Context(), userUUID, keyword, sort, page, pageSize)
 	if err != nil {
 		common.Fail(c, err)
 		return

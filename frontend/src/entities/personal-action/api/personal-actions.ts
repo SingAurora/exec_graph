@@ -1,4 +1,5 @@
 import { getAPI, postAPI } from '../../../shared/api/client'
+import type { PersonalActionSort } from '../ui/ActionSortFilter'
 import type {
   CreatePersonalActionInput,
   PersonalActionPage,
@@ -9,13 +10,14 @@ import type {
 export const personalActionKeys = {
   all: ['personal-actions'] as const,
   detail: (actionUuid: string) => ['personal-actions', 'detail', actionUuid] as const,
-  profileList: (userUuid: string, keyword = '') => ['personal-actions', 'profile', userUuid, keyword.trim()] as const,
+  profileList: (userUuid: string, keyword = '', sort: PersonalActionSort = 'latest') =>
+    ['personal-actions', 'profile', userUuid, keyword.trim(), sort] as const,
 }
 
-/** 读取指定用户的公开个人行动库（服务端关键词检索与分页）。 */
+/** 读取指定用户的公开个人行动库（服务端关键词检索、排序与分页）。 */
 export function readProfilePersonalActions(
   userUuid: string,
-  options?: { keyword?: string; page?: number; pageSize?: number; signal?: AbortSignal },
+  options?: { keyword?: string; sort?: PersonalActionSort; page?: number; pageSize?: number; signal?: AbortSignal },
 ): Promise<PersonalActionPage> {
   const query: Record<string, string | number> = {
     userUuid,
@@ -24,6 +26,7 @@ export function readProfilePersonalActions(
   }
   const keyword = options?.keyword?.trim()
   if (keyword) query.keyword = keyword
+  if (options?.sort) query.sort = options.sort
   return getAPI<PersonalActionPage>('/api/commands/profiles/action/getList', query, { signal: options?.signal })
 }
 

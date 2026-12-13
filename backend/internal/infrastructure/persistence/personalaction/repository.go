@@ -122,8 +122,8 @@ func (r *Repository) FindByUUID(ctx context.Context, actionUUID string) (app.Rec
 	return records[0], nil
 }
 
-// ListByAuthor 分页读取指定用户的公开行动库，支持多词关键词过滤且标题命中优先。
-func (r *Repository) ListByAuthor(ctx context.Context, authorUUID, keyword string, offset, limit int) ([]app.Record, int64, error) {
+// ListByAuthor 分页读取指定用户的公开行动库，支持多词关键词过滤（标题命中优先）以及最多支撑/最新记录排序。
+func (r *Repository) ListByAuthor(ctx context.Context, authorUUID, keyword, sort string, offset, limit int) ([]app.Record, int64, error) {
 	base := r.db.WithContext(ctx).Model(&model.PersonalAction{}).
 		Where("author_uuid = ? AND deleted_at IS NULL", authorUUID)
 	terms := searchTerms(keyword)
@@ -143,8 +143,14 @@ func (r *Repository) ListByAuthor(ctx context.Context, authorUUID, keyword strin
 		firstLike := "%" + escapeLike(terms[0]) + "%"
 		query = query.Order(clause.Expr{SQL: "CASE WHEN title LIKE ? ESCAPE '\\\\' THEN 0 ELSE 1 END ASC", Vars: []any{firstLike}})
 	}
+	switch sort {
+	case app.SortSupports:
+		query = query.Order("(SELECT COUNT(*) FROM expression_actions AS ea INNER JOIN expressions AS e ON e.uuid = ea.expression_uuid AND e.deleted_at IS NULL INNER JOIN graphs AS g ON g.uuid = e.graph_uuid AND g.deleted_at IS NULL WHERE ea.action_uuid = actions.uuid) DESC, created_at DESC, id DESC")
+	default:
+		query = query.Order("created_at DESC, id DESC")
+	}
 	var rows []model.PersonalAction
-	if err := query.Order("created_at DESC, id DESC").Offset(offset).Limit(limit).Find(&rows).Error; err != nil {
+	if err := query.Offset(offset).Limit(limit).Find(&rows).Error; err != nil {
 		return nil, 0, err
 	}
 	records, err := r.hydrate(ctx, rows)
@@ -235,6 +241,7 @@ func (r *Repository) hydrate(ctx context.Context, rows []model.PersonalAction) (
 		Table("expression_actions AS ea").
 		Select("ea.action_uuid, COUNT(*) AS total").
 		Joins("INNER JOIN expressions AS e ON e.uuid = ea.expression_uuid AND e.deleted_at IS NULL").
+		Joins("INNER JOIN graphs AS g ON g.uuid = e.graph_uuid AND g.deleted_at IS NULL").
 		Where("ea.action_uuid IN ?", actionIDs).
 		Group("ea.action_uuid").
 		Scan(&counts).Error; err != nil {

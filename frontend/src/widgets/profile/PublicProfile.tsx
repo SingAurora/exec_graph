@@ -6,6 +6,7 @@ import type { ExpressionSort } from '../../entities/action/ui/ExpressionSortFilt
 import type { ExpressionView } from '../../entities/expression/model/types'
 import type { Graph } from '../../entities/graph/model/types'
 import type { PersonalActionView } from '../../entities/personal-action/model/types'
+import type { PersonalActionSort } from '../../entities/personal-action/ui/ActionSortFilter'
 import type { ProblemFeedSort, ProblemView } from '../../entities/problem/model/types'
 import type { ProfileCitationNetwork as ProfileCitationNetworkData, ProfileStats } from '../../entities/profile/api/profiles'
 import type { UserProfile } from '../../entities/profile/model/types'
@@ -25,7 +26,7 @@ import { ProfileHome } from './ProfileHome'
 import { ProfileHighlights } from './ProfileHighlights'
 
 /** 本人与他人共用的公开主页，组织主页展示（精选观点、引用关系与时间线）以及内容明细栏目。 */
-export function PublicProfile({ profile, currentUserUuid, following, users, graphs, actions, expressionItems, actionItems, paperExpressions, personalActions, graphItems, homeActions, homeGraphs, problems = [], highlightItems, highlightActions, highlightGraphs, citationNetwork, citationNetworkLoading = false, active, remote = false, activityTabRequest, tab, onTabChange, submittedQueries, onSearchSubmit, expressionSort, onExpressionSortChange, problemSort, onProblemSortChange, totals, expressionsLoading, actionsLoading, problemsLoading, problemsLoaded, graphsLoading, graphsLoaded, hasMore, loadingMore, onLoadMore, stats, onCreateGraph, onSetUserFollow, onOpenGraph, onOpenNode, onOpenProblem }: {
+export function PublicProfile({ profile, currentUserUuid, following, users, graphs, actions, expressionItems, actionItems, paperExpressions, personalActions, graphItems, homeActions, homeGraphs, problems = [], highlightItems, highlightActions, highlightGraphs, citationNetwork, citationNetworkLoading = false, active, remote = false, activityTabRequest, tab, onTabChange, submittedQueries, onSearchSubmit, expressionSort, onExpressionSortChange, problemSort, onProblemSortChange, actionSort, onActionSortChange, totals, expressionsLoading, actionsLoading, problemsLoading, problemsLoaded, graphsLoading, graphsLoaded, hasMore, loadingMore, onLoadMore, stats, onCreateGraph, onSetUserFollow, onOpenGraph, onOpenNode, onOpenProblem }: {
   profile: UserProfile; currentUserUuid: string; following: boolean; users: UserProfile[]
   graphs: Graph[]; actions: ActionNode[]
   expressionItems?: ActionNode[]; actionItems?: ActionNode[]; graphItems?: Graph[]
@@ -46,6 +47,8 @@ export function PublicProfile({ profile, currentUserUuid, following, users, grap
   onExpressionSortChange?: (sort: ExpressionSort) => void
   problemSort?: ProblemFeedSort
   onProblemSortChange?: (sort: ProblemFeedSort) => void
+  actionSort?: PersonalActionSort
+  onActionSortChange?: (sort: PersonalActionSort) => void
   totals?: Partial<Record<ActivityDetailTab, number>>
   expressionsLoading?: boolean
   actionsLoading?: boolean
@@ -99,6 +102,8 @@ export function PublicProfile({ profile, currentUserUuid, following, users, grap
         onExpressionSortChange={onExpressionSortChange}
         problemSort={problemSort}
         onProblemSortChange={onProblemSortChange}
+        actionSort={actionSort}
+        onActionSortChange={onActionSortChange}
         totals={totals}
         expressionsLoading={expressionsLoading}
         actionsLoading={actionsLoading}

@@ -14,6 +14,7 @@ type fakeRepo struct {
 	items   map[string]Record
 	deleted map[string]bool
 	linked  map[string][]LinkedExpressionSummary
+	gotSort string
 }
 
 func newFakeRepo() *fakeRepo {
@@ -72,7 +73,8 @@ func (f *fakeRepo) FindByUUID(_ context.Context, actionUUID string) (Record, err
 	return rec, nil
 }
 
-func (f *fakeRepo) ListByAuthor(_ context.Context, authorUUID, _ string, _, _ int) ([]Record, int64, error) {
+func (f *fakeRepo) ListByAuthor(_ context.Context, authorUUID, _, sort string, _, _ int) ([]Record, int64, error) {
+	f.gotSort = sort
 	var out []Record
 	for _, rec := range f.items {
 		if rec.AuthorUUID == authorUUID && !f.deleted[rec.UUID] {
@@ -164,5 +166,34 @@ func TestPersonalActionLifecycle(t *testing.T) {
 	}
 	if _, err := svc.GetInfo(context.Background(), created.UUID); err == nil {
 		t.Fatalf("expected deleted action to be not found")
+	}
+}
+
+func TestListByAuthorSortValidation(t *testing.T) {
+	repo := newFakeRepo()
+	svc := New(repo)
+	author := id.New()
+
+	if _, err := svc.ListByAuthor(context.Background(), author, "", "", 1, 20); err != nil {
+		t.Fatalf("empty sort should default to latest, got %v", err)
+	}
+	if repo.gotSort != SortLatest {
+		t.Fatalf("expected default sort=%q, got %q", SortLatest, repo.gotSort)
+	}
+
+	if _, err := svc.ListByAuthor(context.Background(), author, "", SortSupports, 1, 20); err != nil {
+		t.Fatalf("supports sort should pass, got %v", err)
+	}
+	if repo.gotSort != SortSupports {
+		t.Fatalf("expected sort=%q, got %q", SortSupports, repo.gotSort)
+	}
+
+	if _, err := svc.ListByAuthor(context.Background(), author, "", "invalid", 1, 20); err == nil {
+		t.Fatalf("expected fault.Invalid for invalid sort")
+	} else {
+		var fe *fault.Error
+		if !errors.As(err, &fe) || fe.Code != fault.Invalid {
+			t.Fatalf("expected fault.Invalid, got %v", err)
+		}
 	}
 }

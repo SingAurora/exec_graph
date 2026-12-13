@@ -8,6 +8,7 @@ import { expressionKeys, readProfileExpressionPage, readProfileHighlightExpressi
 import type { ExpressionView } from '../entities/expression/model/types'
 import type { Graph } from '../entities/graph/model/types'
 import { personalActionKeys, readProfilePersonalActions } from '../entities/personal-action/api/personal-actions'
+import type { PersonalActionSort } from '../entities/personal-action/ui/ActionSortFilter'
 import type { PersonalActionView } from '../entities/personal-action/model/types'
 import type { ProblemFeedSort } from '../entities/problem/model/types'
 import { profileCitationNetworkKey, profileStatsKey, profileTabKeys, readProfileCitationNetwork, readProfileGraphs, readProfileInfo, readProfileProblems, readProfileStats } from '../entities/profile/api/profiles'
@@ -89,6 +90,7 @@ function ProfileSlot({ userUuid, followingIds, request, active, ...props }: Prof
   const [queries, setQueries] = useState(emptyQueries)
   const [expressionSort, setExpressionSort] = useState<ExpressionSort>('latest')
   const [problemSort, setProblemSort] = useState<ProblemFeedSort>('recent')
+  const [actionSort, setActionSort] = useState<PersonalActionSort>('latest')
 
   const handleSearchSubmit = useCallback((targetTab: ActivityDetailTab, keyword: string) => {
     setQueries((current) => (current[targetTab] === keyword ? current : { ...current, [targetTab]: keyword }))
@@ -117,8 +119,8 @@ function ProfileSlot({ userUuid, followingIds, request, active, ...props }: Prof
     ...firstLevelPageCache,
   })
   const actions = useInfiniteQuery({
-    queryKey: personalActionKeys.profileList(userUuid, queries.actions),
-    queryFn: ({ pageParam, signal }) => readProfilePersonalActions(userUuid, { keyword: queries.actions, page: pageParam, pageSize: PROFILE_PAGE_SIZE, signal }),
+    queryKey: personalActionKeys.profileList(userUuid, queries.actions, actionSort),
+    queryFn: ({ pageParam, signal }) => readProfilePersonalActions(userUuid, { keyword: queries.actions, sort: actionSort, page: pageParam, pageSize: PROFILE_PAGE_SIZE, signal }),
     initialPageParam: 1,
     getNextPageParam: (lastPage, allPages) => lastPage.hasMore ? allPages.length + 1 : undefined,
     enabled: active && Boolean(userUuid) && tab === 'actions',
@@ -264,6 +266,8 @@ function ProfileSlot({ userUuid, followingIds, request, active, ...props }: Prof
       onExpressionSortChange={setExpressionSort}
       problemSort={problemSort}
       onProblemSortChange={setProblemSort}
+      actionSort={actionSort}
+      onActionSortChange={setActionSort}
       totals={totals}
       hasMore={hasMore}
       loadingMore={loadingMore}

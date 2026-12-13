@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { sortExpressions } from './sort-expressions.ts'
 import { ExpressionSortFilter } from '../ui/ExpressionSortFilter.tsx'
 import { GraphSortFilter } from '../../graph/ui/GraphSortFilter.tsx'
+import { ActionSortFilter } from '../../personal-action/ui/ActionSortFilter.tsx'
 import { UserSortFilter } from '../../profile/ui/UserSortFilter.tsx'
 
 const makeNode = (uuid, number, createdAt, extra = {}) => ({
@@ -47,5 +48,10 @@ describe('sortExpressions and sort dropdowns', () => {
     expect(renderUser('citations')).toContain('title="用户排序"')
     expect(renderUser('citations')).toContain('最多引用')
     expect(renderUser('recent')).toContain('最近活跃')
+
+    const renderAction = (value) => renderToStaticMarkup(createElement(ActionSortFilter, { value, onChange() {} }))
+    expect(renderAction('supports')).toContain('title="行动排序"')
+    expect(renderAction('supports')).toContain('最多支撑')
+    expect(renderAction('latest')).toContain('最新记录')
   })
 })

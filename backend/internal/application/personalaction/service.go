@@ -18,6 +18,11 @@ const (
 	maxActionMarkdownRunes = 20000
 	maxActionImages        = 9
 	defaultActionPageSize  = 20
+
+	// SortLatest 按最新记录时间排序。
+	SortLatest = "latest"
+	// SortSupports 按支撑的公开观点数量排序。
+	SortSupports = "supports"
 )
 
 // Repository 定义个人行动库所需的数据访问能力。
@@ -26,7 +31,7 @@ type Repository interface {
 	Update(ctx context.Context, actionUUID, authorUUID, title, markdown string, expectedVersion uint32, images []ImageInput) (Record, error)
 	SoftDelete(ctx context.Context, actionUUID, authorUUID string) error
 	FindByUUID(ctx context.Context, actionUUID string) (Record, error)
-	ListByAuthor(ctx context.Context, authorUUID, keyword string, offset, limit int) ([]Record, int64, error)
+	ListByAuthor(ctx context.Context, authorUUID, keyword, sort string, offset, limit int) ([]Record, int64, error)
 	ListLinkedExpressions(ctx context.Context, actionUUID string) ([]LinkedExpressionSummary, error)
 }
 
@@ -114,10 +119,14 @@ func (s *Service) GetInfo(ctx context.Context, actionUUID string) (ActionView, e
 	return toView(record, linked), nil
 }
 
-// ListByAuthor 分页读取指定用户的公开行动库，支持关键词检索。
-func (s *Service) ListByAuthor(ctx context.Context, authorUUID, keyword string, page, pageSize int) (ActionPage, error) {
+// ListByAuthor 分页读取指定用户的公开行动库，支持关键词检索与排序（supports / latest）。
+func (s *Service) ListByAuthor(ctx context.Context, authorUUID, keyword, sort string, page, pageSize int) (ActionPage, error) {
 	if !id.Valid(authorUUID) {
 		return ActionPage{}, fault.New(fault.Invalid, "用户标识无效")
+	}
+	normSort, err := normalizeActionSort(sort)
+	if err != nil {
+		return ActionPage{}, err
 	}
 	if page < 1 {
 		page = 1
@@ -129,7 +138,7 @@ func (s *Service) ListByAuthor(ctx context.Context, authorUUID, keyword string, 
 		pageSize = constants.MaxPageSize
 	}
 	offset := (page - 1) * pageSize
-	records, total, err := s.repo.ListByAuthor(ctx, authorUUID, strings.TrimSpace(keyword), offset, pageSize)
+	records, total, err := s.repo.ListByAuthor(ctx, authorUUID, strings.TrimSpace(keyword), normSort, offset, pageSize)
 	if err != nil {
 		return ActionPage{}, err
 	}
@@ -144,6 +153,17 @@ func (s *Service) ListByAuthor(ctx context.Context, authorUUID, keyword string, 
 		Total:    total,
 		HasMore:  int64(offset+len(items)) < total,
 	}, nil
+}
+
+func normalizeActionSort(raw string) (string, error) {
+	sort := strings.TrimSpace(raw)
+	if sort == "" {
+		return SortLatest, nil
+	}
+	if sort != SortLatest && sort != SortSupports {
+		return "", fault.New(fault.Invalid, "行动排序方式不合法")
+	}
+	return sort, nil
 }
 
 func validateContent(rawTitle, rawMarkdown string, rawImages []ImageInput) (string, string, []ImageInput, error) {
