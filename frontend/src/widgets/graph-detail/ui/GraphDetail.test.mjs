@@ -270,6 +270,129 @@ describe('GraphDetail split layout (fixed left graph + scrollable right tabs)', 
     expect(html).toMatch(/data-action-id="node-unrelated"[^>]*data-outside="true"/)
   })
 
+  test('expression detail highlights only current node and its directly cited nodes, dimming indirect ancestors and downstream nodes', () => {
+    const client = new QueryClient()
+    client.setQueryData(expressionKeys.graphNetwork(graph.uuid), {
+      expressions: [
+        {
+          uuid: 'node-0',
+          graphUuid: 'graph-1',
+          authorUuid: 'user-1',
+          author: { uuid: 'user-1', name: '乔', avatar: '' },
+          title: '更早的间接祖先观点',
+          markdown: '最初尝试。',
+          citationCount: 1,
+          createdAt: '2026-12-01T08:00:00+08:00',
+          version: 1,
+        },
+        {
+          uuid: 'node-1',
+          graphUuid: 'graph-1',
+          authorUuid: 'user-1',
+          author: { uuid: 'user-1', name: '乔', avatar: '' },
+          title: '本节点直接引用的观点',
+          markdown: '直接被引用的前置经验。',
+          citationCount: 1,
+          createdAt: '2026-12-01T08:30:00+08:00',
+          version: 1,
+        },
+        {
+          uuid: 'node-2',
+          graphUuid: 'graph-1',
+          authorUuid: 'user-1',
+          author: { uuid: 'user-1', name: '乔', avatar: '' },
+          title: '当前查看的观点',
+          markdown: '基于 node-1 提出的观点。',
+          citationCount: 1,
+          createdAt: '2026-12-01T09:00:00+08:00',
+          version: 1,
+        },
+        {
+          uuid: 'node-3',
+          graphUuid: 'graph-1',
+          authorUuid: 'user-1',
+          author: { uuid: 'user-1', name: '乔', avatar: '' },
+          title: '下游引用本节点的观点',
+          markdown: '后续引用了 node-2。',
+          citationCount: 0,
+          createdAt: '2026-12-01T09:30:00+08:00',
+          version: 1,
+        },
+      ],
+      citations: [
+        {
+          uuid: 'cite-01',
+          sourceExpressionUuid: 'node-0',
+          targetExpressionUuid: 'node-1',
+          stance: 'adopt',
+          opinion: '延续祖先做法',
+          sourceTitle: '更早的间接祖先观点',
+          sourceMarkdownExcerpt: '最初尝试。',
+          createdAt: '2026-12-01T08:30:00+08:00',
+        },
+        {
+          uuid: 'cite-12',
+          sourceExpressionUuid: 'node-1',
+          targetExpressionUuid: 'node-2',
+          stance: 'adopt',
+          opinion: '参考了前置经验',
+          sourceTitle: '本节点直接引用的观点',
+          sourceMarkdownExcerpt: '直接被引用的前置经验。',
+          createdAt: '2026-12-01T09:00:00+08:00',
+        },
+        {
+          uuid: 'cite-23',
+          sourceExpressionUuid: 'node-2',
+          targetExpressionUuid: 'node-3',
+          stance: 'adopt',
+          opinion: '下游参考了当前观点',
+          sourceTitle: '当前查看的观点',
+          sourceMarkdownExcerpt: '基于 node-1 提出的观点。',
+          createdAt: '2026-12-01T09:30:00+08:00',
+        },
+      ],
+    })
+
+    const html = renderToStaticMarkup(createElement(
+      QueryClientProvider,
+      { client },
+      createElement(
+        ToastProvider,
+        null,
+        createElement(
+          TooltipProvider,
+          null,
+          createElement(GraphDetail, {
+            graph,
+            externalFocus: { requestId: 'req-expr-2', nodeUuid: 'node-2', mode: 'expression' },
+            currentUserUuid: 'user-1',
+            users,
+            actions,
+            following: false,
+            onCreateAction() {},
+            onContinueAction() {},
+            onOpenActionArchive() {},
+            onUpdateGraph() {},
+            onEditExpression() {},
+            onDeleteNode: async () => {},
+            onDeleteGraph: () => false,
+            onSetGraphFollow: () => false,
+          }),
+        ),
+      ),
+    ))
+
+    const buttonFor = (id) => html.match(new RegExp(`<button[^>]*data-action-id="${id}"[^>]*>`))?.[0] ?? ''
+    // 当前观点与直接引用节点高亮且不淡化
+    expect(buttonFor('node-2')).toContain('data-highlight-tip="true"')
+    expect(buttonFor('node-2')).toContain('data-selected="true"')
+    expect(buttonFor('node-2')).not.toContain('data-outside="true"')
+    expect(buttonFor('node-1')).not.toContain('data-outside="true"')
+    // 2 跳间接祖先与下游节点一律淡化
+    expect(buttonFor('node-0')).toContain('data-outside="true"')
+    expect(buttonFor('node-3')).toContain('data-outside="true"')
+  })
+
   test('GraphHeader renders separated 5:1 banner and paper footer with rounded-square graph avatar', () => {
     const fullHtml = renderToStaticMarkup(createElement(GraphHeader, {
       graph,

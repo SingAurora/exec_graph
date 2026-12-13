@@ -2,7 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState, type FocusEvent, type Mous
 import cytoscape, { type Core } from 'cytoscape'
 import { GitBranch, LocateFixed, Minus, Pin, Plus, Scan, Target, Waypoints, X } from 'lucide-react'
 import type { ActionNode } from '../../../entities/action/model/types'
-import { getActionContextIds, getActionParentUuids } from '../../../entities/action/lib/graph'
+import { getActionParentUuids } from '../../../entities/action/lib/graph'
 import { ActionGraphLegendHover } from '../../../entities/action/ui/ActionGraphLegend'
 import type { UserProfile } from '../../../entities/profile/model/types'
 import { Avatar } from '../../../shared/ui/Avatar'
@@ -76,10 +76,6 @@ export function ActionGraph({ actions, highlightedPath, problemHighlight = null,
     }
   }
   const highlightTip = highlightedPath.at(-1)
-  const highlightContext = useMemo(
-    () => (highlightTip ? getActionContextIds(actions, highlightTip.uuid) : undefined),
-    [actions, highlightTip],
-  )
   const userById = useMemo(() => new Map(users.map((user) => [user.uuid, user])), [users])
   const referenceById = useMemo(() => new Map(layout.references.map((reference) => [reference.uuid, reference])), [layout])
   const palette = useGraphPalette()
@@ -89,35 +85,28 @@ export function ActionGraph({ actions, highlightedPath, problemHighlight = null,
     () => (selectedId ? actions.find((node) => node.uuid === selectedId) : undefined),
     [actions, selectedId],
   )
+  const focusExprNode = selectedNode ?? highlightTip
   const directSourceIds = useMemo(
-    () => new Set(selectedNode ? getActionParentUuids(selectedNode) : []),
-    [selectedNode],
+    () => new Set(focusExprNode ? getActionParentUuids(focusExprNode) : []),
+    [focusExprNode],
   )
-  const directChildIds = useMemo(() => {
+  const expressionHighlightIds = useMemo(() => {
     const ids = new Set<string>()
-    if (!selectedNode) return ids
-    for (const reference of layout.references) {
-      if (reference.source.uuid === selectedNode.uuid) ids.add(reference.target.uuid)
-    }
+    if (!focusExprNode) return ids
+    ids.add(focusExprNode.uuid)
+    for (const id of directSourceIds) ids.add(id)
     return ids
-  }, [layout.references, selectedNode])
-  const activeNodeIds = useMemo(() => {
-    const ids = new Set(directSourceIds)
-    for (const id of directChildIds) ids.add(id)
-    if (selectedNode) ids.add(selectedNode.uuid)
-    return ids
-  }, [directSourceIds, directChildIds, selectedNode])
+  }, [focusExprNode, directSourceIds])
   const outsideEdgeIds = useMemo(() => {
     if (!selectedId && problemSets.active) return problemSets.outsideEdgeIds
     const ids = new Set<string>()
-    if (!highlightContext) return ids
+    if (!focusExprNode) return ids
     for (const reference of layout.references) {
-      const inContext = highlightContext.has(reference.source.uuid) && highlightContext.has(reference.target.uuid)
-      const isDirectLink = Boolean(selectedNode && (reference.target.uuid === selectedNode.uuid || reference.source.uuid === selectedNode.uuid))
-      if (!inContext && !isDirectLink) ids.add(reference.uuid)
+      const isDirectCitation = reference.target.uuid === focusExprNode.uuid && directSourceIds.has(reference.source.uuid)
+      if (!isDirectCitation) ids.add(reference.uuid)
     }
     return ids
-  }, [selectedId, problemSets, highlightContext, layout.references, selectedNode])
+  }, [selectedId, problemSets, focusExprNode, directSourceIds, layout.references])
 
   useEffect(() => {
     // Cytoscape 直接管理画布 DOM，放入 effect 创建；清理时销毁实例，避免重复监听和资源泄漏。
@@ -151,12 +140,9 @@ export function ActionGraph({ actions, highlightedPath, problemHighlight = null,
   useEffect(() => {
     const graph = graphRef.current
     if (!graph || !active) return
-    const contextId = highlightTip?.uuid
-    const context = highlightContext ?? new Set<string>()
-    const pathIds = new Set(highlightedPath.map((node) => node.uuid))
-    // 批量更新视觉类：支持观点链路高亮与问题回答演进三层高亮。
+    // 批量更新视觉类：观点详情仅高亮本节点与直接引用节点；问题详情展示三层回答演进高亮。
     graph.batch(() => {
-      graph.elements().removeClass('active source downstream outside main context related')
+      graph.elements().removeClass('active source outside main context related')
       if (!selectedId && problemSets.active) {
         graph.nodes().forEach((node) => {
           const id = node.id()
@@ -177,24 +163,24 @@ export function ActionGraph({ actions, highlightedPath, problemHighlight = null,
         if (problemSets.focusId) graph.getElementById(problemSets.focusId).addClass('active')
         return
       }
+      if (!focusExprNode) return
       graph.nodes().forEach((node) => {
-        if (pathIds.has(node.id())) node.addClass('main')
-        else if (context.has(node.id())) node.addClass('context')
-        if (directSourceIds.has(node.id())) node.addClass('source')
-        if (directChildIds.has(node.id())) node.addClass('downstream')
-        if (contextId && !context.has(node.id()) && !activeNodeIds.has(node.id())) node.addClass('outside')
+        const id = node.id()
+        if (id === focusExprNode.uuid) node.addClass('main active')
+        else if (directSourceIds.has(id)) node.addClass('main source')
+        else node.addClass('outside')
       })
       graph.edges().forEach((edge) => {
         const sourceUuid = edge.source().id()
         const targetUuid = edge.target().id()
-        if (pathIds.has(sourceUuid) && pathIds.has(targetUuid) && !edge.hasClass('incorporated')) edge.addClass('main')
-        else if (context.has(sourceUuid) && context.has(targetUuid)) edge.addClass('context')
-        if (selectedNode && (targetUuid === selectedNode.uuid || sourceUuid === selectedNode.uuid)) edge.addClass('related')
-        if (outsideEdgeIds.has(edge.id())) edge.addClass('outside')
+        if (targetUuid === focusExprNode.uuid && directSourceIds.has(sourceUuid)) {
+          edge.addClass('related')
+        } else {
+          edge.addClass('outside')
+        }
       })
-      if (selectedId) graph.getElementById(selectedId).addClass('active')
     })
-  }, [selectedId, selectedNode, directSourceIds, directChildIds, activeNodeIds, outsideEdgeIds, layout, palette, active, highlightedPath, highlightTip, highlightContext, problemSets])
+  }, [selectedId, focusExprNode, directSourceIds, layout, palette, active, problemSets])
 
   useEffect(() => {
     const graph = graphRef.current
@@ -253,7 +239,7 @@ export function ActionGraph({ actions, highlightedPath, problemHighlight = null,
         </button>
         <div className="flex shrink-0 items-center gap-1">
           <button className="action-graph-icon-button border-0 text-signal" type="button" title="定位当前观点" onClick={() => focusHighlightTip(highlightTip.uuid)}><LocateFixed size={15} /></button>
-          <button className="action-graph-icon-button border-0 text-signal" type="button" title="取消链路高亮" onClick={() => { setHover(null); onClearHighlight() }}><X size={15} /></button>
+          <button className="action-graph-icon-button border-0 text-signal" type="button" title="取消引用高亮" onClick={() => { setHover(null); onClearHighlight() }}><X size={15} /></button>
         </div>
       </div> : problemHighlight ? <div className="action-graph-highlight max-w-[64%]" data-problem-graph-highlight={problemHighlight.problemUuid}>
         <span className="inline-flex min-w-0 items-center gap-1.5 text-signal" title={problemHighlight.title}>
@@ -330,7 +316,7 @@ export function ActionGraph({ actions, highlightedPath, problemHighlight = null,
             const outside = Boolean(
               !selectedId && problemSets.active
                 ? (!problemSets.answerIds.has(node.uuid) && !problemSets.upstreamContextIds.has(node.uuid) && !isListHovered)
-                : (highlightContext && !highlightContext.has(node.uuid) && !activeNodeIds.has(node.uuid) && !isListHovered),
+                : (focusExprNode && !expressionHighlightIds.has(node.uuid) && !isListHovered),
             )
             return (
               <ActionGraphNodeButton

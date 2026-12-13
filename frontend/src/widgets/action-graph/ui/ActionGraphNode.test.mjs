@@ -35,7 +35,7 @@ const baseNode = {
 }
 
 describe('ActionGraph node avatar, layout, tooltip and styles', () => {
-  test('createGraphStyles uses unified dashed citation edges and highlights hub, downstream, list hover and active states', () => {
+  test('createGraphStyles uses unified dashed citation edges and highlights hub, source, list hover and active states', () => {
     const styles = createGraphStyles(palette)
     const bySelector = new Map(styles.map((rule) => [rule.selector, rule.style]))
 
@@ -65,7 +65,8 @@ describe('ActionGraph node avatar, layout, tooltip and styles', () => {
     expect(bySelector.get('edge.main')).toHaveProperty('line-color', palette.blue)
     expect(bySelector.get('node.outside')).toHaveProperty('opacity', 0.36)
     expect(bySelector.get('edge.outside')).toHaveProperty('opacity', 0.22)
-    expect(bySelector.get('node.downstream')).toMatchObject({ 'border-color': palette.signal, opacity: 1 })
+    expect(bySelector.get('node.source')).toMatchObject({ 'border-color': palette.blue, opacity: 1 })
+    expect(bySelector.has('node.downstream')).toBe(false)
     expect(bySelector.get('node.list-hovered')).toMatchObject({ 'border-color': palette.signal, opacity: 1 })
 
     expect(bySelector.get('edge.related')).toMatchObject({ width: 2.6, 'line-color': palette.signal, 'arrow-scale': 1.3, opacity: 1 })

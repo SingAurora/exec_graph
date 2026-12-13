@@ -1,7 +1,7 @@
 import { Lightbulb, Maximize2, Minimize2, PenLine, Plus, Settings2, Target, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
-import { getActionContextIds } from '../../../entities/action/lib/graph'
+import { getActionParentUuids } from '../../../entities/action/lib/graph'
 import type { ActionDocumentMode, ActionNode, BranchMode } from '../../../entities/action/model/types'
 import { ExpressionSortFilter, type ExpressionSort } from '../../../entities/action/ui/ExpressionSortFilter'
 import {
@@ -191,14 +191,14 @@ export function GraphDetail({
     [networkQuery.data, users],
   )
 
-  // 只在选中表达详情时高亮对应链路；在列表浏览时保持空数组，左图安静稳定不变。
+  // 只在选中观点详情时高亮本节点及本节点直接引用的节点；在列表浏览时保持空数组，左图安静稳定不变。
   const highlightedPath = useMemo(() => {
     if (!readingExprUuid) return []
     const tip = networkGraph.actions.find((node) => node.uuid === readingExprUuid)
     if (!tip) return []
-    const contextIds = getActionContextIds(networkGraph.actions, tip.uuid)
-    const chain = networkGraph.actions.filter((node) => contextIds.has(node.uuid) && node.uuid !== tip.uuid)
-    return [...chain, tip]
+    const directSourceIds = new Set(getActionParentUuids(tip))
+    const directSources = networkGraph.actions.filter((node) => directSourceIds.has(node.uuid))
+    return [...directSources, tip]
   }, [networkGraph.actions, readingExprUuid])
 
   // 在问题详情态下，把本题全部有效回答及主焦点（定义型=最佳 / 交流型=最新）交给左图做演进高亮。
