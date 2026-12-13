@@ -1,0 +1,147 @@
+/* 个人主页「精选观点」手牌舞台：圆弧扇形叠放、3D 釉面折射微光、响应式窄屏退化与减弱动态支持。 */
+.profile-hand-stage {
+  position: relative;
+  height: 306px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  perspective: 1100px;
+}
+
+.profile-hand-stage::before {
+  content: "";
+  position: absolute;
+  inset: 14px 4px 8px;
+  border-radius: 14px;
+  background:
+    radial-gradient(ellipse 68% 58% at 50% 88%, color-mix(in srgb, var(--signal) 7%, transparent), transparent 72%),
+    radial-gradient(circle at 18% 24%, color-mix(in srgb, var(--line) 32%, transparent), transparent 46%);
+  border: 1px dashed color-mix(in srgb, var(--line) 72%, transparent);
+  pointer-events: none;
+}
+
+.profile-hand-slot {
+  position: absolute;
+  width: 214px;
+  transform-style: preserve-3d;
+  will-change: transform, opacity;
+}
+
+.profile-hand-slot[data-solo="true"] {
+  width: 268px;
+}
+
+/* 卡牌上浮抽起时在底边保留隐形承接热区，避免从下沿进入时反复抖动。 */
+.profile-hand-slot[data-active="true"]::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -28px;
+  height: 32px;
+  pointer-events: auto;
+}
+
+.profile-hand-card {
+  position: relative;
+  height: 240px;
+  border-radius: 14px;
+  background: linear-gradient(165deg, var(--surface) 0%, color-mix(in srgb, var(--signal-soft) 24%, var(--surface)) 100%);
+  border: 1px solid color-mix(in srgb, var(--line) 92%, transparent);
+  box-shadow:
+    0 10px 24px -14px rgba(15, 23, 42, 0.24),
+    0 2px 6px -2px rgba(15, 23, 42, 0.08),
+    inset 0 1px 0 color-mix(in srgb, var(--surface) 92%, transparent);
+  transform-style: preserve-3d;
+  transition: border-color 200ms ease, box-shadow 220ms ease;
+}
+
+[data-theme="dark"] .profile-hand-card {
+  background: linear-gradient(165deg, var(--surface) 0%, color-mix(in srgb, var(--signal-soft) 18%, var(--surface)) 100%);
+  box-shadow:
+    0 12px 28px -14px rgba(0, 0, 0, 0.52),
+    0 2px 8px -2px rgba(0, 0, 0, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.profile-hand-card[data-active="true"] {
+  border-color: color-mix(in srgb, var(--signal) 42%, transparent);
+  box-shadow:
+    0 24px 44px -16px color-mix(in srgb, var(--signal) 34%, transparent),
+    0 10px 22px -10px rgba(15, 23, 42, 0.2),
+    inset 0 1px 0 color-mix(in srgb, var(--surface) 100%, transparent);
+}
+
+.profile-hand-sheen {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 220ms ease;
+  background: radial-gradient(
+    circle 150px at var(--mx, 50%) var(--my, 35%),
+    color-mix(in srgb, var(--signal) 16%, transparent),
+    color-mix(in srgb, var(--signal) 6%, transparent) 44%,
+    transparent 74%
+  );
+}
+
+.profile-hand-rim {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--signal) 65%, transparent),
+    color-mix(in srgb, var(--signal) 28%, transparent),
+    color-mix(in srgb, var(--signal) 12%, transparent)
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity 220ms ease;
+  pointer-events: none;
+}
+
+.profile-hand-card[data-active="true"] .profile-hand-sheen,
+.profile-hand-card[data-active="true"] .profile-hand-rim {
+  opacity: 1;
+}
+
+@media (max-width: 640px) {
+  .profile-hand-stage {
+    height: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    perspective: none;
+  }
+
+  .profile-hand-stage::before {
+    display: none;
+  }
+
+  .profile-hand-slot,
+  .profile-hand-slot[data-solo="true"] {
+    position: relative;
+    width: 100%;
+    transform: none !important;
+    opacity: 1 !important;
+  }
+
+  .profile-hand-card {
+    height: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .profile-hand-card,
+  .profile-hand-sheen,
+  .profile-hand-rim {
+    transition: none;
+  }
+}

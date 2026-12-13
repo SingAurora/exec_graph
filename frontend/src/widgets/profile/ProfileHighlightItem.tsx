@@ -1,4 +1,4 @@
-import { Footprints, Link2 } from 'lucide-react'
+import { Footprints, Lightbulb, Link2 } from 'lucide-react'
 import { useMemo } from 'react'
 import { getActionContextIds } from '../../entities/action/lib/graph'
 import type { ProfileHighlightEntry } from '../../entities/action/lib/profile-highlights'
@@ -11,9 +11,19 @@ import { getMarkdownSummary } from '../../shared/lib/markdownSummary'
 import { RecordThumbnails } from '../../shared/ui/RecordThumbnails'
 import { Tooltip } from '../../shared/ui/tooltip/Tooltip'
 
-/** 精选表达的轻量策展卡片：沿用表达条目的标题、摘录、缩略图、所属图与引用/支撑指标，去掉重复作者信息，不暴露节点编号或 UUID。 */
-export function ProfileHighlightItem({ entry: { node, markdown }, actions, graphs, onOpenNode, onOpenGraph }: {
+/** 精选观点手牌单卡：顶部索引角标与所属引文图、中部观点标题与摘录、底部时间与引用/行动指标，支持釉面微光与点击阅读。 */
+export function ProfileHighlightItem({
+  entry: { node, markdown },
+  rank = 1,
+  active = false,
+  actions,
+  graphs,
+  onOpenNode,
+  onOpenGraph,
+}: {
   entry: ProfileHighlightEntry
+  rank?: number
+  active?: boolean
   actions: ActionNode[]
   graphs: Graph[]
   onOpenNode: (node: ActionNode, mode: ActionDocumentMode) => void
@@ -22,6 +32,8 @@ export function ProfileHighlightItem({ entry: { node, markdown }, actions, graph
   const title = node.expressionTitle?.trim()
   const summary = getMarkdownSummary(markdown)
   const graph = graphs.find((item) => item.uuid === node.graphUuid)
+  const hasImages = node.images.length > 0
+  const rankLabel = String(rank).padStart(2, '0')
   const citationCount = useMemo(
     () => node.citationCount ?? getActionReferences(actions).filter((reference) => reference.isCitation && reference.source.uuid === node.uuid).length,
     [actions, node.citationCount, node.uuid],
@@ -30,46 +42,77 @@ export function ProfileHighlightItem({ entry: { node, markdown }, actions, graph
     () => getActionContextIds(actions.filter((action) => action.graphUuid === node.graphUuid), node.uuid).size,
     [actions, node.graphUuid, node.uuid],
   )
+  const summaryClamp = hasImages ? 'line-clamp-2' : title ? 'line-clamp-4' : 'line-clamp-5'
 
   return (
-    <article className="group relative isolate rounded-lg border border-line/80 bg-surface/60 px-4 py-3.5 transition-colors hover:border-line" data-highlight-node={node.uuid}>
+    <article
+      className="profile-hand-card group relative isolate flex flex-col overflow-hidden px-3.5 py-3"
+      data-highlight-node={node.uuid}
+      data-active={active ? 'true' : undefined}
+    >
+      <span className="profile-hand-sheen" />
+      <span className="profile-hand-rim" />
       <button
         type="button"
-        className="absolute inset-0 z-0 cursor-pointer rounded-lg border-0 bg-transparent p-0 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+        className="absolute inset-0 z-0 cursor-pointer rounded-[14px] border-0 bg-transparent p-0 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
         onClick={() => onOpenNode(node, 'expression')}
         title="阅读全文：观点"
       />
-      <div className="pointer-events-none relative">
+      <div className="pointer-events-none relative flex min-h-0 flex-1 flex-col">
+        <div className="mb-2.5 flex items-center justify-between gap-2">
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-signal-soft px-2 py-0.5 text-[11px] font-bold leading-4 tabular-nums text-signal">
+            <Lightbulb size={11} strokeWidth={2.2} />
+            {rankLabel}
+          </span>
+          {graph && (
+            <div className="pointer-events-auto relative z-10 inline-flex min-w-0 max-w-[126px] items-center text-[11px] leading-4 text-muted">
+              {onOpenGraph ? (
+                <GraphContextLink id={graph.uuid} title={graph.title} onOpen={onOpenGraph} />
+              ) : (
+                <span className="truncate leading-4">{graph.title}</span>
+              )}
+            </div>
+          )}
+        </div>
+
         {title && (
-          <h4 className="truncate text-base font-semibold leading-[1.6] tracking-[-.02em] text-ink transition-colors group-hover:text-signal" title={title}>
+          <h4
+            className={`mb-1.5 line-clamp-2 text-sm font-bold leading-[1.42] tracking-[-.015em] transition-colors ${active ? 'text-signal' : 'text-ink group-hover:text-signal'}`}
+            title={title}
+          >
             {title}
           </h4>
         )}
-        <div className={title ? 'mt-2' : ''}>
-          <p className={`line-clamp-3 break-words text-sm leading-[1.85] transition-colors ${summary ? (title ? 'text-copy group-hover:text-ink' : 'text-copy group-hover:text-signal') : 'text-muted'}`}>
+
+        <div className="min-h-0 flex-1">
+          <p className={`${summaryClamp} break-words text-xs leading-[1.68] transition-colors ${summary ? (title ? 'text-copy group-hover:text-ink' : active ? 'text-signal' : 'text-copy group-hover:text-signal') : 'text-muted'}`}>
             {summary || '暂无观点'}
           </p>
-          <RecordThumbnails images={node.images} />
-        </div>
-        <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs leading-5 text-muted">
-          {graph && (
-            <div className="pointer-events-auto relative z-10 inline-flex min-w-0 max-w-full items-center leading-5">
-              {onOpenGraph ? <GraphContextLink id={graph.uuid} title={graph.title} onOpen={onOpenGraph} /> : <span className="line-clamp-1 leading-5">{graph.title}</span>}
+          {hasImages && (
+            <div className="-mt-1">
+              <RecordThumbnails images={node.images} size="small" />
             </div>
           )}
-          <time className="pointer-events-auto relative z-10 cursor-text tabular-nums" dateTime={node.createdAt} title={formatFullPublicationTime(node.createdAt)}>
+        </div>
+
+        <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-line/65 pt-2 text-[11px] leading-4 text-muted">
+          <time
+            className="pointer-events-auto relative z-10 cursor-text truncate tabular-nums"
+            dateTime={node.createdAt}
+            title={formatFullPublicationTime(node.createdAt)}
+          >
             {formatPublicationTime(node.createdAt)}
           </time>
-          <span className="pointer-events-auto relative z-10 ml-auto inline-flex items-center gap-3 leading-5">
+          <span className="pointer-events-auto relative z-10 inline-flex shrink-0 items-center gap-2.5">
             <Tooltip content={`${citationCount} 次被引用`}>
               <span className="inline-flex items-center gap-1 whitespace-nowrap tabular-nums" data-tooltip={`${citationCount} 次被引用`}>
-                <Link2 size={12} />
+                <Link2 size={11} />
                 {citationCount}
               </span>
             </Tooltip>
             <Tooltip content={`${contextCount} 次行动支撑`}>
               <span className="inline-flex items-center gap-1 whitespace-nowrap tabular-nums" data-tooltip={`${contextCount} 次行动支撑`}>
-                <Footprints size={12} />
+                <Footprints size={11} />
                 {contextCount}
               </span>
             </Tooltip>
