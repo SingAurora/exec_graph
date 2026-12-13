@@ -17,8 +17,8 @@ const STANCE_META: Record<'adopt' | 'doubt' | 'reject', { label: string; cls: st
   reject: { label: '反对', cls: 'border-coral/30 bg-coral/10 text-coral' },
 }
 
-function getCitationTitle(cite: ProblemCitationSummary): string {
-  const title = cite.sourceTitle?.trim()
+function getCitationTitle(cite: ProblemCitationSummary, nodeTitleByUuid?: ReadonlyMap<string, string>): string {
+  const title = cite.sourceTitle?.trim() || nodeTitleByUuid?.get(cite.sourceUuid)?.trim()
   if (title) return title
   const firstLine = cite.snapshot
     .split(/\r?\n/)
@@ -31,16 +31,18 @@ function getCitationTitle(cite: ProblemCitationSummary): string {
 export type ProblemAnswerCardProps = {
   answer: ProblemAnswerView
   problemKind?: ProblemKind
+  nodeTitleByUuid?: ReadonlyMap<string, string>
   isBestHighlight?: boolean
   defaultReasoningOpen?: boolean
   onOpenNode: (nodeUuid: string, mode?: ActionDocumentMode) => void
   onHoverNode?: (nodeUuid: string | null) => void
 }
 
-/** 单条问题回答卡片：正文为主，左竖线呈现引用演进脉络，底部以轻量折叠注脚保留 AI 评优/规则核验依据。 */
+/** 单条问题回答卡片：正文为主，左竖线呈现引用演进脉络，底部以轻量注脚保留 AI 评优依据或规则核验理由。 */
 export function ProblemAnswerCard({
   answer,
   problemKind,
+  nodeTitleByUuid,
   isBestHighlight = false,
   defaultReasoningOpen = false,
   onOpenNode,
@@ -51,8 +53,9 @@ export function ProblemAnswerCard({
   const isDiscuss = normalizeProblemKind(problemKind) === 'discuss'
   const summaryText = answer.reviewSummary.trim()
   const reasoningText = answer.reviewReasoningMarkdown.trim()
-  const hasDistinctReasoning = Boolean(reasoningText && reasoningText !== summaryText)
-  const showReviewFootnote = Boolean(summaryText || reasoningText)
+  // 交流型问题只展示简洁的符合理由，不展开冗长核验过程；定义型问题仅在推理链比摘要更详尽时提供展开。
+  const hasDistinctReasoning = !isDiscuss && Boolean(reasoningText && reasoningText !== summaryText)
+  const showReviewFootnote = Boolean(summaryText || (!isDiscuss && reasoningText))
   const reviewLabel = isDiscuss ? '规则核验' : '评优依据'
 
   return (
@@ -102,28 +105,31 @@ export function ProblemAnswerCard({
         <div className="mt-4 grid gap-2.5 border-l-2 border-line pl-3.5" data-answer-citations>
           {answer.citations.map((cite) => {
             const stance = STANCE_META[cite.stance] ?? { label: cite.stance, cls: 'border-line bg-soft text-copy' }
-            const sourceTitle = getCitationTitle(cite)
+            const sourceTitle = getCitationTitle(cite, nodeTitleByUuid)
             const sourceAuthorName = cite.sourceAuthor?.name?.trim()
+            const opinionText = cite.opinion.trim()
             return (
               <div key={cite.sourceUuid} className="grid gap-1 text-xs leading-5">
-                <div className="flex flex-wrap items-center gap-1.5">
+                <div className="flex min-w-0 items-center gap-1.5">
                   <span className={`inline-flex shrink-0 items-center rounded-full border px-1.5 py-px text-[11px] font-medium leading-4 ${stance.cls}`}>
                     {stance.label}
                   </span>
                   <button
                     type="button"
-                    className="cursor-pointer border-0 bg-transparent p-0 text-left font-medium text-ink transition-colors hover:text-signal hover:underline"
+                    className="min-w-0 truncate cursor-pointer border-0 bg-transparent p-0 text-left font-medium text-ink transition-colors hover:text-signal hover:underline"
                     onClick={() => onOpenNode(cite.sourceUuid, 'expression')}
-                    title={`查看被引用观点：${sourceTitle}`}
+                    title={sourceTitle}
                   >
                     {sourceTitle}
                   </button>
                   {sourceAuthorName && (
-                    <span className="text-muted">（{sourceAuthorName}）</span>
+                    <span className="shrink-0 text-muted">（{sourceAuthorName}）</span>
                   )}
                 </div>
-                {cite.opinion.trim() && (
-                  <p className="text-copy">{cite.opinion}</p>
+                {opinionText && (
+                  <p className="line-clamp-2 text-copy" title={opinionText} data-answer-citation-opinion>
+                    {opinionText}
+                  </p>
                 )}
               </div>
             )

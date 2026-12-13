@@ -6,7 +6,7 @@ import {
   Sparkles,
   Trophy,
 } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { followingTabKeys } from '../../../entities/following/api/following'
 import { readProblemNotifications } from '../../../entities/notification/api/notifications'
 import { setCurrentRouteTitle } from '../../../shared/lib/navigation'
@@ -75,6 +75,14 @@ export function ProblemDetailContent({
 }: ProblemDetailContentProps) {
   const isProblemAuthor = Boolean(currentUserUuid && currentUserUuid === problem.authorUuid)
   const isDiscussProblem = normalizeProblemKind(problem.kind) === 'discuss'
+  const nodeTitleByUuid = useMemo(() => {
+    const map = new Map<string, string>()
+    for (const node of actions) {
+      const title = node.expressionTitle?.trim() || node.title?.trim()
+      if (title) map.set(node.uuid, title)
+    }
+    return map
+  }, [actions])
   const rejectedAnswer = latestResult?.reviewStatus === 'rejected'
     ? latestResult
     : answers.myRejected
@@ -200,6 +208,7 @@ export function ProblemDetailContent({
           <ProblemAnswerCard
             answer={problem.bestAnswer}
             problemKind={problem.kind}
+            nodeTitleByUuid={nodeTitleByUuid}
             isBestHighlight
             onOpenNode={onOpenNode}
             onHoverNode={onHoverNode}
@@ -234,6 +243,7 @@ export function ProblemDetailContent({
                 key={answer.uuid}
                 answer={answer}
                 problemKind={problem.kind}
+                nodeTitleByUuid={nodeTitleByUuid}
                 onOpenNode={onOpenNode}
                 onHoverNode={onHoverNode}
               />

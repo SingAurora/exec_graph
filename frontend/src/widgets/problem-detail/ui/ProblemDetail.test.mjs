@@ -150,11 +150,12 @@ describe('graph problem workbench & routing', () => {
     expect(html).toContain('90 秒控温方法')
     expect(html).toContain('查看观点')
     expect(html).not.toContain('节点 Xyz789')
-    // 引用区展示语义立场、被引用观点标题与作者、以及引用理由，不再展示旧节点编号
+    // 引用区展示语义立场、被引用观点标题与作者、以及最多两行的引用理由，不再展示旧节点编号
     expect(html).toContain('data-answer-citations')
     expect(html).toContain('第 1 版方法')
     expect(html).toContain('（乔）')
     expect(html).toContain('在初版基础上缩短过熟段并增加冰水对照')
+    expect(html).toMatch(/class="[^"]*line-clamp-2[^"]*"[^>]*data-answer-citation-opinion/)
     expect(html).not.toContain('>节点 Abc123<')
     // 底部 AI 评优注脚默认收起，不把详细推理链和模型名直接铺满首屏
     expect(html).toContain('data-answer-review-footnote')
@@ -180,19 +181,27 @@ describe('graph problem workbench & routing', () => {
     expect(expandedDefineHtml).toContain('模型：deepseek-reasoner')
     expect(expandedDefineHtml).toContain('评审推理链')
 
-    const duplicatedDiscussHtml = renderToStaticMarkup(createElement(ProblemAnswerCard, {
+    const discussWithExtraReasoningHtml = renderToStaticMarkup(createElement(ProblemAnswerCard, {
       answer: {
         ...bestAnswer,
-        reviewSummary: '已结合真实下锅记录给出可复现提香技巧，符合交流规则。',
-        reviewReasoningMarkdown: '已结合真实下锅记录给出可复现提香技巧，符合交流规则。',
+        citations: [{
+          ...bestAnswer.citations[0],
+          sourceTitle: undefined,
+        }],
+        reviewSummary: '附带真实下锅实测与半勺用量细节，且补充了减盐副作用控制。',
+        reviewReasoningMarkdown: '详细规则对照：问题要求至少一次真实下锅尝试并说明用量。',
       },
       problemKind: 'discuss',
+      nodeTitleByUuid: new Map([['node-1', '第 1 版方法']]),
       onOpenNode() {},
     }))
-    expect(duplicatedDiscussHtml).toContain('规则核验')
-    expect(duplicatedDiscussHtml).not.toContain('评优依据')
-    expect(duplicatedDiscussHtml).not.toContain('data-answer-review-toggle')
-    expect(duplicatedDiscussHtml).not.toContain('data-answer-review-detail')
+    // 交流型问题只展示符合理由，不展开多余的规则核验过程；引用缺 sourceTitle 时用图节点标题兜底
+    expect(discussWithExtraReasoningHtml).toContain('第 1 版方法')
+    expect(discussWithExtraReasoningHtml).toContain('规则核验')
+    expect(discussWithExtraReasoningHtml).toContain('附带真实下锅实测与半勺用量细节，且补充了减盐副作用控制。')
+    expect(discussWithExtraReasoningHtml).not.toContain('评优依据')
+    expect(discussWithExtraReasoningHtml).not.toContain('data-answer-review-toggle')
+    expect(discussWithExtraReasoningHtml).not.toContain('data-answer-review-detail')
   })
 
   test('ProblemDetailContent renders empty state cleanly when problem has no answers yet', () => {

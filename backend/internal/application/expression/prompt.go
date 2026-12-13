@@ -111,7 +111,7 @@ func buildPromptMessages(
 		sys.WriteString("\n4. 作者选定回应的本引文图问题与规则（必须严格核验）：\n")
 		sys.WriteString("问题标题：" + strings.TrimSpace(problem.Title) + "\n")
 		sys.WriteString("问题规则：\n" + strings.TrimSpace(problem.RuleText) + "\n")
-		sys.WriteString("核验要求：请逐条检查作者本轮提供的行动依据、引用观点与生成的最终观点正文，是否严格满足上述问题规则。只有完全满足规则时才将 problemRuleSatisfied 设为 true，并在 problemRuleFeedback 中写明「为什么满足问题规则」；若有任何未满足之处，必须设为 false，并在 problemRuleFeedback 与 reply 中明确指出缺口及补充方向，禁止为迎合用户而虚构未提供的事实。\n")
+		sys.WriteString("核验要求：请逐条检查作者本轮提供的行动依据、引用观点与生成的最终观点正文，是否严格满足上述问题规则。只有完全满足规则时才将 problemRuleSatisfied 设为 true，并在 problemRuleFeedback 中只写明本回答满足规则的具体理由与事实依据（不要复述问题规则原文）；若有任何未满足之处，必须设为 false，并在 problemRuleFeedback 与 reply 中明确指出缺口及补充方向，禁止为迎合用户而虚构未提供的事实。\n")
 	}
 	if existing != nil {
 		sys.WriteString("\n当前已发布版本（作者正在通过继续对话进行修改迭代）：\n")
@@ -133,7 +133,7 @@ func buildPromptMessages(
 	if problem != nil {
 		fields = append(fields,
 			`"problemRuleSatisfied":true或false`,
-			`"problemRuleFeedback":"清晰说明为什么满足问题规则，或未满足时具体缺少什么（不超过200字）"`,
+			`"problemRuleFeedback":"直接说明本回答符合规则的具体理由与事实依据，或未满足时具体缺少什么；不要复述规则原文（不超过200字）"`,
 		)
 	}
 	if hasCustomGraphPrompt {

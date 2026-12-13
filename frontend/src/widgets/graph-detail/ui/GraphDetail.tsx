@@ -474,7 +474,7 @@ export function GraphDetail({
                     problemUuid={readingProblemUuid}
                     submitNodeUuid={problemMeta?.submitNodeUuid}
                     throughUpdateUuid={problemMeta?.throughUpdateUuid}
-                    actions={actions}
+                    actions={networkGraph.actions.length > 0 ? networkGraph.actions : actions}
                     users={users}
                     currentUserUuid={currentUserUuid}
                     following={followingProblemUuids.includes(readingProblemUuid)}
