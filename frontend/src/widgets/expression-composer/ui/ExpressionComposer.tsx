@@ -10,8 +10,6 @@ import {
 } from '../../../entities/expression/api/expressions'
 import {
   EXPRESSION_CHAT_MESSAGE_LIMIT,
-  EXPRESSION_MARKDOWN_LIMIT,
-  EXPRESSION_TITLE_LIMIT,
   SELF_CITATION_FIXED_OPINION,
 } from '../../../entities/expression/model/limits'
 import type {
@@ -25,6 +23,7 @@ import { ListSkeleton } from '../../../shared/ui/ListSkeleton'
 import { BackButton } from '../../../shared/ui/navigation/BackButton'
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from '../../../shared/ui/tabs/Tabs'
 import { useToast } from '../../../shared/ui/toast/useToast'
+import { getExpressionPublishBlockers } from '../lib/publishReadiness'
 import { ExpressionActionPickerDialog } from './ExpressionActionPickerDialog'
 import {
   ExpressionCitationPickerDialog,
@@ -38,6 +37,7 @@ import {
   ExpressionProblemPickerDialog,
   type SelectedProblemItem,
 } from './ExpressionProblemPickerDialog'
+import { PublishReadinessIndicator } from './PublishReadinessIndicator'
 
 export type ComposerTab = 'chat' | 'relations' | 'preview' | 'guide'
 
@@ -230,7 +230,6 @@ export function ExpressionComposer({
   const chatOverLimit = chatLength > EXPRESSION_CHAT_MESSAGE_LIMIT
   const draftTitleLength = [...draftTitle.trim()].length
   const draftMarkdownLength = [...draftMarkdown.trim()].length
-  const draftOverLimit = draftTitleLength > EXPRESSION_TITLE_LIMIT || draftMarkdownLength > EXPRESSION_MARKDOWN_LIMIT
   const relationCount = (selectedProblem ? 1 : 0) + selectedActions.length + selectedCitations.length
   const unfilledCitationCount = selectedCitations.filter(
     (c) => !c.isSelf && (!c.stance || !(c.opinion ?? '').trim()),
@@ -243,30 +242,19 @@ export function ExpressionComposer({
       : problemRuleSatisfied
         ? 'passed'
         : 'failed'
-  const problemRuleBlocked = Boolean(selectedProblem) && problemRuleStatus !== 'passed'
-  const publishBlockedReason = unfilledCitationCount > 0
-    ? `还有 ${unfilledCitationCount} 条引用观点待 AI 补全态度与理由，请先在对话中说明你的看法`
-    : problemRuleBlocked
-      ? '请先在 AI 对话中满足所选问题的规则后再发布'
-      : undefined
 
-  const statusMeta = generateMutation.isPending
-    ? { text: '正在推理…', dot: 'bg-signal' }
-    : publishMutation.isPending
-      ? { text: '保存中…', dot: 'bg-signal' }
-      : unfilledCitationCount > 0
-        ? { text: '待 AI 补全引用态度', dot: 'bg-signal' }
-        : problemRuleStatus === 'failed'
-          ? { text: '未满足问题规则', dot: 'bg-coral' }
-          : problemRuleStatus === 'pending' && generationUuid
-            ? { text: '待核验问题规则', dot: 'bg-warning' }
-            : draftOverLimit
-              ? { text: '字数超出上限', dot: 'bg-coral' }
-              : generationUuid
-                ? { text: problemRuleStatus === 'passed' ? '规则已通过 · 可发布' : '草稿已就绪', dot: 'bg-adopt' }
-                : draftMarkdown
-                  ? { text: '已发布版本', dot: 'bg-muted' }
-                  : { text: '等待生成', dot: 'bg-muted' }
+  const publishBlockers = getExpressionPublishBlockers({
+    isRevising: Boolean(expressionUuid),
+    hasGeneration: Boolean(generationUuid),
+    draftMarkdown,
+    draftTitleLength,
+    draftMarkdownLength,
+    unfilledCitationCount,
+    selectedProblemTitle: selectedProblem?.title,
+    problemRuleStatus,
+    problemRuleFeedback,
+  })
+  const canPublish = publishBlockers.length === 0 && !publishMutation.isPending
 
   const handleSend = (event: React.FormEvent) => {
     event.preventDefault()
@@ -296,8 +284,7 @@ export function ExpressionComposer({
         </div>
         <button
           type="button"
-          title={publishBlockedReason}
-          disabled={!generationUuid || draftOverLimit || Boolean(publishBlockedReason) || publishMutation.isPending}
+          disabled={!canPublish}
           onClick={() => publishMutation.mutate()}
           className="primary-button"
         >
@@ -350,10 +337,10 @@ export function ExpressionComposer({
               </TabsTrigger>
             </TabsList>
 
-            <span className="inline-flex shrink-0 items-center gap-1.5 py-1.5 text-[11px] text-muted">
-              <span className={`size-1.5 shrink-0 rounded-full ${statusMeta.dot}`} />
-              {statusMeta.text}
-            </span>
+            <PublishReadinessIndicator
+              blockers={publishBlockers}
+              onSelectTab={(tab) => setActiveTab(tab)}
+            />
           </div>
 
           <TabsContent value="chat" keepMounted className="flex min-h-0 flex-1 flex-col">

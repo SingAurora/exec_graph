@@ -6,6 +6,7 @@ import { expressionKeys } from '../../../entities/expression/api/expressions.ts'
 import { ToastProvider } from '../../../shared/ui/toast/Toast.tsx'
 import { TooltipProvider } from '../../../shared/ui/tooltip/Tooltip.tsx'
 import { ExpressionComposer } from './ExpressionComposer.tsx'
+import { PublishReadinessIndicator, PublishReadinessList } from './PublishReadinessIndicator.tsx'
 
 const graph = {
   uuid: 'graph-1',
@@ -50,6 +51,10 @@ describe('ExpressionComposer standalone workbench', () => {
     expect(html).toContain('返回引文图')
     expect(html).toContain('写观点')
     expect(html).toContain('发布这条观点')
+    expect(html).not.toMatch(/<button[^>]*title="[^"]*"[^>]*>(?:(?!<\/button>)[\s\S])*?发布这条观点/)
+    expect(html).toContain('data-publish-readiness="blocked"')
+    expect(html).toContain('不满足发布条件')
+    expect(html).not.toContain('等待生成')
     expect(html).toContain('role="tablist"')
     expect(html).toContain('AI 对话')
     expect(html).toContain('关联')
@@ -75,6 +80,40 @@ describe('ExpressionComposer standalone workbench', () => {
     expect(html).toContain('还没有生成观点')
     expect(html).not.toContain('去 AI 对话')
     expect(html).not.toContain('role="dialog"')
+
+    const readyHtml = renderToStaticMarkup(createElement(PublishReadinessIndicator, {
+      blockers: [],
+      onSelectTab() {},
+    }))
+    expect(readyHtml).toContain('data-publish-readiness="ready"')
+    expect(readyHtml).toContain('可发布')
+
+    const listHtml = renderToStaticMarkup(createElement(PublishReadinessList, {
+      blockers: [
+        {
+          key: 'draft',
+          label: '尚未生成观点正文',
+          detail: '请先在「AI 对话」中说明想法，生成观点草稿。',
+          targetTab: 'chat',
+          actionLabel: '去对话',
+        },
+        {
+          key: 'citations',
+          label: '还有 1 条引用待补全态度与理由',
+          detail: '请在对话中说明你对他人引文的看法，由 AI 自动回填；或在「关联」中移除。',
+          targetTab: 'chat',
+          actionLabel: '去对话',
+          secondaryTab: 'relations',
+          secondaryLabel: '看关联',
+        },
+      ],
+      onSelectTab() {},
+    }))
+    expect(listHtml).toContain('发布前还需完成（2）')
+    expect(listHtml).toContain('尚未生成观点正文')
+    expect(listHtml).toContain('还有 1 条引用待补全态度与理由')
+    expect(listHtml).toContain('去对话')
+    expect(listHtml).toContain('看关联')
   })
 
   test('renders revising mode with AI-filled read-only citations, locked self-citation, and problem rule banner', () => {
@@ -215,7 +254,8 @@ describe('ExpressionComposer standalone workbench', () => {
       onPublished() {},
     })
 
-    expect(html).toContain('待 AI 补全引用态度')
+    expect(html).toContain('data-publish-readiness="blocked"')
+    expect(html).toContain('不满足发布条件')
     expect(html).toContain('有 1 条引用观点待 AI 补全态度与理由')
     expect(html).toContain('data-citation-pending-ai="true"')
     expect(html).toContain('待在「AI 对话」中说明你的看法，由 AI 自动判定态度并填写理由')
