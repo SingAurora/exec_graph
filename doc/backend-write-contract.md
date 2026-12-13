@@ -1,113 +1,99 @@
 # 真实后端写入契约
 
-状态：当前已实现的业务写入规则。认证、响应外壳和错误码见 [请求契约](api-request-contract.md)，图片和 AI 的 DTO 见 [外部能力契约](backend-external-contract.md)。前端只提交确认参数，不能直接伪造 AI 文稿、对话、作者身份或引用快照。
+状态：当前已实现的业务写入规则。认证、响应外壳和错误码见 [请求契约](api-request-contract.md)，图片和平台 AI 接入细节见 [外部能力契约](backend-external-contract.md)。前端只提交确认参数，不能直接伪造 AI 文稿、对话、作者身份或引用快照。
 
 ## 通用规则
 
 - 写入使用 POST 和 JSON；认证、响应外壳、错误码见 [请求契约](api-request-contract.md)。
 - 请求不能指定操作者；事务内重新检查账户状态和认证版本。
-- 图、节点、资产和生成任务使用小写 UUID；不接受短 ID、别名或非 UUID 资源标识。
-- `graphs/create`、`actions/create` 和 `ai/generate` 携带 UUID 格式的 `Idempotency-Key`。服务端按账号 + 操作 + key 隔离；同键同内容重放第一次结果，同键不同内容返回 409／10005。结果至少保留 24 小时。
-- 更新必须携带 `expectedVersion`；版本不符返回 409／10005。资料和精选共用账户版本，图资料独立版本，表达修改使用节点版本；发布行动不增加图资料版本。
-- 写入使用 GORM 事务和 READ COMMITTED 隔离，按账号、凭据、图、对话顺序加锁。图内发布、文档修改、图资料修改和删除共用图行锁。
-- 表间只使用 UUID 逻辑关联，不建数据库外键；存在性、归属和删除一致性由用例保证。
+- 引文图、观点、个人行动、问题、资产和生成记录使用小写 UUID；不接受短 ID、别名或非 UUID 资源标识。
+- `graphs/create`、`problems/create`、`problems/answer/create` 携带 UUID 格式的 `Idempotency-Key`；`expressions/chat/generate` 使用请求体内的 `requestKey`。服务端按账号 + 操作 + 键隔离；同键同内容重放第一次结果，同键不同内容返回 409／10005。
+- 更新必须携带版本乐观锁（`expectedVersion` 或 `version`，依端点 DTO 而定）；版本不符返回 409／10005。资料和精选共用账户版本，引文图资料独立版本，个人行动与观点各自独立版本。
+- 写入使用 GORM 事务和 READ COMMITTED 隔离；表间只使用 UUID 逻辑关联，不建数据库外键，存在性、归属和删除一致性由用例事务保证。
 
-## 图
+## 引文图
 
 | 路径 | 请求 | 成功 data |
 | --- | --- | --- |
 | `/graphs/create` | `title`、`description`、`descriptionMarkdown` | `GraphView`，空图，版本 1 |
-| `/graphs/update` | `graphUuid`、`expectedVersion`、`title`、`description`、`descriptionMarkdown`、`avatarAssetUuid`、`backgroundAssetUuid`、`expressionPrompt`（最多 512 字，空字符串表示使用平台默认） | 更新后的 `GraphView` |
+| `/graphs/update` | `graphUuid`、`expectedVersion`、`title`、`description`、`descriptionMarkdown`、`avatarAssetUuid`、`backgroundAssetUuid`、`expressionPrompt`（最多 512 字，留空使用平台默认） | 更新后的 `GraphView` |
 | `/graphs/delete` | `graphUuid`、`expectedVersion`、`expectedNodeCount` | `null` |
 
 - 名称最多 32 个字符；简介最多 512 个字符，按 Markdown 原文保存并渲染。
-- 创建者和行动贡献数量前三位用户可以修改图资料；没有权限返回 403。
-- 头像和背景只能使用当前用户拥有的 ready 资产 UUID；不能传 data URL、第三方 URL 或新引用他人资产。`null` 或省略表示移除图片。
-- 图级提示词只有表达一份，可编辑，留空时使用平台默认。
-- 删除要求当前用户是唯一参与者。重新检查资料版本和确认过的行动数量；已有他人参与返回 403，版本或数量变化返回 409。删除只隐藏图并清理关注、精选关系，不级联删除行动和文档。
+- 创建者和贡献前三位用户可以修改图资料；无权限返回 403。
+- 头像和背景只能使用当前用户拥有的 ready 资产 UUID；不能传 data URL、第三方 URL 或他人资产。`null` 或省略表示移除图片。
+- 图级提示词可编辑（当前前端入口暂隐藏，后端能力完整保留），留空时使用平台默认。
+- 删除要求当前用户是唯一参与者，并重新检查资料版本与已有内容数量；已有他人参与返回 403，版本或数量变化返回 409。删除仅逻辑隐藏图并清理关注关系。
 
-## 创建节点
+## 个人行动库
 
-`POST /actions/create` 直接创建节点，不经过 AI：
-
-```ts
-type CitationInput = {
-  sourceUuid: string
-  version: number
-  stance?: 'adopt' | 'doubt' | 'reject'
-  opinion: string
-}
-
-type CreateActionInput = {
-  graphUuid: string
-  parentUuid?: string
-  parentVersion?: number
-  actionMarkdown: string
-}
-```
-
-- 行动正文必须非空，最多 4096 字符；节点编号在图锁内分配。
-- 每个节点由服务端生成唯一的 6 位展示标识 `code`（同时包含大写、小写和数字），客户端不能指定；冲突时重新生成。
-- 空图时创建唯一开始节点（不传 `parentUuid`）；已有节点时必须提供 `parentUuid` 和 `parentVersion`，可接续同图任意已有节点（允许从历史节点分叉，不限于终点）。
-- 创建行动只记录行动事实（实验数据），不再在创建节点时提交引用或表达；正式引用在表达 AI 生成与确认发布流程中建立。
-- 行动非空即可发布；表达为空不阻塞节点接续。
-- 作者可通过 `POST /actions/update`（`{ nodeUuid, expectedVersion, actionMarkdown }`）单独修订自己发布的行动正文，不影响已发布的表达、已有引用快照或后续子节点。
-
-## 表达修改、正式引用与表达轻表态
-
-```ts
-type DocumentUpdate =
-  | { mode: 'inherit' }
-  | { mode: 'clear' }
-  | { mode: 'update'; markdown: string }
-```
-
-- `update` 正文必须非空，最多 100000 个字符；`inherit`／`clear` 不附带 Markdown。
-- 只允许节点作者修改，版本过期或节点已变化返回 409；节点被接续后仍可随时通过 AI 补充或修改表达。
-- 正式引用（`CitationInput`）发生在**表达 → 表达**之间，最多 50 条：随表达生成请求提交并由 AI 对话推理使用，确认 `/expressions/update` 时同步替换本节点发出的正式引用关系；不允许引用当前节点自身或后代节点（防循环），允许引用图内本人其他节点的表达或直接接续父节点，每条引用必须指向同图内的非空表达并填写非空 `opinion`（`adopt` / `doubt` / `reject`）。
-- 表达修改不重新判定已有他人对本节点的引用；他人引用保存的是引用当时的快照和态度。
-- 任意登录用户均可通过 `/expressions/stance/set` 在他人已有非空表达下方发表一条轻表态（`adopt` / `doubt` / `reject`，附带说明均选填、最多 256 字，不可对自己的表达表态，每人每条表达保留最新一条，可随时更新或撤回；轻表态与表达中的正式引用快照互不锁定，但生成表达添加引用时可自动预填已有轻表态），不要求先创建行动节点。
+行动归属个人（不绑定单张引文图），直接由作者记录，不经过 AI，可被多张图的观点作为客观依据复用。
 
 | 路径 | 请求 | 成功 data |
 | --- | --- | --- |
-| `/expressions/update` | `nodeUuid`、`expectedVersion`、`generationUuid`、可选 `expressionTitle`（最多 32 字；不传时使用 AI 生成的表达标题） | 更新后的 `ActionView` |
-| `/expressions/clear` | `nodeUuid`、`expectedVersion`（仅作者可用，写入 `clear` 版本并同步清理发出引用、轻表态与个人精选，不动行动正文与他人引用快照） | 更新后的 `ActionView` |
-| `/expressions/stance/set` | `nodeUuid`、`stance`（`adopt`/`doubt`/`reject`）、可选 `opinion`（选填，最多 256 字） | `ExpressionStanceList` |
-| `/expressions/stance/delete` | `nodeUuid` | `ExpressionStanceList` |
-| `/notifications/set` | `notificationUuid`、`read` 布尔值 | 空结果 |
-| `/notifications/read-all` | `type`：`problem_answer_accepted`、`citation_created` 或 `problem_best_replaced` | 空结果 |
-| `/notifications/problem/read` | `problemUuid`、`throughNotificationUuid`（当前账号该话题的更新截止点） | 空结果 |
+| `/actions/create` | `title`（最多 64 字）、`markdown`（非空，最多 8192 字）、可选 `images`（最多 9 张） | `ActionView` |
+| `/actions/update` | `actionUuid`、`title`、`markdown`、`version`、可选 `images` | 更新后的 `ActionView` |
+| `/actions/delete` | `actionUuid` | `{ "deleted": true }` |
+
+- 仅作者本人可修改或删除自己的个人行动；修改必须匹配 `version`。
+- 行动配图接受本人已上传的 ready 资产 UUID 或受支持的外链结构，最多 9 张；绑定后由单 owner 图片生命周期保护。
+
+## 观点（表达）与引文网络
+
+观点归属某张引文图，基于「引文图提示词 + 个人行动依据 + 引用的本图观点 + 可选目标问题」与平台固定 AI 协作对话产生，经作者确认生成结果后原子发布或更新。
+
+| 路径 | 请求 | 成功 data |
+| --- | --- | --- |
+| `/expressions/chat/generate` | `graphUuid`、可选 `expressionUuid`/`conversationUuid`、`requestKey`、`actionUuids`（最多 20 条）、`citations`（最多 20 条）、可选 `problemUuid`、`message` | `GenerateResult`（含 `conversationUuid`、`generationUuid`、`reply`、`title`、`markdown`、回填后的 `citations`、`problemRuleSatisfied`、`problemRuleFeedback`） |
+| `/expressions/create` | `generationUuid` | 新发布的 `ExpressionDetailView` |
+| `/expressions/update` | `expressionUuid`、`generationUuid`、`version` | 更新后的 `ExpressionDetailView` |
+| `/expressions/delete` | `expressionUuid` | `{ "deleted": true }` |
+
+- 观点标题最多 64 字，正文最多 8192 字；前端不能直接传正文覆盖 AI 生成结果，必须提交服务端登记的 `generationUuid`。
+- **行动依据**：最多勾选 20 条本人有效个人行动。
+- **正式引用**：最多引用 20 条同图既有观点，禁止引用当前观点自身（防自环）。引用本人既有观点时，态度固定为 `adopt`（认可）且理由固定为系统文案；引用他人观点时，必须由 AI 根据对话内容回填态度（`adopt` / `doubt` / `reject`）与非空理由（最多 256 字），缺任一条均拒绝发布。
+- **关联问题**：最多关联 1 个同图问题；关联后须在 AI 协作对话中通过规则核验（`problemRuleSatisfied === true`）才能发布，发布或更新时自动同步更新该问题的回答记录。
+- **删除观点**：仅作者本人可删除；删除后同步清理关联精选与引用索引，保留他人已引用的历史快照不破坏语义。
+
+## 云端工作区草稿
+
+| 路径 | 请求 | 成功 data |
+| --- | --- | --- |
+| `/drafts/getInfo` | Query：`type`（`personal_action` / `expression`）、可选 `graphUuid`/`nodeUuid`/`parentUuid` | `DraftView` 或 `null` |
+| `/drafts/save` | `scope`（`type`、`graphUuid`、`nodeUuid`、`parentUuid`）、`payload`（JSON，上限 512 KiB）、`assetUuids`、`expectedVersion` | `DraftView` |
+| `/drafts/delete` | `scope` | `null` |
+
+- `personal_action` 草稿不传 `graphUuid`；`expression` 草稿按 `graphUuid` + 目标观点区分，并配合 `GET /expressions/draft/getInfo` 实时还原对话历史、最新候选草稿与仍有效的行动/引用/问题关联。
+- 前端在 `payload` 中写入 `schemaVersion`，功能结构演进导致版本不匹配时自动清空旧草稿并删除远端残留。
 
 ## 图下问题与演进评审
 
 | 路径 | 请求 | 成功 data |
 | --- | --- | --- |
-| `/problems/create` | `graphUuid`、`title`（最多 64 字）、`ruleText`（Markdown 正文，最多 2048 字），需携带 `Idempotency-Key` | 新建的 `ProblemView` |
-| `/problems/update` | `problemUuid`、`expectedVersion`、`title`、`ruleText` | 更新后的 `ProblemView` |
-| `/problems/answer/create` | `problemUuid`、`nodeUuid`（需属于同图本人含非空表达节点，且尚未作为有效回答关联其他问题），需携带 `Idempotency-Key` | `ProblemAnswerView`（含合规状态、最佳代数与 `reviewReasoningMarkdown`） |
+| `/problems/create` | `graphUuid`、`kind`（`define` 定义型 / `discuss` 交流型）、`title`（最多 64 字）、`ruleText`（Markdown，最多 2048 字），需携带 `Idempotency-Key` | 新建的 `ProblemView` |
+| `/problems/update` | `problemUuid`、`expectedVersion`、`kind`、`title`、`ruleText` | 更新后的 `ProblemView` |
+| `/problems/answer/create` | `problemUuid`、`nodeUuid`（同图本人非空观点），需携带 `Idempotency-Key` | `ProblemAnswerView`（含合规状态、最佳代数与 `reviewReasoningMarkdown`） |
 
-- 任意登录用户可在公开行动图下发起问题；仅有问题发起人可修改问题规则（需匹配 `expectedVersion`）。
-- `ruleText` 是问题的 Markdown 正文。详情页展示完整规则及其图片，问题列表只展示规则摘要。评审模型接收保留文档结构的规则文字，图片及其替代文字和地址在评审前移除。
-- 每条表达最多作为有效回答关联一个问题；若该节点已关联当前或其它问题（`accepted`），服务端拒绝再次提交。
-- 是否需要引用、引用哪个节点以及如何评优，都写入同一份 Markdown。AI 对照实际显式引用、当前最佳和上一条有效回答作出判断。评审期间若问题版本或有效回答有变化，提交返回冲突，可按最新内容重新评审。
-- 首条通过规则校验的合规回答自动成为第 1 代最佳；后续合规回答由平台分析 AI 对照问题规则与当前最佳回答生成公开透明的中文推理链（`reviewReasoningMarkdown`），判定超越时递增 `bestGeneration` 并向原擂主写入 `problem_best_replaced` 通知（本人自刷不发）。
-- 未通过规则校验的提交记录为 `rejected`，保留拒绝理由与推理链供作者修改表达后重新提交。
+- 任意登录用户可在公开引文图下发起问题；仅发起人可修改标题、类型与规则（需匹配 `expectedVersion`）。
+- `define`（定义型）问题：首条合规回答成为第 1 代最佳；后续合规回答由 AI 评审器对比当前最佳，判定超越时更新当前最佳并通知原擂主。
+- `discuss`（交流型）问题：凡通过规则校验的最新合规回答即自动成为当前置顶展示代表。
+- 评审模型接收保留文档结构的规则文字（图片及其 alt/URL 在评审前剥离），并输出公开透明的 `reviewSummary` 与 `reviewReasoningMarkdown`（不复述规则原文）。
 
-## 资料、精选与关注
+## 资料、精选、关注与通知
 
 | 路径 | 请求 | 成功 data |
 | --- | --- | --- |
 | `/profiles/update` | `expectedVersion`、`name`、`gender`、`bio`、`bioMarkdown`、`locationCode`、`avatarAssetUuid`、`backgroundAssetUuid` | 当前 `AccountView` |
-| `/profiles/highlights-set` | `expectedVersion`、`expressionNodeUuids` | 当前 `AccountView` |
+| `/profiles/highlights-set` | `expectedVersion`、`expressionNodeUuids`（最多 5 个本人观点 UUID） | 当前 `AccountView` |
 | `/following/set` | `kind`（`user`／`graph`／`problem`）、`targetUuid`、`following` | `FollowingView` |
+| `/notifications/set` | `notificationUuid`、`read` 布尔值 | 空结果 |
+| `/notifications/read-all` | `type`：`problem_answer_accepted`、`citation_created` 或 `problem_best_replaced` | 空结果 |
+| `/notifications/problem/read` | `problemUuid`、`throughNotificationUuid` | 空结果 |
 
-- 资料只能修改当前账户。昵称最多 32 个 Unicode 码点；简介最多 512 个 Unicode 码点；性别为 `unknown`／`male`／`female`。`bioMarkdown` 和 `descriptionMarkdown` 默认 `false`，关闭时以纯文本展示并去掉 Markdown 标记。
-- 图片资产规则与图资料相同；资料和精选分开保存，互不覆盖。
-- 精选最多 5 个，顺序按数组。只允许本人分支上的非空本人表达；不能精选他人表达、重复节点、已删除图或已清空表达。
-- 关注必须显式提供布尔值。可关注未删除的图及其话题、可用的其他用户。取消关注允许清理已不可见对象。
-- 话题关注从操作成功后开始接收新有效回答与规则更新，发起更新者本人不收通知。取消关注移除该话题的关注动态。图关注供回访，用户关注接收该用户发起的引用。
-- 全部已读必须指定通知类型，只清理当前表达或引用列表，不影响另一类未读通知。
+- 资料只能修改当前账户。昵称最多 32 字，简介最多 512 字；性别为 `unknown`／`male`／`female`；资料与精选独立保存。
+- 精选最多 5 个本人公开观点，按数组顺序展示。
+- 关注必须显式提供布尔值；关注问题后接收新有效回答与规则更新，关注用户接收其发起的引用，关注引文图用于列表回访。
 
 ## 原子性
 
-创建、发布、文档确认、图删除、资料、精选和关注均在同一业务事务内提交。任一步失败全部回滚；编号、引用快照和幂等回执不会留下半成品。
+引文图操作、个人行动写入、观点确认发布/更新/删除、问题评审落库、资料精选与关注设置均在各自业务事务内提交；任一步失败全部回滚，不留半成品。

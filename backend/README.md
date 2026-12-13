@@ -146,49 +146,39 @@ EXEC_GRAPH_DATABASE_SCHEMA=exec_graph EXEC_GRAPH_ADDR=127.0.0.1:8080 EXEC_GRAPH_
 | POST | `/auth/logout` | JSON 为 `{}`，需要会话 |
 | POST | `/auth/code-send`、`/auth/register`、`/auth/password-reset` | 邮件验证码、注册及找回密码 |
 | POST | `/auth/password-change`、`/auth/email-change` | 当前密码与验证码双重校验，成功撤销旧会话 |
-| GET | `/profiles/getInfo?userUuid=...` | 单个用户资料 |
-| GET | `/profiles/expression/getList?userUuid=...&page=1&pageSize=20` | 主页表达列表 |
-| GET | `/profiles/agreement/getList?userUuid=...&page=1&pageSize=20` | 主页约定列表 |
-| GET | `/profiles/action/getList?userUuid=...&page=1&pageSize=20` | 主页行动列表 |
-| GET | `/profiles/graph/getList?userUuid=...&page=1&pageSize=20` | 主页图列表 |
-| GET | `/profiles/stats/getInfo?userUuid=...` | 当前账号行动/表达/约定统计 |
-| GET | `/drafts/getInfo?type=...&graphUuid=...` | 读取云端草稿并续期 |
-| POST | `/drafts/save` | 保存云端草稿，版本冲突则拒绝 |
-| POST | `/drafts/delete` | 删除云端草稿并标记图片回收 |
-| GET | `/graphs/getList?page=1&pageSize=20&filter=all&keyword=&sort=activity` | 图目录筛选、搜索、排序分页 |
-| GET | `/feed/expression/getList?page=1&pageSize=20` | 首页表达流分页 |
-| GET | `/feed/agreement/getList?page=1&pageSize=20` | 首页约定流分页 |
-| GET | `/graphs/getInfo?graphUuid=...` | 单图资料 |
-| GET | `/actions/context/getInfo?graphUuid=...` | 图内完整确认上下文 |
-| GET | `/actions/getInfo?nodeUuid=...` | 单个行动 |
-| GET | `/following/source/getList` | 当前登录账号的关注集合 |
-| GET | `/following/expression/getList?page=1&pageSize=20` | 关注表达列表 |
-| GET | `/following/agreement/getList?page=1&pageSize=20` | 关注约定列表 |
-| GET | `/following/graph/getList?page=1&pageSize=20` | 关注的图列表 |
-| GET | `/following/user/getList?page=1&pageSize=20` | 关注的用户列表 |
+| GET | `/drafts/getInfo`、`POST /drafts/save`、`POST /drafts/delete` | 云端工作区草稿读取、保存与删除（支持行动与写观点草稿） |
+| GET | `/graphs/getList`、`/graphs/getInfo` | 引文图列表分页与单图详情 |
+| POST | `/graphs/create`、`/graphs/update`、`/graphs/delete` | 引文图创建、版本更新和受保护删除 |
+| GET | `/actions/getInfo` | 读取单个个人行动详情 |
+| POST | `/actions/create`、`/actions/update`、`/actions/delete` | 个人行动库创建、版本化更新与删除 |
+| GET | `/expressions/getInfo`、`/expressions/getList`、`/expressions/graph/getInfo` | 观点详情、图下观点列表与引文关系网络 |
+| GET | `/expressions/draft/getInfo` | 按写观点云端草稿指针实时还原对话历史与有效关联 |
+| POST | `/expressions/chat/generate` | 观点固定 AI 协作对话、引用态度回填与规则核验 |
+| POST | `/expressions/create`、`/expressions/update`、`/expressions/delete` | 确认 AI 生成结果发布/更新观点或删除观点 |
+| GET | `/problems/getList`、`/problems/getInfo`、`/problems/answer/getList` | 图下问题列表、问题详情与回答演进列表 |
+| POST | `/problems/create`、`/problems/update`、`/problems/answer/create` | 发起问题、更新规则与提交回答执行 AI 评审 |
+| GET | `/profiles/getInfo`、`/profiles/stats/getInfo`、`/profiles/citation-network/getInfo` | 用户资料、统计与引用互动网络 |
+| GET | `/profiles/highlight/getList`、`/profiles/expression/getList`、`/profiles/action/getList`、`/profiles/problem/getList`、`/profiles/graph/getList` | 主页精选、观点、个人行动、问题与引文图列表 |
+| POST | `/profiles/update`、`/profiles/highlights-set` | 保存公开资料、最多 5 个观点精选及顺序 |
+| GET | `/following/source/getList`、`/following/expression/getList`、`/following/problem/getList`、`/following/citation/getList`、`/following/graph/getList`、`/following/user/getList` | 关注集合及关注页各维度列表 |
+| POST | `/following/set` | 显式设置用户／引文图／问题关注状态 |
+| GET | `/feed/expression/getList`、`/feed/problem/getList`、`/feed/user/getList` | 发现页跨图观点流、问题流与用户流 |
+| GET | `/notifications/getList`、`POST /notifications/set`、`/notifications/read-all`、`/notifications/problem/read` | 通知列表与已读操作 |
 | GET | `/media/file?assetUuid=...` | 已就绪图片；成功时返回二进制，不套 JSON |
-| POST | `/media/upload`、`/media/retain` | 上传登记与草稿图片续期 |
-| POST | `/ai/generate` | 平台 AI 生成私有草稿，需要提交键 |
-| POST | `/ai/chat` | 在对话中判断继续整理或核验当前草稿 |
-| POST | `/ai/verify` | 显式核验已生成草稿，返回一条核验结果 |
-| GET | `/ai/generation?generationUuid=...` | 读取本人生成结果及确认参数 |
-| POST | `/graphs/create`、`/graphs/update`、`/graphs/delete` | 图创建、版本更新和受保护删除 |
-| POST | `/actions/create` | 确认服务端 AI 结果并原子发布行动 |
-| POST | `/expressions/update`、`/agreements/update` | 终点表达／约定的版本化确认 |
-| POST | `/profiles/update`、`/profiles/highlights-set` | 公开资料、最多五个表达精选及顺序 |
-| POST | `/following/set` | 显式设置用户／图关注状态 |
+| POST | `/media/upload`、`/media/retain` | 图片上传登记与草稿图片续期 |
+| GET | `/ai/prompt-defaults` | 读取引文图默认提示词 |
 
 使用 Bearer token 和 Redis 会话；客户端需携带 `Authorization: Bearer <token>`。每次会话读取检查数据库停用状态及认证版本。当前 demo 阶段密码以明文保存在 `user_credentials.password`，禁止用于生产环境。
 
 响应资源 ID 一律为 UUID；不再接受或返回旧短 ID。写入只接受 UUID。行动 DTO 和前端都使用 `graphUuid`，资源标识字段为 `uuid`；关注模型使用 `graphUuids`。未确认的 AI 对话不会公开。
 
-写入的准确 DTO、权限和事务行为见 [真实后端写入契约](../doc/backend-write-contract.md)。创建带 `Idempotency-Key`，全部业务写入需要会话，修改带 `expectedVersion`。图和资料图片接受已上传的资产 UUID；行动及表达确认使用 `generationUuid`，不接受浏览器直接伪造的 AI 文稿／对话。
+写入的准确 DTO、权限和事务行为见 [真实后端写入契约](../doc/backend-write-contract.md)。创建带 `Idempotency-Key` 或 `requestKey`，全部业务写入需要会话，更新带 `expectedVersion` / `version`。图和资料图片接受已上传的资产 UUID；观点发布与更新通过 `generationUuid` 确认服务端 AI 生成结果，不接受浏览器直接伪造的 AI 文稿或对话。
 
 前端只连接真实后端，认证、上传、生成和确认发布已接入。外部能力 DTO、私有草稿隔离、限时和回收边界见 [外部能力契约](../doc/backend-external-contract.md)。未知接口返回 404，不返回模拟成功。
 
 ## 外部能力配置
 
-参考 `etc/config.example.yaml`。真实邮件需 `mail.enabled`、发件地址、模板 ID、区域及服务端凭据；真实图片需 `storage.enabled`、bucket、region 和专用 `media_prefix`。旧配置的凭据仅由 bootstrap 创建 SDK 时读取，不进入业务用例。平台 AI 配置 `ai.base_url`、`ai.draft_model`、`ai.analysis_model`、`ai.api_key`，也可通过 `DEEPSEEK_API_KEY` 注入密钥。行动、表达、约定和独立核验统一默认使用开启 thinking 的 `deepseek-flash`。不要把真实配置提交到 Git。
+参考 `etc/config.example.yaml`。真实邮件需 `mail.enabled`、发件地址、模板 ID、区域及服务端凭据；真实图片需 `storage.enabled`、bucket、region 和专用 `media_prefix`。旧配置的凭据仅由 bootstrap 创建 SDK 时读取，不进入业务用例。平台 AI 配置 `ai.base_url`、`ai.draft_model`、`ai.analysis_model`、`ai.api_key`，也可通过 `DEEPSEEK_API_KEY` 注入密钥。观点协作对话与问题评审统一默认使用开启 thinking 的 `deepseek-flash`。不要把真实配置提交到 Git。
 
 图片采用单 owner 生命周期：上传后七天未绑定业务即回收；业务保存时在同一事务绑定唯一 owner，绑定后不自动删除；用户删除业务时标记 `deleted`，由清理任务异步删除对象。API 启动时及每小时扫描一批，也可运行：
 

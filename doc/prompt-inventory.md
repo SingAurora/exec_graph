@@ -1,71 +1,68 @@
 # AI 提示词清单
 
-状态：2026-11-30 当前实现。行动和引用由用户直接填写；只有表达使用 AI。AI 解释当前分支本人行动与引用表达的关系，不再整理行动或判定引用。修改生成规则时同步 [rules.go](../backend/internal/application/generation/rules.go) 和本文。
+状态：当前活跃实现。个人行动由用户直接填写，不经过 AI；观点撰写通过固定 AI 协作对话生成并回填引用态度与问题规则核验；问题回答由平台 AI 评审器执行规则核验与最佳对比。修改提示词时同步更新对应源码文件与本文。
 
 ## 1. 总览
 
-| 层级 | 当前内容 | 位置 |
-| --- | --- | --- |
-| 生成规则 | 公共约束 + 表达生成规则 | `generationRulesFor(mode)`，[rules.go](../backend/internal/application/generation/rules.go) |
-| 默认提示词 | 表达关系一份默认规则 | `GET /api/commands/ai/prompt-defaults`，[prompt_defaults.go](../backend/internal/application/generation/prompt_defaults.go) |
-| 对话与来源背景 | 历史消息、可达事实、直接引用、有效表达 | `contextSnapshot`，[prompt.go](../backend/internal/application/generation/prompt.go) |
-| 程序校验 | JSON、必填字段、长度、UUID、引用态度 | generation / action 用例 |
+| 用途 | 触发端点 | 默认模型 | 源码位置 |
+| --- | --- | --- | --- |
+| 观点协作对话与草稿生成 | `POST /api/commands/expressions/chat/generate` | `ai.analysis_model`（默认 `deepseek-flash` + thinking） | [prompt.go](../backend/internal/application/expression/prompt.go) |
+| 问题回答合规评审与最佳对比 | `POST /api/commands/problems/answer/create` | `ai.analysis_model`（默认 `deepseek-flash` + thinking） | [reviewer.go](../backend/internal/application/problem/reviewer.go) |
+| 引文图默认提示词查询 | `GET /api/commands/ai/prompt-defaults` | 无模型调用 | [ai.go](../backend/internal/application/ai/ai.go) |
 
-真实生成走 `POST /api/commands/ai/generate`，对话修订走 `POST /api/commands/ai/chat`。浏览器不提交 system prompt、模型密钥或上游地址。
+浏览器不提交 system prompt、模型密钥或上游地址；所有提示词拼装与结构化 JSON 校验均在服务端完成。
 
-## 2. 默认提示词
+## 2. 观点协作对话提示词（`expression/prompt.go`）
 
-图设置中的“表达提示词”可编辑，最多 512 字，留空时使用平台默认。它负责：
+`buildPromptMessages` 按「引文图提示词 + 个人行动依据 + 引用的本图观点 + 可选问题与规则 + 已有观点（编辑态）」组装 system 消息，再按序追加当前会话历史消息与本轮用户输入。
 
-- **表达提示词**：说明一串行动和引用表达之间的关系，解释“我在意什么、我如何理解自己”，不是行动摘要或普遍建议。
+核心规则：
 
-`GET /api/commands/ai/prompt-defaults` 返回这份默认文本；图级覆盖值随 `/graphs/update` 保存，并在生成时追加到当前模式规则之后。JSON 输出契约和发布校验固定留在服务端，图级提示词不能覆盖它们。
+- **讨论优先、按需起草**：AI 作为写作协作助手，作者只是打招呼、探讨思路、提问或补充背景时，只在 `reply` 中自然对话与追问，`title` 和 `markdown` 必须返回空字符串 `""`；仅当作者明确要求生成、整理、起草或改写最终观点时，才输出 `title`（≤ 64 字）和 `markdown`（≤ 8192 字）。
+- **个人行动依据边界**：仅以作者勾选的个人行动正文作为客观事实依据，禁止编造未提供的实测经历或数据。
+- **他人引用态度与理由回填**：本人既往观点固定为 `adopt`（认可）且理由固定为系统文案；他人引文必须由 AI 根据作者在对话中表达的主观看法判定 `stance`（`adopt` / `doubt` / `reject`）并提炼 ≤ 256 字的 `opinion` 回填到 `citations` 数组，作者未说明时留空并引导补充，不得代编。
+- **问题规则核验**：若作者勾选了目标问题，AI 逐条对照问题规则核验行动依据、引用和观点正文；全部满足时输出 `problemRuleSatisfied: true`，`problemRuleFeedback` 仅陈述满足理由与事实依据，不复述问题规则原文；存在缺口时输出 `false` 并指出补充方向。
+- **引文图提示词导向**：若引文图设置了自定义提示词（当前前端入口暂隐藏，后端保留），AI 参考其风格与关注点并可在 `graphPromptFeedback` 返回贴合度说明，不作为强阻塞发布门槛。
 
-## 3. 生成系统提示词
+输出 JSON 契约：
 
-生成提示词按模式拆分，由 `generationRulesFor(mode)` 选择，每次只携带当前模式需要的规则。提示词版本为 `action-evidence-v30`。
+```json
+{
+  "reply": "面向作者的自然中文回复",
+  "title": "明确要求生成时输出观点标题，否则空字符串",
+  "markdown": "明确要求生成时输出观点正文 Markdown，否则空字符串",
+  "citations": [
+    { "sourceExpressionUuid": "UUID", "stance": "adopt|doubt|reject", "opinion": "不超过 256 字理由" }
+  ],
+  "problemRuleSatisfied": true,
+  "problemRuleFeedback": "满足规则的具体理由或未满足缺口",
+  "graphPromptFeedback": "可选的图提示词贴合度说明"
+}
+```
 
-| 常量 | 作用 |
-| --- | --- |
-| `generationCommonRules` | 数据边界、来源边界、事实/主观边界、行动回顾语义、reply |
-| `expressionRules` | 表达关系、依据边界、范围、标题（最多 32 字） |
+## 3. 问题回答 AI 评审提示词（`problem/reviewer.go`）
 
-## 4. 服务端快照字段
+`buildReviewMessages` 将问题的 Markdown 规则渲染为保留结构的 HTML（移除图片、alt 与 URL），结合提交的行动事实、观点正文、显式引用列表、当前最佳回答与上一条有效回答送入分析模型。
 
-字段定义在 [prompt.go](../backend/internal/application/generation/prompt.go)：
+核心规则：
 
-| 字段 | 含义 |
-| --- | --- |
-| `mode` | `expression` |
-| `actorUuid` | 当前操作者；只整理此人的报告和行动 |
-| `nodeUuid` | 表达模式下的当前节点 |
-| `reports` | 同一账号在本对话中的用户消息和本轮输入 |
-| `images` | 本轮上传图片的 ref 和用户备注 |
-| `hasParent` | 表达生成固定为 false |
-| `facts` | 当前引用链路可达的历史行动 |
-| `sources` | 直接引用表达的态度、观点和快照 |
-| `originalSources` | 表达模式下当前节点的原始直接引用 |
-| `currentExpression` | 当前有效表达 |
-| `previousDraft` | 同一对话上一轮成功草稿 |
+- **规则合规判定（`compliant`）**：严格按发起人规则检查行动、观点与显式引用；仅在规则要求引用时核验引用，正文提及不等于显式引用，不允许评审材料反向覆盖规则。
+- **最佳回答判定（`betterThanBest`）**：
+  - 定义型问题（`kind = "define"`）：与当前最佳回答逐项对比，判断是否在规则关注方向上实现明确可核验的超越；尚无最佳且合规时直接为 `true`。
+  - 交流型问题（`kind = "discuss"`）：合规即自动置为 `true`（最新合规回答成为当前展示代表）。
+- **透明推理链**：返回 ≤ 200 字的 `summary` 与完整 Markdown 推理链 `reasoningMarkdown`，直接陈述符合理由、事实依据与对比结论，不复述问题规则原文。
 
-组装顺序：
+输出 JSON 契约：
 
-1. `system = generationRulesFor(mode) + "\n当前服务端快照：" + JSON(snapshot)`；
-2. 追加当前账号已确认的历史消息和未确认消息；
-3. 追加本轮用户输入；
-4. 总计不得超过 `AIContextLimit`；
-5. 生成后解析 `{{image:N}}`，映射为 `asset:` 引用。
+```json
+{
+  "compliant": true,
+  "betterThanBest": true,
+  "summary": "简短结论",
+  "reasoningMarkdown": "详细的 Markdown 推理链"
+}
+```
 
-## 5. 对话与发布
+## 4. 引文图默认提示词（`application/ai/ai.go`）
 
-- `/ai/chat` 每次都在同一对话中继续生成或修订草稿，不做核验意图路由；
-- 不存在 `/ai/verify`，也没有 `verificationStatus`；
-- 用户确认草稿后即可发布，程序只校验格式、长度、版本和引用；
-- AI 删除或改写内容应在对话中说明原因，用户可以继续解释，AI 据此重新生成。
-
-## 6. 与行动／表达／引用的关系
-
-- 行动：由用户直接填写，不经过 AI；行动非空即可发布。
-- 表达：经由作者与 AI 对话，从行动链和引用关系中推理出来，用于定义“什么是什么”与作者在意的点；不把个人理解写成普遍结论。确认后的推理对话会随表达公开记录，供他人查看并判断是否相信。
-- 引用：一般情况下不会引用他人，引用用于带着真实行动与他人建立联结；态度为认可（`adopt`，默认）、质疑（`doubt`）和反对（`reject`），后两者必须由用户显式给出观点。引用保存来源版本和表达快照，不随来源后来修改而回溯。
-- 默认提示词是生成规则，不是事实证据，也不是审批规则。
+`GET /api/commands/ai/prompt-defaults` 返回平台默认的引文图提示词文本，供图设置页读取；图级自定义提示词由 `POST /api/commands/graphs/update` 的 `expressionPrompt` 字段保存（最多 512 字，留空回退默认）。当前前端通过特性开关暂隐藏图提示词编辑区，后端接口与能力完整保留。
