@@ -14,16 +14,27 @@ import (
 const defaultVenuePrompt = "围绕真实行动依据和所引用的观点展开严谨推演，先厘清前提与边界，再给出清晰可核验的结论；禁止编造未提供的行动事实。"
 
 type aiJSONOutput struct {
-	Reply    string `json:"reply"`
-	Title    string `json:"title"`
-	Markdown string `json:"markdown"`
+	Reply                string `json:"reply"`
+	Title                string `json:"title"`
+	Markdown             string `json:"markdown"`
+	ProblemRuleSatisfied *bool  `json:"problemRuleSatisfied,omitempty"`
+	ProblemRuleFeedback  string `json:"problemRuleFeedback,omitempty"`
 }
 
-// buildPromptMessages 基于 3 个前提（图规范 + 个人行动依据 + 他人表达引用）与对话历史组装固定 AI 输入。
+type parsedAIOutput struct {
+	Reply                string
+	Title                string
+	Markdown             string
+	ProblemRuleSatisfied bool
+	ProblemRuleFeedback  string
+}
+
+// buildPromptMessages 基于前提（图规范 + 个人行动依据 + 观点引用 + 可选问题规则）与对话历史组装固定 AI 输入。
 func buildPromptMessages(
 	graph GraphMeta,
 	actions []ActionPremise,
 	citations []CitationPremise,
+	problem *ProblemPremise,
 	existing *StoredExpression,
 	history []StoredMessage,
 	userMessage string,
@@ -34,7 +45,7 @@ func buildPromptMessages(
 	}
 	var sys strings.Builder
 	sys.WriteString("你是 Exec Graph 平台的固定推理助手，负责帮助作者在严格证据约束下，形成清晰、有说服力的最终观点。\n")
-	sys.WriteString("你必须严格遵守以下三个前提：\n")
+	sys.WriteString("你必须严格遵守以下前提：\n")
 	sys.WriteString("1. 所属引文图的观点规范：\n")
 	sys.WriteString("引文图标题：")
 	sys.WriteString(graph.Title)
@@ -67,6 +78,12 @@ func buildPromptMessages(
 			sys.WriteString("\n  原文：\n" + strings.TrimSpace(cit.Markdown) + "\n")
 		}
 	}
+	if problem != nil {
+		sys.WriteString("\n4. 作者选定回应的本引文图问题与规则（必须严格核验）：\n")
+		sys.WriteString("问题标题：" + strings.TrimSpace(problem.Title) + "\n")
+		sys.WriteString("问题规则：\n" + strings.TrimSpace(problem.RuleText) + "\n")
+		sys.WriteString("核验要求：请逐条检查作者本轮提供的行动依据、引用观点与生成的最终观点正文，是否严格满足上述问题规则。只有完全满足规则时才将 problemRuleSatisfied 设为 true；若有任何未满足之处，必须设为 false，并在 problemRuleFeedback 与 reply 中明确指出缺少什么、如何修改才能满足规则，禁止为迎合用户而虚构未提供的事实。\n")
+	}
 	if existing != nil {
 		sys.WriteString("\n当前已发布版本（作者正在通过继续对话进行修改迭代）：\n")
 		if existing.Title != "" {
@@ -75,11 +92,19 @@ func buildPromptMessages(
 		sys.WriteString("原正文：\n" + strings.TrimSpace(existing.Markdown) + "\n")
 	}
 	sys.WriteString("\n输出要求：只返回一个合法 JSON 对象，字段如下：\n")
-	sys.WriteString(fmt.Sprintf(
-		`{"reply":"给作者的简短推理说明或修改反馈","title":"精炼的观点标题（不超过 %d 字）","markdown":"最终对外展示的完整观点正文（Markdown，逻辑清晰、贴合前提与作者主张，不超过 %d 字）"}`,
-		constants.ExpressionMaxTitleRunes,
-		constants.ExpressionMaxMarkdownRunes,
-	))
+	if problem != nil {
+		sys.WriteString(fmt.Sprintf(
+			`{"reply":"给作者的简短推理说明或按问题规则补充修改的建议","title":"精炼的观点标题（不超过 %d 字）","markdown":"最终对外展示的完整观点正文（Markdown，逻辑清晰、贴合前提与作者主张，不超过 %d 字）","problemRuleSatisfied":true或false,"problemRuleFeedback":"简明扼要的问题规则核验结论（不超过 200 字，未满足时必须指出缺口）"}`,
+			constants.ExpressionMaxTitleRunes,
+			constants.ExpressionMaxMarkdownRunes,
+		))
+	} else {
+		sys.WriteString(fmt.Sprintf(
+			`{"reply":"给作者的简短推理说明或修改反馈","title":"精炼的观点标题（不超过 %d 字）","markdown":"最终对外展示的完整观点正文（Markdown，逻辑清晰、贴合前提与作者主张，不超过 %d 字）"}`,
+			constants.ExpressionMaxTitleRunes,
+			constants.ExpressionMaxMarkdownRunes,
+		))
+	}
 
 	msgs := make([]appgen.Message, 0, len(history)+2)
 	msgs = append(msgs, appgen.Message{Role: "system", Content: sys.String()})
@@ -94,7 +119,7 @@ func buildPromptMessages(
 	return msgs
 }
 
-func parseAIOutput(raw string) (aiJSONOutput, error) {
+func parseAIOutput(raw string, hasProblem bool) (parsedAIOutput, error) {
 	cleaned := strings.TrimSpace(raw)
 	cleaned = strings.TrimPrefix(cleaned, "```json")
 	cleaned = strings.TrimPrefix(cleaned, "```")
@@ -102,18 +127,34 @@ func parseAIOutput(raw string) (aiJSONOutput, error) {
 	cleaned = strings.TrimSpace(cleaned)
 	var out aiJSONOutput
 	if err := json.Unmarshal([]byte(cleaned), &out); err != nil {
-		return aiJSONOutput{}, fault.New(fault.Unavailable, "平台 AI 返回格式异常，请重试")
+		return parsedAIOutput{}, fault.New(fault.Unavailable, "平台 AI 返回格式异常，请重试")
 	}
-	out.Reply = strings.TrimSpace(out.Reply)
-	out.Title = trimRunes(strings.TrimSpace(out.Title), constants.ExpressionMaxTitleRunes)
-	out.Markdown = trimRunes(strings.TrimSpace(out.Markdown), constants.ExpressionMaxMarkdownRunes)
-	if out.Markdown == "" {
-		return aiJSONOutput{}, fault.New(fault.Unavailable, "平台 AI 未生成有效观点正文，请补充说明后重试")
+	res := parsedAIOutput{
+		Reply:    strings.TrimSpace(out.Reply),
+		Title:    trimRunes(strings.TrimSpace(out.Title), constants.ExpressionMaxTitleRunes),
+		Markdown: trimRunes(strings.TrimSpace(out.Markdown), constants.ExpressionMaxMarkdownRunes),
 	}
-	if out.Reply == "" {
-		out.Reply = "已结合所选行动依据与引用更新最终观点，你可以继续对话调整。"
+	if res.Markdown == "" {
+		return parsedAIOutput{}, fault.New(fault.Unavailable, "平台 AI 未生成有效观点正文，请补充说明后重试")
 	}
-	return out, nil
+	if res.Reply == "" {
+		res.Reply = "已结合所选行动依据与引用更新最终观点，你可以继续对话调整。"
+	}
+	if hasProblem {
+		res.ProblemRuleSatisfied = out.ProblemRuleSatisfied != nil && *out.ProblemRuleSatisfied
+		res.ProblemRuleFeedback = trimRunes(strings.TrimSpace(out.ProblemRuleFeedback), 500)
+		if res.ProblemRuleFeedback == "" {
+			if res.ProblemRuleSatisfied {
+				res.ProblemRuleFeedback = "已满足所选问题的规则要求。"
+			} else {
+				res.ProblemRuleFeedback = "当前内容暂未满足所选问题的规则要求，请对照规则继续补充。"
+			}
+		}
+	} else {
+		res.ProblemRuleSatisfied = true
+		res.ProblemRuleFeedback = ""
+	}
+	return res, nil
 }
 
 func stanceLabel(stance string) string {

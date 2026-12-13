@@ -9,6 +9,7 @@ export type ExpressionAuthorSummary = {
 export type ExpressionProblemTag = {
   uuid: string
   title: string
+  ruleText?: string
 }
 
 export type EvidenceActionView = {
@@ -105,6 +106,7 @@ export type GenerateExpressionInput = {
   requestKey?: string
   actionUuids: string[]
   citations: CitationInput[]
+  problemUuid?: string
   message: string
 }
 
@@ -118,4 +120,7 @@ export type GenerateExpressionResult = {
   messages: ExpressionMessageView[]
   actionUuids: string[]
   citations: CitationInput[]
+  problemUuid?: string
+  problemRuleSatisfied: boolean
+  problemRuleFeedback?: string
 }

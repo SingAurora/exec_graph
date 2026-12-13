@@ -32,9 +32,13 @@ import {
   ExpressionCitationPickerDialog,
   type SelectedCitationItem,
 } from './ExpressionCitationPickerDialog'
-import { ExpressionComposerChatTab } from './ExpressionComposerChatTab'
+import { ExpressionComposerChatTab, type ProblemRuleStatus } from './ExpressionComposerChatTab'
 import { ExpressionComposerPreviewTab } from './ExpressionComposerPreviewTab'
 import { ExpressionComposerRelationsTab } from './ExpressionComposerRelationsTab'
+import {
+  ExpressionProblemPickerDialog,
+  type SelectedProblemItem,
+} from './ExpressionProblemPickerDialog'
 
 export type ComposerTab = 'chat' | 'relations' | 'preview'
 
@@ -82,6 +86,15 @@ export function ExpressionComposer({
   const hydratedRef = useRef<string | undefined>(revising?.uuid)
 
   const [activeTab, setActiveTab] = useState<ComposerTab>(initialTab)
+  const [selectedProblem, setSelectedProblem] = useState<SelectedProblemItem | null>(() => (
+    revising?.problem
+      ? {
+          uuid: revising.problem.uuid,
+          title: revising.problem.title,
+          ruleText: revising.problem.ruleText ?? '',
+        }
+      : null
+  ))
   const [selectedActions, setSelectedActions] = useState<EvidenceActionView[]>(
     () => revising?.evidenceActions ?? [],
   )
@@ -92,18 +105,31 @@ export function ExpressionComposer({
     () => revising?.conversationUuid || undefined,
   )
   const [generationUuid, setGenerationUuid] = useState<string>('')
+  const [generatedProblemUuid, setGeneratedProblemUuid] = useState<string>('')
+  const [problemRuleSatisfied, setProblemRuleSatisfied] = useState<boolean>(true)
+  const [problemRuleFeedback, setProblemRuleFeedback] = useState<string>('')
   const [messages, setMessages] = useState<ExpressionMessageView[]>(() => revising?.messages ?? [])
   const [draftTitle, setDraftTitle] = useState(() => revising?.title ?? '')
   const [draftMarkdown, setDraftMarkdown] = useState(() => revising?.markdown ?? '')
   const [draftModel, setDraftModel] = useState(() => revising?.model ?? '')
   const [chatInput, setChatInput] = useState('')
   const [errorText, setErrorText] = useState('')
+  const [problemPickerOpen, setProblemPickerOpen] = useState(false)
   const [actionPickerOpen, setActionPickerOpen] = useState(false)
   const [citationPickerOpen, setCitationPickerOpen] = useState(false)
 
   useEffect(() => {
     if (!revising || hydratedRef.current === revising.uuid) return
     hydratedRef.current = revising.uuid
+    setSelectedProblem(
+      revising.problem
+        ? {
+            uuid: revising.problem.uuid,
+            title: revising.problem.title,
+            ruleText: revising.problem.ruleText ?? '',
+          }
+        : null,
+    )
     setSelectedActions(revising.evidenceActions)
     setSelectedCitations(revising.citations.map((c) => toSelectedCitation(c, currentUserUuid)))
     setConversationUuid(revising.conversationUuid || undefined)
@@ -139,11 +165,15 @@ export function ExpressionComposer({
         stance,
         opinion,
       })),
+      problemUuid: selectedProblem?.uuid,
       message: chatInput.trim(),
     }),
     onSuccess: (res) => {
       setConversationUuid(res.conversationUuid)
       setGenerationUuid(res.generationUuid)
+      setGeneratedProblemUuid(res.problemUuid ?? '')
+      setProblemRuleSatisfied(res.problemRuleSatisfied)
+      setProblemRuleFeedback(res.problemRuleFeedback ?? '')
       setMessages(res.messages)
       setDraftTitle(res.title)
       setDraftMarkdown(res.markdown)
@@ -159,6 +189,9 @@ export function ExpressionComposer({
   const publishMutation = useMutation({
     mutationFn: async () => {
       if (!generationUuid) throw new Error('请先通过与 AI 对话生成新一版观点后再发布')
+      if (selectedProblem && (generatedProblemUuid !== selectedProblem.uuid || !problemRuleSatisfied)) {
+        throw new Error('请先在 AI 对话中满足所选问题的规则后再发布')
+      }
       if (revising) {
         return updateExpression({
           expressionUuid: revising.uuid,
@@ -172,6 +205,7 @@ export function ExpressionComposer({
       void queryClient.invalidateQueries({ queryKey: expressionKeys.all })
       void queryClient.invalidateQueries({ queryKey: ['profiles'] })
       void queryClient.invalidateQueries({ queryKey: ['graphs'] })
+      void queryClient.invalidateQueries({ queryKey: ['problems'] })
       showToast({ message: revising ? '观点已更新' : '观点已发布' })
       onPublished(saved)
     },
@@ -186,8 +220,17 @@ export function ExpressionComposer({
   const draftTitleLength = [...draftTitle.trim()].length
   const draftMarkdownLength = [...draftMarkdown.trim()].length
   const draftOverLimit = draftTitleLength > EXPRESSION_TITLE_LIMIT || draftMarkdownLength > EXPRESSION_MARKDOWN_LIMIT
-  const relationCount = selectedActions.length + selectedCitations.length
+  const relationCount = (selectedProblem ? 1 : 0) + selectedActions.length + selectedCitations.length
   const missingCitationOpinionCount = selectedCitations.filter((c) => !c.isSelf && !(c.opinion ?? '').trim()).length
+
+  const problemRuleStatus: ProblemRuleStatus = !selectedProblem
+    ? 'none'
+    : !generationUuid || generatedProblemUuid !== selectedProblem.uuid
+      ? 'pending'
+      : problemRuleSatisfied
+        ? 'passed'
+        : 'failed'
+  const problemRuleBlocked = Boolean(selectedProblem) && problemRuleStatus !== 'passed'
 
   const statusMeta = generateMutation.isPending
     ? { text: '正在推理…', dot: 'bg-signal' }
@@ -195,13 +238,17 @@ export function ExpressionComposer({
       ? { text: '保存中…', dot: 'bg-signal' }
       : missingCitationOpinionCount > 0
         ? { text: '待补引用理由', dot: 'bg-warning' }
-        : draftOverLimit
-          ? { text: '字数超出上限', dot: 'bg-coral' }
-          : generationUuid
-            ? { text: '草稿已就绪', dot: 'bg-adopt' }
-            : draftMarkdown
-              ? { text: '已发布版本', dot: 'bg-muted' }
-              : { text: '等待生成', dot: 'bg-muted' }
+        : problemRuleStatus === 'failed'
+          ? { text: '未满足问题规则', dot: 'bg-coral' }
+          : problemRuleStatus === 'pending' && generationUuid
+            ? { text: '待核验问题规则', dot: 'bg-warning' }
+            : draftOverLimit
+              ? { text: '字数超出上限', dot: 'bg-coral' }
+              : generationUuid
+                ? { text: problemRuleStatus === 'passed' ? '规则已通过 · 可发布' : '草稿已就绪', dot: 'bg-adopt' }
+                : draftMarkdown
+                  ? { text: '已发布版本', dot: 'bg-muted' }
+                  : { text: '等待生成', dot: 'bg-muted' }
 
   const handleSend = (event: React.FormEvent) => {
     event.preventDefault()
@@ -235,7 +282,8 @@ export function ExpressionComposer({
         </div>
         <button
           type="button"
-          disabled={!generationUuid || draftOverLimit || publishMutation.isPending}
+          title={problemRuleBlocked ? '请先在 AI 对话中满足所选问题的规则后再发布' : undefined}
+          disabled={!generationUuid || draftOverLimit || problemRuleBlocked || publishMutation.isPending}
           onClick={() => publishMutation.mutate()}
           className="primary-button"
         >
@@ -318,6 +366,9 @@ export function ExpressionComposer({
           <TabsContent value="chat" keepMounted className="flex min-h-0 flex-1 flex-col">
             <ExpressionComposerChatTab
               expressionPrompt={graph.expressionPrompt}
+              selectedProblem={selectedProblem}
+              problemRuleStatus={problemRuleStatus}
+              problemRuleFeedback={problemRuleFeedback}
               messages={messages}
               draftModel={draftModel}
               draftTitle={draftTitle}
@@ -339,8 +390,11 @@ export function ExpressionComposer({
 
           <TabsContent value="relations" keepMounted className="min-h-0 flex-1">
             <ExpressionComposerRelationsTab
+              selectedProblem={selectedProblem}
               selectedActions={selectedActions}
               selectedCitations={selectedCitations}
+              onOpenProblemPicker={() => setProblemPickerOpen(true)}
+              onRemoveProblem={() => setSelectedProblem(null)}
               onOpenActionPicker={() => setActionPickerOpen(true)}
               onRemoveAction={removeAction}
               onOpenCitationPicker={() => setCitationPickerOpen(true)}
@@ -361,6 +415,14 @@ export function ExpressionComposer({
           </TabsContent>
         </TabsRoot>
       </div>
+
+      <ExpressionProblemPickerDialog
+        open={problemPickerOpen}
+        graphUuid={graph.uuid}
+        selectedProblem={selectedProblem}
+        onOpenChange={setProblemPickerOpen}
+        onConfirm={setSelectedProblem}
+      />
 
       <ExpressionActionPickerDialog
         open={actionPickerOpen}

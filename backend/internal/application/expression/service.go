@@ -30,6 +30,7 @@ type AIProvider interface {
 // Repository 定义表达与 AI 推理对话的数据访问契约。
 type Repository interface {
 	FindGraphMeta(ctx context.Context, graphUUID string) (GraphMeta, error)
+	FindProblemByUUID(ctx context.Context, graphUUID, problemUUID string) (ProblemPremise, error)
 	FindActionsByUUIDs(ctx context.Context, authorUUID string, uuids []string) ([]ActionPremise, error)
 	FindExpressionsByUUIDs(ctx context.Context, graphUUID string, uuids []string) ([]CitationPremise, error)
 	HasCitationPath(ctx context.Context, graphUUID, fromExprUUID, toExprUUID string) (bool, error)
@@ -52,21 +53,24 @@ type Repository interface {
 
 // RecordGenerationParams 封装单轮 AI 推理落库所需字段。
 type RecordGenerationParams struct {
-	ConversationUUID  string
-	GraphUUID         string
-	ExpressionUUID    *string
-	AuthorUUID        string
-	RequestKey        string
-	UserMessage       string
-	AIReply           string
-	PromptSnapshot    string
-	ActionUUIDs       []string
-	Citations         []CitationInput
-	Model             string
-	GeneratedTitle    string
-	GeneratedMarkdown string
-	InputTokens       uint32
-	OutputTokens      uint32
+	ConversationUUID     string
+	GraphUUID            string
+	ExpressionUUID       *string
+	AuthorUUID           string
+	RequestKey           string
+	UserMessage          string
+	AIReply              string
+	PromptSnapshot       string
+	ActionUUIDs          []string
+	Citations            []CitationInput
+	ProblemUUID          *string
+	ProblemRuleSatisfied bool
+	ProblemRuleFeedback  string
+	Model                string
+	GeneratedTitle       string
+	GeneratedMarkdown    string
+	InputTokens          uint32
+	OutputTokens         uint32
 }
 
 // Service 实现表达（论文）与固定 AI 推理的核心业务规则。
@@ -133,6 +137,20 @@ func (s *Service) Generate(ctx context.Context, userUUID string, input GenerateI
 	if err != nil {
 		return GenerateResult{}, err
 	}
+	var problemPremise *ProblemPremise
+	var problemPtr *string
+	if pid := strings.TrimSpace(input.ProblemUUID); pid != "" {
+		if !id.Valid(pid) {
+			return GenerateResult{}, fault.New(fault.Invalid, "问题标识无效")
+		}
+		prob, err := s.repo.FindProblemByUUID(ctx, input.GraphUUID, pid)
+		if err != nil {
+			return GenerateResult{}, err
+		}
+		problemPremise = &prob
+		v := prob.UUID
+		problemPtr = &v
+	}
 	convID := strings.TrimSpace(input.ConversationUUID)
 	if convID == "" && existing != nil {
 		convID = existing.ConversationUUID
@@ -144,45 +162,55 @@ func (s *Service) Generate(ctx context.Context, userUUID string, input GenerateI
 	if err != nil {
 		return GenerateResult{}, err
 	}
-	promptMessages := buildPromptMessages(graph, actions, citePremises, existing, history, msg)
+	promptMessages := buildPromptMessages(graph, actions, citePremises, problemPremise, existing, history, msg)
 	completion, err := s.ai.Complete(ctx, promptMessages)
 	if err != nil {
 		return GenerateResult{}, err
 	}
-	parsed, err := parseAIOutput(completion.Content)
+	parsed, err := parseAIOutput(completion.Content, problemPremise != nil)
 	if err != nil {
 		return GenerateResult{}, err
 	}
 	gen, updatedMessages, err := s.repo.RecordGeneration(ctx, RecordGenerationParams{
-		ConversationUUID:  convUUID,
-		GraphUUID:         input.GraphUUID,
-		ExpressionUUID:    exprPtr,
-		AuthorUUID:        userUUID,
-		RequestKey:        reqKey,
-		UserMessage:       msg,
-		AIReply:           parsed.Reply,
-		PromptSnapshot:    graph.ExpressionPrompt,
-		ActionUUIDs:       actionIDs,
-		Citations:         cites,
-		Model:             s.ai.Model(),
-		GeneratedTitle:    parsed.Title,
-		GeneratedMarkdown: parsed.Markdown,
-		InputTokens:       completion.InputTokens,
-		OutputTokens:      completion.OutputTokens,
+		ConversationUUID:     convUUID,
+		GraphUUID:            input.GraphUUID,
+		ExpressionUUID:       exprPtr,
+		AuthorUUID:           userUUID,
+		RequestKey:           reqKey,
+		UserMessage:          msg,
+		AIReply:              parsed.Reply,
+		PromptSnapshot:       graph.ExpressionPrompt,
+		ActionUUIDs:          actionIDs,
+		Citations:            cites,
+		ProblemUUID:          problemPtr,
+		ProblemRuleSatisfied: parsed.ProblemRuleSatisfied,
+		ProblemRuleFeedback:  parsed.ProblemRuleFeedback,
+		Model:                s.ai.Model(),
+		GeneratedTitle:       parsed.Title,
+		GeneratedMarkdown:    parsed.Markdown,
+		InputTokens:          completion.InputTokens,
+		OutputTokens:         completion.OutputTokens,
 	})
 	if err != nil {
 		return GenerateResult{}, err
 	}
+	outProblemID := ""
+	if problemPtr != nil {
+		outProblemID = *problemPtr
+	}
 	return GenerateResult{
-		ConversationUUID: convUUID,
-		GenerationUUID:   gen.UUID,
-		Model:            gen.Model,
-		Reply:            parsed.Reply,
-		Title:            parsed.Title,
-		Markdown:         parsed.Markdown,
-		Messages:         toMessageViews(updatedMessages),
-		ActionUUIDs:      actionIDs,
-		Citations:        cites,
+		ConversationUUID:     convUUID,
+		GenerationUUID:       gen.UUID,
+		Model:                gen.Model,
+		Reply:                parsed.Reply,
+		Title:                parsed.Title,
+		Markdown:             parsed.Markdown,
+		Messages:             toMessageViews(updatedMessages),
+		ActionUUIDs:          actionIDs,
+		Citations:            cites,
+		ProblemUUID:          outProblemID,
+		ProblemRuleSatisfied: parsed.ProblemRuleSatisfied,
+		ProblemRuleFeedback:  parsed.ProblemRuleFeedback,
 	}, nil
 }
 
@@ -212,6 +240,14 @@ func (s *Service) Create(ctx context.Context, userUUID string, input CreateInput
 	}
 	if gen.ExpressionUUID != nil && *gen.ExpressionUUID != "" {
 		return ExpressionView{}, fault.New(fault.Invalid, "该生成记录用于修改已有观点，请调用更新接口")
+	}
+	if gen.ProblemUUID != nil && strings.TrimSpace(*gen.ProblemUUID) != "" {
+		if !gen.ProblemRuleSatisfied {
+			return ExpressionView{}, fault.New(fault.Conflict, "当前观点尚未满足所选问题的规则，请继续在 AI 对话中完善后再发布")
+		}
+		if _, err := s.repo.FindProblemByUUID(ctx, gen.GraphUUID, *gen.ProblemUUID); err != nil {
+			return ExpressionView{}, err
+		}
 	}
 	cleanCites, _, err := s.validateCitations(ctx, gen.GraphUUID, userUUID, nil, gen.Citations)
 	if err != nil {
@@ -258,6 +294,14 @@ func (s *Service) Update(ctx context.Context, userUUID string, input UpdateInput
 	}
 	if existing.GraphUUID != gen.GraphUUID {
 		return ExpressionView{}, fault.New(fault.Invalid, "生成记录与观点所属引文图不一致")
+	}
+	if gen.ProblemUUID != nil && strings.TrimSpace(*gen.ProblemUUID) != "" {
+		if !gen.ProblemRuleSatisfied {
+			return ExpressionView{}, fault.New(fault.Conflict, "当前观点尚未满足所选问题的规则，请继续在 AI 对话中完善后再更新")
+		}
+		if _, err := s.repo.FindProblemByUUID(ctx, existing.GraphUUID, *gen.ProblemUUID); err != nil {
+			return ExpressionView{}, err
+		}
 	}
 	cleanCites, _, err := s.validateCitations(ctx, existing.GraphUUID, userUUID, &existing, gen.Citations)
 	if err != nil {

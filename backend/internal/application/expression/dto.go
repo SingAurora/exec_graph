@@ -18,20 +18,24 @@ type GenerateInput struct {
 	RequestKey       string          `json:"requestKey"`
 	ActionUUIDs      []string        `json:"actionUuids"`
 	Citations        []CitationInput `json:"citations"`
+	ProblemUUID      string          `json:"problemUuid,omitempty"`
 	Message          string          `json:"message"`
 }
 
 // GenerateResult 返回本轮 AI 推理对话回复与最新生成的最终表达候选。
 type GenerateResult struct {
-	ConversationUUID string          `json:"conversationUuid"`
-	GenerationUUID   string          `json:"generationUuid"`
-	Model            string          `json:"model"`
-	Reply            string          `json:"reply"`
-	Title            string          `json:"title"`
-	Markdown         string          `json:"markdown"`
-	Messages         []MessageView   `json:"messages"`
-	ActionUUIDs      []string        `json:"actionUuids"`
-	Citations        []CitationInput `json:"citations"`
+	ConversationUUID     string          `json:"conversationUuid"`
+	GenerationUUID       string          `json:"generationUuid"`
+	Model                string          `json:"model"`
+	Reply                string          `json:"reply"`
+	Title                string          `json:"title"`
+	Markdown             string          `json:"markdown"`
+	Messages             []MessageView   `json:"messages"`
+	ActionUUIDs          []string        `json:"actionUuids"`
+	Citations            []CitationInput `json:"citations"`
+	ProblemUUID          string          `json:"problemUuid,omitempty"`
+	ProblemRuleSatisfied bool            `json:"problemRuleSatisfied"`
+	ProblemRuleFeedback  string          `json:"problemRuleFeedback,omitempty"`
 }
 
 // CreateInput 确认某次 AI 生成结果并发布新表达。
@@ -65,8 +69,9 @@ type AuthorSummary struct {
 
 // ProblemTagSummary 表示表达挂接的问题摘要。
 type ProblemTagSummary struct {
-	UUID  string `json:"uuid"`
-	Title string `json:"title"`
+	UUID     string `json:"uuid"`
+	Title    string `json:"title"`
+	RuleText string `json:"ruleText,omitempty"`
 }
 
 // EvidenceActionView 是表达依据的个人行动展示结构（已删除行动不返回）。
@@ -189,6 +194,14 @@ type CitationPremise struct {
 	Opinion    string
 }
 
+// ProblemPremise 是送入固定 AI 推理核验的同图问题前提。
+type ProblemPremise struct {
+	UUID      string
+	GraphUUID string
+	Title     string
+	RuleText  string
+}
+
 // StoredMessage 是仓储中的对话消息。
 type StoredMessage struct {
 	UUID           string
@@ -212,6 +225,9 @@ type StoredGeneration struct {
 	InputThroughSequence uint32
 	ActionUUIDs          []string
 	Citations            []CitationInput
+	ProblemUUID          *string
+	ProblemRuleSatisfied bool
+	ProblemRuleFeedback  string
 	Model                string
 	GeneratedTitle       string
 	GeneratedMarkdown    string

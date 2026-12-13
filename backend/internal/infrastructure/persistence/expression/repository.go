@@ -40,6 +40,23 @@ func (r *Repository) FindGraphMeta(ctx context.Context, graphUUID string) (app.G
 	return app.GraphMeta{UUID: row.UUID, Title: row.Title, ExpressionPrompt: row.ExpressionPrompt}, nil
 }
 
+// FindProblemByUUID 读取指定图下的问题标题与 Markdown 规则作为推理与合规核验前提。
+func (r *Repository) FindProblemByUUID(ctx context.Context, graphUUID, problemUUID string) (app.ProblemPremise, error) {
+	var row model.GraphProblem
+	if err := r.db.WithContext(ctx).Where("uuid = ? AND graph_uuid = ?", problemUUID, graphUUID).First(&row).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return app.ProblemPremise{}, fault.New(fault.NotFound, "所选问题不存在或不属于当前引文图")
+		}
+		return app.ProblemPremise{}, err
+	}
+	return app.ProblemPremise{
+		UUID:      row.UUID,
+		GraphUUID: row.GraphUUID,
+		Title:     row.Title,
+		RuleText:  row.RuleText,
+	}, nil
+}
+
 // FindActionsByUUIDs 批量读取本人未删除的个人行动作为前提，保持入参顺序。
 func (r *Repository) FindActionsByUUIDs(ctx context.Context, authorUUID string, uuids []string) ([]app.ActionPremise, error) {
 	if len(uuids) == 0 {
@@ -241,6 +258,9 @@ func (r *Repository) RecordGeneration(ctx context.Context, p app.RecordGeneratio
 			PromptSnapshot:       p.PromptSnapshot,
 			ActionUUIDsJSON:      string(actionJSON),
 			CitationsJSON:        string(citeJSON),
+			ProblemUUID:          p.ProblemUUID,
+			ProblemRuleSatisfied: p.ProblemRuleSatisfied,
+			ProblemRuleFeedback:  p.ProblemRuleFeedback,
 			Model:                p.Model,
 			GeneratedTitle:       p.GeneratedTitle,
 			GeneratedMarkdown:    p.GeneratedMarkdown,
@@ -300,6 +320,9 @@ func (r *Repository) ConfirmCreate(ctx context.Context, gen app.StoredGeneration
 		if err := replaceCitations(tx, gen.GraphUUID, exprUUID, gen.Citations, now); err != nil {
 			return err
 		}
+		if err := syncProblemAnswer(tx, gen, exprUUID, authorUUID, now); err != nil {
+			return err
+		}
 		if err := markConfirmed(tx, gen.UUID, gen.ConversationUUID, exprUUID, gen.InputThroughSequence+1, now); err != nil {
 			return err
 		}
@@ -345,6 +368,9 @@ func (r *Repository) ConfirmUpdate(ctx context.Context, expressionUUID, authorUU
 			return err
 		}
 		if err := replaceCitations(tx, row.GraphUUID, expressionUUID, gen.Citations, now); err != nil {
+			return err
+		}
+		if err := syncProblemAnswer(tx, gen, expressionUUID, authorUUID, now); err != nil {
 			return err
 		}
 		return markConfirmed(tx, gen.UUID, gen.ConversationUUID, expressionUUID, gen.InputThroughSequence+1, now)
@@ -422,6 +448,88 @@ func replaceCitations(tx *gorm.DB, graphUUID, targetExprUUID string, cites []app
 	return tx.Create(&rows).Error
 }
 
+func syncProblemAnswer(tx *gorm.DB, gen app.StoredGeneration, exprUUID, authorUUID string, now time.Time) error {
+	if gen.ProblemUUID == nil || strings.TrimSpace(*gen.ProblemUUID) == "" {
+		return nil
+	}
+	problemUUID := strings.TrimSpace(*gen.ProblemUUID)
+	var prob model.GraphProblem
+	if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
+		Where("uuid = ? AND graph_uuid = ?", problemUUID, gen.GraphUUID).
+		First(&prob).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return fault.New(fault.NotFound, "所选问题不存在或不属于当前引文图")
+		}
+		return err
+	}
+	summary := strings.TrimSpace(gen.ProblemRuleFeedback)
+	if summary == "" {
+		summary = "已通过问题规则核验。"
+	}
+	summary = trimStringRunes(summary, 500)
+	reviewModel := trimStringRunes(strings.TrimSpace(gen.Model), 64)
+
+	var existingAns model.ProblemAnswer
+	err := tx.Where("problem_uuid = ? AND node_uuid = ? AND review_status = 'accepted'", problemUUID, exprUUID).
+		Order("id DESC").
+		First(&existingAns).Error
+	if err == nil {
+		return tx.Model(&model.ProblemAnswer{}).Where("id = ?", existingAns.ID).Updates(map[string]any{
+			"expression_snapshot":       gen.GeneratedMarkdown,
+			"review_summary":            summary,
+			"review_reasoning_markdown": summary,
+			"review_model":              reviewModel,
+		}).Error
+	}
+	if !errors.Is(err, gorm.ErrRecordNotFound) {
+		return err
+	}
+
+	ansUUID := id.New()
+	isFirstBest := prob.BestAnswerUUID == nil || *prob.BestAnswerUUID == ""
+	var bestGen uint32
+	if isFirstBest {
+		bestGen = 1
+	}
+	ans := model.ProblemAnswer{
+		UUID:                    ansUUID,
+		ProblemUUID:             problemUUID,
+		GraphUUID:               gen.GraphUUID,
+		NodeUUID:                exprUUID,
+		AuthorUUID:              authorUUID,
+		ExpressionSnapshot:      gen.GeneratedMarkdown,
+		ReviewStatus:            "accepted",
+		ReviewSummary:           summary,
+		ReviewReasoningMarkdown: summary,
+		ReviewModel:             reviewModel,
+		ComparedBestAnswerUUID:  prob.BestAnswerUUID,
+		BestGeneration:          bestGen,
+		CreatedAt:               now,
+	}
+	if err := tx.Create(&ans).Error; err != nil {
+		return err
+	}
+	updates := map[string]any{
+		"answer_count":     prob.AnswerCount + 1,
+		"last_activity_at": now,
+		"updated_at":       now,
+	}
+	if isFirstBest {
+		updates["best_answer_uuid"] = ansUUID
+		updates["best_node_uuid"] = exprUUID
+		updates["best_generation"] = uint32(1)
+	}
+	return tx.Model(&model.GraphProblem{}).Where("id = ?", prob.ID).Updates(updates).Error
+}
+
+func trimStringRunes(s string, max int) string {
+	runes := []rune(s)
+	if len(runes) <= max {
+		return s
+	}
+	return string(runes[:max])
+}
+
 func markConfirmed(tx *gorm.DB, genUUID, convUUID, exprUUID string, throughSeq uint32, now time.Time) error {
 	if err := tx.Model(&model.ExpressionGeneration{}).
 		Where("uuid = ?", genUUID).
@@ -454,6 +562,9 @@ func toStoredGeneration(row model.ExpressionGeneration) app.StoredGeneration {
 		InputThroughSequence: row.InputThroughSequence,
 		ActionUUIDs:          actionIDs,
 		Citations:            cites,
+		ProblemUUID:          row.ProblemUUID,
+		ProblemRuleSatisfied: row.ProblemRuleSatisfied,
+		ProblemRuleFeedback:  row.ProblemRuleFeedback,
 		Model:                row.Model,
 		GeneratedTitle:       row.GeneratedTitle,
 		GeneratedMarkdown:    row.GeneratedMarkdown,

@@ -1,4 +1,4 @@
-import { Footprints, Link2, Lock, Plus, X } from 'lucide-react'
+import { Footprints, Link2, Lock, Plus, Target, X } from 'lucide-react'
 import {
   EXPRESSION_CITATION_OPINION_LIMIT,
   SELF_CITATION_FIXED_OPINION,
@@ -11,10 +11,14 @@ import type {
 import { formatFullPublicationTime, formatPublicationTime } from '../../../shared/lib/date'
 import { getMarkdownSummary } from '../../../shared/lib/markdownSummary'
 import type { SelectedCitationItem } from './ExpressionCitationPickerDialog'
+import type { SelectedProblemItem } from './ExpressionProblemPickerDialog'
 
 type Props = {
+  selectedProblem: SelectedProblemItem | null
   selectedActions: EvidenceActionView[]
   selectedCitations: SelectedCitationItem[]
+  onOpenProblemPicker: () => void
+  onRemoveProblem: () => void
   onOpenActionPicker: () => void
   onRemoveAction: (uuid: string) => void
   onOpenCitationPicker: () => void
@@ -28,10 +32,13 @@ const stanceOptions: Array<{ value: ExpressionCitationStance; label: string; act
   { value: 'reject', label: '反对', activeCls: 'border-coral/50 bg-coral/12 text-coral' },
 ]
 
-/** 写观点工作台「关联」Tab：仅展示已关联的行动依据与引用观点，按需通过弹窗搜索添加。 */
+/** 写观点工作台「关联」Tab：展示已关联的问题（最多 1 个）、行动依据与引用观点，按需通过弹窗搜索添加。 */
 export function ExpressionComposerRelationsTab({
+  selectedProblem,
   selectedActions,
   selectedCitations,
+  onOpenProblemPicker,
+  onRemoveProblem,
   onOpenActionPicker,
   onRemoveAction,
   onOpenCitationPicker,
@@ -41,8 +48,63 @@ export function ExpressionComposerRelationsTab({
   return (
     <div className="h-full overflow-y-auto overscroll-contain bg-paper px-6 py-6 thin-scroll" data-composer-relations>
       <div className="grid gap-8">
-        {/* 1. 已选行动依据 */}
+        {/* 1. 关联问题（最多 1 个） */}
         <section className="grid gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <h2 className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink">
+                <Target size={15} className="text-signal" />
+                关联问题
+              </h2>
+              <span className="text-xs tabular-nums text-muted">
+                {selectedProblem ? '已选 1/1' : '最多选 1 个'}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={onOpenProblemPicker}
+              className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-line bg-surface px-2.5 py-1 text-xs font-medium text-copy transition hover:border-signal/40 hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+            >
+              <Plus size={13} />
+              {selectedProblem ? '更换问题' : '选择问题'}
+            </button>
+          </div>
+
+          {!selectedProblem ? (
+            <p className="rounded-xl border border-dashed border-line bg-surface/50 px-4 py-6 text-center text-xs leading-6 text-muted">
+              暂未关联问题，点击右上角「选择问题」从本引文图中挑选（最多 1 个，选中后需在 AI 对话中满足问题规则才能发布）。
+            </p>
+          ) : (
+            <div
+              data-selected-problem={selectedProblem.uuid}
+              className="min-w-0 overflow-hidden rounded-xl border border-line/80 bg-surface"
+            >
+              <div className="flex min-w-0 items-start gap-3 px-4 py-3">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium leading-6 text-ink">
+                    {selectedProblem.title}
+                  </p>
+                  {selectedProblem.ruleText.trim() && (
+                    <p className="mt-1 whitespace-pre-wrap break-words text-xs leading-5 text-muted">
+                      规则：{getMarkdownSummary(selectedProblem.ruleText) || selectedProblem.ruleText.trim()}
+                    </p>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  title="取消关联这个问题"
+                  onClick={onRemoveProblem}
+                  className="mt-0.5 grid size-6 shrink-0 cursor-pointer place-items-center rounded-md border-0 bg-transparent text-muted transition hover:bg-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+                >
+                  <X size={14} />
+                </button>
+              </div>
+            </div>
+          )}
+        </section>
+
+        {/* 2. 已选行动依据 */}
+        <section className="grid gap-3 border-t border-line/70 pt-7">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <h2 className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink">

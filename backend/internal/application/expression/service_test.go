@@ -26,22 +26,24 @@ func (f *fakeAI) Complete(_ context.Context, messages []appgen.Message) (appgen.
 }
 
 type fakeExprRepo struct {
-	graphs  map[string]GraphMeta
-	actions map[string]ActionPremise
-	exprs   map[string]StoredExpression
-	gens    map[string]StoredGeneration
-	msgs    map[string][]StoredMessage
-	cycles  map[string]bool
+	graphs   map[string]GraphMeta
+	problems map[string]ProblemPremise
+	actions  map[string]ActionPremise
+	exprs    map[string]StoredExpression
+	gens     map[string]StoredGeneration
+	msgs     map[string][]StoredMessage
+	cycles   map[string]bool
 }
 
 func newFakeExprRepo() *fakeExprRepo {
 	return &fakeExprRepo{
-		graphs:  map[string]GraphMeta{},
-		actions: map[string]ActionPremise{},
-		exprs:   map[string]StoredExpression{},
-		gens:    map[string]StoredGeneration{},
-		msgs:    map[string][]StoredMessage{},
-		cycles:  map[string]bool{},
+		graphs:   map[string]GraphMeta{},
+		problems: map[string]ProblemPremise{},
+		actions:  map[string]ActionPremise{},
+		exprs:    map[string]StoredExpression{},
+		gens:     map[string]StoredGeneration{},
+		msgs:     map[string][]StoredMessage{},
+		cycles:   map[string]bool{},
 	}
 }
 
@@ -51,6 +53,14 @@ func (r *fakeExprRepo) FindGraphMeta(_ context.Context, graphUUID string) (Graph
 		return GraphMeta{}, fault.New(fault.NotFound, "图不存在")
 	}
 	return g, nil
+}
+
+func (r *fakeExprRepo) FindProblemByUUID(_ context.Context, graphUUID, problemUUID string) (ProblemPremise, error) {
+	p, ok := r.problems[problemUUID]
+	if !ok || p.GraphUUID != graphUUID {
+		return ProblemPremise{}, fault.New(fault.NotFound, "所选问题不存在或不属于当前引文图")
+	}
+	return p, nil
 }
 
 func (r *fakeExprRepo) FindActionsByUUIDs(_ context.Context, authorUUID string, uuids []string) ([]ActionPremise, error) {
@@ -103,6 +113,9 @@ func (r *fakeExprRepo) RecordGeneration(_ context.Context, p RecordGenerationPar
 		InputThroughSequence: seq + 1,
 		ActionUUIDs:          p.ActionUUIDs,
 		Citations:            p.Citations,
+		ProblemUUID:          p.ProblemUUID,
+		ProblemRuleSatisfied: p.ProblemRuleSatisfied,
+		ProblemRuleFeedback:  p.ProblemRuleFeedback,
 		Model:                p.Model,
 		GeneratedTitle:       p.GeneratedTitle,
 		GeneratedMarkdown:    p.GeneratedMarkdown,
@@ -314,8 +327,67 @@ func TestExpressionGenerateCreateUpdateAndSelfCitation(t *testing.T) {
 	}
 }
 
+func TestExpressionProblemRuleGate(t *testing.T) {
+	repo := newFakeExprRepo()
+	ai := &fakeAI{
+		model:     "deepseek-flash",
+		replyJSON: `{"reply":"当前缺少对照组数据，暂未满足规则。","title":"初步草稿","markdown":"目前只有单次尝试结果。","problemRuleSatisfied":false,"problemRuleFeedback":"缺少对照组数据，暂不满足问题规则。"}`,
+	}
+	svc := New(repo, ai)
+
+	graphID := id.New()
+	alice := id.New()
+	problemID := id.New()
+	repo.graphs[graphID] = GraphMeta{UUID: graphID, Title: "煮面实验"}
+	repo.problems[problemID] = ProblemPremise{
+		UUID:      problemID,
+		GraphUUID: graphID,
+		Title:     "如何让汤底稳定出沙",
+		RuleText:  "必须提供至少两组对照火候实测数据。",
+	}
+
+	// 未满足问题规则时，允许返回草稿和反馈，但服务端拦截发布
+	gen1, err := svc.Generate(context.Background(), alice, GenerateInput{
+		GraphUUID:   graphID,
+		ProblemUUID: problemID,
+		Message:     "先写一版单次尝试的记录",
+	})
+	if err != nil {
+		t.Fatalf("generate with problem failed: %v", err)
+	}
+	if gen1.ProblemUUID != problemID || gen1.ProblemRuleSatisfied {
+		t.Fatalf("expected problemRuleSatisfied=false, got %+v", gen1)
+	}
+	if !strings.Contains(ai.lastMessages[0].Content, "如何让汤底稳定出沙") || !strings.Contains(ai.lastMessages[0].Content, "至少两组对照火候") {
+		t.Fatalf("expected system prompt to include selected problem title and rule")
+	}
+	if _, err := svc.Create(context.Background(), alice, CreateInput{GenerationUUID: gen1.GenerationUUID}); err == nil {
+		t.Fatalf("expected Create to reject generation that fails problem rule")
+	} else {
+		var fe *fault.Error
+		if !errors.As(err, &fe) || fe.Code != fault.Conflict {
+			t.Fatalf("expected conflict fault, got %v", err)
+		}
+	}
+
+	// 补充对话满足问题规则后，允许正式发布
+	ai.replyJSON = `{"reply":"已补齐两组对照，满足问题规则。","title":"中小火 12 分钟对照组出沙更稳定","markdown":"对比大火 5 分钟与中小火 12 分钟两组实测，后者稳定出沙。","problemRuleSatisfied":true,"problemRuleFeedback":"已包含两组火候对照数据，满足问题规则。"}`
+	gen2, err := svc.Generate(context.Background(), alice, GenerateInput{
+		GraphUUID:        graphID,
+		ConversationUUID: gen1.ConversationUUID,
+		ProblemUUID:      problemID,
+		Message:          "补充大火 5 分钟与中小火 12 分钟两组对照数据",
+	})
+	if err != nil || !gen2.ProblemRuleSatisfied {
+		t.Fatalf("expected second generate to satisfy rule, got %+v, err=%v", gen2, err)
+	}
+	if _, err := svc.Create(context.Background(), alice, CreateInput{GenerationUUID: gen2.GenerationUUID}); err != nil {
+		t.Fatalf("expected Create to succeed once problem rule is satisfied, got %v", err)
+	}
+}
+
 func TestExpressionTitleAndMarkdownLimits(t *testing.T) {
-	parsed, err := parseAIOutput(`{"reply":"ok","title":"` + strings.Repeat("标", 80) + `","markdown":"` + strings.Repeat("文", 9000) + `"}`)
+	parsed, err := parseAIOutput(`{"reply":"ok","title":"`+strings.Repeat("标", 80)+`","markdown":"`+strings.Repeat("文", 9000)+`"}`, false)
 	if err != nil {
 		t.Fatalf("parseAIOutput failed: %v", err)
 	}

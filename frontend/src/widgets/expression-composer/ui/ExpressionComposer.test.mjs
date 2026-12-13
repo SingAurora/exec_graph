@@ -55,11 +55,14 @@ describe('ExpressionComposer standalone workbench', () => {
     expect(html).toContain('AI 对话')
     expect(html).toContain('关联')
     expect(html).toContain('观点规范')
-    expect(html).toContain('已关联：行动 0 · 引用 0')
+    expect(html).toContain('已关联：问题 0 · 行动 0 · 引用 0')
     expect(html).toContain('围绕真实实操变量与引用边界进行推导。')
     expect(html).toContain('data-composer-chat')
     expect(html).toContain('data-composer-relations')
     expect(html).toContain('data-composer-preview')
+    expect(html).toContain('关联问题')
+    expect(html).toContain('选择问题')
+    expect(html).toContain('暂未关联问题')
     expect(html).toContain('选择行动')
     expect(html).toContain('选择观点')
     expect(html).toContain('暂未关联行动依据')
@@ -82,6 +85,11 @@ describe('ExpressionComposer standalone workbench', () => {
       conversationUuid: 'conv-1',
       evidenceCount: 1,
       citationCount: 1,
+      problem: {
+        uuid: 'prob-1',
+        title: '如何让番茄汤底稳定出沙',
+        ruleText: '必须提供两组不同火候对照记录。',
+      },
       version: 2,
       createdAt: '2026-12-01T09:00:00+08:00',
       updatedAt: '2026-12-01T09:00:00+08:00',
@@ -134,7 +142,12 @@ describe('ExpressionComposer standalone workbench', () => {
 
     expect(html).toContain('修改观点')
     expect(html).toContain('确认更新观点')
-    expect(html).toContain('已关联：行动 1 · 引用 2')
+    expect(html).toContain('已关联：问题 1 · 行动 1 · 引用 2')
+    expect(html).toContain('data-selected-problem="prob-1"')
+    expect(html).toContain('如何让番茄汤底稳定出沙')
+    expect(html).toContain('更换问题')
+    expect(html).toContain('data-problem-rule-status="pending"')
+    expect(html).toContain('待核验问题规则')
     expect(html).toContain('data-selected-action="act-1"')
     expect(html).toContain('中小火慢熬对照')
     expect(html).toContain('data-selected-citation="expr-other"')

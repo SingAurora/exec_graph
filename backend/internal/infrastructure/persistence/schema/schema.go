@@ -745,6 +745,14 @@ func Migrate(ctx context.Context, db *gorm.DB) error {
 				return fmt.Errorf("记录论文平台模型迁移版本: %w", err)
 			}
 		}
+		if applied < 40 {
+			if err := conn.Session(&gorm.Session{NewDB: true}).AutoMigrate(&model.ExpressionGeneration{}); err != nil {
+				return fmt.Errorf("升级表达生成记录问题规则字段: %w", err)
+			}
+			if err := conn.Create(&model.SchemaVersion{Version: 40, AppliedAt: time.Now().UTC()}).Error; err != nil {
+				return fmt.Errorf("记录表达生成问题规则迁移版本: %w", err)
+			}
+		}
 		return Check(ctx, conn)
 	})
 }
