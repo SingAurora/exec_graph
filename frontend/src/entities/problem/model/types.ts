@@ -30,6 +30,7 @@ export type ProblemAuthorSummary = {
 
 export type ProblemCitationSummary = {
   sourceUuid: string
+  sourceTitle?: string
   sourceCode: string
   sourceNumber: number
   sourceAuthor?: ProblemAuthorSummary

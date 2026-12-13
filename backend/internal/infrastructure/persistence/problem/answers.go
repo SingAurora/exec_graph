@@ -392,6 +392,7 @@ func loadNodeCitations(db *gorm.DB, nodeIDs []string) (map[string][]app.Citation
 		src := sourceByID[ref.SourceExpressionUUID]
 		out[ref.TargetExpressionUUID] = append(out[ref.TargetExpressionUUID], app.CitationSummary{
 			SourceNodeUUID: ref.SourceExpressionUUID,
+			SourceTitle:    src.Title,
 			SourceAuthor:   profiles[src.AuthorUUID],
 			Stance:         ref.Stance,
 			Opinion:        ref.Opinion,

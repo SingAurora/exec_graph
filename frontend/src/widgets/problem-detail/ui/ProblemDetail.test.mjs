@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { actionWorkspaceHash, readActionWorkspaceRoute } from '../../../app/model/action-workspace-route.ts'
 import { CreateProblemForm } from '../../../features/problem/ui/CreateProblemDialog.tsx'
 import { RespondProblemBody } from '../../../features/problem/ui/RespondProblemDialog.tsx'
+import { ProblemAnswerCard } from './ProblemAnswerCard.tsx'
 import { ProblemDetailContent } from './ProblemDetail.tsx'
 
 const actions = [
@@ -64,8 +65,10 @@ const bestAnswer = {
   expressionSnapshot: '提前温锅 90 秒后冰水激冷。',
   citations: [{
     sourceUuid: 'node-1',
+    sourceTitle: '第 1 版方法',
     sourceCode: 'Abc123',
     sourceNumber: 1,
+    sourceAuthor: { uuid: 'alice', name: '乔', avatar: '' },
     stance: 'adopt',
     opinion: '在初版基础上缩短过熟段并增加冰水对照',
     snapshot: '水开后煮 6 分钟。',
@@ -145,11 +148,51 @@ describe('graph problem workbench & routing', () => {
     expect(html).not.toContain('代当前最佳')
     expect(html).not.toContain('曾任第')
     expect(html).toContain('90 秒控温方法')
+    expect(html).toContain('查看观点')
+    expect(html).not.toContain('节点 Xyz789')
+    // 引用区展示语义立场、被引用观点标题与作者、以及引用理由，不再展示旧节点编号
+    expect(html).toContain('data-answer-citations')
+    expect(html).toContain('第 1 版方法')
+    expect(html).toContain('（乔）')
+    expect(html).toContain('在初版基础上缩短过熟段并增加冰水对照')
+    expect(html).not.toContain('>节点 Abc123<')
+    // 底部 AI 评优注脚默认收起，不把详细推理链和模型名直接铺满首屏
+    expect(html).toContain('data-answer-review-footnote')
+    expect(html).toContain('评优依据')
     expect(html).toContain('补充了可复现温控与冰水对比，稳定性优于第 1 代')
-    expect(html).toContain('模型：deepseek-reasoner')
-    expect(html).toContain('规则核验')
+    expect(html).toContain('data-answer-review-toggle')
+    expect(html).toContain('详情')
+    expect(html).not.toContain('data-answer-review-detail')
     expect(html).toContain('你最近提交的节点 Abc123 暂未通过规则评审')
     expect(html).toContain('修改观点后重新提交')
+  })
+
+  test('ProblemAnswerCard differentiates define vs discuss review labels, renders expanded detail on request, and hides toggle when reasoning duplicates summary', () => {
+    const expandedDefineHtml = renderToStaticMarkup(createElement(ProblemAnswerCard, {
+      answer: bestAnswer,
+      problemKind: 'define',
+      defaultReasoningOpen: true,
+      onOpenNode() {},
+    }))
+    expect(expandedDefineHtml).toContain('评优依据')
+    expect(expandedDefineHtml).toContain('收起')
+    expect(expandedDefineHtml).toContain('data-answer-review-detail')
+    expect(expandedDefineHtml).toContain('模型：deepseek-reasoner')
+    expect(expandedDefineHtml).toContain('评审推理链')
+
+    const duplicatedDiscussHtml = renderToStaticMarkup(createElement(ProblemAnswerCard, {
+      answer: {
+        ...bestAnswer,
+        reviewSummary: '已结合真实下锅记录给出可复现提香技巧，符合交流规则。',
+        reviewReasoningMarkdown: '已结合真实下锅记录给出可复现提香技巧，符合交流规则。',
+      },
+      problemKind: 'discuss',
+      onOpenNode() {},
+    }))
+    expect(duplicatedDiscussHtml).toContain('规则核验')
+    expect(duplicatedDiscussHtml).not.toContain('评优依据')
+    expect(duplicatedDiscussHtml).not.toContain('data-answer-review-toggle')
+    expect(duplicatedDiscussHtml).not.toContain('data-answer-review-detail')
   })
 
   test('ProblemDetailContent renders empty state cleanly when problem has no answers yet', () => {

@@ -1,10 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   AlertCircle,
-  ChevronDown,
-  ChevronUp,
   Clock,
-  ExternalLink,
   Pencil,
   Sparkles,
   Trophy,
@@ -32,132 +29,13 @@ import type { Graph } from '../../../entities/graph/model/types'
 import type { UserProfile } from '../../../entities/profile/model/types'
 import { CreateProblemDialog, type ProblemFormValues } from '../../../features/problem/ui/CreateProblemDialog'
 import { FollowButton } from '../../../features/follow/ui/FollowButton'
-import { formatFullPublicationTime, formatPublicationTime } from '../../../shared/lib/date'
-import { Avatar } from '../../../shared/ui/Avatar'
 import { ListSkeleton } from '../../../shared/ui/ListSkeleton'
 import { MarkdownContent } from '../../../shared/ui/MarkdownContent'
 import { Tooltip } from '../../../shared/ui/tooltip/Tooltip'
 import type { ReactNode } from 'react'
+import { ProblemAnswerCard } from './ProblemAnswerCard'
 
-const stanceLabels: Record<'adopt' | 'doubt' | 'reject', string> = {
-  adopt: '认可',
-  doubt: '质疑',
-  reject: '反对',
-}
-
-type AnswerCardProps = {
-  answer: ProblemAnswerView
-  isBestHighlight?: boolean
-  defaultReasoningOpen?: boolean
-  onOpenNode: (nodeUuid: string, mode?: ActionDocumentMode) => void
-  onHoverNode?: (nodeUuid: string | null) => void
-}
-
-/** 单条回答评审卡片：展示表达快照、引用立场以及可展开的透明 AI 评审推理链。 */
-export function ProblemAnswerCard({
-  answer,
-  isBestHighlight = false,
-  defaultReasoningOpen = false,
-  onOpenNode,
-  onHoverNode,
-}: AnswerCardProps) {
-  const [reasoningOpen, setReasoningOpen] = useState(defaultReasoningOpen)
-  const authorName = answer.author?.name ?? answer.authorUuid
-
-  return (
-    <article
-      className={
-        isBestHighlight
-          ? 'rounded-xl border border-signal/45 bg-surface p-5 shadow-xs transition-colors hover:border-signal/70'
-          : 'rounded-xl border border-line bg-surface p-5 transition-colors hover:border-signal/45'
-      }
-      onMouseEnter={onHoverNode ? () => onHoverNode(answer.nodeUuid) : undefined}
-      onMouseLeave={onHoverNode ? () => onHoverNode(null) : undefined}
-    >
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line/70 pb-3">
-        <div className="flex flex-wrap items-center gap-2.5 text-xs text-muted">
-          <span className="inline-flex items-center gap-1.5 font-medium text-ink">
-            <Avatar
-              profile={answer.author}
-              label={authorName.slice(0, 1)}
-              size="small"
-            />
-            {authorName}
-          </span>
-          <button
-            type="button"
-            className="inline-flex items-center gap-1 rounded border-0 bg-transparent p-0 text-xs font-medium text-signal hover:underline"
-            onClick={() => onOpenNode(answer.nodeUuid, 'expression')}
-            title="在引文图中查看此节点"
-          >
-            节点 {answer.nodeCode}
-            <ExternalLink size={12} />
-          </button>
-          <time dateTime={answer.createdAt} title={formatFullPublicationTime(answer.createdAt)}>
-            {formatPublicationTime(answer.createdAt)}
-          </time>
-        </div>
-      </header>
-
-      <div className="mt-4">
-        {answer.expressionTitle && (
-          <h4 className="mb-2 text-base font-semibold text-ink">{answer.expressionTitle}</h4>
-        )}
-        <MarkdownContent markdown={answer.expressionSnapshot} showImageCaptions={false} />
-      </div>
-
-      {answer.citations.length > 0 && (
-        <div className="mt-4 grid gap-2 rounded-lg border border-line/70 bg-paper px-3.5 py-3">
-          <span className="text-xs font-medium text-muted">引用与立场</span>
-          <div className="grid gap-1.5">
-            {answer.citations.map((cite) => (
-              <div key={cite.sourceUuid} className="flex flex-wrap items-baseline gap-2 text-xs leading-5">
-                <span className="rounded bg-soft px-1.5 py-0.5 font-medium text-copy">
-                  {stanceLabels[cite.stance] ?? cite.stance}
-                </span>
-                <button
-                  type="button"
-                  className="border-0 bg-transparent p-0 font-medium text-signal hover:underline"
-                  onClick={() => onOpenNode(cite.sourceUuid, 'expression')}
-                >
-                  节点 {cite.sourceCode}
-                </button>
-                <span className="min-w-0 flex-1 text-copy">{cite.opinion}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      <div className="mt-4 rounded-lg border border-line/80 bg-soft/45 px-3.5 py-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex min-w-0 flex-1 items-center gap-2 text-xs">
-            <Sparkles size={13} className="shrink-0 text-signal" />
-            <span className="font-medium text-ink">AI 评审结论：</span>
-            <span className="min-w-0 flex-1 text-copy">{answer.reviewSummary}</span>
-          </div>
-          <button
-            type="button"
-            className="inline-flex shrink-0 items-center gap-1 border-0 bg-transparent p-0 text-xs font-medium text-signal hover:underline"
-            onClick={() => setReasoningOpen((open) => !open)}
-          >
-            {reasoningOpen ? '收起推理链' : '展开 AI 推理链'}
-            {reasoningOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-          </button>
-        </div>
-        {reasoningOpen && (
-          <div className="mt-3 border-t border-line/70 pt-3">
-            <div className="mb-2 flex items-center justify-between text-[11px] text-muted">
-              <span>模型：{answer.reviewModel || '平台评审模型'}</span>
-              <span>评审推理链</span>
-            </div>
-            <MarkdownContent markdown={answer.reviewReasoningMarkdown} showImageCaptions={false} />
-          </div>
-        )}
-      </div>
-    </article>
-  )
-}
+export { ProblemAnswerCard }
 
 type ProblemDetailContentProps = {
   problem: ProblemView
@@ -321,8 +199,8 @@ export function ProblemDetailContent({
         {problem.bestAnswer ? (
           <ProblemAnswerCard
             answer={problem.bestAnswer}
+            problemKind={problem.kind}
             isBestHighlight
-            defaultReasoningOpen
             onOpenNode={onOpenNode}
             onHoverNode={onHoverNode}
           />
@@ -355,6 +233,7 @@ export function ProblemDetailContent({
               <ProblemAnswerCard
                 key={answer.uuid}
                 answer={answer}
+                problemKind={problem.kind}
                 onOpenNode={onOpenNode}
                 onHoverNode={onHoverNode}
               />
