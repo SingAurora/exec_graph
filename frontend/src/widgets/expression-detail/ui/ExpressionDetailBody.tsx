@@ -16,13 +16,17 @@ import { Dialog } from '../../../shared/ui/dialog/Dialog'
 import { EmptyState } from '../../../shared/ui/empty-state/EmptyState'
 import { ListSkeleton } from '../../../shared/ui/ListSkeleton'
 import { MarkdownContent } from '../../../shared/ui/MarkdownContent'
+import { TabsContent, TabsList, TabsRoot, TabsTrigger } from '../../../shared/ui/tabs/Tabs'
 import { useToast } from '../../../shared/ui/toast/useToast'
-import { ExpressionTraceSection } from './ExpressionTraceSection'
+import { ExpressionConversationPanel, ExpressionTracePanel } from './ExpressionTraceSection'
+
+export type ExpressionDetailTab = 'content' | 'trace' | 'conversation'
 
 type Props = {
   expressionUuid: string
   currentUserUuid: string
   showTitle?: boolean
+  initialTab?: ExpressionDetailTab
   onAfterDelete?: () => void
   onOpenExpression: (expressionUuid: string) => void
   onOpenProblem?: (problemUuid: string) => void
@@ -31,11 +35,12 @@ type Props = {
   onNavigateAway?: () => void
 }
 
-/** 观点详情主体：聚焦阅读正文，将回应问题做成轻量语境条、行动/引用/AI 对话收纳为按需溯源区。 */
+/** 观点详情主体：顶部固定标题、回应问题语境条与作者元信息，下方按需提供「正文 / 依据与引用 / AI 对话」三 Tab。 */
 export function ExpressionDetailBody({
   expressionUuid,
   currentUserUuid,
   showTitle = false,
+  initialTab = 'content',
   onAfterDelete,
   onOpenExpression,
   onOpenProblem,
@@ -46,6 +51,7 @@ export function ExpressionDetailBody({
   const queryClient = useQueryClient()
   const { showToast } = useToast()
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false)
+  const [activeTab, setActiveTab] = useState<ExpressionDetailTab>(initialTab)
 
   const detail = useQuery({
     queryKey: expressionKeys.detail(expressionUuid),
@@ -105,9 +111,49 @@ export function ExpressionDetailBody({
     activeDays: 0,
   } : undefined
 
+  const traceCount = data.evidenceActions.length + data.citations.length + data.citedBy.length
+  const conversationCount = data.messages.length
+  const hasExtraTabs = traceCount > 0 || conversationCount > 0
+  const resolvedTab: ExpressionDetailTab =
+    activeTab === 'trace' && traceCount > 0
+      ? 'trace'
+      : activeTab === 'conversation' && conversationCount > 0
+        ? 'conversation'
+        : 'content'
+
+  const contentBody = (
+    <section className="min-w-0 text-[15px] leading-[1.85] text-ink">
+      <MarkdownContent markdown={data.markdown} />
+      {isAuthor && (
+        <div className="mt-4 -ml-2 flex items-center justify-start gap-1">
+          {onRevise && (
+            <button
+              type="button"
+              onClick={() => onRevise(data)}
+              title="通过 AI 对话继续修改这条观点"
+              className="inline-flex cursor-pointer items-center gap-1 rounded-md border-0 bg-transparent px-2 py-1 text-xs text-muted transition-colors hover:bg-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+            >
+              <Pencil size={13} />
+              编辑
+            </button>
+          )}
+          <button
+            type="button"
+            disabled={deleteMutation.isPending}
+            onClick={() => setConfirmDeleteOpen(true)}
+            className="inline-flex cursor-pointer items-center gap-1 rounded-md border-0 bg-transparent px-2 py-1 text-xs text-muted transition-colors hover:bg-coral/8 hover:text-coral focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+          >
+            <Trash2 size={13} />
+            删除
+          </button>
+        </div>
+      )}
+    </section>
+  )
+
   return (
-    <article className="grid gap-6 pb-4">
-      <header className="grid gap-3.5 border-b border-line/70 pb-4">
+    <article className="grid gap-5 pb-4">
+      <header className={`grid gap-3.5 ${hasExtraTabs ? '' : 'border-b border-line/70 pb-4'}`}>
         {showTitle && (
           <h1 className="text-[22px] font-semibold leading-[1.45] tracking-[-.02em] wrap-break-word text-ink">
             {data.title || '无标题观点'}
@@ -166,39 +212,55 @@ export function ExpressionDetailBody({
         </div>
       </header>
 
-      <section className="min-w-0 text-[15px] leading-[1.85] text-ink">
-        <MarkdownContent markdown={data.markdown} />
-        {isAuthor && (
-          <div className="mt-4 -ml-2 flex items-center justify-start gap-1">
-            {onRevise && (
-              <button
-                type="button"
-                onClick={() => onRevise(data)}
-                title="通过 AI 对话继续修改这条观点"
-                className="inline-flex cursor-pointer items-center gap-1 rounded-md border-0 bg-transparent px-2 py-1 text-xs text-muted transition-colors hover:bg-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
-              >
-                <Pencil size={13} />
-                编辑
-              </button>
+      {hasExtraTabs ? (
+        <TabsRoot
+          value={resolvedTab}
+          onValueChange={(next) => setActiveTab(next as ExpressionDetailTab)}
+          className="grid gap-5"
+        >
+          <TabsList flush compact>
+            <TabsTrigger value="content" compact>正文</TabsTrigger>
+            {traceCount > 0 && (
+              <TabsTrigger value="trace" compact>
+                <span className="inline-flex items-center gap-1.5">
+                  依据与引用
+                  <span className="text-[11px] font-normal tabular-nums opacity-75">{traceCount}</span>
+                </span>
+              </TabsTrigger>
             )}
-            <button
-              type="button"
-              disabled={deleteMutation.isPending}
-              onClick={() => setConfirmDeleteOpen(true)}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-md border-0 bg-transparent px-2 py-1 text-xs text-muted transition-colors hover:bg-coral/8 hover:text-coral focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
-            >
-              <Trash2 size={13} />
-              删除
-            </button>
-          </div>
-        )}
-      </section>
+            {conversationCount > 0 && (
+              <TabsTrigger value="conversation" compact>
+                <span className="inline-flex items-center gap-1.5">
+                  AI 对话
+                  <span className="text-[11px] font-normal tabular-nums opacity-75">{conversationCount}</span>
+                </span>
+              </TabsTrigger>
+            )}
+          </TabsList>
 
-      <ExpressionTraceSection
-        detail={data}
-        onOpenExpression={onOpenExpression}
-        onNavigateAway={onNavigateAway}
-      />
+          <TabsContent value="content">
+            {contentBody}
+          </TabsContent>
+
+          {traceCount > 0 && (
+            <TabsContent value="trace">
+              <ExpressionTracePanel
+                detail={data}
+                onOpenExpression={onOpenExpression}
+                onNavigateAway={onNavigateAway}
+              />
+            </TabsContent>
+          )}
+
+          {conversationCount > 0 && (
+            <TabsContent value="conversation">
+              <ExpressionConversationPanel detail={data} />
+            </TabsContent>
+          )}
+        </TabsRoot>
+      ) : (
+        contentBody
+      )}
 
       {confirmDeleteOpen && (
         <Dialog

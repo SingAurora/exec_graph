@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { expressionKeys } from '../../../entities/expression/api/expressions.ts'
 import { ToastProvider } from '../../../shared/ui/toast/Toast.tsx'
 import { ExpressionDetailBody } from './ExpressionDetailBody.tsx'
-import { ExpressionTraceSection } from './ExpressionTraceSection.tsx'
+import { ExpressionConversationPanel, ExpressionTracePanel } from './ExpressionTraceSection.tsx'
 
 const baseDetail = {
   uuid: 'expr-1',
@@ -48,6 +48,12 @@ const baseDetail = {
   citedBy: [],
   messages: [
     {
+      uuid: 'msg-0',
+      speaker: 'user',
+      body: '请结合周末实测整理成一条清晰的火候观点。',
+      createdAt: '2026-12-08T09:57:00+08:00',
+    },
+    {
       uuid: 'msg-1',
       speaker: 'assistant',
       body: '已结合实测记录提炼出核心火候结论。',
@@ -56,85 +62,90 @@ const baseDetail = {
   ],
 }
 
-describe('ExpressionDetailBody and ExpressionTraceSection', () => {
-  test('renders clean reading header with problem context strip, quiet action controls, and hides model badge from top metadata', () => {
-    const client = new QueryClient()
-    client.setQueryData(expressionKeys.detail('expr-1'), baseDetail)
+function renderDetail(detailData, props = {}) {
+  const client = new QueryClient()
+  client.setQueryData(expressionKeys.detail(detailData.uuid), detailData)
+  return renderToStaticMarkup(createElement(
+    QueryClientProvider,
+    { client },
+    createElement(
+      ToastProvider,
+      null,
+      createElement(ExpressionDetailBody, {
+        expressionUuid: detailData.uuid,
+        currentUserUuid: 'user-1',
+        showTitle: true,
+        onOpenExpression() {},
+        onOpenProblem() {},
+        onRevise() {},
+        ...props,
+      }),
+    ),
+  ))
+}
 
-    const html = renderToStaticMarkup(createElement(
-      QueryClientProvider,
-      { client },
-      createElement(
-        ToastProvider,
-        null,
-        createElement(ExpressionDetailBody, {
-          expressionUuid: 'expr-1',
-          currentUserUuid: 'user-1',
-          showTitle: true,
-          onOpenExpression() {},
-          onOpenProblem() {},
-          onRevise() {},
-        }),
-      ),
-    ))
+describe('ExpressionDetailBody tabs, trace panel, and left-right AI chat bubbles', () => {
+  test('renders 3 tabs (正文 / 依据与引用 / AI 对话) with bottom-left quiet edit/delete buttons on content tab', () => {
+    const html = renderDetail(baseDetail)
 
     expect(html).toContain('先炒蛋再下番茄更稳')
     expect(html).toContain('回应问题 ·')
     expect(html).toContain('如何稳定炒出浓郁番茄底')
+    expect(html).toContain('role="tablist"')
+    expect(html).toContain('正文')
+    expect(html).toContain('依据与引用')
+    expect(html).toContain('AI 对话')
     expect(html).toContain('编辑')
     expect(html).toContain('删除')
     expect(html).not.toContain('继续对话修改')
     expect(html).not.toContain('模型：gemini-2.5-pro')
-    // 编辑与删除按钮位于正文左下角、溯源区之前，保持低干扰
+
     const bodyPos = html.indexOf('蛋先盛出再炒番茄出汁')
     const editPos = html.indexOf('>编辑<')
-    const tracePos = html.indexOf('data-expression-trace')
     expect(editPos).toBeGreaterThan(bodyPos)
-    expect(tracePos).toBeGreaterThan(editPos)
-    // 数量 > 0 的溯源项可见，0 条的「被引用」隐藏
+  })
+
+  test('omits tab bar when both trace data and AI conversation are empty', () => {
+    const html = renderDetail({
+      ...baseDetail,
+      evidenceActions: [],
+      citations: [],
+      citedBy: [],
+      messages: [],
+    })
+    expect(html).not.toContain('role="tablist"')
+    expect(html).toContain('蛋先盛出再炒番茄出汁')
+  })
+
+  test('ExpressionTracePanel lists evidence summary links and semantic citation cards while hiding empty sections', () => {
+    const html = renderToStaticMarkup(createElement(ExpressionTracePanel, {
+      detail: baseDetail,
+      onOpenExpression() {},
+    }))
     expect(html).toContain('行动依据')
+    expect(html).toContain('href="#action?actionUuid=act-1"')
+    expect(html).toContain('周末中午下锅实测')
+    expect(html).toContain('中火先把鸡蛋炒嫩盛出，再下番茄煸出浓汁。')
+    expect(html).not.toContain('>步骤</h3>')
     expect(html).toContain('引用观点')
-    expect(html).toContain('AI 对话')
-    expect(html).not.toContain('被引用')
+    expect(html).toContain('番茄切块大小对出汁的影响')
+    expect(html).toContain('被引用 · 林深')
+    expect(html).toContain('>理由<')
+    expect(html).not.toContain('评语：')
+    expect(html).toContain('text-warning')
+    expect(html).not.toContain('amber-500')
+    // citedBy 为空，不渲染「被引用」小节标题
+    expect(html).not.toContain('<span>被引用</span>')
   })
 
-  test('omits trace section completely when all trace lists are empty', () => {
-    const emptyHtml = renderToStaticMarkup(createElement(ExpressionTraceSection, {
-      detail: { ...baseDetail, evidenceActions: [], citations: [], citedBy: [], messages: [] },
-      onOpenExpression() {},
-    }))
-    expect(emptyHtml).toBe('')
-  })
-
-  test('renders evidence summary link cards, semantic citation cards with 理由 tag, and model inside AI conversation', () => {
-    const evidenceHtml = renderToStaticMarkup(createElement(ExpressionTraceSection, {
+  test('ExpressionConversationPanel renders author bubbles on the right and AI replies on the left with top model pill', () => {
+    const html = renderToStaticMarkup(createElement(ExpressionConversationPanel, {
       detail: baseDetail,
-      initialTab: 'evidence',
-      onOpenExpression() {},
     }))
-    expect(evidenceHtml).toContain('href="#action?actionUuid=act-1"')
-    expect(evidenceHtml).toContain('周末中午下锅实测')
-    expect(evidenceHtml).toContain('中火先把鸡蛋炒嫩盛出，再下番茄煸出浓汁。')
-    expect(evidenceHtml).not.toContain('<h3')
-
-    const citationsHtml = renderToStaticMarkup(createElement(ExpressionTraceSection, {
-      detail: baseDetail,
-      initialTab: 'citations',
-      onOpenExpression() {},
-    }))
-    expect(citationsHtml).toContain('番茄切块大小对出汁的影响')
-    expect(citationsHtml).toContain('被引用 · 林深')
-    expect(citationsHtml).toContain('>理由<')
-    expect(citationsHtml).not.toContain('评语：')
-    expect(citationsHtml).toContain('text-warning')
-    expect(citationsHtml).not.toContain('amber-500')
-
-    const convHtml = renderToStaticMarkup(createElement(ExpressionTraceSection, {
-      detail: baseDetail,
-      initialTab: 'conversation',
-      onOpenExpression() {},
-    }))
-    expect(convHtml).toContain('生成模型：gemini-2.5-pro')
-    expect(convHtml).toContain('已结合实测记录提炼出核心火候结论。')
+    expect(html).toContain('生成模型：gemini-2.5-pro')
+    expect(html).toContain('data-chat-side="right"')
+    expect(html).toContain('data-chat-side="left"')
+    expect(html).toContain('请结合周末实测整理成一条清晰的火候观点。')
+    expect(html).toContain('已结合实测记录提炼出核心火候结论。')
   })
 })
