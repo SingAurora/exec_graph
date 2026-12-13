@@ -71,7 +71,7 @@ describe('GraphSettingsPanel & DeleteGraph rendering', () => {
 
     expect(html).not.toContain('>图设置<')
     expect(html).toContain('基本信息')
-    expect(html).toContain('观点提示词')
+    expect(html).not.toContain('观点提示词')
     expect(html).toContain('引文图头像')
     expect(html).toContain('引文图头图')
     expect(html).toMatch(/<button[^>]*disabled=""[^>]*>.*使用文字头像<\/button>/)
@@ -105,8 +105,8 @@ describe('GraphSettingsPanel & DeleteGraph rendering', () => {
       onSave() {},
     }))
 
-    expect(html).toContain('仅创建者和主要贡献者可修改引文图基本信息与提示词')
-    expect(html).toContain('引文图提示词当前只读')
+    expect(html).toContain('仅创建者可修改引文图基本信息')
+    expect(html).not.toContain('引文图提示词当前只读')
     expect(html).not.toContain('>基本信息<')
     expect(html).not.toContain('id="graph-title"')
   })

@@ -1,4 +1,5 @@
 import { BookOpen, Footprints, Lightbulb, Link2, Sparkles, Target } from 'lucide-react'
+import { GRAPH_PROMPT_FEATURE_ENABLED } from '../../../entities/graph/model/limits'
 
 type Props = {
   graphTitle: string
@@ -20,34 +21,36 @@ export function ExpressionComposerGuideTab({
     <div className="h-full overflow-y-auto overscroll-contain bg-paper px-6 py-6 thin-scroll" data-composer-guide>
       <div className="mx-auto grid max-w-[720px] gap-7">
         {/* 1. 本引文图提示词 */}
-        <section className="grid gap-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink">
-              <BookOpen size={15} className="text-signal" />
-              本引文图提示词
-            </h2>
-            <span className="rounded-full bg-soft px-2.5 py-0.5 text-[11px] text-muted">
-              可选参考 · 不阻断发布
-            </span>
-          </div>
-          <div className="rounded-xl border border-line/80 bg-surface px-4 py-3.5 text-xs leading-6 text-copy">
-            <p className="mb-1.5 text-[11px] font-medium text-muted">
-              引文图「{graphTitle}」{trimmedPrompt ? '自定义提示词' : '默认规范'}
-            </p>
-            <p className="whitespace-pre-wrap break-words">
-              {trimmedPrompt || DEFAULT_GRAPH_PROMPT}
-            </p>
-            {graphPromptFeedback && (
-              <div className="mt-3 border-t border-line/60 pt-2.5 text-xs leading-5 text-copy">
-                <span className="font-medium text-signal">本轮 AI 贴合说明：</span>
-                {graphPromptFeedback}
-              </div>
-            )}
-          </div>
-        </section>
+        {GRAPH_PROMPT_FEATURE_ENABLED && (
+          <section className="grid gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink">
+                <BookOpen size={15} className="text-signal" />
+                本引文图提示词
+              </h2>
+              <span className="rounded-full bg-soft px-2.5 py-0.5 text-[11px] text-muted">
+                可选参考 · 不阻断发布
+              </span>
+            </div>
+            <div className="rounded-xl border border-line/80 bg-surface px-4 py-3.5 text-xs leading-6 text-copy">
+              <p className="mb-1.5 text-[11px] font-medium text-muted">
+                引文图「{graphTitle}」{trimmedPrompt ? '自定义提示词' : '默认规范'}
+              </p>
+              <p className="whitespace-pre-wrap break-words">
+                {trimmedPrompt || DEFAULT_GRAPH_PROMPT}
+              </p>
+              {graphPromptFeedback && (
+                <div className="mt-3 border-t border-line/60 pt-2.5 text-xs leading-5 text-copy">
+                  <span className="font-medium text-signal">本轮 AI 贴合说明：</span>
+                  {graphPromptFeedback}
+                </div>
+              )}
+            </div>
+          </section>
+        )}
 
         {/* 2. AI 已内置的协作约定 */}
-        <section className="grid gap-3 border-t border-line/70 pt-6">
+        <section className={GRAPH_PROMPT_FEATURE_ENABLED ? 'grid gap-3 border-t border-line/70 pt-6' : 'grid gap-3'}>
           <div>
             <h2 className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink">
               <Sparkles size={15} className="text-signal" />
@@ -89,15 +92,17 @@ export function ExpressionComposerGuideTab({
               </div>
             </div>
 
-            <div className="flex items-start gap-3 rounded-xl border border-line/80 bg-surface px-4 py-3">
-              <Lightbulb size={15} className="mt-0.5 shrink-0 text-signal" />
-              <div className="min-w-0 flex-1 text-xs leading-6">
-                <p className="font-medium text-ink">本图提示词由 AI 说明如何贴合（参考项）</p>
-                <p className="mt-0.5 text-muted">
-                  若本图配置了图提示词，AI 也会在生成时回填「为什么满足图提示词」的说明供你核对；图提示词暂不作为强拦截条件。
-                </p>
+            {GRAPH_PROMPT_FEATURE_ENABLED && (
+              <div className="flex items-start gap-3 rounded-xl border border-line/80 bg-surface px-4 py-3">
+                <Lightbulb size={15} className="mt-0.5 shrink-0 text-signal" />
+                <div className="min-w-0 flex-1 text-xs leading-6">
+                  <p className="font-medium text-ink">本图提示词由 AI 说明如何贴合（参考项）</p>
+                  <p className="mt-0.5 text-muted">
+                    若本图配置了图提示词，AI 也会在生成时回填「为什么满足图提示词」的说明供你核对；图提示词暂不作为强拦截条件。
+                  </p>
+                </div>
               </div>
-            </div>
+            )}
           </div>
         </section>
 

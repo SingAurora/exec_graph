@@ -10,7 +10,11 @@ import { ImageCropDialog, type ImageCropSource } from '../../../shared/ui/image-
 import { HelpPopover } from '../../../shared/ui/help/HelpPopover'
 import { Switch } from '../../../shared/ui/switch/Switch'
 import { validateGraphDescription, validateGraphTitle } from '../../../entities/graph/lib/validation'
-import { GRAPH_DESCRIPTION_LIMIT, GRAPH_DIRECTION_LIMIT } from '../../../entities/graph/model/limits'
+import {
+  GRAPH_DESCRIPTION_LIMIT,
+  GRAPH_DIRECTION_LIMIT,
+  GRAPH_PROMPT_FEATURE_ENABLED,
+} from '../../../entities/graph/model/limits'
 import {
   canRestoreDefaultGraphPrompt,
   isGraphSettingsDirty,
@@ -39,11 +43,13 @@ export function GraphSettingsPanel({ id, graph, onSave, canEdit = true, deletion
   const [promptDefaults, setPromptDefaults] = useState<PromptDefaults>()
   const [promptError, setPromptError] = useState('')
 
-  const expressionPrompt = promptDraft ?? (graph.expressionPrompt || promptDefaults?.expression || '')
+  const expressionPrompt = GRAPH_PROMPT_FEATURE_ENABLED
+    ? (promptDraft ?? (graph.expressionPrompt || promptDefaults?.expression || ''))
+    : (graph.expressionPrompt ?? '')
   const titleError = validateGraphTitle(title)
   const descriptionError = validateGraphDescription(description)
   const descriptionLength = [...description.trim()].length
-  const promptOverLimit = [...expressionPrompt].length > GRAPH_DIRECTION_LIMIT
+  const promptOverLimit = GRAPH_PROMPT_FEATURE_ENABLED && [...expressionPrompt].length > GRAPH_DIRECTION_LIMIT
   const isDirty = isGraphSettingsDirty(graph, {
     title,
     description,
@@ -73,6 +79,7 @@ export function GraphSettingsPanel({ id, graph, onSave, canEdit = true, deletion
   }, [graph])
 
   useEffect(() => {
+    if (!GRAPH_PROMPT_FEATURE_ENABLED) return
     let cancelled = false
     getPromptDefaults()
       .then((next) => {
@@ -106,7 +113,9 @@ export function GraphSettingsPanel({ id, graph, onSave, canEdit = true, deletion
     const nextDescription = description.trim()
     const nextAvatar = avatar.trim()
     const nextBackground = backgroundImage.trim()
-    const nextPrompt = normalizeGraphPrompt(expressionPrompt, promptDefaults?.expression)
+    const nextPrompt = GRAPH_PROMPT_FEATURE_ENABLED
+      ? normalizeGraphPrompt(expressionPrompt, promptDefaults?.expression)
+      : (graph.expressionPrompt ?? '').trim()
     setSaving(true)
     try {
       await onSave({
@@ -181,13 +190,15 @@ export function GraphSettingsPanel({ id, graph, onSave, canEdit = true, deletion
                 <label htmlFor="graph-description-markdown">Markdown格式</label>
               </div>
             </div>
-            <PromptSettings
-              values={{ expression: expressionPrompt }}
-              onChange={(next) => setPromptDraft(next.expression)}
-              onRestoreDefault={restoreDefaultPrompt}
-              canRestoreDefault={canRestoreDefault}
-              error={promptError}
-            />
+            {GRAPH_PROMPT_FEATURE_ENABLED && (
+              <PromptSettings
+                values={{ expression: expressionPrompt }}
+                onChange={(next) => setPromptDraft(next.expression)}
+                onRestoreDefault={restoreDefaultPrompt}
+                canRestoreDefault={canRestoreDefault}
+                error={promptError}
+              />
+            )}
             <div className="mt-1 flex justify-end gap-2">
               <button className="quiet-button" type="button" disabled={!isDirty || saving || imageLoading} onClick={reset}>重置</button>
               <button
@@ -202,14 +213,20 @@ export function GraphSettingsPanel({ id, graph, onSave, canEdit = true, deletion
         </form>
       ) : (
         <div className="grid gap-4">
-          <p className="text-xs leading-5 text-muted">仅创建者和主要贡献者可修改引文图基本信息与提示词。</p>
-          <PromptSettings
-            values={{ expression: expressionPrompt }}
-            onChange={() => {}}
-            error={promptError}
-            readOnly
-            className="border-t border-line pt-4"
-          />
+          <p className="text-xs leading-5 text-muted">
+            {GRAPH_PROMPT_FEATURE_ENABLED
+              ? '仅创建者和主要贡献者可修改引文图基本信息与提示词。'
+              : '仅创建者可修改引文图基本信息。'}
+          </p>
+          {GRAPH_PROMPT_FEATURE_ENABLED && (
+            <PromptSettings
+              values={{ expression: expressionPrompt }}
+              onChange={() => {}}
+              error={promptError}
+              readOnly
+              className="border-t border-line pt-4"
+            />
+          )}
         </div>
       )}
       {deletionAction}

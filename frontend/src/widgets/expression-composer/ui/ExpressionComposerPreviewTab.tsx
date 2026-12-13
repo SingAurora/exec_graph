@@ -3,6 +3,7 @@ import {
   EXPRESSION_MARKDOWN_LIMIT,
   EXPRESSION_TITLE_LIMIT,
 } from '../../../entities/expression/model/limits'
+import { GRAPH_PROMPT_FEATURE_ENABLED } from '../../../entities/graph/model/limits'
 import { MarkdownContent } from '../../../shared/ui/MarkdownContent'
 
 type Props = {
@@ -29,7 +30,8 @@ export function ExpressionComposerPreviewTab({
   problemRuleFeedback,
   graphPromptFeedback,
 }: Props) {
-  const showFeedbackBox = Boolean(problemRuleFeedback || graphPromptFeedback)
+  const showGraphPromptFeedback = GRAPH_PROMPT_FEATURE_ENABLED && Boolean(graphPromptFeedback)
+  const showFeedbackBox = Boolean(problemRuleFeedback || showGraphPromptFeedback)
 
   return (
     <div className="h-full overflow-y-auto overscroll-contain bg-paper px-6 py-6 thin-scroll" data-composer-preview>
@@ -63,7 +65,7 @@ export function ExpressionComposerPreviewTab({
                   </p>
                 </div>
               )}
-              {graphPromptFeedback && (
+              {showGraphPromptFeedback && (
                 <div className="flex items-start gap-2">
                   <BookOpen size={14} className="mt-1 shrink-0 text-signal" />
                   <p className="min-w-0 flex-1 text-copy">

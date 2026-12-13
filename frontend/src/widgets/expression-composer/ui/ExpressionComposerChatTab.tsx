@@ -2,6 +2,7 @@ import { AlertCircle, ArrowRight, BookOpen, CheckCircle2, Link2, LoaderCircle, S
 import { useLayoutEffect, useRef, type FormEvent } from 'react'
 import { EXPRESSION_CHAT_MESSAGE_LIMIT } from '../../../entities/expression/model/limits'
 import type { ExpressionMessageView } from '../../../entities/expression/model/types'
+import { GRAPH_PROMPT_FEATURE_ENABLED } from '../../../entities/graph/model/limits'
 import { getMarkdownSummary } from '../../../shared/lib/markdownSummary'
 import { MarkdownContent } from '../../../shared/ui/MarkdownContent'
 import type { SelectedProblemItem } from './ExpressionProblemPickerDialog'
@@ -183,7 +184,7 @@ export function ExpressionComposerChatTab({
 
             {draftReady && !sending && (
               <div className="grid gap-2">
-                {graphPromptFeedback && (
+                {GRAPH_PROMPT_FEATURE_ENABLED && graphPromptFeedback && (
                   <div
                     data-graph-prompt-feedback
                     className="flex items-start gap-2 rounded-xl border border-line/75 bg-surface px-4 py-2.5 text-xs leading-5 text-copy"
