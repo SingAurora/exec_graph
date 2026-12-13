@@ -1,4 +1,4 @@
-import { ArrowUpRight, Sparkles, Target, Trash2 } from 'lucide-react'
+import { ArrowUpRight, Pencil, Target, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -148,46 +148,20 @@ export function ExpressionDetailBody({
           )
         )}
 
-        <div className="flex flex-wrap items-center justify-between gap-3 text-xs leading-5 text-muted">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <ProfilePreview
-              profile={profileHint}
-              userUuid={data.authorUuid}
-              className="inline-flex items-center gap-2 rounded-sm text-ink transition-colors hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
-            >
-              <Avatar profile={profileHint} label={authorName.slice(0, 1)} size="compact" shape="circle" />
-              <span className="text-sm font-medium">{authorName}</span>
-            </ProfilePreview>
-            <time className="tabular-nums" dateTime={data.createdAt} title={formatFullPublicationTime(data.createdAt)}>
-              发布于 {formatPublicationTime(data.createdAt)}
-            </time>
-            {onOpenGraph && (
-              <GraphContextLink id={data.graphUuid} title={data.graphTitle} onOpen={(gid) => { onNavigateAway?.(); onOpenGraph(gid) }} />
-            )}
-          </div>
-
-          {isAuthor && (
-            <div className="flex items-center gap-2">
-              {onRevise && (
-                <button
-                  type="button"
-                  onClick={() => onRevise(data)}
-                  className="quiet-button !h-8 !px-3 text-xs"
-                >
-                  <Sparkles size={13} className="text-signal" />
-                  继续对话修改
-                </button>
-              )}
-              <button
-                type="button"
-                disabled={deleteMutation.isPending}
-                onClick={() => setConfirmDeleteOpen(true)}
-                className="quiet-button !h-8 !px-3 text-xs text-muted hover:border-coral/40 hover:bg-coral/8 hover:text-coral"
-              >
-                <Trash2 size={13} />
-                删除
-              </button>
-            </div>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs leading-5 text-muted">
+          <ProfilePreview
+            profile={profileHint}
+            userUuid={data.authorUuid}
+            className="inline-flex items-center gap-2 rounded-sm text-ink transition-colors hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+          >
+            <Avatar profile={profileHint} label={authorName.slice(0, 1)} size="compact" shape="circle" />
+            <span className="text-sm font-medium">{authorName}</span>
+          </ProfilePreview>
+          <time className="tabular-nums" dateTime={data.createdAt} title={formatFullPublicationTime(data.createdAt)}>
+            发布于 {formatPublicationTime(data.createdAt)}
+          </time>
+          {onOpenGraph && (
+            <GraphContextLink id={data.graphUuid} title={data.graphTitle} onOpen={(gid) => { onNavigateAway?.(); onOpenGraph(gid) }} />
           )}
         </div>
       </header>
@@ -201,6 +175,31 @@ export function ExpressionDetailBody({
         onOpenExpression={onOpenExpression}
         onNavigateAway={onNavigateAway}
       />
+
+      {isAuthor && (
+        <footer className="flex items-center justify-end gap-1 border-t border-line/60 pt-3">
+          {onRevise && (
+            <button
+              type="button"
+              onClick={() => onRevise(data)}
+              title="通过 AI 对话继续修改这条观点"
+              className="inline-flex cursor-pointer items-center gap-1 rounded-md border-0 bg-transparent px-2.5 py-1.5 text-xs text-muted transition-colors hover:bg-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+            >
+              <Pencil size={13} />
+              编辑
+            </button>
+          )}
+          <button
+            type="button"
+            disabled={deleteMutation.isPending}
+            onClick={() => setConfirmDeleteOpen(true)}
+            className="inline-flex cursor-pointer items-center gap-1 rounded-md border-0 bg-transparent px-2.5 py-1.5 text-xs text-muted transition-colors hover:bg-coral/8 hover:text-coral focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+          >
+            <Trash2 size={13} />
+            删除
+          </button>
+        </footer>
+      )}
 
       {confirmDeleteOpen && (
         <Dialog
