@@ -22,10 +22,12 @@ import {
   updateProblem,
 } from '../../../entities/problem/api/problems'
 import {
+  normalizeProblemKind,
   type ProblemAnswerPage,
   type ProblemAnswerView,
   type ProblemView,
 } from '../../../entities/problem/model/types'
+import { ProblemKindBadge } from '../../../entities/problem/ui/ProblemKindBadge'
 import type { Graph } from '../../../entities/graph/model/types'
 import type { UserProfile } from '../../../entities/profile/model/types'
 import { CreateProblemDialog, type ProblemFormValues } from '../../../features/problem/ui/CreateProblemDialog'
@@ -205,6 +207,7 @@ export function ProblemDetailContent({
 }: ProblemDetailContentProps) {
   const isAuthenticated = Boolean(currentUserUuid)
   const isProblemAuthor = Boolean(currentUserUuid && currentUserUuid === problem.authorUuid)
+  const isDiscussProblem = normalizeProblemKind(problem.kind) === 'discuss'
   const rejectedAnswer = latestResult?.reviewStatus === 'rejected'
     ? latestResult
     : answers.myRejected
@@ -220,6 +223,7 @@ export function ProblemDetailContent({
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
+              <ProblemKindBadge kind={problem.kind} />
               <span>发起人 {problem.author?.name ?? problem.authorUuid}</span>
               <span>·</span>
               <span>{problem.answerCount} 条有效回答</span>
@@ -253,7 +257,9 @@ export function ProblemDetailContent({
         </div>
 
         <div className="mt-4 rounded-lg border border-line/80 bg-paper px-4 py-3">
-          <div className="text-xs font-semibold text-ink">回应与评优标准</div>
+          <div className="text-xs font-semibold text-ink">
+            {isDiscussProblem ? '交流准入规则' : '回应与评优标准'}
+          </div>
           <MarkdownContent markdown={problem.ruleText} className="mt-1 text-copy" />
         </div>
       </section>

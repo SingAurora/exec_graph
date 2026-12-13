@@ -103,6 +103,10 @@ func (s *Service) ListAnswers(ctx context.Context, problemID, viewerID string, p
 // Create 在公开行动图下创建新问题，支持幂等提交键。
 func (s *Service) Create(ctx context.Context, actor identity.Actor, key string, input CreateInput) (ProblemView, error) {
 	var out ProblemView
+	kind, err := normalizeProblemKind(input.Kind)
+	if err != nil {
+		return out, err
+	}
 	title, rule, err := validateProblemFields(input.Title, input.RuleText)
 	if err != nil || !id.Valid(input.GraphID) {
 		if err != nil {
@@ -122,6 +126,7 @@ func (s *Service) Create(ctx context.Context, actor identity.Actor, key string, 
 				ID:       problemID,
 				GraphID:  input.GraphID,
 				ActorID:  actor.UserID,
+				Kind:     kind,
 				Title:    title,
 				RuleText: rule,
 				Now:      now,
@@ -135,11 +140,15 @@ func (s *Service) Create(ctx context.Context, actor identity.Actor, key string, 
 	return out, err
 }
 
-// Update 允许问题发起人按版本更新问题内容与规则。
+// Update 允许问题发起人按版本更新问题内容、类型与规则。
 func (s *Service) Update(ctx context.Context, actor identity.Actor, input UpdateInput) (ProblemView, error) {
 	var out ProblemView
 	if !id.Valid(input.ProblemID) || input.ExpectedVersion == 0 {
 		return out, fault.New(fault.Invalid, "问题标识或版本号不合法")
+	}
+	kind, err := normalizeProblemKind(input.Kind)
+	if err != nil {
+		return out, err
 	}
 	title, rule, err := validateProblemFields(input.Title, input.RuleText)
 	if err != nil {
@@ -150,6 +159,7 @@ func (s *Service) Update(ctx context.Context, actor identity.Actor, input Update
 			ProblemID:       input.ProblemID,
 			ActorID:         actor.UserID,
 			ExpectedVersion: input.ExpectedVersion,
+			Kind:            kind,
 			Title:           title,
 			RuleText:        rule,
 			Now:             time.Now().UTC(),
@@ -161,6 +171,17 @@ func (s *Service) Update(ctx context.Context, actor identity.Actor, input Update
 		return err
 	})
 	return out, err
+}
+
+func normalizeProblemKind(raw string) (string, error) {
+	kind := strings.TrimSpace(raw)
+	if kind == "" {
+		return KindDefine, nil
+	}
+	if kind != KindDefine && kind != KindDiscuss {
+		return "", fault.New(fault.Invalid, "问题类型只能是 define 或 discuss")
+	}
+	return kind, nil
 }
 
 // SubmitAnswer 提交本图内含表达节点参与问题校验、AI 规则/擂台对比评审并记录推理链。

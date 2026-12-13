@@ -20,19 +20,26 @@ const (
 	FeedSortAnswers = "answers"
 	// FeedSortRecent 按最新演进时间排序。
 	FeedSortRecent = "recent"
+
+	// KindDefine 表示定义型问题：满足规则后由 AI 推理对比出当前最佳回答。
+	KindDefine = "define"
+	// KindDiscuss 表示交流型问题：符合规则的最新回答即为当前最佳回答。
+	KindDiscuss = "discuss"
 )
 
 // CreateInput 发起一个行动图下的问题。
 type CreateInput struct {
 	GraphID  string `json:"graphUuid"`
+	Kind     string `json:"kind"`
 	Title    string `json:"title"`
 	RuleText string `json:"ruleText"`
 }
 
-// UpdateInput 允许问题发起人更新标题与演进规则。
+// UpdateInput 允许问题发起人更新标题、类型与演进规则。
 type UpdateInput struct {
 	ProblemID       string `json:"problemUuid"`
 	ExpectedVersion uint32 `json:"expectedVersion"`
+	Kind            string `json:"kind"`
 	Title           string `json:"title"`
 	RuleText        string `json:"ruleText"`
 }
@@ -84,6 +91,7 @@ type ProblemView struct {
 	GraphTitle     string                 `json:"graphTitle,omitempty"`
 	AuthorUUID     string                 `json:"authorUuid"`
 	Author         *catalogue.ProfileView `json:"author,omitempty"`
+	Kind           string                 `json:"kind"`
 	Title          string                 `json:"title"`
 	RuleText       string                 `json:"ruleText"`
 	BestAnswerUUID string                 `json:"bestAnswerUuid,omitempty"`
@@ -170,6 +178,7 @@ type CreateRecord struct {
 	ID       string
 	GraphID  string
 	ActorID  string
+	Kind     string
 	Title    string
 	RuleText string
 	Now      time.Time
@@ -180,6 +189,7 @@ type UpdateRecord struct {
 	ProblemID       string
 	ActorID         string
 	ExpectedVersion uint32
+	Kind            string
 	Title           string
 	RuleText        string
 	Now             time.Time

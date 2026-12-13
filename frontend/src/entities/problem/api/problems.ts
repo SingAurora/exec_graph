@@ -3,12 +3,14 @@ import type {
   ProblemAnswerPage,
   ProblemAnswerView,
   ProblemFeedSort,
+  ProblemKind,
   ProblemPage,
   ProblemView,
 } from '../model/types'
 
 export type CreateProblemInput = {
   graphUuid: string
+  kind: ProblemKind
   title: string
   ruleText: string
 }
@@ -16,6 +18,7 @@ export type CreateProblemInput = {
 export type UpdateProblemInput = {
   problemUuid: string
   expectedVersion: number
+  kind: ProblemKind
   title: string
   ruleText: string
 }

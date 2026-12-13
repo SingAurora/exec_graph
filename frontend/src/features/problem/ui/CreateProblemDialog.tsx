@@ -1,17 +1,23 @@
 import { useState, type RefObject } from 'react'
 import {
+  normalizeProblemKind,
+  PROBLEM_KIND_META,
   PROBLEM_RULE_LIMIT,
   PROBLEM_TITLE_LIMIT,
   validateProblemRuleText,
   validateProblemTitle,
+  type ProblemKind,
   type ProblemView,
 } from '../../../entities/problem/model/types'
 import { Dialog } from '../../../shared/ui/dialog/Dialog'
 
 export type ProblemFormValues = {
+  kind: ProblemKind
   title: string
   ruleText: string
 }
+
+const kindOptions: ProblemKind[] = ['define', 'discuss']
 
 type CreateProblemDialogProps = {
   problem?: ProblemView
@@ -23,6 +29,7 @@ type CreateProblemDialogProps = {
 /** 发起或编辑问题的纯表单主体。 */
 export function CreateProblemForm({ problem, onClose, onSubmit }: Omit<CreateProblemDialogProps, 'returnFocusRef'>) {
   const isEdit = Boolean(problem)
+  const [kind, setKind] = useState<ProblemKind>(() => normalizeProblemKind(problem?.kind))
   const [title, setTitle] = useState(problem?.title ?? '')
   const [ruleText, setRuleText] = useState(problem?.ruleText ?? '')
   const [importingRule, setImportingRule] = useState(false)
@@ -58,6 +65,7 @@ export function CreateProblemForm({ problem, onClose, onSubmit }: Omit<CreatePro
     setError('')
     try {
       await onSubmit({
+        kind,
         title: title.trim(),
         ruleText: ruleText.trim(),
       })
@@ -78,6 +86,35 @@ export function CreateProblemForm({ problem, onClose, onSubmit }: Omit<CreatePro
       }}
     >
       <fieldset className="contents" disabled={saving}>
+        <div className="grid gap-1.5">
+          <span className="text-sm font-medium text-ink">问题类型</span>
+          <div className="grid grid-cols-2 gap-2.5">
+            {kindOptions.map((option) => {
+              const active = kind === option
+              const meta = PROBLEM_KIND_META[option]
+              return (
+                <button
+                  key={option}
+                  type="button"
+                  data-problem-kind-option={option}
+                  data-active={active ? 'true' : undefined}
+                  onClick={() => setKind(option)}
+                  className={`flex cursor-pointer flex-col items-start gap-1 rounded-lg border px-3.5 py-2.5 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal ${
+                    active
+                      ? option === 'discuss'
+                        ? 'border-adopt/60 bg-adopt/10 text-ink'
+                        : 'border-signal/60 bg-signal-soft/60 text-ink'
+                      : 'border-line bg-paper text-copy hover:border-signal/35'
+                  }`}
+                >
+                  <span className="text-xs font-semibold text-ink">{meta.label}</span>
+                  <span className="text-[11px] leading-4 text-muted">{meta.description}</span>
+                </button>
+              )
+            })}
+          </div>
+        </div>
+
         <div className="grid gap-1.5">
           <div className="flex items-center justify-between text-sm font-medium">
             <label htmlFor="problem-title">问题标题</label>
@@ -114,7 +151,11 @@ export function CreateProblemForm({ problem, onClose, onSubmit }: Omit<CreatePro
             readOnly={importingRule}
             value={ruleText}
             onChange={(event) => setRuleText(event.target.value)}
-            placeholder="写明有效回答需要满足什么条件、是否需要引用已有观点，以及怎样判断回答更好。"
+            placeholder={
+              kind === 'discuss'
+                ? '写明有效交流需满足的行动或讨论前提，挡住无关灌水。'
+                : '写明有效回答需要满足什么条件、是否需要引用已有观点，以及怎样判断回答更好。'
+            }
           />
           <label className="grid gap-1 text-xs text-muted">
             导入 Markdown 文件（替换当前规则）

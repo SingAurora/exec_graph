@@ -3,6 +3,7 @@ import { useInfiniteQuery } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
 import { followingTabKeys, readFollowingProblems } from '../../../entities/following/api/following'
 import { GraphContextLink } from '../../../entities/graph/ui/GraphContextLink'
+import { ProblemKindBadge } from '../../../entities/problem/ui/ProblemKindBadge'
 import { FollowButton } from '../../../features/follow/ui/FollowButton'
 import { getMarkdownSummary } from '../../../shared/lib/markdownSummary'
 import { firstLevelPageCache } from '../../../shared/lib/query-cache'
@@ -62,14 +63,17 @@ export function FollowedProblemList({ scope, active, followingProblemUuids = [],
           return (
             <li key={problem.uuid} className="flex items-center gap-4 py-4" data-problem-id={problem.uuid}>
               <div className="grid min-w-0 flex-1 gap-1">
-                <button
-                  type="button"
-                  className="inline-flex max-w-full cursor-pointer items-center gap-1.5 rounded-sm border-0 bg-transparent p-0 text-left text-base font-semibold leading-6 text-ink transition-colors hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
-                  onClick={() => onOpenProblem(problem.graphUuid, problem.uuid, problem.latestUpdateUuid)}
-                >
-                  <Target size={15} className="shrink-0 text-muted" />
-                  <span className="min-w-0 truncate">{problem.title}</span>
-                </button>
+                <div className="flex min-w-0 items-center gap-2">
+                  <button
+                    type="button"
+                    className="inline-flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 rounded-sm border-0 bg-transparent p-0 text-left text-base font-semibold leading-6 text-ink transition-colors hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+                    onClick={() => onOpenProblem(problem.graphUuid, problem.uuid, problem.latestUpdateUuid)}
+                  >
+                    <Target size={15} className="shrink-0 text-muted" />
+                    <span className="min-w-0 truncate">{problem.title}</span>
+                  </button>
+                  <ProblemKindBadge kind={problem.kind} />
+                </div>
                 <p className="truncate text-sm leading-6 text-copy">{rule || '暂无规则'}</p>
                 <div className="pt-0.5">
                   <GraphContextLink id={problem.graphUuid} title={problem.graphTitle} onOpen={onOpenGraph} />

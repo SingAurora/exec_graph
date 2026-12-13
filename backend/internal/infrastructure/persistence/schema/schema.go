@@ -761,6 +761,17 @@ func Migrate(ctx context.Context, db *gorm.DB) error {
 				return fmt.Errorf("记录表达生成图提示词说明迁移版本: %w", err)
 			}
 		}
+		if applied < 42 {
+			if err := conn.Session(&gorm.Session{NewDB: true}).AutoMigrate(&model.GraphProblem{}); err != nil {
+				return fmt.Errorf("升级问题类型字段: %w", err)
+			}
+			if err := conn.Model(&model.GraphProblem{}).Where("kind = '' OR kind IS NULL").Update("kind", "define").Error; err != nil {
+				return fmt.Errorf("回填既有问题默认类型: %w", err)
+			}
+			if err := conn.Create(&model.SchemaVersion{Version: 42, AppliedAt: time.Now().UTC()}).Error; err != nil {
+				return fmt.Errorf("记录问题类型迁移版本: %w", err)
+			}
+		}
 		return Check(ctx, conn)
 	})
 }

@@ -151,6 +151,7 @@ func (t *memoryProblemTx) CreateProblem(r CreateRecord) error {
 		UUID:           r.ID,
 		GraphUUID:      r.GraphID,
 		AuthorUUID:     r.ActorID,
+		Kind:           r.Kind,
 		Title:          r.Title,
 		RuleText:       r.RuleText,
 		Version:        1,
@@ -171,6 +172,7 @@ func (t *memoryProblemTx) UpdateProblem(r UpdateRecord) error {
 	if p.Version != r.ExpectedVersion {
 		return fault.New(fault.Conflict, "问题内容已变化，请刷新后重试")
 	}
+	p.Kind = r.Kind
 	p.Title = r.Title
 	p.RuleText = r.RuleText
 	p.Version++
@@ -459,5 +461,66 @@ func TestServiceListFeedSortValidation(t *testing.T) {
 		if !errors.As(err, &fe) || fe.Code != fault.Invalid {
 			t.Fatalf("expected fault.Invalid for invalid sort %q, got %v", invalid, err)
 		}
+	}
+}
+
+func TestProblemKindCreateUpdateAndDiscussAutoBest(t *testing.T) {
+	graphID := "00000000-0000-4000-8000-000000000101"
+	aliceID := "00000000-0000-4000-8000-000000000201"
+	bobID := "00000000-0000-4000-8000-000000000202"
+	node1ID := "00000000-0000-4000-8000-000000000311"
+	node2ID := "00000000-0000-4000-8000-000000000312"
+
+	store := newMemoryProblemStore(graphID)
+	store.nodes[node1ID] = CandidateNode{NodeID: node1ID, NodeCode: "N1", NodeNumber: 1, AuthorID: aliceID, AuthorName: "甲", ActionMarkdown: "记录一", ExpressionTitle: "观点一", ExpressionMarkdown: "观点一正文"}
+	store.nodes[node2ID] = CandidateNode{NodeID: node2ID, NodeCode: "N2", NodeNumber: 2, AuthorID: bobID, AuthorName: "乙", ActionMarkdown: "记录二", ExpressionTitle: "观点二", ExpressionMarkdown: "观点二正文"}
+
+	aiClient := &fakeAIClient{model: "test-model"}
+	svc := New(store, NewAIReviewer(aiClient))
+	ctx := context.Background()
+
+	// 非法类型报错
+	if _, err := svc.Create(ctx, identity.Actor{UserID: aliceID}, "00000000-0000-4000-8000-000000000901", CreateInput{
+		GraphID:  graphID,
+		Kind:     "invalid",
+		Title:    "非法类型问题",
+		RuleText: "规则文本",
+	}); err == nil {
+		t.Fatal("expected invalid kind to be rejected")
+	}
+
+	// 空类型默认为定义型，随后可切换为交流型
+	prob, err := svc.Create(ctx, identity.Actor{UserID: aliceID}, "00000000-0000-4000-8000-000000000902", CreateInput{
+		GraphID:  graphID,
+		Title:    "长期实践中的真实体会",
+		RuleText: "须基于真实个人行动分享体会。",
+	})
+	if err != nil || prob.Kind != KindDefine {
+		t.Fatalf("expected default kind=define, got %+v err=%v", prob, err)
+	}
+	prob, err = svc.Update(ctx, identity.Actor{UserID: aliceID}, UpdateInput{
+		ProblemID:       prob.UUID,
+		ExpectedVersion: prob.Version,
+		Kind:            KindDiscuss,
+		Title:           prob.Title,
+		RuleText:        prob.RuleText,
+	})
+	if err != nil || prob.Kind != KindDiscuss {
+		t.Fatalf("expected updated kind=discuss, got %+v err=%v", prob, err)
+	}
+
+	// 交流型问题：即使 AI 返回 betterThanBest=false，只要 compliant=true，最新回答也直接刷新为当前最佳
+	aiClient.reply = `{"compliant": true, "betterThanBest": false, "summary": "符合行动分享规则", "reasoningMarkdown": "包含真实行动记录"}`
+	ans1, err := svc.SubmitAnswer(ctx, identity.Actor{UserID: aliceID}, "00000000-0000-4000-8000-000000000903", SubmitAnswerInput{
+		ProblemID: prob.UUID, NodeID: node1ID,
+	})
+	if err != nil || !ans1.IsCurrentBest || ans1.BestGeneration != 1 {
+		t.Fatalf("expected ans1 to be gen 1 best, got %+v err=%v", ans1, err)
+	}
+	ans2, err := svc.SubmitAnswer(ctx, identity.Actor{UserID: bobID}, "00000000-0000-4000-8000-000000000904", SubmitAnswerInput{
+		ProblemID: prob.UUID, NodeID: node2ID,
+	})
+	if err != nil || !ans2.IsCurrentBest || ans2.BestGeneration != 2 {
+		t.Fatalf("expected discuss mode to promote compliant latest answer to gen 2 best, got %+v err=%v", ans2, err)
 	}
 }

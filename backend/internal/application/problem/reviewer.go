@@ -61,7 +61,7 @@ func (r *AIReviewer) Review(ctx context.Context, candidate SubmissionCandidate) 
 	decision.Model = modelName
 	if !decision.Compliant {
 		decision.BetterThanBest = false
-	} else if candidate.BestNode == nil {
+	} else if candidate.Problem.Kind == KindDiscuss || candidate.BestNode == nil {
 		decision.BetterThanBest = true
 	}
 	return decision, nil

@@ -140,6 +140,8 @@ describe('graph problem workbench & routing', () => {
     expect(html).toContain('<li>记录 <strong>时间与温度</strong>。</li>')
     expect(html).toContain('<li>提供<a href="https://example.com/experiment">对照样本</a>。</li>')
     expect(html).toMatch(/<img src="https:\/\/example\.com\/setup\.jpg" alt="实验示意图"/)
+    expect(html).toContain('data-problem-kind="define"')
+    expect(html).toContain('定义型')
     expect(html).toContain('第 2 代当前最佳')
     expect(html).toContain('90 秒控温方法')
     expect(html).toContain('补充了可复现温控与冰水对比，稳定性优于第 1 代')
@@ -179,16 +181,22 @@ describe('graph problem workbench & routing', () => {
       onSubmit() {},
     }))
     expect(createHtml).toContain('发起问题')
+    expect(createHtml).toContain('问题类型')
+    expect(createHtml).toContain('data-problem-kind-option="define"')
+    expect(createHtml).toContain('data-problem-kind-option="discuss"')
+    expect(createHtml).toContain('定义型')
+    expect(createHtml).toContain('交流型')
     expect(createHtml).toContain('导入 Markdown 文件')
     expect(createHtml).not.toContain('引用演进规则')
     expect(createHtml).toContain('回应与评优标准 <span class="text-xs font-normal text-muted">支持 Markdown</span>')
     expect(createHtml).not.toContain('背景说明')
 
     const editHtml = renderToStaticMarkup(createElement(CreateProblemForm, {
-      problem: sampleProblem,
+      problem: { ...sampleProblem, kind: 'discuss' },
       onClose() {},
       onSubmit() {},
     }))
+    expect(editHtml).toContain('data-problem-kind-option="discuss" data-active="true"')
     expect(editHtml).toMatch(/<textarea id="problem-rule-text"[^>]*>[\s\S]*?### 实验要求[\s\S]*?- 记录 \*\*时间与温度\*\*。[\s\S]*?<\/textarea>/)
 
     const respondHtml = renderToStaticMarkup(createElement(RespondProblemBody, {

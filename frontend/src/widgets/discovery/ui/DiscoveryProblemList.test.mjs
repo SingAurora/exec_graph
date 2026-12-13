@@ -56,6 +56,7 @@ describe('DiscoveryProblemList', () => {
         makeProblem(),
         makeProblem({
           uuid: 'prob-2',
+          kind: 'discuss',
           title: '带饭第二天复热怎么避免青菜发黄变软',
           graphUuid: 'graph-2',
           graphTitle: '一周便当记录',
@@ -74,12 +75,16 @@ describe('DiscoveryProblemList', () => {
     }))
     const [answered, unanswered] = html.match(/<article[\s\S]*?<\/article>/g)
     expect(answered).toContain('如何把番茄面的汤底熬浓又不糊锅')
+    expect(answered).toContain('data-problem-kind="define"')
+    expect(answered).toContain('定义型')
     expect(answered).toContain('记录火候和时间。 提供对照结果。')
     expect(answered.indexOf('记录火候和时间。')).toBeLessThan(answered.indexOf('>最佳</span>'))
     expect(answered).toContain('喵酱不熬夜')
     expect(answered).toContain('做法可以参考，分量得自己拿准')
     expect(answered).toMatch(/<footer[^>]*>[\s\S]*一锅番茄面的复盘与引用[\s\S]*data-tooltip="5 人关注"[^>]*>[\s\S]*<\/svg>5<\/span>[\s\S]*data-tooltip="3 条有效回答"[^>]*>[\s\S]*<\/svg>3<\/span><\/span><\/footer>/)
 
+    expect(unanswered).toContain('data-problem-kind="discuss"')
+    expect(unanswered).toContain('交流型')
     expect(unanswered).toContain('收集实测有效的选菜与装盒细节。')
     expect(unanswered).not.toContain('>最佳</span>')
     expect(unanswered).toMatch(/<footer[^>]*>[\s\S]*一周便当记录[\s\S]*data-tooltip="0 人关注"[^>]*>[\s\S]*<\/svg>0<\/span>[\s\S]*data-tooltip="0 条有效回答"[^>]*>[\s\S]*<\/svg>0<\/span><\/span><\/footer>/)

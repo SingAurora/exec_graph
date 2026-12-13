@@ -6,6 +6,7 @@ import { getSearchExcerpt } from '../../../shared/lib/search'
 import { HighlightedText } from '../../../shared/ui/HighlightedText'
 import { Tooltip } from '../../../shared/ui/tooltip/Tooltip'
 import type { ProblemView } from '../model/types'
+import { ProblemKindBadge } from './ProblemKindBadge'
 
 type ProblemListRowProps = {
   problem: ProblemView
@@ -26,15 +27,18 @@ export function ProblemListRow({ problem, searchQuery, updates, onOpen, onOpenGr
 
   return (
     <article className="relative isolate min-w-0 py-5" data-problem-id={problem.uuid}>
-      <h3 className="text-base font-semibold leading-[1.6] tracking-[-.02em] text-ink">
-        <button
-          className="max-w-full cursor-pointer rounded-sm border-0 bg-transparent p-0 text-left wrap-break-word transition-colors hover:text-signal after:absolute after:inset-x-0 after:inset-y-1 after:rounded-lg focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-signal"
-          type="button"
-          onClick={onOpen}
-        >
-          <HighlightedText text={problem.title} query={searchQuery} />
-        </button>
-      </h3>
+      <div className="flex min-w-0 items-baseline gap-2">
+        <h3 className="min-w-0 flex-1 text-base font-semibold leading-[1.6] tracking-[-.02em] text-ink">
+          <button
+            className="max-w-full cursor-pointer rounded-sm border-0 bg-transparent p-0 text-left wrap-break-word transition-colors hover:text-signal after:absolute after:inset-x-0 after:inset-y-1 after:rounded-lg focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-signal"
+            type="button"
+            onClick={onOpen}
+          >
+            <HighlightedText text={problem.title} query={searchQuery} />
+          </button>
+        </h3>
+        <ProblemKindBadge kind={problem.kind} className="relative z-10 self-center" />
+      </div>
 
       {updates && <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium text-signal">{updates}</div>}
 

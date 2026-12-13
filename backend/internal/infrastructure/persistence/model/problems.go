@@ -8,6 +8,7 @@ type GraphProblem struct {
 	UUID           string    `gorm:"column:uuid;type:char(36) CHARACTER SET ascii COLLATE ascii_bin;not null;uniqueIndex:uq_graph_problems_uuid,priority:1"`
 	GraphUUID      string    `gorm:"column:graph_uuid;type:char(36) CHARACTER SET ascii COLLATE ascii_bin;not null;index:ix_graph_problems_graph_activity,priority:1"`
 	AuthorUUID     string    `gorm:"column:author_uuid;type:char(36) CHARACTER SET ascii COLLATE ascii_bin;not null;index:ix_graph_problems_author,priority:1"`
+	Kind           string    `gorm:"column:kind;type:varchar(16) CHARACTER SET ascii COLLATE ascii_bin;not null;default:'define';check:ck_graph_problems_kind,(kind IN ('define', 'discuss'))"`
 	Title          string    `gorm:"column:title;type:varchar(64);not null"`
 	RuleText       string    `gorm:"column:rule_text;type:text;not null"`
 	BestAnswerUUID *string   `gorm:"column:best_answer_uuid;type:char(36) CHARACTER SET ascii COLLATE ascii_bin"`

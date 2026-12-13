@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { readProblems } from '../../../entities/problem/api/problems'
 import type { ProblemView } from '../../../entities/problem/model/types'
+import { ProblemKindBadge } from '../../../entities/problem/ui/ProblemKindBadge'
 import { getMarkdownSummary } from '../../../shared/lib/markdownSummary'
 import { Dialog } from '../../../shared/ui/dialog/Dialog'
 import { ListSkeleton } from '../../../shared/ui/ListSkeleton'
@@ -148,9 +149,12 @@ export function ExpressionProblemPickerDialog({
                         <span className="min-w-0 flex-1 truncate text-sm font-medium leading-5 text-ink">
                           {prob.title}
                         </span>
-                        <span className="shrink-0 text-[11px] tabular-nums text-muted">
-                          {prob.answerCount} 个回答
-                        </span>
+                        <div className="flex shrink-0 items-center gap-2">
+                          <ProblemKindBadge kind={prob.kind} />
+                          <span className="text-[11px] tabular-nums text-muted">
+                            {prob.answerCount} 个回答
+                          </span>
+                        </div>
                       </div>
                       {ruleSummary && (
                         <p className="mt-1 line-clamp-2 break-words text-xs leading-5 text-muted">

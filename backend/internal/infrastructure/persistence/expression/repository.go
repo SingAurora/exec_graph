@@ -487,10 +487,10 @@ func syncProblemAnswer(tx *gorm.DB, gen app.StoredGeneration, exprUUID, authorUU
 	}
 
 	ansUUID := id.New()
-	isFirstBest := prob.BestAnswerUUID == nil || *prob.BestAnswerUUID == ""
+	promoteBest := prob.Kind == "discuss" || prob.BestAnswerUUID == nil || *prob.BestAnswerUUID == ""
 	var bestGen uint32
-	if isFirstBest {
-		bestGen = 1
+	if promoteBest {
+		bestGen = prob.BestGeneration + 1
 	}
 	ans := model.ProblemAnswer{
 		UUID:                    ansUUID,
@@ -515,10 +515,10 @@ func syncProblemAnswer(tx *gorm.DB, gen app.StoredGeneration, exprUUID, authorUU
 		"last_activity_at": now,
 		"updated_at":       now,
 	}
-	if isFirstBest {
+	if promoteBest {
 		updates["best_answer_uuid"] = ansUUID
 		updates["best_node_uuid"] = exprUUID
-		updates["best_generation"] = uint32(1)
+		updates["best_generation"] = bestGen
 	}
 	return tx.Model(&model.GraphProblem{}).Where("id = ?", prob.ID).Updates(updates).Error
 }

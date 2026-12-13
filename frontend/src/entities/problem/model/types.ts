@@ -1,6 +1,24 @@
 /** 发现页跨图问题列表的排序维度。 */
 export type ProblemFeedSort = 'answers' | 'recent'
 
+/** 问题类型：define（定义型，推理选出最优）或 discuss（交流型，符合规则的最新回答即最佳）。 */
+export type ProblemKind = 'define' | 'discuss'
+
+export const PROBLEM_KIND_META: Record<ProblemKind, { label: string; description: string }> = {
+  define: {
+    label: '定义型',
+    description: '满足规则后由 AI 推理对比，更优时刷新当前最佳',
+  },
+  discuss: {
+    label: '交流型',
+    description: '符合规则的最新回答直接刷新为当前最佳，适合持续接力交流',
+  },
+}
+
+export function normalizeProblemKind(raw?: string): ProblemKind {
+  return raw === 'discuss' ? 'discuss' : 'define'
+}
+
 export const PROBLEM_TITLE_LIMIT = 64
 export const PROBLEM_RULE_LIMIT = 2048
 
@@ -48,6 +66,7 @@ export type ProblemView = {
   graphTitle?: string
   authorUuid: string
   author?: ProblemAuthorSummary
+  kind?: ProblemKind
   title: string
   ruleText: string
   bestAnswerUuid?: string

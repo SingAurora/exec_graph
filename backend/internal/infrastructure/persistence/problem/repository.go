@@ -209,10 +209,15 @@ func (t *problemTransaction) CheckGraphExists(graphID string) error {
 }
 
 func (t *problemTransaction) CreateProblem(record app.CreateRecord) error {
+	kind := record.Kind
+	if kind == "" {
+		kind = app.KindDefine
+	}
 	row := model.GraphProblem{
 		UUID:           record.ID,
 		GraphUUID:      record.GraphID,
 		AuthorUUID:     record.ActorID,
+		Kind:           kind,
 		Title:          record.Title,
 		RuleText:       record.RuleText,
 		Version:        1,
@@ -241,13 +246,22 @@ func (t *problemTransaction) UpdateProblem(record app.UpdateRecord) error {
 	if row.Version != record.ExpectedVersion {
 		return fault.New(fault.Conflict, "问题内容已变化，请刷新后重试")
 	}
+	kind := record.Kind
+	if kind == "" {
+		kind = app.KindDefine
+	}
+	currentKind := row.Kind
+	if currentKind == "" {
+		currentKind = app.KindDefine
+	}
 	ruleChanged := row.RuleText != record.RuleText
-	if !ruleChanged && row.Title == record.Title {
+	if !ruleChanged && row.Title == record.Title && currentKind == kind {
 		return nil
 	}
 	res := t.DB.Model(&model.GraphProblem{}).
 		Where("uuid = ? AND version = ?", record.ProblemID, record.ExpectedVersion).
 		Updates(map[string]any{
+			"kind":       kind,
 			"title":      record.Title,
 			"rule_text":  record.RuleText,
 			"version":    record.ExpectedVersion + 1,
@@ -337,12 +351,17 @@ func hydrateProblems(db *gorm.DB, rows []model.GraphProblem, includeCitations bo
 
 	out := make([]app.ProblemView, 0, len(rows))
 	for _, row := range rows {
+		kind := row.Kind
+		if kind != app.KindDiscuss {
+			kind = app.KindDefine
+		}
 		view := app.ProblemView{
 			UUID:           row.UUID,
 			GraphUUID:      row.GraphUUID,
 			GraphTitle:     graphTitleByID[row.GraphUUID],
 			AuthorUUID:     row.AuthorUUID,
 			Author:         profiles[row.AuthorUUID],
+			Kind:           kind,
 			Title:          row.Title,
 			RuleText:       row.RuleText,
 			BestGeneration: row.BestGeneration,
