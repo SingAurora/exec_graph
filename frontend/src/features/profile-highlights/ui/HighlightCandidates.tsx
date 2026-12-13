@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Check, Plus } from 'lucide-react'
 import { useMemo, useRef, useState, type ReactNode } from 'react'
-import type { ProfileHighlightEntry } from '../../../entities/action/lib/profile-highlights'
+import type { ProfileHighlightEntry } from '../../../entities/profile/lib/profile-highlights'
 import { readProfileExpressionPage } from '../../../entities/expression/api/expressions'
 import type { Graph } from '../../../entities/graph/model/types'
 import { ListEmptyState } from '../../../shared/ui/empty-state/EmptyState'

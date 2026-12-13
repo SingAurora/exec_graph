@@ -1,9 +1,9 @@
 import { Lightbulb, Maximize2, Minimize2, PenLine, Plus, Settings2, Target, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
-import { getActionParentUuids } from '../../../entities/action/lib/graph'
-import type { ActionDocumentMode, ActionNode } from '../../../entities/action/model/types'
-import { ExpressionSortFilter, type ExpressionSort } from '../../../entities/action/ui/ExpressionSortFilter'
+import { getActionParentUuids } from '../../../entities/expression/lib/graph'
+import type { ActionDocumentMode, ActionNode } from '../../../entities/expression/model/node-types'
+import { ExpressionSortFilter, type ExpressionSort } from '../../../entities/expression/ui/ExpressionSortFilter'
 import {
   expressionKeys,
   readGraphCitationNetwork,

@@ -2,8 +2,8 @@ import { useCallback, useLayoutEffect, useMemo, useRef, useState, type Component
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { PublicProfile } from '../widgets/profile/PublicProfile'
 import type { ActivityDetailTab, ActivityTab } from '../widgets/feed/ActivityFeed'
-import type { ActionNode } from '../entities/action/model/types'
-import type { ExpressionSort } from '../entities/action/ui/ExpressionSortFilter'
+import type { ActionNode } from '../entities/expression/model/node-types'
+import type { ExpressionSort } from '../entities/expression/ui/ExpressionSortFilter'
 import { expressionKeys, readProfileExpressionPage, readProfileHighlightExpressions } from '../entities/expression/api/expressions'
 import type { ExpressionView } from '../entities/expression/model/types'
 import type { Graph } from '../entities/graph/model/types'
@@ -46,10 +46,8 @@ function personalActionToTimelineNode(item: PersonalActionView, index: number): 
     authorUuid: item.authorUuid,
     title: item.title,
     markdown: item.markdown,
-    objectiveMarkdown: item.markdown,
     expressionCount: item.expressionCount,
     images: item.images,
-    conversation: [],
     createdAt: item.createdAt,
   }
 }
@@ -65,7 +63,6 @@ function highlightToNode(item: ExpressionView, index: number): ActionNode {
     expressionMarkdown: item.markdown,
     citationCount: item.citationCount,
     images: [],
-    conversation: [],
     createdAt: item.createdAt,
   }
 }

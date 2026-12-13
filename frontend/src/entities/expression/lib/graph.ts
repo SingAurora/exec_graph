@@ -1,4 +1,4 @@
-import type { ActionNode } from '../model/types'
+import type { ActionNode } from '../model/node-types'
 
 /** 直接来源先放主要承接，再放去重后的合入节点，同时排除自我引用。 */
 export function getActionParentUuids(node: ActionNode): string[] {

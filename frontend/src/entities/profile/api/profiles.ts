@@ -6,8 +6,7 @@ import type { UserProfile } from '../model/types'
 import type { GraphView } from '../../graph/api/graphs'
 import type { GraphSort } from '../../graph/ui/GraphSortFilter'
 import type { ProblemFeedSort, ProblemPage } from '../../problem/model/types'
-import type { ExpressionSort } from '../../action/ui/ExpressionSortFilter'
-import { actionFromView, type ActionContextNode, type VersionedAction } from '../../action/api/context'
+import type { ExpressionSort } from '../../expression/ui/ExpressionSortFilter'
 
 /** 当前账户资料及版本，包含本人邮箱，仅由会话接口返回。 */
 export type AccountProfile = UserProfile & { version: number }
@@ -58,14 +57,6 @@ export async function readSession(signal?: AbortSignal): Promise<SessionView | n
   }
 }
 
-export type ProfileActionPage = {
-  items: VersionedAction[]
-  actions: VersionedAction[]
-  graphs: GraphView[]
-  total: number
-  hasMore: boolean
-}
-
 export type ProfileGraphPage = { items: GraphView[]; total: number; hasMore: boolean }
 
 export const profileTabKeys = {
@@ -76,50 +67,8 @@ export const profileTabKeys = {
   graphs: (userUuid: string, keyword = '', sort: GraphSort = 'activity') => ['profiles', userUuid, 'graphs', keyword.trim(), sort] as const,
 }
 
-function actionPage(
-  path: `/api/commands/${string}/${string}`,
-  userUuid: string,
-  signal?: AbortSignal,
-  options?: { keyword?: string; sort?: ExpressionSort; page?: number; pageSize?: number },
-) {
-  const query: Record<string, string | number | boolean | undefined> = {
-    userUuid,
-    page: options?.page ?? 1,
-    pageSize: options?.pageSize ?? 20,
-  }
-  const keyword = options?.keyword?.trim()
-  if (keyword) query.keyword = keyword
-  if (options?.sort) query.sort = options.sort
-  return getAPI<{ items: ActionContextNode[]; actions: ActionContextNode[]; graphs: GraphView[]; total: number; hasMore: boolean }>(path, query, { signal })
-    .then((data) => ({ items: data.items.map(actionFromView), actions: data.actions.map(actionFromView), graphs: data.graphs, total: data.total, hasMore: data.hasMore }))
-}
-
 export function readProfileInfo(userUuid: string, signal?: AbortSignal): Promise<UserProfile> {
   return getAPI('/api/commands/profiles/getInfo', { userUuid }, { signal })
-}
-
-export function readProfileHighlights(userUuid: string, signal?: AbortSignal): Promise<ProfileActionPage> {
-  return getAPI<{ items: ActionContextNode[]; actions: ActionContextNode[]; graphs: GraphView[]; total: number; hasMore: boolean }>(
-    '/api/commands/profiles/highlight/getList',
-    { userUuid },
-    { signal },
-  ).then((data) => ({ items: data.items.map(actionFromView), actions: data.actions.map(actionFromView), graphs: data.graphs, total: data.total, hasMore: data.hasMore }))
-}
-
-export function readProfileExpressions(
-  userUuid: string,
-  signal?: AbortSignal,
-  options?: { keyword?: string; sort?: ExpressionSort; page?: number; pageSize?: number },
-): Promise<ProfileActionPage> {
-  return actionPage('/api/commands/profiles/expression/getList', userUuid, signal, options)
-}
-
-export function readProfileActions(
-  userUuid: string,
-  signal?: AbortSignal,
-  options?: { keyword?: string; page?: number; pageSize?: number },
-): Promise<ProfileActionPage> {
-  return actionPage('/api/commands/profiles/action/getList', userUuid, signal, options)
 }
 
 export function readProfileProblems(

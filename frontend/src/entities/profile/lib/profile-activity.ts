@@ -1,6 +1,6 @@
-import type { ActionNode } from '../model/types'
+import type { ActionNode } from '../../expression/model/node-types'
 import { getChinaDateKey } from '../../../shared/lib/date'
-import { sortActionsNewestFirst } from './expressions'
+import { sortActionsNewestFirst } from '../../expression/lib/expressions'
 
 /** 用户发布的单条行动及其中国时区日历键。 */
 export type ProfileActivity = {

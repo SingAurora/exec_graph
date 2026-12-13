@@ -1,12 +1,12 @@
 import { useMemo, useState, type KeyboardEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ACTION_DRAFT_SCHEMA_VERSION, extractReferencedAssetUuids } from '../../../entities/action/lib/action-markdown'
+import { ACTION_DRAFT_SCHEMA_VERSION, extractReferencedAssetUuids } from '../../../entities/personal-action/lib/action-markdown'
 import type { DraftScope } from '../../../entities/draft/api/drafts'
 import {
   PERSONAL_ACTION_CONTENT_LIMIT,
   PERSONAL_ACTION_IMAGE_LIMIT,
   PERSONAL_ACTION_TITLE_LIMIT,
-} from '../../../entities/action/model/limits'
+} from '../../../entities/personal-action/model/limits'
 import {
   createPersonalAction,
   personalActionKeys,

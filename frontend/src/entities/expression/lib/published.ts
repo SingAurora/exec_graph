@@ -1,4 +1,4 @@
-import type { ActionNode } from '../model/types'
+import type { ActionNode } from '../model/node-types'
 import { getActionExpression, sortActionsNewestFirst } from './expressions'
 
 /** 所有节点只要拥有有效表达就进入列表；图详情、首页、关注和个人页共用同一条规则。 */

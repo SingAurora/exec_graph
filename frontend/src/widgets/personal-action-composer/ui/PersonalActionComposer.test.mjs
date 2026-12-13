@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { ToastProvider } from '../../../shared/ui/toast/Toast.tsx'
-import { ACTION_CONTENT_LIMIT, ACTION_IMAGE_LIMIT } from '../../../entities/action/model/limits.ts'
+import { ACTION_CONTENT_LIMIT, ACTION_IMAGE_LIMIT } from '../../../entities/personal-action/model/limits.ts'
 import { personalActionKeys } from '../../../entities/personal-action/api/personal-actions.ts'
 import { ActionMarkdownEditor } from './ActionMarkdownEditor.tsx'
 import { PersonalActionComposer } from './PersonalActionComposer.tsx'
@@ -19,7 +19,7 @@ import {
   removeUploadingImagePlaceholder,
   replaceUploadingImagePlaceholder,
   resolveActionPreviewImages,
-} from '../../../entities/action/lib/action-markdown.ts'
+} from '../../../entities/personal-action/lib/action-markdown.ts'
 
 const imgOne = '11111111-1111-4111-8111-111111111111'
 const imgTwo = '22222222-2222-4222-8222-222222222222'

@@ -1,5 +1,5 @@
-import type { ActionNode } from '../model/types'
-import { getActionExpression, sortActionsNewestFirst } from './expressions'
+import type { ActionNode } from '../../expression/model/node-types'
+import { getActionExpression, sortActionsNewestFirst } from '../../expression/lib/expressions'
 
 /** 一份可展示的表达，以及承载这份明确版本的行动节点。 */
 export type ProfileHighlightEntry = { node: ActionNode; markdown: string }
@@ -12,8 +12,8 @@ export function getProfileHighlightCandidates(actions: ActionNode[], userUuid: s
   return sortActionsNewestFirst(actions).flatMap((node) => {
     const expression = getActionExpression(actions, node.uuid)
     const source = expression.sourceNode
-    const authorUuid = source?.expressionSupplement?.authorUuid ?? source?.authorUuid
-    const ownsBranch = node.authorUuid === userUuid || node.expressionSupplement?.authorUuid === userUuid
+    const authorUuid = source?.authorUuid
+    const ownsBranch = node.authorUuid === userUuid
     return ownsBranch && authorUuid === userUuid && expression.markdown.trim()
       ? [{ node, markdown: expression.markdown }]
       : []

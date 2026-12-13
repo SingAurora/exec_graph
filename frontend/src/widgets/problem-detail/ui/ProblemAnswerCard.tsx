@@ -1,6 +1,6 @@
 import { ArrowUpRight, ChevronDown, ChevronUp, Sparkles } from 'lucide-react'
 import { useState } from 'react'
-import type { ActionDocumentMode } from '../../../entities/action/model/types'
+import type { ActionDocumentMode } from '../../../entities/expression/model/node-types'
 import {
   normalizeProblemKind,
   type ProblemAnswerView,

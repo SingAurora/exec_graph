@@ -7,7 +7,7 @@ import { TooltipProvider } from '../../../shared/ui/tooltip/Tooltip.tsx'
 import { GraphHeader } from '../../../entities/graph/ui/GraphHeader.tsx'
 import { expressionKeys } from '../../../entities/expression/api/expressions.ts'
 import { problemKeys } from '../../../entities/problem/api/problems.ts'
-import { ActionGraphLegend, ActionGraphLegendHover } from '../../../entities/action/ui/ActionGraphLegend.tsx'
+import { ActionGraphLegend, ActionGraphLegendHover } from '../../../entities/graph/ui/ActionGraphLegend.tsx'
 import { GraphDetail } from './GraphDetail.tsx'
 
 const graph = {

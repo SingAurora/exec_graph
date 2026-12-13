@@ -1,7 +1,7 @@
 import { ArrowUpRight, Footprints, Lightbulb } from 'lucide-react'
 import type { CSSProperties } from 'react'
-import type { ActionDocumentMode, ActionNode } from '../../entities/action/model/types'
-import { getNodeCode } from '../../entities/action/lib/node-code'
+import type { ActionDocumentMode, ActionNode } from '../../entities/expression/model/node-types'
+import { getNodeCode } from '../../entities/expression/lib/node-code'
 import type { Graph } from '../../entities/graph/model/types'
 import { GraphContextLink } from '../../entities/graph/ui/GraphContextLink'
 import { formatFullPublicationTime, formatTimelineStamp } from '../../shared/lib/date'
@@ -29,7 +29,7 @@ export function ProfileTimelineItem({
   onOpenGraph?: (id: string) => void
 }) {
   const explicitTitle = node.title?.trim() || ''
-  const summary = getMarkdownSummary(node.objectiveMarkdown ?? node.markdown)
+  const summary = getMarkdownSummary(node.markdown)
   const heading = explicitTitle || summary || `行动 ${getNodeCode(node)}`
   const body = explicitTitle && summary && summary !== explicitTitle ? summary : ''
   const stamp = formatTimelineStamp(node.createdAt)

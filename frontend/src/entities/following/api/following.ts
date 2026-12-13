@@ -3,7 +3,7 @@ import type { FollowedSources } from '../model/types'
 import type { GraphView } from '../../graph/api/graphs'
 import type { UserProfile } from '../../profile/model/types'
 import type { FollowedProblemPage } from '../../problem/model/types'
-import type { VersionedAction } from '../../action/api/context'
+import type { ActionNode } from '../../expression/model/node-types'
 import type { ExpressionCitationPage, ExpressionPage, ExpressionView } from '../../expression/model/types'
 
 /** Account-scoped subscription cache identity. */
@@ -15,8 +15,8 @@ export function readFollowing(signal?: AbortSignal): Promise<FollowedSources> {
 }
 
 export type FollowingActionPage = {
-  items: VersionedAction[]
-  actions: VersionedAction[]
+  items: ActionNode[]
+  actions: ActionNode[]
   expressions?: ExpressionView[]
   graphs: GraphView[]
   total: number
@@ -36,7 +36,7 @@ export const followingTabKeys = {
 
 export async function readFollowingExpressions(signal?: AbortSignal): Promise<FollowingActionPage> {
   const data = await getAPI<ExpressionPage>('/api/commands/following/expression/getList', { page: 1, pageSize: 50 }, { signal })
-  const items: VersionedAction[] = data.items.map((expr, idx) => ({
+  const items: ActionNode[] = data.items.map((expr, idx) => ({
     uuid: expr.uuid,
     graphUuid: expr.graphUuid,
     number: idx + 1,
@@ -48,9 +48,7 @@ export async function readFollowingExpressions(signal?: AbortSignal): Promise<Fo
     citationCount: expr.citationCount,
     problem: expr.problem,
     images: [],
-    conversation: [],
     createdAt: expr.createdAt,
-    branchOrder: 1,
     version: expr.version,
   }))
   const graphMap = new Map<string, GraphView>()
@@ -78,9 +76,9 @@ export function readFollowingProblems(page: number, signal?: AbortSignal): Promi
 
 export async function readFollowingCitations(signal?: AbortSignal): Promise<FollowingActionPage> {
   const data = await getAPI<ExpressionCitationPage>('/api/commands/following/citation/getList', { page: 1, pageSize: 50 }, { signal })
-  const actionsMap = new Map<string, VersionedAction>()
+  const actionsMap = new Map<string, ActionNode>()
   const graphMap = new Map<string, GraphView>()
-  const targets: VersionedAction[] = []
+  const targets: ActionNode[] = []
   let seq = 1
   for (const cite of data.items) {
     const graphUuid = cite.graphUuid ?? ''
@@ -107,7 +105,6 @@ export async function readFollowingCitations(signal?: AbortSignal): Promise<Foll
         expressionTitle: cite.sourceTitle,
         expressionMarkdown: cite.sourceMarkdownExcerpt ?? '',
         images: [],
-        conversation: [],
         createdAt: cite.createdAt,
         version: 1,
       })
@@ -130,7 +127,7 @@ export async function readFollowingCitations(signal?: AbortSignal): Promise<Foll
       }
       existingTarget.citations = [...(existingTarget.citations ?? []), citationEntry]
     } else {
-      const target: VersionedAction = {
+      const target: ActionNode = {
         uuid: cite.targetExpressionUuid,
         graphUuid,
         mergedParentUuids: [cite.sourceExpressionUuid],
@@ -142,7 +139,6 @@ export async function readFollowingCitations(signal?: AbortSignal): Promise<Foll
         expressionMarkdown: cite.targetTitle ?? '',
         citations: [citationEntry],
         images: [],
-        conversation: [],
         createdAt: cite.createdAt,
         version: 1,
       }

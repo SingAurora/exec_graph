@@ -1,9 +1,9 @@
 import cytoscape, { type ElementDefinition, type Position } from 'cytoscape'
 import dagre from 'cytoscape-dagre'
-import type { ActionNode } from '../../../entities/action/model/types'
-import { getActionReferences, type ActionReference } from '../../../entities/action/lib/references'
-import { getActionLevels } from '../../../entities/action/lib/levels'
-import { getActionContextIds } from '../../../entities/action/lib/graph'
+import type { ActionNode } from '../../../entities/expression/model/node-types'
+import { getActionReferences, type ActionReference } from '../../../entities/expression/lib/references'
+import { getActionLevels } from '../../../entities/expression/lib/levels'
+import { getActionContextIds } from '../../../entities/expression/lib/graph'
 
 cytoscape.use(dagre)
 

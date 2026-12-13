@@ -1,6 +1,6 @@
 import { Info, Pin } from 'lucide-react'
 import { HoverCard } from 'radix-ui'
-import { CitationStanceBadge } from './CitationStanceBadge'
+import { CitationStanceBadge } from '../../expression/ui/CitationStanceBadge'
 
 /** 引文图视觉图例与简短操作提示，供画布角落悬浮浮层展示。 */
 export function ActionGraphLegend() {

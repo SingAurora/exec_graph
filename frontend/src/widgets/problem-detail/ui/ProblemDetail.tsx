@@ -10,7 +10,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { followingTabKeys } from '../../../entities/following/api/following'
 import { readProblemNotifications } from '../../../entities/notification/api/notifications'
 import { setCurrentRouteTitle } from '../../../shared/lib/navigation'
-import type { ActionDocumentMode, ActionNode } from '../../../entities/action/model/types'
+import type { ActionDocumentMode, ActionNode } from '../../../entities/expression/model/node-types'
 import {
   problemKeys,
   readProblem,

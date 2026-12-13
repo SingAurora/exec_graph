@@ -1,6 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useRef } from 'react'
-import { actionKeys, type VersionedAction } from '../../entities/action/api/context'
 import { useAuthStore } from '../../features/auth/model/auth-store'
 import { followingKeys, followingTabKeys } from '../../entities/following/api/following'
 import { profileTabKeys } from '../../entities/profile/api/profiles'
@@ -49,7 +48,7 @@ export function useAppCommands(scope: string) {
     onSuccess(_data, input) {
       void client.invalidateQueries({ queryKey: ['graphs', scope] })
       void client.invalidateQueries({ queryKey: ['graphs', 'discovery'] })
-      client.setQueriesData<VersionedAction[]>({ queryKey: actionKeys.scope(scope) }, (nodes) => nodes?.filter((node) => node.graphUuid !== input.graphUuid))
+      void client.invalidateQueries({ queryKey: ['expressions', 'graph-context', scope, input.graphUuid] })
       void client.invalidateQueries({ queryKey: followingKeys.sources(scope) })
       invalidateProfileGraphs()
     },
@@ -72,7 +71,7 @@ export function useAppCommands(scope: string) {
     mutationFn: (input: Parameters<typeof updateProfile>[0]) => updateProfile(input, {}),
     onSuccess(user) {
       useAuthStore.getState().setUser(user)
-      void client.invalidateQueries({ queryKey: actionKeys.scope(scope) })
+      void client.invalidateQueries({ queryKey: ['expressions', 'graph-context', scope] })
     },
   })
 

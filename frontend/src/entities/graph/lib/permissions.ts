@@ -1,4 +1,4 @@
-import type { ActionNode } from '../../action/model/types'
+import type { ActionNode } from '../../expression/model/node-types'
 import type { Graph } from '../model/types'
 
 /** Includes the creator, declared participants, and authors within this graph. */

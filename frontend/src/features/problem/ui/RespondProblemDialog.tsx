@@ -1,7 +1,7 @@
 import { ArrowRight, Sparkles } from 'lucide-react'
 import { useState } from 'react'
-import { getNodeCode } from '../../../entities/action/lib/node-code'
-import type { ActionNode } from '../../../entities/action/model/types'
+import { getNodeCode } from '../../../entities/expression/lib/node-code'
+import type { ActionNode } from '../../../entities/expression/model/node-types'
 import type { ProblemView } from '../../../entities/problem/model/types'
 import { getMarkdownSummary } from '../../../shared/lib/markdownSummary'
 import { Dialog } from '../../../shared/ui/dialog/Dialog'
@@ -70,7 +70,7 @@ export function RespondProblemBody({
               >
                 {actions.map((item) => (
                   <option key={item.uuid} value={item.uuid}>
-                    节点 {getNodeCode(item)} · {item.expressionTitle || getMarkdownSummary(item.objectiveMarkdown ?? item.markdown) || '行动'}
+                    节点 {getNodeCode(item)} · {item.expressionTitle || getMarkdownSummary(item.markdown) || '行动'}
                   </option>
                 ))}
               </select>

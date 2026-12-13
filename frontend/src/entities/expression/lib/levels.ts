@@ -1,4 +1,4 @@
-import type { ActionNode } from '../model/types'
+import type { ActionNode } from '../model/node-types'
 import { getActionReferences } from './references'
 
 /** 起点为第 1 层，多来源节点取最深来源层级加一；层级不等于稳定展示编号。 */

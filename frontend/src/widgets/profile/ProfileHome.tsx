@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { getProfileActivity } from '../../entities/action/lib/profile-activity'
-import type { ActionDocumentMode, ActionNode } from '../../entities/action/model/types'
+import { getProfileActivity } from '../../entities/profile/lib/profile-activity'
+import type { ActionDocumentMode, ActionNode } from '../../entities/expression/model/node-types'
 import type { Graph } from '../../entities/graph/model/types'
 import { ListEnd } from '../../shared/ui/ListEnd'
 import { EmptyState } from '../../shared/ui/empty-state/EmptyState'

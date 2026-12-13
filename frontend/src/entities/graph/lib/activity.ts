@@ -1,6 +1,6 @@
-import { sortActionsNewestFirst } from '../../action/lib/expressions'
-import { getPublishedExpressions } from '../../action/lib/published'
-import type { ActionNode } from '../../action/model/types'
+import { sortActionsNewestFirst } from '../../expression/lib/expressions'
+import { getPublishedExpressions } from '../../expression/lib/published'
+import type { ActionNode } from '../../expression/model/node-types'
 import type { Graph, GraphActivity } from '../model/types'
 
 /** Uses actual published contributions instead of the obsolete participant list. */

@@ -4,7 +4,6 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { HighlightedText } from '../../../shared/ui/HighlightedText.tsx'
 import { splitSearchTerms } from '../../../shared/lib/search.ts'
 import { searchActions, searchExpressions } from './search.ts'
-import { searchGraphDocuments } from '../../../features/search-graph/lib/search.ts'
 
 function node(uuid, extra = {}) {
   return {
@@ -15,11 +14,9 @@ function node(uuid, extra = {}) {
     authorUuid: 'user-1',
     title: '',
     markdown: '默认行动正文',
-    objectiveMarkdown: '默认行动正文',
     expressionTitle: '',
     expressionMarkdown: '',
     images: [],
-    conversation: [],
     createdAt: '2026-10-01T10:00:00+08:00',
     ...extra,
   }
@@ -45,7 +42,7 @@ describe('canonical expression search', () => {
       number: 1,
       expressionTitle: '家常做法总结',
       expressionMarkdown: '先炒出沙再下番茄汤底',
-      objectiveMarkdown: '加了一勺白糖',
+      markdown: '加了一勺白糖',
     })
     const titleMatch = node('n2', {
       number: 2,
@@ -67,17 +64,17 @@ describe('canonical expression search', () => {
 })
 
 describe('canonical action search', () => {
-  test('matches exact node code/number and multi-term AND objective text while excluding expressionTitle and nicknames', () => {
+  test('matches exact node code/number and multi-term AND body text while excluding expressionTitle and nicknames', () => {
     const a1 = node('a1', {
       number: 3,
       code: 'Xy9Z12',
-      objectiveMarkdown: '放半勺盐煮三分钟',
+      markdown: '放半勺盐煮三分钟',
       expressionTitle: '盐放少一点更鲜',
     })
     const a2 = node('a2', {
       number: 12,
       code: 'Mn4P88',
-      objectiveMarkdown: '加入三分钟焯好的牛肉',
+      markdown: '加入三分钟焯好的牛肉',
     })
 
     expect(searchActions([a1, a2], '#12').map((item) => item.uuid)).toEqual(['a2'])
@@ -85,28 +82,5 @@ describe('canonical action search', () => {
     expect(searchActions([a1, a2], '半勺 三分钟').map((item) => item.uuid)).toEqual(['a1'])
     expect(searchActions([a1, a2], '盐放少一点')).toEqual([])
     expect(searchActions([a1, a2], '用户昵称')).toEqual([])
-  })
-})
-
-describe('graph scoped document search', () => {
-  test('never treats expressionTitle as action title when searching graph actions', () => {
-    const s = node('s1', {
-      graphUuid: 'g1',
-      number: 1,
-      authorUuid: 'u1',
-      expressionTitle: '源表达标题',
-      expressionMarkdown: '热油煸香',
-    })
-    const t = node('t1', {
-      graphUuid: 'g1',
-      number: 2,
-      authorUuid: 'u2',
-      objectiveMarkdown: '实际尝试冷锅下料',
-      expressionTitle: '不可被行动搜到的表达标题',
-      expressionMarkdown: '后续新表达',
-    })
-
-    expect(searchGraphDocuments([s, t], 'g1', '不可被行动搜到', 'objective')).toEqual([])
-    expect(searchGraphDocuments([s, t], 'g1', '冷锅 下料', 'objective').map((item) => item.uuid)).toEqual(['t1'])
   })
 })

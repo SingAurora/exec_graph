@@ -20,7 +20,7 @@ import {
   Table,
 } from 'lucide-react'
 import { Fragment, useEffect, useMemo, useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent, type ReactNode, type SubmitEvent } from 'react'
-import { ACTION_CONTENT_LIMIT, ACTION_IMAGE_LIMIT } from '../../../entities/action/model/limits'
+import { ACTION_CONTENT_LIMIT, ACTION_IMAGE_LIMIT } from '../../../entities/personal-action/model/limits'
 import type { DraftScope } from '../../../entities/draft/api/drafts'
 import { useCloudDraft } from '../../../features/draft/model/useCloudDraft'
 import { retainImages, uploadImage } from '../../../features/media-upload/api/media'
@@ -44,7 +44,7 @@ import {
   type ActionEditorView,
   type MarkdownFormatAction,
   type MarkdownFormatResult,
-} from '../../../entities/action/lib/action-markdown'
+} from '../../../entities/personal-action/lib/action-markdown'
 
 type FormatActionItem = {
   action: MarkdownFormatAction

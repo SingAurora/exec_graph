@@ -1,7 +1,7 @@
 import { ImagePlus, X } from 'lucide-react'
 import { Dialog } from 'radix-ui'
 import { useEffect, useRef, useState } from 'react'
-import { ACTION_IMAGE_NOTE_LIMIT } from '../../../entities/action/model/limits'
+import { ACTION_IMAGE_NOTE_LIMIT } from '../../../entities/personal-action/model/limits'
 import { compressImageFile, formatMegabytes, imageCompressionThreshold, imageUploadAccept, imageUploadLimits } from '../../../shared/lib/image'
 import type { PostImage } from '../../../shared/model/content'
 import { ImagePreview } from '../../../shared/ui/ImagePreview'

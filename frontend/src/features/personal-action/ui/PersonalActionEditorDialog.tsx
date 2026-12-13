@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { PERSONAL_ACTION_CONTENT_LIMIT, PERSONAL_ACTION_TITLE_LIMIT } from '../../../entities/action/model/limits'
+import { PERSONAL_ACTION_CONTENT_LIMIT, PERSONAL_ACTION_TITLE_LIMIT } from '../../../entities/personal-action/model/limits'
 import {
   createPersonalAction,
   personalActionKeys,

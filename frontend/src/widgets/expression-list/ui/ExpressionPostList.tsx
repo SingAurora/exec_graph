@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { Footprints, Link2, Target, UserRound } from 'lucide-react'
 import { observeListEnd, useInfiniteList } from '../../../shared/lib/useInfiniteList'
-import { getActionExpression, getActionExpressionOrigin } from '../../../entities/action/lib/expressions'
-import { getActionContextIds } from '../../../entities/action/lib/graph'
-import type { ActionDocumentMode, ActionNode } from '../../../entities/action/model/types'
-import { ExpressionSource } from '../../../entities/action/ui/ExpressionContent'
+import { getActionExpression, getActionExpressionOrigin } from '../../../entities/expression/lib/expressions'
+import { getActionContextIds } from '../../../entities/expression/lib/graph'
+import type { ActionDocumentMode, ActionNode } from '../../../entities/expression/model/node-types'
+import { ExpressionSource } from '../../../entities/expression/ui/ExpressionContent'
 import type { UserProfile } from '../../../entities/profile/model/types'
 import { formatFullPublicationTime, formatPublicationTime } from '../../../shared/lib/date'
 import { getMarkdownSummary } from '../../../shared/lib/markdownSummary'
@@ -77,11 +77,11 @@ export function ExpressionPostList({ nodes, actions, users, mode, searchQuery, i
 function ActionPostItem({ node, contextCount, citationCount, unread, actions, users, mode, searchQuery, summaryLines = 2, dividers = true, showMetrics = true, onExplore, renderPrimary, renderContext, renderTrailing }: Omit<ExpressionPostListProps, 'nodes' | 'infinite' | 'active'> & { node: ActionNode; contextCount?: number; citationCount?: number; unread?: boolean }) {
   const author = users.find((user) => user.uuid === node.authorUuid)
   const expression = mode === 'expression' ? getActionExpression(actions, node.uuid) : undefined
-  const sourceAuthorUuid = expression?.sourceNode?.expressionSupplement?.authorUuid ?? expression?.sourceNode?.authorUuid
+  const sourceAuthorUuid = expression?.sourceNode?.authorUuid
   const sourceAuthor = users.find((user) => user.uuid === sourceAuthorUuid)
   const expressionTitle = expression?.sourceNode?.expressionTitle || node.expressionTitle
   const previewImages = expression ? (expression.markdown.trim() ? expression.sourceNode?.images ?? [] : []) : node.images
-  const markdown = expression?.markdown ?? node.objectiveMarkdown ?? node.markdown
+  const markdown = expression?.markdown ?? node.markdown
   const summary = getMarkdownSummary(markdown)
   const excerpt = searchQuery ? getSearchExcerpt(summary, searchQuery) : summary
   const problemTag = mode === 'expression' ? node.problem : undefined

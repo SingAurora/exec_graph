@@ -1,5 +1,5 @@
 import { getNodeCode } from '../lib/node-code'
-import type { ActionExpression, ActionExpressionOrigin } from '../model/types'
+import type { ActionExpression, ActionExpressionOrigin } from '../model/node-types'
 import { MarkdownContent } from '../../../shared/ui/MarkdownContent'
 
 /** Displays an effective expression without substituting factual content for an empty one. */

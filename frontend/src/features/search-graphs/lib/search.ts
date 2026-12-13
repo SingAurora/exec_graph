@@ -1,6 +1,6 @@
 import { getGraphActivity } from '../../../entities/graph/lib/activity'
 import type { GraphActivity, Graph } from '../../../entities/graph/model/types'
-import type { ActionNode } from '../../../entities/action/model/types'
+import type { ActionNode } from '../../../entities/expression/model/node-types'
 import { rankSearchFields } from '../../../shared/lib/search'
 
 /** Searches every public graph by name or introduction, ordered by match tier then real activity or creation. */

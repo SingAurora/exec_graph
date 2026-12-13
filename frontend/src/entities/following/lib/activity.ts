@@ -1,6 +1,6 @@
-import type { ActionNode } from '../../action/model/types'
-import { getPublishedExpressions } from '../../action/lib/published'
-import { sortActionsNewestFirst } from '../../action/lib/expressions'
+import type { ActionNode } from '../../expression/model/node-types'
+import { getPublishedExpressions } from '../../expression/lib/published'
+import { sortActionsNewestFirst } from '../../expression/lib/expressions'
 import type { Graph } from '../../graph/model/types'
 import type { FollowedSources } from '../model/types'
 
@@ -23,5 +23,5 @@ export function getFollowedActivity(actions: ActionNode[], sources: FollowedSour
 }
 
 function expressionUpdatedAt(node: ActionNode): number {
-  return Math.max(Date.parse(node.createdAt) || 0, Date.parse(node.expressionSupplement?.createdAt ?? '') || 0)
+  return Date.parse(node.createdAt) || 0
 }

@@ -1,4 +1,4 @@
-import type { ActionCitation, ActionNode } from '../../../entities/action/model/types'
+import type { ActionCitation, ActionNode } from '../../../entities/expression/model/node-types'
 import type { GraphCitationNetwork } from '../../../entities/expression/model/types'
 import type { UserProfile } from '../../../entities/profile/model/types'
 
@@ -71,7 +71,6 @@ export function adaptCitationNetworkForGraph(
       citationCount: expr.citationCount,
       problem: expr.problem,
       images: [],
-      conversation: [],
       createdAt: expr.createdAt,
       version: expr.version,
     }

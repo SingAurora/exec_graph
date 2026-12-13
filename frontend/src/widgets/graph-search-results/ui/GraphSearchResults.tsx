@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import type { ActionNode } from '../../../entities/action/model/types'
+import type { ActionNode } from '../../../entities/expression/model/node-types'
 import { searchPublicGraphs } from '../../../features/search-graphs/lib/search'
 import { getGraphActivity } from '../../../entities/graph/lib/activity'
 import { graphListKey, readGraphPage } from '../../../entities/graph/api/graphs'

@@ -1,5 +1,5 @@
 import { getAPI, postAPI } from '../../../shared/api/client'
-import type { ExpressionSort } from '../../action/ui/ExpressionSortFilter'
+import type { ExpressionSort } from '../../expression/ui/ExpressionSortFilter'
 import type {
   ExpressionCitationPage,
   ExpressionDetailView,

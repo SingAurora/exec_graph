@@ -10,7 +10,7 @@ import { GraphPage } from '../pages/GraphPage'
 import { ProblemPage } from '../pages/ProblemPage'
 import { PersonalActionPage } from '../pages/PersonalActionPage'
 import { ProfilePage } from '../pages/ProfilePage'
-import type { ActionDocumentMode, ActionNode } from '../entities/action/model/types'
+import type { ActionDocumentMode, ActionNode } from '../entities/expression/model/node-types'
 import { useAppNavigation } from './model/useAppNavigation'
 import { useGraphContext } from './model/useGraphContext'
 

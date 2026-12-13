@@ -1,4 +1,4 @@
-import type { ProfileHighlightEntry } from '../../../entities/action/lib/profile-highlights'
+import type { ProfileHighlightEntry } from '../../../entities/profile/lib/profile-highlights'
 import type { Graph } from '../../../entities/graph/model/types'
 import { getMarkdownSummary } from '../../../shared/lib/markdownSummary'
 import { findSearchMatch } from '../../../shared/lib/search'

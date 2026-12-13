@@ -1,4 +1,4 @@
-import type { ActionNode } from '../model/types'
+import type { ActionNode } from '../model/node-types'
 import type { ExpressionSort } from '../ui/ExpressionSortFilter'
 
 function nodeTimestamp(value?: string): number {

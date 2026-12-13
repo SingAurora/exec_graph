@@ -1,5 +1,5 @@
 import { getActionExpression } from './expressions'
-import type { ActionNode } from '../model/types'
+import type { ActionNode } from '../model/node-types'
 import { getMarkdownSummary } from '../../../shared/lib/markdownSummary'
 import { rankSearchFields } from '../../../shared/lib/search'
 
@@ -31,7 +31,7 @@ export function searchActions(candidates: ActionNode[], query: string): ActionNo
   const ranked: Array<{ node: ActionNode; rank: number; order: number }> = []
   for (const [order, node] of candidates.entries()) {
     const codeHit = matchNodeCodeOrNumber(node, query)
-    const body = getMarkdownSummary(node.objectiveMarkdown ?? node.markdown)
+    const body = getMarkdownSummary(node.markdown)
     const rank = codeHit ? 0 : rankSearchFields([], [body], query)
     if (rank !== -1) ranked.push({ node, rank, order })
   }

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { graphKeys, readGraphDetail } from '../../entities/graph/api/graphs'
 import { readGraphExpressions } from '../../entities/expression/api/expressions'
-import type { VersionedAction } from '../../entities/action/api/context'
+import type { ActionNode } from '../../entities/expression/model/node-types'
 import type { UserProfile } from '../../entities/profile/model/types'
 
 /** 图详情与问题回应共用的单图上下文；读取图详情与本图表达摘要。 */
@@ -37,7 +37,7 @@ export function useGraphContext(scope: string, graphUuid: string, enabled: boole
     }
   }, [enabled, graphUuid, detailActive, graphFetched, expressionsFetched, refetchGraph, refetchExpressions])
 
-  const actions = useMemo<VersionedAction[]>(() => (expressions.data?.items ?? []).map((expr, idx) => ({
+  const actions = useMemo<ActionNode[]>(() => (expressions.data?.items ?? []).map((expr, idx) => ({
     uuid: expr.uuid,
     graphUuid: expr.graphUuid,
     number: idx + 1,
@@ -57,9 +57,7 @@ export function useGraphContext(scope: string, graphUuid: string, enabled: boole
     citationCount: expr.citationCount,
     problem: expr.problem,
     images: [],
-    conversation: [],
     createdAt: expr.createdAt,
-    branchOrder: 1,
     version: expr.version,
   })), [expressions.data?.items])
 

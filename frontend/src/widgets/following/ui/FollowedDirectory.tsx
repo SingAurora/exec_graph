@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
-import type { ActionNode } from '../../../entities/action/model/types'
-import { sortActionsNewestFirst } from '../../../entities/action/lib/expressions'
+import type { ActionNode } from '../../../entities/expression/model/node-types'
+import { sortActionsNewestFirst } from '../../../entities/expression/lib/expressions'
 import { getGraphActivity } from '../../../entities/graph/lib/activity'
 import { GraphAvatar } from '../../../entities/graph/ui/GraphAvatar'
 import { GraphPreview } from '../../../entities/graph/ui/GraphPreview'

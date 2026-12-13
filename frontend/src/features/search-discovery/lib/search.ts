@@ -1,1 +1,1 @@
-export { searchExpressions as searchDiscoveryExpressions } from '../../../entities/action/lib/search'
+export { searchExpressions as searchDiscoveryExpressions } from '../../../entities/expression/lib/search'
