@@ -212,7 +212,7 @@ describe('MarkReadButton', () => {
     const adoptArticle = html.match(/<article[^>]*data-reference-id="node-source-untitled:node-target-adopt"[\s\S]*?<\/article>/)?.[0] ?? ''
     const rejectArticle = html.match(/<article[^>]*data-reference-id="node-source-titled:node-target-reject"[\s\S]*?<\/article>/)?.[0] ?? ''
 
-    // 质疑条目：第一行只含“作者乙 质疑 了 作者甲”，其下直接展示附带理由正文（不带左竖线），再以浅底引用条展示被引用观点
+    // 质疑条目：第一行只含“作者乙 质疑 了 作者甲”，其下直接展示附带理由正文（不带左竖线），再以无底框链接行展示被引用观点
     expect(doubtArticle).not.toContain('>观点：')
     expect(doubtArticle).not.toContain('理由：')
     expect(doubtArticle).not.toContain('>的<')
@@ -235,7 +235,7 @@ describe('MarkReadButton', () => {
     expect(pSourceTitle).toBeLessThan(pGraph)
     expect(pGraph).toBeLessThan(pTime)
     expect(doubtArticle).not.toContain('border-l-2')
-    expect(doubtArticle).toContain('bg-soft/65')
+    expect(doubtArticle).not.toContain('bg-soft/65')
     expect(doubtArticle).toContain('line-clamp-2')
     expect(doubtArticle).toContain('hover:text-signal')
     expect(doubtArticle).not.toContain('group-hover:text-signal')

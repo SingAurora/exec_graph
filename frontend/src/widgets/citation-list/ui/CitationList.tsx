@@ -37,7 +37,7 @@ const stanceBadgeClass = {
   reject: 'border-coral/30 text-coral',
 } as const
 
-/** 引用栏目展示行为记录：首行突出“谁以何态度引用了谁”，下方正文展示附带理由，再以浅底引用条展示被引用观点。 */
+/** 引用栏目展示行为记录：首行突出“谁以何态度引用了谁”，下方正文展示附带理由，再以链接图标行展示被引用观点。 */
 export function CitationList({ references, users, active, infinite = true, searchQuery, filtered = false, showEnd, showNodeCodes = false, showTypeBadge = false, dividers = true, unreadTargetUuids, onExplore, onOpenSource, renderContext, renderTrailing }: Props) {
   const citations = useMemo(() => references.filter((reference) => reference.isCitation), [references])
   const usersById = useMemo(() => new Map(users.map((user) => [user.uuid, user])), [users])
@@ -93,7 +93,7 @@ export function CitationList({ references, users, active, infinite = true, searc
                   </p>
                 )}
                 {sourceText && (
-                  <div className="mt-2 flex min-w-0 items-center gap-1.5 rounded-lg border border-line/75 bg-soft/65 px-3 py-2 text-[13px] leading-5">
+                  <div className="mt-2 flex min-w-0 items-center gap-1.5 text-[13px] leading-5">
                     <Link2 size={13} className="shrink-0 text-muted" />
                     {onOpenSource ? (
                       <button
