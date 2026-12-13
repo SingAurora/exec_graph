@@ -69,11 +69,11 @@ export function ExpressionComposerChatTab({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-paper" data-composer-chat>
-      <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 py-6 thin-scroll">
+      <div ref={scrollRef} className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-6 py-6 thin-scroll">
         {selectedProblem && (
           <div
             data-problem-rule-status={problemRuleStatus}
-            className={`mb-5 rounded-xl border px-4 py-3 text-xs leading-6 ${
+            className={`mb-5 shrink-0 rounded-xl border px-4 py-3 text-xs leading-6 ${
               problemRuleStatus === 'passed'
                 ? 'border-adopt/35 bg-adopt/8 text-copy'
                 : problemRuleStatus === 'failed'
@@ -122,13 +122,16 @@ export function ExpressionComposerChatTab({
           </div>
         )}
         {messages.length === 0 ? (
-          <div className="grid max-w-[560px] gap-1.5 py-2 text-sm leading-7">
-            <p className="text-copy">说说你想表达的想法，AI 会帮你整理成一条观点。</p>
-            <p className="text-xs leading-6 text-muted">
-              {hasAnyRelation
-                ? '已选的关联内容会自动带入本轮对话。'
-                : '如需结合个人行动、引用观点或回应问题，可先在「关联」中挑选。'}
-            </p>
+          <div className="grid min-h-[180px] flex-1 place-items-center text-center">
+            <div className="grid max-w-[360px] justify-items-center gap-2">
+              <Sparkles size={22} className="text-muted/70" />
+              <p className="text-sm font-medium text-ink">说说你想表达的想法</p>
+              <p className="text-xs leading-6 text-muted">
+                {hasAnyRelation
+                  ? '已选的关联内容会自动带入本轮对话，由 AI 帮你整理成一条观点。'
+                  : 'AI 会帮你整理成一条观点；如需结合个人行动、引用观点或回应问题，可先在「关联」中挑选。'}
+              </p>
+            </div>
           </div>
         ) : (
           <div className="grid gap-5">

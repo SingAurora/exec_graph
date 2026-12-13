@@ -56,7 +56,7 @@ describe('ExpressionComposer standalone workbench', () => {
     expect(html).toContain('关联')
     expect(html).toContain('观点规范')
     expect(html).toContain('已关联：问题 0 · 行动 0 · 引用 0')
-    expect(html).toContain('说说你想表达的想法，AI 会帮你整理成一条观点。')
+    expect(html).toContain('说说你想表达的想法')
     expect(html).toContain('placeholder="说说你的想法…"')
     expect(html).toContain('data-composer-chat')
     expect(html).toContain('data-composer-relations')
