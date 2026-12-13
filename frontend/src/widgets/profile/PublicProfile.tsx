@@ -153,7 +153,15 @@ export function PublicProfile({ profile, currentUserUuid, following, users, grap
               network={citationNetwork}
               loading={citationNetworkLoading}
             />
-            <ProfileHome userUuid={profile.uuid} actions={effectiveHomeActions} graphs={effectiveHomeGraphs} active={homeActive} onOpenNode={onOpenNode} onOpenGraph={onOpenGraph} />
+            <ProfileHome
+              userUuid={profile.uuid}
+              self={self}
+              actions={effectiveHomeActions}
+              graphs={effectiveHomeGraphs}
+              active={homeActive}
+              onOpenNode={onOpenNode}
+              onOpenGraph={onOpenGraph}
+            />
           </div>
         )}
         actionCreateAction={self && personalActions ? (

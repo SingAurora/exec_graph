@@ -472,4 +472,61 @@ describe('PublicProfile', () => {
     expect(visitorHtml).not.toContain('新建引文图')
     expect(visitorHtml).not.toContain('你还没有创建过引文图')
   })
+
+  test('renders ProfileHome timeline with separated title, body excerpt, support count, progress spine and latest pulse', () => {
+    const html = renderToStaticMarkup(
+      createElement(PublicProfile, {
+        profile: baseProfile,
+        currentUserUuid: 'user-1',
+        following: false,
+        users: [baseProfile],
+        graphs: [],
+        actions: [
+          {
+            uuid: 'act-1',
+            graphUuid: '',
+            number: 1,
+            authorUuid: 'user-1',
+            title: '熟铁锅与不粘锅起沙效率实测',
+            markdown: '同一灶眼中小火档位对比，厚底不粘锅 6 分钟稳定出沙。',
+            objectiveMarkdown: '同一灶眼中小火档位对比，厚底不粘锅 6 分钟稳定出沙。',
+            expressionCount: 3,
+            images: [],
+            conversation: [],
+            createdAt: '2026-10-02T09:00:00+08:00',
+          },
+          {
+            uuid: 'act-2',
+            graphUuid: '',
+            number: 2,
+            authorUuid: 'user-1',
+            title: '更换大番茄品种对照',
+            markdown: '沙瓤番茄去皮切丁后出汁速度提升近一倍。',
+            objectiveMarkdown: '沙瓤番茄去皮切丁后出汁速度提升近一倍。',
+            expressionCount: 1,
+            images: [],
+            conversation: [],
+            createdAt: '2026-10-01T09:00:00+08:00',
+          },
+        ],
+        tab: 'home',
+        active: true,
+        onSetUserFollow: () => false,
+        onOpenGraph() {},
+        onOpenNode() {},
+      }),
+    )
+
+    expect(html).toContain('profile-timeline-spine')
+    expect(html).toContain('profile-timeline-pulse')
+    expect(html).toContain('2 条记录')
+    expect(html).toContain('熟铁锅与不粘锅起沙效率实测')
+    expect(html).toContain('厚底不粘锅 6 分钟稳定出沙')
+    expect(html).toContain('data-tooltip="支撑 3 条观点"')
+    const titlePos = html.indexOf('熟铁锅与不粘锅起沙效率实测')
+    const bodyPos = html.indexOf('厚底不粘锅 6 分钟稳定出沙')
+    const supportPos = html.indexOf('data-tooltip="支撑 3 条观点"')
+    expect(titlePos).toBeLessThan(bodyPos)
+    expect(bodyPos).toBeLessThan(supportPos)
+  })
 })

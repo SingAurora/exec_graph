@@ -53,6 +53,8 @@ export type ActionNode = {
   title?: string
   expressionTitle?: string
   citationCount?: number
+  /** 个人行动支撑的公开观点数量。 */
+  expressionCount?: number
   markdown: string
   objectiveMarkdown?: string
   expressionMarkdown?: string
