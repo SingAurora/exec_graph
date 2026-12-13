@@ -12,6 +12,7 @@ import { ExpressionSortFilter, type ExpressionSort } from '../../entities/action
 import type { ExpressionView } from '../../entities/expression/model/types'
 import { ExpressionListRow } from '../../entities/expression/ui/ExpressionListRow'
 import type { Graph } from '../../entities/graph/model/types'
+import { GraphSortFilter, type GraphSort } from '../../entities/graph/ui/GraphSortFilter'
 import type { PersonalActionView } from '../../entities/personal-action/model/types'
 import { ActionSortFilter, type PersonalActionSort } from '../../entities/personal-action/ui/ActionSortFilter'
 import type { ProblemFeedSort, ProblemView } from '../../entities/problem/model/types'
@@ -78,7 +79,7 @@ function comparePersonalActionsLocally(a: PersonalActionView, b: PersonalActionV
 }
 
 /** Retains the public profile's two-level tabs, detail subtabs and reading positions. */
-export function ActivityFeed({ actions, allActions = actions, expressionItems, actionItems, paperExpressions, personalActions, self = false, users, graphs, authorUuids, graphItems, problemItems = [], active = true, compactTabs = false, remote = false, tabRequest, tab: controlledTab, onTabChange, submittedQueries: controlledQueries, onSearchSubmit, expressionSort: controlledExpressionSort, onExpressionSortChange, problemSort: controlledProblemSort, onProblemSortChange, actionSort: controlledActionSort, onActionSortChange, totals, expressionsLoading = false, actionsLoading = false, problemsLoading = false, graphsLoading = false, hasMore, loadingMore, onLoadMore, home, contentHeaderTrailing, actionCreateAction, graphCreateAction, graphEmptyTitle, problemEmptyTitle, onOpenNode, onOpenProblem, onOpenGraph }: {
+export function ActivityFeed({ actions, allActions = actions, expressionItems, actionItems, paperExpressions, personalActions, self = false, users, graphs, authorUuids, graphItems, problemItems = [], active = true, compactTabs = false, remote = false, tabRequest, tab: controlledTab, onTabChange, submittedQueries: controlledQueries, onSearchSubmit, expressionSort: controlledExpressionSort, onExpressionSortChange, problemSort: controlledProblemSort, onProblemSortChange, actionSort: controlledActionSort, onActionSortChange, graphSort: controlledGraphSort, onGraphSortChange, totals, expressionsLoading = false, actionsLoading = false, problemsLoading = false, graphsLoading = false, hasMore, loadingMore, onLoadMore, home, contentHeaderTrailing, actionCreateAction, graphCreateAction, graphEmptyTitle, problemEmptyTitle, onOpenNode, onOpenProblem, onOpenGraph }: {
   actions: ActionNode[]; allActions?: ActionNode[]; expressionItems?: ActionNode[]; actionItems?: ActionNode[]
   paperExpressions?: ExpressionView[]; personalActions?: PersonalActionView[]
   self?: boolean
@@ -95,6 +96,8 @@ export function ActivityFeed({ actions, allActions = actions, expressionItems, a
   onProblemSortChange?: (sort: ProblemFeedSort) => void
   actionSort?: PersonalActionSort
   onActionSortChange?: (sort: PersonalActionSort) => void
+  graphSort?: GraphSort
+  onGraphSortChange?: (sort: GraphSort) => void
   totals?: Partial<Record<SearchableDetailTab, number>>
   expressionsLoading?: boolean
   actionsLoading?: boolean
@@ -124,6 +127,7 @@ export function ActivityFeed({ actions, allActions = actions, expressionItems, a
   const [internalExpressionSort, setInternalExpressionSort] = useState<ExpressionSort>('latest')
   const [internalProblemSort, setInternalProblemSort] = useState<ProblemFeedSort>('recent')
   const [internalActionSort, setInternalActionSort] = useState<PersonalActionSort>('latest')
+  const [internalGraphSort, setInternalGraphSort] = useState<GraphSort>('activity')
   const submittedQueries = useMemo<Record<SearchableDetailTab, string>>(
     () => (controlledQueries ? { ...emptySearchMap, ...controlledQueries } : internalQueries),
     [controlledQueries, internalQueries],
@@ -131,6 +135,7 @@ export function ActivityFeed({ actions, allActions = actions, expressionItems, a
   const expressionSort = controlledExpressionSort ?? internalExpressionSort
   const problemSort = controlledProblemSort ?? internalProblemSort
   const actionSort = controlledActionSort ?? internalActionSort
+  const graphSort = controlledGraphSort ?? internalGraphSort
   const tab = controlledTab ?? internalTab
   const detailTab: ActivityDetailTab = tab !== 'home' ? tab : (lastDetailTab === 'graphs' && !graphItems ? 'expressions' : lastDetailTab)
   const primaryTab: ActivityPrimaryTab = home && tab === 'home' ? 'home' : 'content'
@@ -164,6 +169,11 @@ export function ActivityFeed({ actions, allActions = actions, expressionItems, a
     resetTabScroll('actions')
     if (controlledActionSort === undefined) setInternalActionSort(next)
     onActionSortChange?.(next)
+  }
+  const changeGraphSort = (next: GraphSort) => {
+    resetTabScroll('graphs')
+    if (controlledGraphSort === undefined) setInternalGraphSort(next)
+    onGraphSortChange?.(next)
   }
   useLayoutEffect(() => {
     if (!tabRequest) return
@@ -232,10 +242,16 @@ export function ActivityFeed({ actions, allActions = actions, expressionItems, a
     if (remote) return personalActions
     return [...personalActions].sort((a, b) => comparePersonalActionsLocally(a, b, actionSort))
   }, [remote, personalActions, actionSort])
-  const visibleGraphs = useMemo(
-    () => graphItems ? (remote ? graphItems : (submittedQueries.graphs ? searchGraphs(graphItems, submittedQueries.graphs) : graphItems)) : undefined,
-    [remote, graphItems, submittedQueries.graphs],
-  )
+  const visibleGraphActivities = useMemo(() => {
+    if (!graphItems) return undefined
+    const filtered = remote ? graphItems : (submittedQueries.graphs ? searchGraphs(graphItems, submittedQueries.graphs) : graphItems)
+    const activities = filtered.map((graph) => getGraphActivity(graph, allActions))
+    if (remote) return activities
+    if (graphSort === 'participants') {
+      return [...activities].sort((a, b) => b.participantCount - a.participantCount || Date.parse(b.lastActionAt ?? '') - Date.parse(a.lastActionAt ?? ''))
+    }
+    return [...activities].sort((a, b) => Date.parse(b.lastActionAt ?? '') - Date.parse(a.lastActionAt ?? ''))
+  }, [remote, graphItems, submittedQueries.graphs, allActions, graphSort])
   const visibleProblems = useMemo(() => {
     if (remote) return problemItems
     const query = submittedQueries.problems
@@ -264,7 +280,7 @@ export function ActivityFeed({ actions, allActions = actions, expressionItems, a
   const expressionTotal = remote ? (totals?.expressions ?? (paperExpressions ? paperExpressions.length : visibleExpressions.length)) : visibleExpressions.length
   const problemTotal = remote ? (totals?.problems ?? visibleProblems.length) : visibleProblems.length
   const actionTotal = remote ? (totals?.actions ?? (personalActions ? personalActions.length : visibleFacts.length)) : visibleFacts.length
-  const graphTotal = remote ? (totals?.graphs ?? visibleGraphs?.length ?? 0) : (visibleGraphs?.length ?? 0)
+  const graphTotal = remote ? (totals?.graphs ?? visibleGraphActivities?.length ?? 0) : (visibleGraphActivities?.length ?? 0)
   const detailSearch = (
     <SearchInput
       label={activeSearchConfig.label}
@@ -312,6 +328,7 @@ export function ActivityFeed({ actions, allActions = actions, expressionItems, a
         {detailTab === 'expressions' && <ExpressionSortFilter value={expressionSort} onChange={changeExpressionSort} size="wide" />}
         {detailTab === 'problems' && <ProblemSortFilter value={problemSort} onChange={changeProblemSort} size="wide" />}
         {detailTab === 'actions' && <ActionSortFilter value={actionSort} onChange={changeActionSort} size="wide" />}
+        {detailTab === 'graphs' && <GraphSortFilter value={graphSort} onChange={changeGraphSort} size="wide" />}
       </div>
     </div>
   )
@@ -415,16 +432,16 @@ export function ActivityFeed({ actions, allActions = actions, expressionItems, a
           />
         )}
       </div>
-      {visibleGraphs && (
+      {visibleGraphActivities && (
         <div hidden={detailTab !== 'graphs'}>
           {submittedQueries.graphs && !graphsLoading && <p className="pt-3 text-xs leading-5 text-muted">找到 {graphTotal} {searchConfigs.graphs.unit}{searchConfigs.graphs.label}</p>}
           {graphsLoading ? (
             <div className="pt-4"><ListSkeleton rows={3} /></div>
-          ) : graphEmptyTitle && !visibleGraphs.length && !submittedQueries.graphs ? (
+          ) : graphEmptyTitle && !visibleGraphActivities.length && !submittedQueries.graphs ? (
             <EmptyState title={graphEmptyTitle} />
           ) : (
             <GraphList
-              items={visibleGraphs.map((graph) => getGraphActivity(graph, allActions))}
+              items={visibleGraphActivities}
               searchQuery={submittedQueries.graphs}
               onOpen={onOpenGraph}
               infinite

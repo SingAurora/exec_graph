@@ -4,6 +4,7 @@ import { API_ERROR_CODES } from '../../../shared/api/contracts'
 import { clearAuthToken } from '../../../shared/api/auth-token'
 import type { UserProfile } from '../model/types'
 import type { GraphView } from '../../graph/api/graphs'
+import type { GraphSort } from '../../graph/ui/GraphSortFilter'
 import type { ProblemFeedSort, ProblemPage } from '../../problem/model/types'
 import type { ExpressionSort } from '../../action/ui/ExpressionSortFilter'
 import { actionFromView, type ActionContextNode, type VersionedAction } from '../../action/api/context'
@@ -72,7 +73,7 @@ export const profileTabKeys = {
   expressions: (userUuid: string, keyword = '', sort: ExpressionSort = 'latest') => ['profiles', userUuid, 'expressions', keyword.trim(), sort] as const,
   problems: (userUuid: string, keyword = '', sort: ProblemFeedSort = 'recent') => ['profiles', userUuid, 'problems', keyword.trim(), sort] as const,
   actions: (userUuid: string, keyword = '') => ['profiles', userUuid, 'actions', keyword.trim()] as const,
-  graphs: (userUuid: string, keyword = '') => ['profiles', userUuid, 'graphs', keyword.trim()] as const,
+  graphs: (userUuid: string, keyword = '', sort: GraphSort = 'activity') => ['profiles', userUuid, 'graphs', keyword.trim(), sort] as const,
 }
 
 function actionPage(
@@ -141,7 +142,7 @@ export function readProfileGraphs(
   userUuid: string,
   pageSize: number,
   signal?: AbortSignal,
-  options?: { keyword?: string; page?: number },
+  options?: { keyword?: string; sort?: GraphSort; page?: number },
 ): Promise<ProfileGraphPage> {
   const query: Record<string, string | number | undefined> = {
     userUuid,
@@ -150,6 +151,7 @@ export function readProfileGraphs(
   }
   const keyword = options?.keyword?.trim()
   if (keyword) query.keyword = keyword
+  if (options?.sort) query.sort = options.sort
   return getAPI('/api/commands/profiles/graph/getList', query, { signal })
 }
 

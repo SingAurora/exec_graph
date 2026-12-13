@@ -58,9 +58,10 @@ func (s *stubCatalogueRepo) ProfileResourceNodeIDs(_ context.Context, userUUID, 
 	return s.resourceNodeIDs, len(s.resourceNodeIDs), nil
 }
 
-func (s *stubCatalogueRepo) GraphsForAuthorPage(_ context.Context, userUUID, keyword string, _, _ int) ([]GraphView, int, error) {
+func (s *stubCatalogueRepo) GraphsForAuthorPage(_ context.Context, userUUID, keyword, sort string, _, _ int) ([]GraphView, int, error) {
 	s.gotProfileUser = userUUID
 	s.gotProfileKeyword = keyword
+	s.gotProfileSort = sort
 	return s.graphs, len(s.graphs), nil
 }
 
@@ -220,11 +221,25 @@ func TestProfileActionPageForwardsTrimmedKeyword(t *testing.T) {
 		t.Fatalf("unexpected items: %+v", out.Items)
 	}
 
-	graphOut, err := svc.ProfileGraphPage(context.Background(), "u-1", "  番茄面  ", 1, 10)
+	graphOut, err := svc.ProfileGraphPage(context.Background(), "u-1", "  番茄面  ", "", 1, 10)
 	if err != nil {
 		t.Fatalf("unexpected graph page error: %v", err)
 	}
-	if repo.gotProfileKeyword != "番茄面" || len(graphOut.Items) != 1 {
-		t.Fatalf("unexpected graph page: keyword=%q items=%+v", repo.gotProfileKeyword, graphOut.Items)
+	if repo.gotProfileKeyword != "番茄面" || repo.gotProfileSort != "activity" || len(graphOut.Items) != 1 {
+		t.Fatalf("unexpected graph page: keyword=%q sort=%q items=%+v", repo.gotProfileKeyword, repo.gotProfileSort, graphOut.Items)
+	}
+	if _, err := svc.ProfileGraphPage(context.Background(), "u-1", "", "participants", 1, 10); err != nil {
+		t.Fatalf("unexpected error for participants sort: %v", err)
+	}
+	if repo.gotProfileSort != "participants" {
+		t.Fatalf("expected sort=participants, got %q", repo.gotProfileSort)
+	}
+	if _, err := svc.ProfileGraphPage(context.Background(), "u-1", "", "invalid", 1, 10); err == nil {
+		t.Fatal("expected fault.Invalid for invalid graph sort")
+	} else {
+		var appErr *fault.Error
+		if !errors.As(err, &appErr) || appErr.Code != fault.Invalid {
+			t.Fatalf("expected fault.Invalid, got %v", err)
+		}
 	}
 }

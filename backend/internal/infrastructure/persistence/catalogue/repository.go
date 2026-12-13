@@ -214,8 +214,8 @@ func (r *Repository) GraphsForAuthor(ctx context.Context, userUUID string) ([]ap
 	return r.graphs(ctx, rows)
 }
 
-// GraphsForAuthorPage 在数据库层按关键词检索并分页读取某用户发起的图，图标题命中优先于简介命中。
-func (r *Repository) GraphsForAuthorPage(ctx context.Context, userUUID, keyword string, offset, limit int) ([]app.GraphView, int, error) {
+// GraphsForAuthorPage 在数据库层按关键词检索、排序并分页读取某用户发起的图，图标题命中优先于简介命中。
+func (r *Repository) GraphsForAuthorPage(ctx context.Context, userUUID, keyword, order string, offset, limit int) ([]app.GraphView, int, error) {
 	query := r.db.WithContext(ctx).Model(&model.Graph{}).Where("graphs.deleted_at IS NULL AND graphs.owner_uuid = ?", userUUID)
 	terms := splitSearchTerms(keyword)
 	for _, term := range terms {
@@ -233,8 +233,16 @@ func (r *Repository) GraphsForAuthorPage(ctx context.Context, userUUID, keyword 
 		firstLike := "%" + escapeLike(terms[0]) + "%"
 		query = query.Order(gorm.Expr("CASE WHEN graphs.title LIKE ? THEN 0 ELSE 1 END ASC", firstLike))
 	}
+	activity := "COALESCE((SELECT MAX(e.created_at) FROM expressions e WHERE e.graph_uuid = graphs.uuid AND e.deleted_at IS NULL), graphs.created_at)"
+	participants := "(SELECT COUNT(DISTINCT e.author_uuid) FROM expressions e WHERE e.graph_uuid = graphs.uuid AND e.deleted_at IS NULL)"
+	switch order {
+	case "participants":
+		query = query.Order(participants + " DESC, " + activity + " DESC, graphs.uuid DESC")
+	default:
+		query = query.Order(activity + " DESC, graphs.uuid DESC")
+	}
 	var rows []model.Graph
-	if err := query.Order("graphs.created_at DESC, graphs.uuid DESC").Offset(offset).Limit(limit).Find(&rows).Error; err != nil {
+	if err := query.Offset(offset).Limit(limit).Find(&rows).Error; err != nil {
 		return nil, 0, err
 	}
 	views, err := r.graphs(ctx, rows)

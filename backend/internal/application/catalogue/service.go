@@ -6,7 +6,7 @@ import "context"
 type Repository interface {
 	GraphsPage(context.Context, string, string, string, string, int, int) ([]GraphView, int, error)
 	GraphsForAuthor(context.Context, string) ([]GraphView, error)
-	GraphsForAuthorPage(context.Context, string, string, int, int) ([]GraphView, int, error)
+	GraphsForAuthorPage(context.Context, string, string, string, int, int) ([]GraphView, int, error)
 	GraphsForFollowing(context.Context, string) ([]GraphView, error)
 	Graph(context.Context, string) (GraphView, error)
 	Profile(context.Context, string) (ProfileView, error)

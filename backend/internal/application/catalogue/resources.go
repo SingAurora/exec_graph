@@ -130,10 +130,17 @@ func (s *Service) ProfileActionPage(ctx context.Context, userUUID, resource, key
 	return ActionPageView{Items: buildActionItems(ids, actions), Actions: actions, Graphs: graphs, Page: page, PageSize: size, Total: total, HasMore: page*size < total}, nil
 }
 
-// ProfileGraphPage 按关键词筛选并分页读取用户发起的图，图标题命中优先。
-func (s *Service) ProfileGraphPage(ctx context.Context, userUUID, keyword string, page, size int) (GraphPageView, error) {
+// ProfileGraphPage 按关键词筛选、排序并分页读取用户发起的图，图标题命中优先；仅支持 participants / activity 两种排序。
+func (s *Service) ProfileGraphPage(ctx context.Context, userUUID, keyword, sort string, page, size int) (GraphPageView, error) {
+	sort = strings.TrimSpace(sort)
+	if sort == "" {
+		sort = "activity"
+	}
+	if sort != "participants" && sort != "activity" {
+		return GraphPageView{}, fault.New(fault.Invalid, "引文图排序方式不合法")
+	}
 	page, size = normalizePage(page, size)
-	items, total, err := s.repository.GraphsForAuthorPage(ctx, userUUID, strings.TrimSpace(keyword), (page-1)*size, size)
+	items, total, err := s.repository.GraphsForAuthorPage(ctx, userUUID, strings.TrimSpace(keyword), sort, (page-1)*size, size)
 	if err != nil {
 		return GraphPageView{}, err
 	}
