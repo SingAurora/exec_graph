@@ -124,6 +124,7 @@ export function GraphDetail({
   const [tabSearch, setTabSearch] = useState(createGraphTabSearchState)
   const [expressionSort, setExpressionSort] = useState<ExpressionSort>('citations')
   const [problemSort, setProblemSort] = useState<ProblemFeedSort>('answers')
+  const [hoveredListExprUuid, setHoveredListExprUuid] = useState<string | null>(null)
   const background = useAppearanceStore((state) => state.graphBackground)
 
   const expressionsQuery = useInfiniteQuery({
@@ -380,6 +381,7 @@ export function GraphDetail({
               users={networkGraph.users}
               selectedId={readingExprUuid ?? undefined}
               selectedReferenceUuid={selectedReferenceUuid ?? undefined}
+              hoveredNodeUuid={!inDetailMode && activeTab === 'expressions' ? hoveredListExprUuid : null}
               background={background}
               active={active}
               focusRequest={focusRequest}
@@ -595,13 +597,21 @@ export function GraphDetail({
                     <div className="min-w-0">
                       <section className="divide-y divide-line/60">
                         {expressionItems.map((expr) => (
-                          <ExpressionListRow
+                          <div
                             key={expr.uuid}
-                            expression={expr}
-                            searchQuery={tabSearch.submitted.expressions}
-                            showGraphLink={false}
-                            onOpen={(item) => openExpressionDetail(item.uuid)}
-                          />
+                            onMouseEnter={() => setHoveredListExprUuid(expr.uuid)}
+                            onMouseLeave={() => setHoveredListExprUuid((curr) => (curr === expr.uuid ? null : curr))}
+                          >
+                            <ExpressionListRow
+                              expression={expr}
+                              searchQuery={tabSearch.submitted.expressions}
+                              showGraphLink={false}
+                              onOpen={(item) => {
+                                setHoveredListExprUuid(null)
+                                openExpressionDetail(item.uuid)
+                              }}
+                            />
+                          </div>
                         ))}
                       </section>
                       <ListEnd ref={exprEndRef} hasMore={Boolean(hasMoreExpressions)} className="py-7" />

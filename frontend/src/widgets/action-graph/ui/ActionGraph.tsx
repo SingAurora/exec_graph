@@ -8,7 +8,7 @@ import type { UserProfile } from '../../../entities/profile/model/types'
 import { Avatar } from '../../../shared/ui/Avatar'
 import { GraphBackground } from '../../../shared/ui/graph-background/GraphBackground'
 import type { GraphBackgroundPreferences } from '../../../shared/ui/graph-background/model'
-import { createActionLayout, GRAPH_WIDTH } from '../lib/layout'
+import { createActionLayout } from '../lib/layout'
 import { getDoubtEdgeMarkers, getEdgeHitPaths, getExceptionEdgeMarkers, getSatisfiedEdgeMarkers, type EdgeHitPath, type EdgeMarker } from '../lib/edgeGeometry'
 import { GRAPH_ZOOM } from '../lib/viewport'
 import { useGraphViewport } from '../model/useGraphViewport'
@@ -23,6 +23,7 @@ type Props = {
   users: UserProfile[]
   selectedId?: string
   selectedReferenceUuid?: string
+  hoveredNodeUuid?: string | null
   background: GraphBackgroundPreferences
   active?: boolean
   focusRequest?: number
@@ -35,7 +36,7 @@ type Props = {
 }
 
 /** Cytoscape 引文节点图：虚线与徽标表示观点引用立场；React 管理交互节点、工具栏与左下角悬浮图例。 */
-export function ActionGraph({ actions, highlightedPath, users, selectedId, selectedReferenceUuid, background, active = true, focusRequest = 0, locateRequest = 0, detailsVisible = true, extraControls, onSelect, onSelectReference, onClearHighlight }: Props) {
+export function ActionGraph({ actions, highlightedPath, users, selectedId, selectedReferenceUuid, hoveredNodeUuid = null, background, active = true, focusRequest = 0, locateRequest = 0, detailsVisible = true, extraControls, onSelect, onSelectReference, onClearHighlight }: Props) {
   const container = useRef<HTMLDivElement>(null)
   const targets = useRef<HTMLDivElement>(null)
   const graphRef = useRef<Core | null>(null)
@@ -82,19 +83,28 @@ export function ActionGraph({ actions, highlightedPath, users, selectedId, selec
     () => new Set(selectedReference ? [selectedReference.source.uuid, selectedReference.target.uuid] : selectedNode ? getActionParentUuids(selectedNode) : []),
     [selectedReference, selectedNode],
   )
+  const directChildIds = useMemo(() => {
+    const ids = new Set<string>()
+    if (!selectedNode) return ids
+    for (const reference of layout.references) {
+      if (reference.source.uuid === selectedNode.uuid) ids.add(reference.target.uuid)
+    }
+    return ids
+  }, [layout.references, selectedNode])
   const activeNodeIds = useMemo(() => {
     const ids = new Set(directSourceIds)
+    for (const id of directChildIds) ids.add(id)
     if (selectedNode) ids.add(selectedNode.uuid)
     return ids
-  }, [directSourceIds, selectedNode])
+  }, [directSourceIds, directChildIds, selectedNode])
   const outsideEdgeIds = useMemo(() => {
     const ids = new Set<string>()
     if (!highlightContext) return ids
     for (const reference of layout.references) {
       const inContext = highlightContext.has(reference.source.uuid) && highlightContext.has(reference.target.uuid)
-      const isDirectIncoming = Boolean(selectedNode && reference.target.uuid === selectedNode.uuid)
+      const isDirectLink = Boolean(selectedNode && (reference.target.uuid === selectedNode.uuid || reference.source.uuid === selectedNode.uuid))
       const isSelectedRef = selectedReference?.uuid === reference.uuid
-      if (!inContext && !isDirectIncoming && !isSelectedRef) ids.add(reference.uuid)
+      if (!inContext && !isDirectLink && !isSelectedRef) ids.add(reference.uuid)
     }
     return ids
   }, [highlightContext, layout.references, selectedNode, selectedReference])
@@ -134,13 +144,14 @@ export function ActionGraph({ actions, highlightedPath, users, selectedId, selec
     const contextId = highlightTip?.uuid
     const context = highlightContext ?? new Set<string>()
     const pathIds = new Set(highlightedPath.map((node) => node.uuid))
-    // 批量更新视觉类；钉住链路用结构色与明暗划定范围，当前焦点及其直接来源独占主色高亮。
+    // 批量更新视觉类；钉住链路用结构色与明暗划定范围，当前焦点及其直接上下游（引用来源与被引用去向）独占主色高亮。
     graph.batch(() => {
-      graph.elements().removeClass('active source outside main context related')
+      graph.elements().removeClass('active source downstream outside main context related')
       graph.nodes().forEach((node) => {
         if (pathIds.has(node.id())) node.addClass('main')
         else if (context.has(node.id())) node.addClass('context')
         if (directSourceIds.has(node.id())) node.addClass('source')
+        if (directChildIds.has(node.id())) node.addClass('downstream')
         if (contextId && !context.has(node.id()) && !activeNodeIds.has(node.id())) node.addClass('outside')
       })
       graph.edges().forEach((edge) => {
@@ -148,24 +159,33 @@ export function ActionGraph({ actions, highlightedPath, users, selectedId, selec
         const targetUuid = edge.target().id()
         if (pathIds.has(sourceUuid) && pathIds.has(targetUuid) && !edge.hasClass('incorporated')) edge.addClass('main')
         else if (context.has(sourceUuid) && context.has(targetUuid)) edge.addClass('context')
-        if (selectedNode && targetUuid === selectedNode.uuid) edge.addClass('related')
+        if (selectedNode && (targetUuid === selectedNode.uuid || sourceUuid === selectedNode.uuid)) edge.addClass('related')
         if (outsideEdgeIds.has(edge.id())) edge.addClass('outside')
       })
       const activeId = selectedReference?.uuid ?? selectedId
       if (activeId) graph.getElementById(activeId).addClass('active')
     })
-  }, [selectedId, selectedNode, selectedReference, directSourceIds, activeNodeIds, outsideEdgeIds, layout, palette, active, highlightedPath, highlightTip, highlightContext])
+  }, [selectedId, selectedNode, selectedReference, directSourceIds, directChildIds, activeNodeIds, outsideEdgeIds, layout, palette, active, highlightedPath, highlightTip, highlightContext])
 
   useEffect(() => {
     const graph = graphRef.current
     if (!graph) return
-    graph.elements().removeClass('inspected')
-    if (hover) {
-      const element = graph.getElementById(hover.id)
-      if (hover.kind === 'reference') element.addClass('inspected')
-      else element.connectedEdges().addClass('inspected')
-    }
-  }, [hover, layout, palette])
+    graph.batch(() => {
+      graph.elements().removeClass('inspected list-hovered')
+      if (hover) {
+        const element = graph.getElementById(hover.id)
+        if (hover.kind === 'reference') element.addClass('inspected')
+        else element.connectedEdges().addClass('inspected')
+      }
+      if (hoveredNodeUuid) {
+        const element = graph.getElementById(hoveredNodeUuid)
+        if (element.length) {
+          element.addClass('list-hovered')
+          element.connectedEdges().addClass('inspected')
+        }
+      }
+    })
+  }, [hover, hoveredNodeUuid, layout, palette])
 
   function showHover(kind: GraphHover['kind'], id: string, event: MouseEvent<Element> | FocusEvent<Element>) {
     const rect = event.currentTarget.getBoundingClientRect()
@@ -186,25 +206,28 @@ export function ActionGraph({ actions, highlightedPath, users, selectedId, selec
     locateNode(id)
   }
 
+  const highlightTipLabel = highlightTip ? (highlightTip.expressionTitle?.trim() || highlightTip.title?.trim() || '当前观点') : ''
+
   return (
     <aside className={`action-graph-panel ${detailsVisible ? '' : 'border-r-0'}`}>
       <header className="action-graph-heading"><div><h3><Waypoints size={16} />节点关系</h3></div>
       </header>
       <div className="action-graph-toolbar">
-      {highlightTip ? <div className="action-graph-highlight">
+      {highlightTip ? <div className="action-graph-highlight max-w-[60%]">
         <button
           className="inline-flex min-w-0 items-center gap-1.5 border-0 bg-transparent p-0 text-signal hover:underline"
           type="button"
-          title={`回到并定位链路起点 节点 ${highlightTip.code || highlightTip.number}`}
+          title={`回到并定位：${highlightTipLabel}`}
           onClick={() => focusHighlightTip(highlightTip.uuid)}
         >
-          <GitBranch size={14} />链路 {highlightTip.code || highlightTip.number}
+          <GitBranch size={14} className="shrink-0" />
+          <span className="truncate">{highlightTipLabel}</span>
         </button>
-        <div className="flex items-center gap-1">
-          <button className="action-graph-icon-button border-0 text-signal" type="button" title="定位链路终点" onClick={() => focusHighlightTip(highlightTip.uuid)}><LocateFixed size={15} /></button>
+        <div className="flex shrink-0 items-center gap-1">
+          <button className="action-graph-icon-button border-0 text-signal" type="button" title="定位当前观点" onClick={() => focusHighlightTip(highlightTip.uuid)}><LocateFixed size={15} /></button>
           <button className="action-graph-icon-button border-0 text-signal" type="button" title="取消链路高亮" onClick={() => { setHover(null); onClearHighlight() }}><X size={15} /></button>
         </div>
-      </div> : <span className="text-xs text-muted">{actions.length} 个节点</span>}
+      </div> : <span className="text-xs tabular-nums text-muted">{actions.length} 条观点 · {layout.references.length} 条引用</span>}
       <div className="action-graph-zoom-controls">
         <button className="action-graph-icon-button" type="button" title="缩小画布" disabled={zoom <= GRAPH_ZOOM.min} onClick={() => changeZoom(-1)}><Minus size={14} /></button>
         <output className="action-graph-zoom-value">{Math.round(zoom * 100)}%</output>
@@ -226,19 +249,15 @@ export function ActionGraph({ actions, highlightedPath, users, selectedId, selec
           <GraphBackground preferences={background} />
           {/* Cytoscape 会注入 relative 定位，这里显式保持画布绝对定位，避免改变容器布局。 */}
           <div className="action-graph-surface" style={{ position: 'absolute' }} ref={container} />
-        <div className="action-graph-targets" ref={targets} style={{ width: GRAPH_WIDTH, height: layout.height }}>
-          <svg className="action-graph-edge-targets" width={GRAPH_WIDTH} height={layout.height}>
-            {hitPaths.map((edge) => {
-              const reference = referenceById.get(edge.id)!
-              const label = `节点 ${reference.source.code || reference.source.number} → ${reference.target.code || reference.target.number}，${reference.isCitation ? `引用观点，${reference.stance === 'adopt' ? '认可' : reference.stance === 'doubt' ? '质疑' : '反对'}` : '行动接续'}`
-              return (
-                <path key={edge.id} d={edge.path} tabIndex={0}
-                  onClick={() => selectReference(edge.id)}
-                  onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectReference(edge.id) } }}
-                  onMouseEnter={(event) => showHover('reference', edge.id, event)} onMouseLeave={() => setHover(null)}
-                  onFocus={(event) => showHover('reference', edge.id, event)} onBlur={() => setHover(null)}><title>{label}</title></path>
-              )
-            })}
+        <div className="action-graph-targets" ref={targets} style={{ width: layout.width, height: layout.height }}>
+          <svg className="action-graph-edge-targets" width={layout.width} height={layout.height}>
+            {hitPaths.map((edge) => (
+              <path key={edge.id} d={edge.path} tabIndex={0}
+                onClick={() => selectReference(edge.id)}
+                onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectReference(edge.id) } }}
+                onMouseEnter={(event) => showHover('reference', edge.id, event)} onMouseLeave={() => setHover(null)}
+                onFocus={(event) => showHover('reference', edge.id, event)} onBlur={() => setHover(null)} />
+            ))}
             {satisfiedMarkers.map(({ id, x, y }) => (
               <g key={id} transform={`translate(${x} ${y})`} opacity={outsideEdgeIds.has(id) ? 0.25 : 1} pointerEvents="none">
                 <circle r="8" fill="var(--surface)" stroke="var(--adopt)" strokeWidth="1.5" />
@@ -262,15 +281,17 @@ export function ActionGraph({ actions, highlightedPath, users, selectedId, selec
             const position = layout.positions.get(node.uuid)!
             const author = userById.get(node.authorUuid) ?? node.author
             const authorName = author?.name || node.authorUuid
-            const outside = Boolean(highlightContext && !highlightContext.has(node.uuid) && !activeNodeIds.has(node.uuid))
+            const isListHovered = hoveredNodeUuid === node.uuid
+            const outside = Boolean(highlightContext && !highlightContext.has(node.uuid) && !activeNodeIds.has(node.uuid) && !isListHovered)
             return (
               <ActionGraphNodeButton
                 key={node.uuid}
                 node={node}
                 author={author}
                 authorName={authorName}
-                level={layout.levels.get(node.uuid)}
+                isHub={layout.hubIds.has(node.uuid)}
                 isHighlightTip={highlightTip?.uuid === node.uuid}
+                isListHovered={isListHovered}
                 selected={node.uuid === selectedId && !selectedReferenceUuid}
                 locatePulseSeq={locatePulse?.id === node.uuid ? locatePulse.seq : 0}
                 outside={outside}
@@ -285,7 +306,16 @@ export function ActionGraph({ actions, highlightedPath, users, selectedId, selec
         </div>
         <ActionGraphLegendHover />
       </div>
-      {hover && <GraphTooltip id={tooltipId} hover={hover} node={hoveredNode} reference={hoveredReference} users={userById} levels={layout.levels} />}
+      {hover && (
+        <GraphTooltip
+          id={tooltipId}
+          hover={hover}
+          node={hoveredNode}
+          reference={hoveredReference}
+          users={userById}
+          citedByCount={hoveredNode ? (layout.citedByCounts.get(hoveredNode.uuid) ?? 0) : 0}
+        />
+      )}
     </aside>
   )
 }
@@ -295,8 +325,9 @@ export function ActionGraphNodeButton({
   node,
   author,
   authorName,
-  level,
+  isHub,
   isHighlightTip,
+  isListHovered,
   selected,
   locatePulseSeq = 0,
   outside,
@@ -309,8 +340,9 @@ export function ActionGraphNodeButton({
   node: ActionNode
   author?: UserProfile
   authorName: string
-  level?: number
+  isHub?: boolean
   isHighlightTip?: boolean
+  isListHovered?: boolean
   selected?: boolean
   locatePulseSeq?: number
   outside?: boolean
@@ -325,9 +357,10 @@ export function ActionGraphNodeButton({
       className="action-graph-node-target"
       style={{ left, top }}
       type="button"
-      title={`${authorName} · 节点 ${node.code || node.number}，深度 ${level}${isHighlightTip ? '，已钉住链路' : ''}`}
       data-action-id={node.uuid}
+      data-hub={isHub ? 'true' : undefined}
       data-highlight-tip={isHighlightTip ? 'true' : undefined}
+      data-list-hovered={isListHovered ? 'true' : undefined}
       data-selected={selected ? 'true' : undefined}
       data-outside={outside ? 'true' : undefined}
       onClick={() => onSelect(node.uuid)}
