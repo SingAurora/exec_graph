@@ -1,5 +1,5 @@
 import { createPortal } from 'react-dom'
-import { Link2, Target } from 'lucide-react'
+import { Lightbulb, Link2, Target } from 'lucide-react'
 import type { ActionNode, CitationStance } from '../../../entities/action/model/types'
 import type { ActionReference } from '../../../entities/action/lib/references'
 import { CitationStanceBadge } from '../../../entities/action/ui/CitationStanceBadge'
@@ -93,20 +93,25 @@ export function GraphTooltipCard({ node, reference, users, citedByCount = 0 }: C
             </time>
           )}
         </div>
-        <p className="text-xs leading-5 text-muted">
-          <strong className="font-medium text-ink">{targetAuthor}</strong>
-          {' 引用了 '}
-          <strong className="font-medium text-ink">{sourceAuthor}</strong>
-          {' 的观点'}
-        </p>
         {opinion && (
-          <p className="whitespace-pre-wrap break-words rounded-md bg-soft/75 px-2.5 py-2 text-xs leading-5 text-copy">
-            {opinion}
-          </p>
+          <div className="space-y-1">
+            <p className="text-[11px] font-medium text-muted">引用理由</p>
+            <p className="whitespace-pre-wrap break-words rounded-md bg-soft/75 px-2.5 py-2 text-xs leading-5 text-copy">
+              {opinion}
+            </p>
+          </div>
         )}
-        <div className="space-y-1 border-t border-line/70 pt-2 text-[11px] leading-4 text-muted">
-          <p className="truncate"><span className="text-muted/80">引自：</span><span className="text-copy">{getExpressionTitle(reference.source)}</span></p>
-          <p className="truncate"><span className="text-muted/80">观点：</span><span className="text-copy">{getExpressionTitle(reference.target)}</span></p>
+        <div className="space-y-1.5 border-t border-line/70 pt-2.5 text-[11px] leading-4">
+          <p className="flex min-w-0 items-center gap-1.5">
+            <Lightbulb size={12} className="shrink-0 text-signal" />
+            <span className="shrink-0 text-muted">引用方 · {targetAuthor}：</span>
+            <span className="min-w-0 truncate font-medium text-ink">{getExpressionTitle(reference.target)}</span>
+          </p>
+          <p className="flex min-w-0 items-center gap-1.5">
+            <Link2 size={12} className="shrink-0 text-muted" />
+            <span className="shrink-0 text-muted">被引用 · {sourceAuthor}：</span>
+            <span className="min-w-0 truncate text-copy">{getExpressionTitle(reference.source)}</span>
+          </p>
         </div>
       </div>
     )

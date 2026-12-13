@@ -1,5 +1,5 @@
 import { useMemo, type ReactNode } from 'react'
-import { Link2 } from 'lucide-react'
+import { Lightbulb, Link2 } from 'lucide-react'
 import { useInfiniteList } from '../../../shared/lib/useInfiniteList'
 import type { ActionReference } from '../../../entities/action/lib/references'
 import { getActionExpression } from '../../../entities/action/lib/expressions'
@@ -37,7 +37,7 @@ const stanceBadgeClass = {
   reject: 'border-coral/30 text-coral',
 } as const
 
-/** 引用栏目展示行为记录：首行突出“谁以何态度引用了谁”，下方正文展示附带理由，再以链接图标行展示被引用观点。 */
+/** 引用栏目展示行为记录：首行突出“谁以何态度引用了谁的观点”，下方明确标注理由，并成对列出引用方与被引用观点。 */
 export function CitationList({ references, users, active, infinite = true, searchQuery, filtered = false, showEnd, showNodeCodes = false, showTypeBadge = false, dividers = true, unreadTargetUuids, onExplore, onOpenSource, renderContext, renderTrailing }: Props) {
   const citations = useMemo(() => references.filter((reference) => reference.isCitation), [references])
   const usersById = useMemo(() => new Map(users.map((user) => [user.uuid, user])), [users])
@@ -56,9 +56,10 @@ export function CitationList({ references, users, active, infinite = true, searc
     <div className="min-w-0">
       <section className={dividers ? 'divide-y divide-line/60' : undefined}>
         {(infinite ? citations.slice(0, visibleCount) : citations).map((reference) => {
-          const sourceAuthor = usersById.get(reference.source.authorUuid)
-          const targetAuthor = usersById.get(reference.target.authorUuid)
+          const sourceAuthor = usersById.get(reference.source.authorUuid) ?? reference.source.author
+          const targetAuthor = usersById.get(reference.target.authorUuid) ?? reference.target.author
           const sourceAuthorName = sourceAuthor?.name ?? reference.source.authorUuid
+          const targetAuthorName = targetAuthor?.name ?? reference.target.authorUuid
           const sourceTitle = reference.source.expressionTitle?.trim() || ''
           const rawSnapshot = reference.snapshot?.trim()
             ? reference.snapshot
@@ -66,12 +67,15 @@ export function CitationList({ references, users, active, infinite = true, searc
           const summary = getMarkdownSummary(rawSnapshot)
           const opinion = reference.opinion?.trim() || ''
           const sourceText = sourceTitle || summary
+          const targetTitle = reference.target.expressionTitle?.trim() || ''
+          const targetFallback = getMarkdownSummary(reference.target.expressionMarkdown ?? reference.target.markdown)
+          const targetText = targetTitle || targetFallback
           return (
             <article className={`group relative isolate min-w-0 ${dividers ? 'py-4' : 'px-1 py-3.5'}`} key={reference.uuid} data-reference-id={reference.uuid}>
               <button
                 className={`absolute z-0 w-full cursor-pointer rounded-lg border-0 bg-transparent p-0 text-left focus-visible:outline-2 focus-visible:outline-signal ${dividers ? 'inset-x-0 inset-y-1 focus-visible:-outline-offset-2' : 'inset-0 focus-visible:outline-offset-2'}`}
                 type="button"
-                title="查看引用详情"
+                title="查看引用方观点"
                 onClick={() => onExplore(reference)}
               />
               <div className="pointer-events-none relative">
@@ -84,30 +88,55 @@ export function CitationList({ references, users, active, infinite = true, searc
                     <ProfilePreview profile={sourceAuthor} userUuid={reference.source.authorUuid} className="pointer-events-auto relative z-10 inline-flex max-w-full items-center rounded-sm text-copy hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal">
                       <span className="truncate font-medium">{sourceAuthorName}</span>
                     </ProfilePreview>
+                    <span className="shrink-0 text-muted">的观点</span>
                   </div>
                   {renderTrailing && <div className="pointer-events-auto relative z-10 ml-auto shrink-0">{renderTrailing(reference)}</div>}
                 </div>
                 {opinion && (
-                  <p className="mt-2 line-clamp-2 whitespace-pre-wrap text-sm leading-[1.75] text-copy transition-colors group-hover:text-ink">
-                    {opinion}
-                  </p>
+                  <div className="mt-2 flex items-start gap-2">
+                    <span className="mt-0.5 inline-flex shrink-0 items-center rounded border border-line/80 bg-soft/80 px-1.5 py-0.5 text-[11px] font-medium leading-4 text-muted">
+                      理由
+                    </span>
+                    <p className="min-w-0 flex-1 line-clamp-2 whitespace-pre-wrap text-sm leading-[1.75] text-copy transition-colors group-hover:text-ink">
+                      {opinion}
+                    </p>
+                  </div>
                 )}
-                {sourceText && (
-                  <div className="mt-2 flex min-w-0 items-center gap-1.5 text-[13px] leading-5">
-                    <Link2 size={13} className="shrink-0 text-muted" />
-                    {onOpenSource ? (
-                      <button
-                        type="button"
-                        onClick={() => onOpenSource(reference)}
-                        title={`查看被引用观点：${sourceTitle || sourceText}`}
-                        className={`pointer-events-auto relative z-10 min-w-0 cursor-pointer truncate rounded-sm border-0 bg-transparent p-0 text-left transition-colors hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal ${sourceTitle ? 'font-medium text-ink' : 'text-copy'}`}
-                      >
-                        {sourceText}
-                      </button>
-                    ) : (
-                      <span className={`min-w-0 truncate transition-colors group-hover:text-signal ${sourceTitle ? 'font-medium text-ink' : 'text-copy'}`}>
-                        {sourceText}
-                      </span>
+                {(targetText || sourceText) && (
+                  <div className="mt-2.5 space-y-1.5 text-[13px] leading-5">
+                    {targetText && (
+                      <div className="flex min-w-0 items-center gap-1.5">
+                        <Lightbulb size={13} className="shrink-0 text-signal" />
+                        <span className="shrink-0 text-xs text-muted">引用方 · {targetAuthorName}：</span>
+                        <button
+                          type="button"
+                          onClick={() => onExplore(reference)}
+                          title={`查看引用方观点：${targetTitle || targetText}`}
+                          className={`pointer-events-auto relative z-10 min-w-0 cursor-pointer truncate rounded-sm border-0 bg-transparent p-0 text-left transition-colors hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal ${targetTitle ? 'font-medium text-ink' : 'text-copy'}`}
+                        >
+                          {targetText}
+                        </button>
+                      </div>
+                    )}
+                    {sourceText && (
+                      <div className="flex min-w-0 items-center gap-1.5">
+                        <Link2 size={13} className="shrink-0 text-muted" />
+                        <span className="shrink-0 text-xs text-muted">被引用 · {sourceAuthorName}：</span>
+                        {onOpenSource ? (
+                          <button
+                            type="button"
+                            onClick={() => onOpenSource(reference)}
+                            title={`查看被引用观点：${sourceTitle || sourceText}`}
+                            className={`pointer-events-auto relative z-10 min-w-0 cursor-pointer truncate rounded-sm border-0 bg-transparent p-0 text-left transition-colors hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal ${sourceTitle ? 'font-medium text-ink' : 'text-copy'}`}
+                          >
+                            {sourceText}
+                          </button>
+                        ) : (
+                          <span className={`min-w-0 truncate transition-colors group-hover:text-signal ${sourceTitle ? 'font-medium text-ink' : 'text-copy'}`}>
+                            {sourceText}
+                          </span>
+                        )}
+                      </div>
                     )}
                   </div>
                 )}
