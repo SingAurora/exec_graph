@@ -160,10 +160,12 @@
   .record-markdown { color: var(--ink); font-size: 14px; line-height: 1.85; overflow-wrap: break-word; }
   .record-markdown > :first-child { margin-top: 0; }
   .record-markdown > :last-child { margin-bottom: 0; }
-  .record-markdown h1 { margin: 0 0 18px; color: var(--ink); font-size: 24px; line-height: 1.35; font-weight: 600; letter-spacing: -.03em; }
-  .record-markdown h2 { margin: 26px 0 8px; color: var(--ink); font-size: 16px; line-height: 1.5; font-weight: 600; }
-  .record-markdown h3 { margin: 22px 0 8px; color: var(--ink); font-size: 15px; line-height: 1.6; font-weight: 600; }
-  .record-markdown h4, .record-markdown h5, .record-markdown h6 { margin: 16px 0 6px; color: var(--ink); font-size: 14px; line-height: 1.6; font-weight: 600; }
+  .record-markdown h1 { margin: 28px 0 12px; color: var(--ink); font-size: 20px; line-height: 1.4; font-weight: 700; letter-spacing: -.02em; }
+  .record-markdown h2 { margin: 26px 0 10px; padding-bottom: 6px; border-bottom: 1px solid color-mix(in srgb, var(--line) 65%, transparent); color: var(--ink); font-size: 18px; line-height: 1.45; font-weight: 600; letter-spacing: -.015em; }
+  .record-markdown h3 { margin: 22px 0 8px; color: var(--ink); font-size: 16px; line-height: 1.55; font-weight: 600; }
+  .record-markdown h4 { margin: 18px 0 6px; color: var(--ink); font-size: 15px; line-height: 1.6; font-weight: 600; }
+  .record-markdown h5 { margin: 16px 0 6px; color: var(--copy); font-size: 14px; line-height: 1.6; font-weight: 600; }
+  .record-markdown h6 { margin: 14px 0 4px; color: var(--muted); font-size: 13px; line-height: 1.6; font-weight: 600; }
   .record-markdown p { margin: 10px 0 0; }
   .record-markdown a { color: var(--signal); text-decoration: underline; text-underline-offset: 2px; }
   .record-markdown a:hover { color: var(--signal-dark); }
