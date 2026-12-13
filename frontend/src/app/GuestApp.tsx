@@ -120,7 +120,7 @@ export function GuestApp({ remoteFeed = false }: GuestAppProps) {
           </>
         ) : isActionRoute ? (
           <>
-            <div className="absolute -left-[38px] top-[30px] z-10">
+            <div className="absolute -left-[42px] top-[30px] z-10">
               <BackButton
                 label={actionFromUser ? '返回主页' : '返回发现'}
                 onBack={() => {
@@ -137,6 +137,7 @@ export function GuestApp({ remoteFeed = false }: GuestAppProps) {
                 else navigate('home')
               }}
               onOpenGraph={openGraph}
+              onOpenExpression={(targetGraphUuid, expressionUuid) => openNode({ graphUuid: targetGraphUuid, uuid: expressionUuid }, 'expression')}
             />
           </>
         ) : isProblemRoute ? (

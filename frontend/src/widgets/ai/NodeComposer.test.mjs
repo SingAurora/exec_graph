@@ -4,6 +4,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { ToastProvider } from '../../shared/ui/toast/Toast.tsx'
 import { ACTION_CONTENT_LIMIT, ACTION_IMAGE_LIMIT } from '../../entities/action/model/limits.ts'
+import { personalActionKeys } from '../../entities/personal-action/api/personal-actions.ts'
 import { ActionEditor } from './ActionEditor.tsx'
 import { ActionMarkdownEditor } from './ActionMarkdownEditor.tsx'
 import { PersonalActionComposer } from './PersonalActionComposer.tsx'
@@ -317,6 +318,39 @@ describe('direct node composer & markdown workbench', () => {
     expect(textareaPos).toBeGreaterThan(titleInputPos)
     expect(html).toContain('flex min-h-0 flex-1 flex-col')
     expect(html).not.toContain('max-h-[680px]')
+
+    // 编辑模式复用同一写作页：标题变为「编辑行动」，预填内容，返回指向行动详情
+    client.setQueryData(personalActionKeys.detail('act-edit-1'), {
+      uuid: 'act-edit-1',
+      authorUuid: 'me',
+      title: '原有行动标题',
+      markdown: '原有行动正文',
+      images: [],
+      expressionCount: 0,
+      version: 2,
+      createdAt: '2026-10-01T10:00:00+08:00',
+      updatedAt: '2026-10-01T10:00:00+08:00',
+    })
+    const editHtml = renderToStaticMarkup(
+      createElement(
+        QueryClientProvider,
+        { client },
+        createElement(
+          ToastProvider,
+          null,
+          createElement(PersonalActionComposer, {
+            actionUuid: 'act-edit-1',
+            onBack() {},
+            onCreated() {},
+          }),
+        ),
+      ),
+    )
+    expect(editHtml).toContain('编辑行动')
+    expect(editHtml).toContain('title="返回行动详情"')
+    expect(editHtml).toContain('value="原有行动标题"')
+    expect(editHtml).toContain('原有行动正文')
+    expect(editHtml).toMatch(/<button class="primary-button" type="submit" disabled=""[^>]*>.*?保存行动<\/button>/)
   })
 
   test('inline upload placeholders survive concurrent edits, swap in place without disrupting cursor, and clean up on failure', () => {

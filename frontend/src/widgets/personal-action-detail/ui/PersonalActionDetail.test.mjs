@@ -56,7 +56,7 @@ describe('PersonalActionList and PersonalActionDetail', () => {
     expect(html).not.toContain('>删除<')
   })
 
-  test('PersonalActionDetail renders preview/edit tabs defaulting to preview with save hidden until modified', () => {
+  test('PersonalActionDetail renders clean reader layout with edit/delete actions and clickable linked expression cards', () => {
     const client = new QueryClient()
     client.setQueryData(personalActionKeys.detail(sampleAction.uuid), sampleAction)
 
@@ -71,7 +71,9 @@ describe('PersonalActionList and PersonalActionDetail', () => {
             actionUuid: sampleAction.uuid,
             currentUserUuid: 'user-qiao',
             onBack() {},
+            onEdit() {},
             onOpenGraph() {},
+            onOpenExpression() {},
           }),
         ),
       ),
@@ -79,25 +81,27 @@ describe('PersonalActionList and PersonalActionDetail', () => {
 
     expect(html).toContain('熟铁锅与不粘锅起沙效率实测')
     expect(html).toContain('厚底不粘锅 6 分钟稳定出沙')
-    expect(html).toContain('以此行动为依据的观点（1）')
+    expect(html).toContain('支撑的观点')
+    expect(html).toContain('1 条')
     expect(html).toContain('决定汤底浓稠且不糊锅的关键')
+    expect(html).toContain('title="查看观点：决定汤底浓稠且不糊锅的关键"')
     expect(html).toContain('一锅番茄面的复盘与引用')
-    expect(html).toContain('data-active="true"')
-    expect(html).toContain('预览')
     expect(html).toContain('编辑')
     expect(html).toContain('删除')
+    expect(html).not.toContain('以此行动为依据的观点')
+    expect(html).not.toContain('支撑 2 条观点')
     expect(html).not.toContain('<textarea')
-    expect(html).not.toContain('>保存<')
     const articleHtml = html.match(/<article[\s\S]*?<\/article>/)?.[0] ?? ''
     expect(articleHtml).toContain('熟铁锅与不粘锅起沙效率实测')
     expect(articleHtml).not.toContain('aria-')
   })
 
-  test('PersonalActionDetail hides editor tabs and delete controls for non-authors', () => {
+  test('PersonalActionDetail hides edit/delete controls and empty linked expressions section for non-authors', () => {
+    const emptyLinkedAction = { ...sampleAction, expressionCount: 0, linkedExpressions: [] }
     const client = new QueryClient()
-    client.setQueryData(personalActionKeys.detail(sampleAction.uuid), sampleAction)
+    client.setQueryData(personalActionKeys.detail(emptyLinkedAction.uuid), emptyLinkedAction)
 
-    const html = renderToStaticMarkup(
+    const visitorHtml = renderToStaticMarkup(
       createElement(
         ToastProvider,
         null,
@@ -105,19 +109,43 @@ describe('PersonalActionList and PersonalActionDetail', () => {
           QueryClientProvider,
           { client },
           createElement(PersonalActionDetail, {
-            actionUuid: sampleAction.uuid,
+            actionUuid: emptyLinkedAction.uuid,
             currentUserUuid: 'user-other',
             onBack() {},
+            onEdit() {},
             onOpenGraph() {},
+            onOpenExpression() {},
           }),
         ),
       ),
     )
 
-    expect(html).toContain('熟铁锅与不粘锅起沙效率实测')
-    expect(html).toContain('以此行动为依据的观点（1）')
-    expect(html).not.toContain('预览')
-    expect(html).not.toContain('编辑')
-    expect(html).not.toContain('删除')
+    expect(visitorHtml).toContain('熟铁锅与不粘锅起沙效率实测')
+    expect(visitorHtml).not.toContain('编辑')
+    expect(visitorHtml).not.toContain('删除')
+    expect(visitorHtml).not.toContain('支撑的观点')
+    expect(visitorHtml).not.toContain('data-linked-expressions')
+
+    const ownerEmptyHtml = renderToStaticMarkup(
+      createElement(
+        ToastProvider,
+        null,
+        createElement(
+          QueryClientProvider,
+          { client },
+          createElement(PersonalActionDetail, {
+            actionUuid: emptyLinkedAction.uuid,
+            currentUserUuid: 'user-qiao',
+            onBack() {},
+            onEdit() {},
+            onOpenGraph() {},
+            onOpenExpression() {},
+          }),
+        ),
+      ),
+    )
+
+    expect(ownerEmptyHtml).toContain('支撑的观点')
+    expect(ownerEmptyHtml).toContain('写观点时选用这条行动作为依据，关联观点会出现在这里。')
   })
 })

@@ -348,9 +348,21 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
   const profileReturn = profileReturnGraph ? () => openGraph(profileReturnGraph) : () => navigate(profileBackHash)
   const viewingOwnProfile = route === 'profile' && query.get('userUuid') === profile.uuid
   const personalAreaActive = route === 'my' || route === 'profile'
-  const personalActionUuid = route === 'action' ? (query.get('actionUuid') ?? '') : ''
-  const personalActionFromMy = route === 'action' && query.get('from') === 'my'
-  const personalActionFromUser = route === 'action' ? (query.get('fromUser') ?? '') : ''
+  const personalActionUuid = (route === 'action' || route === 'action-edit') ? (query.get('actionUuid') ?? '') : ''
+  const personalActionFromMy = (route === 'action' || route === 'action-edit') && query.get('from') === 'my'
+  const personalActionFromUser = (route === 'action' || route === 'action-edit') ? (query.get('fromUser') ?? '') : ''
+  const personalActionDetailHash = (uuid: string) => {
+    const params = new URLSearchParams({ actionUuid: uuid })
+    if (personalActionFromMy) params.set('from', 'my')
+    else if (personalActionFromUser) params.set('fromUser', personalActionFromUser)
+    return 'action?' + params.toString()
+  }
+  const openPersonalActionEdit = (uuid: string) => {
+    const params = new URLSearchParams({ actionUuid: uuid })
+    if (personalActionFromMy) params.set('from', 'my')
+    else if (personalActionFromUser) params.set('fromUser', personalActionFromUser)
+    navigate('action-edit?' + params.toString())
+  }
   const personalActionReturn = () => {
     if (personalActionFromMy) {
       navigate('my')
@@ -549,13 +561,31 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
           }}
         />
       )}
+      {route === 'action-edit' && (
+        personalActionUuid ? (
+          <PersonalActionCreatePage
+            actionUuid={personalActionUuid}
+            onBack={() => navigate(personalActionDetailHash(personalActionUuid))}
+            onCreated={(saved) => {
+              navigate(personalActionDetailHash(saved.uuid))
+            }}
+          />
+        ) : (
+          <div className="empty-state">
+            <p>请选择具体的行动记录进行编辑</p>
+            <a className="quiet-button" href="#my">返回我的</a>
+          </div>
+        )
+      )}
       {route === 'action' && (
         personalActionUuid ? (
           <PersonalActionPage
             actionUuid={personalActionUuid}
             currentUserUuid={profile.uuid}
             onBack={personalActionReturn}
+            onEdit={openPersonalActionEdit}
             onOpenGraph={openGraph}
+            onOpenExpression={(targetGraphUuid, expressionUuid) => openNode({ graphUuid: targetGraphUuid, uuid: expressionUuid }, 'expression')}
           />
         ) : (
           <div className="empty-state">
