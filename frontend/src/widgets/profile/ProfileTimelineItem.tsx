@@ -70,7 +70,7 @@ export function ProfileTimelineItem({
       </time>
 
       {/* 中间进度轴节点圆点 */}
-      <span className="profile-timeline-dot absolute left-[88px] top-2.5 z-10 flex size-6 items-center justify-center rounded-full border border-signal/25 bg-surface text-signal transition-all duration-200 group-hover:scale-110 group-hover:border-signal group-hover:bg-signal group-hover:text-on-signal group-hover:shadow-[0_0_0_4px_var(--signal-soft)] max-[640px]:left-0">
+      <span className="profile-timeline-dot absolute left-[88px] top-2.5 z-10 flex size-6 items-center justify-center rounded-full border border-signal/25 bg-surface text-signal group-hover:border-signal group-hover:bg-signal group-hover:text-on-signal group-hover:shadow-[0_0_0_5px_var(--signal-soft)] max-[640px]:left-0">
         {first && (
           <span className="profile-timeline-pulse pointer-events-none absolute inset-0 rounded-full border border-signal/60" />
         )}
@@ -78,7 +78,7 @@ export function ProfileTimelineItem({
       </span>
 
       {/* 右侧行动卡片 */}
-      <div className="profile-timeline-card relative rounded-lg px-3 py-2 transition-all duration-200 ease-out group-hover:translate-x-[3px] group-hover:bg-soft/65">
+      <div className="profile-timeline-card relative rounded-lg border border-transparent px-3 py-2 group-hover:border-signal/20 group-hover:bg-signal-soft/40">
         <button
           className="absolute inset-0 z-0 cursor-pointer rounded-lg border-0 bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
           type="button"

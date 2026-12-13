@@ -127,13 +127,13 @@ export function ProfileHome({ userUuid, self = false, actions, graphs = [], acti
       </div>
       <div
         ref={timelineRef}
-        className="max-h-[420px] overflow-y-auto overscroll-contain rounded-lg border border-line thin-scroll px-4 py-4 [scrollbar-gutter:stable]"
+        className="max-h-[420px] overflow-y-auto overscroll-contain rounded-lg border border-line overflow-x-hidden thin-scroll px-4 py-4 [scrollbar-gutter:stable]"
         tabIndex={0}
         onScroll={handleScroll}
       >
         {!activity.length && <ListEmptyState compact />}
         {activity.length > 0 && (
-          <div className="relative">
+          <div className="profile-timeline-list relative pr-3">
             {visibleActivity.length > 1 && (
               <>
                 <span className="pointer-events-none absolute bottom-5 left-[99px] top-5 w-px bg-line/80 max-[640px]:left-[11px]" />

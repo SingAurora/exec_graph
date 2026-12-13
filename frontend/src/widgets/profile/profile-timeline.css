@@ -1,7 +1,64 @@
-/* 个人主页时间线动效：进度流光轴、最新足迹呼吸环与条目交错入场；尊重系统减弱动态偏好。 */
+/* 个人主页时间线动效：进度流光轴、最新足迹呼吸环、条目交错入场与三点联动悬浮放大；尊重系统减弱动态偏好。 */
 .profile-timeline-spine {
   transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
+}
+
+.profile-timeline-item {
+  transition: opacity 200ms ease-out;
+}
+
+.profile-timeline-item:hover,
+.profile-timeline-item:focus-within {
+  z-index: 20;
+}
+
+.profile-timeline-list:has(.profile-timeline-item:hover) .profile-timeline-item:not(:hover) {
+  opacity: 0.68;
+}
+
+.profile-timeline-date {
+  transform-origin: right center;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), color 200ms ease-out;
+}
+
+.profile-timeline-dot {
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 200ms ease-out,
+    border-color 200ms ease-out,
+    color 200ms ease-out,
+    box-shadow 220ms ease-out;
+}
+
+.profile-timeline-card {
+  transform-origin: left center;
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 200ms ease-out,
+    border-color 200ms ease-out,
+    box-shadow 220ms ease-out;
+  will-change: transform;
+}
+
+.profile-timeline-item:hover .profile-timeline-date {
+  transform: scale(1.1);
+}
+
+.profile-timeline-item:hover .profile-timeline-dot {
+  transform: scale(1.24);
+}
+
+.profile-timeline-item:hover .profile-timeline-card {
+  transform: translate3d(4px, -1px, 0) scale(1.028);
+  box-shadow:
+    0 8px 20px -10px color-mix(in srgb, var(--signal) 34%, transparent),
+    0 2px 6px -2px rgba(15, 23, 42, 0.06);
+}
+
+.profile-timeline-item:active .profile-timeline-card {
+  transform: translate3d(2px, 0, 0) scale(1.01);
+  transition-duration: 100ms;
 }
 
 @keyframes profile-timeline-pulse {
@@ -53,18 +110,28 @@
 
 .profile-timeline-item[data-reveal="visible"] .profile-timeline-date,
 .profile-timeline-item[data-reveal="visible"] .profile-timeline-card {
-  animation: profile-timeline-card-in 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: profile-timeline-card-in 380ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
   animation-delay: var(--timeline-delay, 0ms);
 }
 
 .profile-timeline-item[data-reveal="visible"] .profile-timeline-dot {
-  animation: profile-timeline-dot-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: profile-timeline-dot-in 320ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
   animation-delay: var(--timeline-delay, 0ms);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .profile-timeline-spine {
+  .profile-timeline-spine,
+  .profile-timeline-item,
+  .profile-timeline-date,
+  .profile-timeline-dot,
+  .profile-timeline-card {
     transition: none;
+  }
+  .profile-timeline-item:hover .profile-timeline-date,
+  .profile-timeline-item:hover .profile-timeline-dot,
+  .profile-timeline-item:hover .profile-timeline-card,
+  .profile-timeline-item:active .profile-timeline-card {
+    transform: none;
   }
   .profile-timeline-pulse {
     animation: none;
