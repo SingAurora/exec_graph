@@ -448,7 +448,7 @@ export function PersonalActionMarkdownBox({
             onChange={(event) => setMarkdown(event.target.value)}
             onKeyDown={handleTextareaKeyDown}
             onPaste={handleTextareaPaste}
-            placeholder="记录真实做过的事情、过程与数据，支持 Markdown 与图片上传…"
+            placeholder="写下这次行动的过程、观察与结果…"
           />
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line/70 bg-paper/50 px-4 py-2 text-[11px] text-muted">
             <span>{dragging ? '松开鼠标即可上传图片并插入正文' : `支持直接粘贴截图、拖拽图片或点击工具栏图片按钮上传（最多 ${ACTION_IMAGE_LIMIT} 张）`}</span>

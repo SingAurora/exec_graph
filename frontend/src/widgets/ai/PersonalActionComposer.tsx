@@ -73,7 +73,7 @@ export function PersonalActionComposer({ onBack, onCreated }: Props) {
       defaultView="edit"
       allowSplit={false}
       compactToolbar
-      placeholder="记录过程、观察与结果（支持 Markdown）…"
+      placeholder="写下这次行动的过程、观察与结果…"
       submitLabel="发布行动"
       submittingLabel="发布中…"
       submitDisabled={!trimmedTitle}
