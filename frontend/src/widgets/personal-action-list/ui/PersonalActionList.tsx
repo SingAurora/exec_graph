@@ -9,6 +9,7 @@ import { EmptyState } from '../../../shared/ui/empty-state/EmptyState'
 import { HighlightedText } from '../../../shared/ui/HighlightedText'
 import { ListEnd } from '../../../shared/ui/ListEnd'
 import { RecordThumbnails } from '../../../shared/ui/RecordThumbnails'
+import { Tooltip } from '../../../shared/ui/tooltip/Tooltip'
 
 type Props = {
   items: PersonalActionView[]
@@ -77,24 +78,29 @@ export function PersonalActionList({
                 className="absolute inset-x-0 inset-y-1 z-0 w-full cursor-pointer rounded-lg border-0 bg-transparent p-0 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-signal"
               />
               <div className="pointer-events-none relative">
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs leading-5 text-muted">
-                  <time className="pointer-events-auto relative z-10 cursor-text" dateTime={action.createdAt} title={formatFullPublicationTime(action.createdAt)}>
-                    {formatPublicationTime(action.createdAt)}
-                  </time>
-                  <span className="pointer-events-auto relative z-10 inline-flex items-center gap-1 tabular-nums" title={`被 ${action.expressionCount} 条观点用作依据`}>
-                    <Lightbulb size={12} />
-                    支撑 {action.expressionCount} 条观点
-                  </span>
-                </div>
                 {action.title && (
-                  <h3 className="mt-2 truncate text-base font-semibold leading-6 text-ink transition-colors group-hover:text-signal">
+                  <h3 className="truncate text-base font-semibold leading-6 text-ink transition-colors group-hover:text-signal">
                     <HighlightedText text={action.title} query={searchQuery} />
                   </h3>
                 )}
-                <p className={`${action.title ? 'mt-1.5' : 'mt-2'} line-clamp-3 text-sm leading-[1.8] text-copy`}>
+                <p className={`${action.title ? 'mt-1.5' : ''} line-clamp-3 text-sm leading-[1.8] text-copy`}>
                   <HighlightedText text={excerpt} query={searchQuery} />
                 </p>
                 <RecordThumbnails images={action.images} />
+                <footer className="mt-2.5 flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs leading-5 text-muted">
+                  <time className="pointer-events-auto relative z-10 cursor-text" dateTime={action.createdAt} title={formatFullPublicationTime(action.createdAt)}>
+                    {formatPublicationTime(action.createdAt)}
+                  </time>
+                  <Tooltip content={`被 ${action.expressionCount} 条观点用作依据`}>
+                    <span
+                      className="pointer-events-auto relative z-10 inline-flex items-center gap-1 whitespace-nowrap tabular-nums"
+                      data-tooltip={`被 ${action.expressionCount} 条观点用作依据`}
+                    >
+                      <Lightbulb size={12} />
+                      支撑 {action.expressionCount} 条观点
+                    </span>
+                  </Tooltip>
+                </footer>
               </div>
             </article>
           )
