@@ -74,6 +74,25 @@ const structureTailGroup: FormatActionItem[] = [
   { action: 'divider', label: '分割线', icon: Minus },
 ]
 
+const compactActionBeforeImageGroups: FormatActionItem[][] = [
+  [
+    { action: 'heading', label: '二级标题', icon: Heading2 },
+    { action: 'bold', label: '加粗 (Ctrl/⌘+B)', icon: Bold },
+    { action: 'italic', label: '斜体 (Ctrl/⌘+I)', icon: Italic },
+  ],
+  [
+    { action: 'list', label: '无序列表', icon: List },
+    { action: 'ordered-list', label: '有序列表', icon: ListOrdered },
+    { action: 'task-list', label: '任务列表', icon: ListTodo },
+    { action: 'quote', label: '引用', icon: Quote },
+  ],
+]
+
+const compactCodeActionGroup: FormatActionItem[] = [
+  { action: 'code-block', label: '代码块', icon: SquareCode },
+  { action: 'link', label: '链接 (Ctrl/⌘+K)', icon: Link2 },
+]
+
 const shortcutActionMap: Record<string, MarkdownFormatAction> = {
   b: 'bold',
   i: 'italic',
@@ -111,10 +130,13 @@ export type ActionMarkdownEditorProps = {
   title: string
   badge?: string
   contextBar?: ReactNode
+  documentHeader?: ReactNode
   initialMarkdown?: string
   initialImages?: PostImage[]
   draftScope?: DraftScope
   defaultView?: ActionEditorView
+  allowSplit?: boolean
+  compactToolbar?: boolean
   placeholder: string
   submitLabel: string
   submittingLabel?: string
@@ -131,10 +153,13 @@ export function ActionMarkdownEditor({
   title,
   badge,
   contextBar,
+  documentHeader,
   initialMarkdown = '',
   initialImages = emptyImages,
   draftScope,
   defaultView = 'edit',
+  allowSplit = true,
+  compactToolbar = false,
   placeholder,
   submitLabel,
   submittingLabel = '提交中…',
@@ -297,6 +322,11 @@ export function ActionMarkdownEditor({
 
   const handleTextareaKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (!(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey) return
+    if (event.key === 'Enter') {
+      event.preventDefault()
+      event.currentTarget.form?.requestSubmit()
+      return
+    }
     const action = shortcutActionMap[event.key.toLowerCase()]
     if (!action) return
     event.preventDefault()
@@ -378,6 +408,10 @@ export function ActionMarkdownEditor({
     </>
   )
 
+  const activeBeforeImageGroups = compactToolbar ? compactActionBeforeImageGroups : formatActionBeforeImageGroups
+  const activeCodeGroup = compactToolbar ? compactCodeActionGroup : codeActionGroup
+  const activeViewOptions = allowSplit ? viewOptions : viewOptions.filter((option) => !option.splitOnly)
+
   return (
     <section className="w-full pb-12">
       <form className="grid gap-4" onSubmit={submit}>
@@ -412,18 +446,19 @@ export function ActionMarkdownEditor({
           onDragOver={handleDragOver}
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}
-          className="overflow-hidden rounded-xl border border-line bg-surface transition-colors data-[dragging=true]:border-dashed data-[dragging=true]:border-signal"
+          className="overflow-hidden rounded-xl border border-line bg-surface transition-colors focus-within:border-signal/45 data-[dragging=true]:border-dashed data-[dragging=true]:border-signal"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-paper/80 px-3 py-2">
+          {documentHeader}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-paper/70 px-3 py-2">
             <div className="flex flex-wrap items-center gap-0.5">
-              {formatActionBeforeImageGroups.map((group, groupIndex) => (
+              {activeBeforeImageGroups.map((group, groupIndex) => (
                 <Fragment key={group[0].action}>
                   {groupIndex > 0 && <span className="mx-1 h-4 w-px bg-line" />}
                   {renderFormatGroup(group)}
                 </Fragment>
               ))}
               <span className="mx-1 h-4 w-px bg-line" />
-              {renderFormatGroup(codeActionGroup)}
+              {renderFormatGroup(activeCodeGroup)}
               <button
                 type="button"
                 title={`上传图片（支持粘贴截图或拖拽，最多 ${ACTION_IMAGE_LIMIT} 张）`}
@@ -433,7 +468,7 @@ export function ActionMarkdownEditor({
               >
                 <ImagePlus size={15} />
               </button>
-              {renderFormatGroup(structureTailGroup)}
+              {!compactToolbar && renderFormatGroup(structureTailGroup)}
               <input
                 ref={imageInputRef}
                 className="sr-only"
@@ -451,7 +486,7 @@ export function ActionMarkdownEditor({
             </div>
             <div className="flex items-center gap-3">
               <div className="inline-flex items-center rounded-md border border-line bg-surface p-0.5">
-                {viewOptions.map(({ value, label, icon: Icon, splitOnly }) => (
+                {activeViewOptions.map(({ value, label, icon: Icon, splitOnly }) => (
                   <button
                     key={value}
                     type="button"
@@ -497,13 +532,14 @@ export function ActionMarkdownEditor({
                 {markdown.trim() ? (
                   <MarkdownContent markdown={markdown} images={previewImages} localImageUrls={localImageUrls} privateMedia />
                 ) : (
-                  <p className="py-4 text-sm leading-7 text-muted">暂无正文，切换到编辑或分栏开始写作。</p>
+                  <p className="py-4 text-sm leading-7 text-muted">暂无正文，切换到编辑开始写作。</p>
                 )}
               </div>
             )}
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line bg-paper/60 px-4 py-2 text-[11px] text-muted">
-            <span>{dragging ? '松开鼠标即可上传图片并插入正文' : `支持直接粘贴长文与截图、拖拽图片或点击工具栏图片按钮上传（最多 ${ACTION_IMAGE_LIMIT} 张）`}</span>
+            <span>{dragging ? '松开鼠标即可上传图片并插入正文' : `支持粘贴截图或拖拽上传图片（最多 ${ACTION_IMAGE_LIMIT} 张）`}</span>
+            <span className="max-[640px]:hidden">⌘/Ctrl + Enter {submitLabel}</span>
           </div>
         </div>
 

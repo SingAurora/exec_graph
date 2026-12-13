@@ -425,7 +425,7 @@ export function PersonalActionMarkdownBox({
       {tab === 'edit' ? (
         <div className="bg-surface">
           <div className="border-b border-line/60 px-4 py-2.5">
-            <label className="sr-only" htmlFor="personal-action-title-input">行动标题（必填）</label>
+            <label className="sr-only" htmlFor="personal-action-title-input">行动标题</label>
             <input
               id="personal-action-title-input"
               type="text"
@@ -434,7 +434,7 @@ export function PersonalActionMarkdownBox({
               value={title}
               disabled={saving}
               onChange={(event) => onTitleChange(event.target.value)}
-              placeholder="行动标题（必填）"
+              placeholder="请输入行动标题"
               className="w-full border-0 bg-transparent text-base font-semibold text-ink outline-none placeholder:text-muted/60"
             />
           </div>

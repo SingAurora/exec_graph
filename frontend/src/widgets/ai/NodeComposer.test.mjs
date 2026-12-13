@@ -1,9 +1,12 @@
 import { describe, expect, test } from 'bun:test'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
+import { ToastProvider } from '../../shared/ui/toast/Toast.tsx'
 import { ACTION_CONTENT_LIMIT, ACTION_IMAGE_LIMIT } from '../../entities/action/model/limits.ts'
 import { ActionEditor } from './ActionEditor.tsx'
 import { ActionMarkdownEditor } from './ActionMarkdownEditor.tsx'
+import { PersonalActionComposer } from './PersonalActionComposer.tsx'
 import {
   applyMarkdownFormat,
   applyMarkdownUrlPaste,
@@ -268,5 +271,41 @@ describe('direct node composer & markdown workbench', () => {
     expect(html).toContain('图 1/12')
     expect(html).toContain('仅修改本节点的行动记录，不会改动已发布的观点或他人引用快照')
     expect(html).toMatch(/<button class="primary-button" type="submit" disabled=""[^>]*>.*?保存行动<\/button>/)
+  })
+
+  test('PersonalActionComposer renders unified document card with concise placeholders, compact toolbar, and no split view or library badge', () => {
+    const client = new QueryClient()
+    const html = renderToStaticMarkup(
+      createElement(
+        QueryClientProvider,
+        { client },
+        createElement(
+          ToastProvider,
+          null,
+          createElement(PersonalActionComposer, {
+            onBack() {},
+            onCreated() {},
+          }),
+        ),
+      ),
+    )
+
+    expect(html).toContain('记录行动')
+    expect(html).not.toContain('个人行动库')
+    expect(html).toContain('placeholder="请输入行动标题"')
+    expect(html).not.toContain('例如：')
+    expect(html).not.toContain('行动标题（必填')
+    expect(html).toContain('placeholder="记录过程、观察与结果（支持 Markdown）…"')
+    expect(html).toContain('编辑')
+    expect(html).toContain('预览')
+    expect(html).not.toContain('分栏')
+    expect(html).toContain('⌘/Ctrl + Enter 发布行动')
+    // 标题输入位于同一写作卡片内部、工具栏与正文之前
+    const cardPos = html.indexOf('rounded-xl border border-line bg-surface')
+    const titleInputPos = html.indexOf('id="personal-action-create-title"')
+    const textareaPos = html.indexOf('id="node-action"')
+    expect(cardPos).toBeGreaterThan(-1)
+    expect(titleInputPos).toBeGreaterThan(cardPos)
+    expect(textareaPos).toBeGreaterThan(titleInputPos)
   })
 })

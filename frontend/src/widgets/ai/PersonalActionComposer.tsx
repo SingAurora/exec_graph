@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type KeyboardEvent } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { extractReferencedAssetUuids } from '../../entities/action/lib/action-markdown'
 import {
@@ -9,6 +9,9 @@ import type { PersonalActionImageInput, PersonalActionView } from '../../entitie
 import type { PostImage } from '../../shared/model/content'
 import { useToast } from '../../shared/ui/toast/useToast'
 import { ActionMarkdownEditor } from './ActionMarkdownEditor'
+
+const TITLE_MAX_LENGTH = 120
+const TITLE_COUNTER_THRESHOLD = 80
 
 type Props = {
   onBack: () => void
@@ -32,14 +35,26 @@ function buildCreateImages(markdown: string, previewImages: PostImage[]): Person
   return out
 }
 
-/** 个人行动库新建页面：复用完整 Markdown 写作台（编辑/分栏/预览、标准工具栏、选图/粘贴/拖拽上传图片与字数统计）。 */
+/** 个人行动库新建页面：一体式文档写作卡（标题 + 精简工具栏 + 编辑/预览 + 粘贴/拖拽上传图片与快捷发布）。 */
 export function PersonalActionComposer({ onBack, onCreated }: Props) {
   const queryClient = useQueryClient()
   const { showToast } = useToast()
   const [title, setTitle] = useState('')
   const [titleTouched, setTitleTouched] = useState(false)
   const trimmedTitle = title.trim()
+  const titleLength = [...title].length
   const titleEmptyError = titleTouched && !trimmedTitle
+
+  const handleTitleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key !== 'Enter') return
+    if (event.metaKey || event.ctrlKey) {
+      event.preventDefault()
+      event.currentTarget.form?.requestSubmit()
+      return
+    }
+    event.preventDefault()
+    document.getElementById('node-action')?.focus()
+  }
 
   const createMutation = useMutation({
     mutationFn: (payload: { title: string; markdown: string; images: PersonalActionImageInput[] }) =>
@@ -55,27 +70,36 @@ export function PersonalActionComposer({ onBack, onCreated }: Props) {
   return (
     <ActionMarkdownEditor
       title="记录行动"
-      badge="个人行动库"
       defaultView="edit"
-      placeholder="支持 Markdown 记录真实做过的事、关键变量、耗时与实测结果，写观点时可随时复用为依据。"
+      allowSplit={false}
+      compactToolbar
+      placeholder="记录过程、观察与结果（支持 Markdown）…"
       submitLabel="发布行动"
       submittingLabel="发布中…"
       submitDisabled={!trimmedTitle}
       onBack={onBack}
-      contextBar={(
-        <div className={`rounded-xl border bg-surface px-4 py-2.5 transition-colors ${titleEmptyError ? 'border-coral/70' : 'border-line'}`}>
-          <label className="sr-only" htmlFor="personal-action-create-title">行动标题（必填）</label>
-          <input
-            id="personal-action-create-title"
-            type="text"
-            required
-            maxLength={120}
-            value={title}
-            onChange={(event) => setTitle(event.target.value)}
-            onBlur={() => setTitleTouched(true)}
-            placeholder="行动标题（必填，例如：中小火慢熬番茄对照实验）"
-            className="w-full border-0 bg-transparent text-base font-semibold text-ink outline-none placeholder:font-normal placeholder:text-muted/65"
-          />
+      documentHeader={(
+        <div className="border-b border-line bg-surface px-4 py-3.5">
+          <div className="flex items-center gap-3">
+            <label className="sr-only" htmlFor="personal-action-create-title">行动标题</label>
+            <input
+              id="personal-action-create-title"
+              type="text"
+              required
+              maxLength={TITLE_MAX_LENGTH}
+              value={title}
+              onChange={(event) => setTitle(event.target.value)}
+              onBlur={() => setTitleTouched(true)}
+              onKeyDown={handleTitleKeyDown}
+              placeholder="请输入行动标题"
+              className="min-w-0 flex-1 border-0 bg-transparent text-lg font-semibold leading-7 tracking-[-.015em] text-ink outline-none placeholder:font-normal placeholder:text-muted/60"
+            />
+            {titleLength >= TITLE_COUNTER_THRESHOLD && (
+              <span className={`shrink-0 text-[11px] tabular-nums ${titleLength >= TITLE_MAX_LENGTH ? 'font-medium text-coral' : 'text-muted'}`}>
+                {titleLength}/{TITLE_MAX_LENGTH}
+              </span>
+            )}
+          </div>
           {titleEmptyError && <p className="mt-1 text-xs text-coral">请填写行动标题</p>}
         </div>
       )}

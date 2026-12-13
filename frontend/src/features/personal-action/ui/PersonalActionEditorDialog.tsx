@@ -90,7 +90,7 @@ export function PersonalActionEditorDialog({ open, editing, onOpenChange, onSave
             maxLength={120}
             value={title}
             onChange={(event) => setTitle(event.target.value)}
-            placeholder="例如：中小火慢熬番茄对照实验"
+            placeholder="请输入行动标题"
             className="h-10 rounded-lg border border-line bg-paper px-3 text-sm text-ink outline-none transition focus:border-signal"
           />
         </label>
