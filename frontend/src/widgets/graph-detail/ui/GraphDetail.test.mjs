@@ -350,9 +350,9 @@ describe('GraphDetail split layout (fixed left graph + scrollable right tabs)', 
     expect(continuedExpressionHtml).toContain('表态与说明')
 
     const legendHtml = renderToStaticMarkup(createElement(ActionGraphLegend))
-    expect(legendHtml).toContain('含观点')
-    expect(legendHtml).toContain('fill="var(--surface)"')
-    expect(legendHtml).not.toContain('fill="var(--signal)"')
+    expect(legendHtml).not.toContain('含观点')
+    expect(legendHtml).toContain('引用观点')
+    expect(legendHtml).toContain('节点层级')
   })
 
   test('hides write, create problem, settings, and follow buttons in guest read-only mode', () => {

@@ -57,13 +57,12 @@ describe('ActionGraph node avatar and styles', () => {
     })
   })
 
-  test('renders author avatar image, expression bubble, pinned chain badge, and selection/locate states', () => {
+  test('renders author avatar image, pinned chain badge, and selection/locate states without expression badge', () => {
     const html = renderToStaticMarkup(createElement(ActionGraphNodeButton, {
       node: baseNode,
       author: { uuid: 'user-1', name: '乔', avatar: 'https://example.com/a.png', backgroundImage: '', bio: '', gender: 'unknown' },
       authorName: '乔',
       level: 2,
-      hasExpression: true,
       isHighlightTip: true,
       selected: true,
       locatePulseSeq: 1,
@@ -78,23 +77,20 @@ describe('ActionGraph node avatar and styles', () => {
     expect(html).toContain('<img ')
     expect(html).toContain('src="https://example.com/a.png"')
     expect(html).toContain('rounded-full')
-    expect(html).toContain('data-expression-badge="node-1"')
+    expect(html).not.toContain('data-expression-badge=')
     expect(html).toContain('data-highlight-tip="true"')
     expect(html).toContain('data-highlight-tip-badge="node-1"')
-    expect(html).toContain('fill="var(--surface)"')
-    expect(html).not.toContain('fill="var(--signal)"')
     expect(html).toContain('data-selected="true"')
     expect(html).toContain('data-locate-pulse="node-1"')
-    expect(html).toContain('title="乔 · 节点 A1B2，深度 2，含观点，已钉住链路"')
+    expect(html).toContain('title="乔 · 节点 A1B2，深度 2，已钉住链路"')
   })
 
-  test('falls back to author initial without expression badge and marks outside opacity state', () => {
+  test('falls back to author initial and marks outside opacity state', () => {
     const html = renderToStaticMarkup(createElement(ActionGraphNodeButton, {
       node: baseNode,
       author: { uuid: 'user-1', name: '林深', avatar: '', backgroundImage: '', bio: '', gender: 'unknown' },
       authorName: '林深',
       level: 1,
-      hasExpression: false,
       outside: true,
       left: 80,
       top: 90,

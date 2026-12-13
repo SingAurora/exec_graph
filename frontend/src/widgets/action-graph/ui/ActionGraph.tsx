@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState, type FocusEvent, type MouseEvent, type ReactNode } from 'react'
 import cytoscape, { type Core } from 'cytoscape'
-import { GitBranch, Lightbulb, LocateFixed, Minus, Pin, Plus, Scan, Waypoints, X } from 'lucide-react'
+import { GitBranch, LocateFixed, Minus, Pin, Plus, Scan, Waypoints, X } from 'lucide-react'
 import type { ActionNode } from '../../../entities/action/model/types'
 import { getActionContextIds, getActionParentUuids } from '../../../entities/action/lib/graph'
 import { ActionGraphLegend } from '../../../entities/action/ui/ActionGraphLegend'
@@ -263,7 +263,6 @@ export function ActionGraph({ actions, highlightedPath, users, selectedId, selec
           </svg>
           {[...actions].sort((a, b) => b.number - a.number).map((node) => {
             const position = layout.positions.get(node.uuid)!
-            const hasExpression = Boolean(node.expressionMarkdown?.trim())
             const author = userById.get(node.authorUuid) ?? node.author
             const authorName = author?.name || node.authorUuid
             const outside = Boolean(highlightContext && !highlightContext.has(node.uuid) && !activeNodeIds.has(node.uuid))
@@ -274,7 +273,6 @@ export function ActionGraph({ actions, highlightedPath, users, selectedId, selec
                 author={author}
                 authorName={authorName}
                 level={layout.levels.get(node.uuid)}
-                hasExpression={hasExpression}
                 isHighlightTip={highlightTip?.uuid === node.uuid}
                 selected={node.uuid === selectedId && !selectedReferenceUuid}
                 locatePulseSeq={locatePulse?.id === node.uuid ? locatePulse.seq : 0}
@@ -294,13 +292,12 @@ export function ActionGraph({ actions, highlightedPath, users, selectedId, selec
   )
 }
 
-/** 画布节点交互按钮：居中展示圆形作者头像（无头像时回退昵称首字），右上角按需叠放含表达气泡角标，右下角标出钉住的链路锚点。 */
+/** 画布节点交互按钮：居中展示圆形作者头像（无头像时回退昵称首字），右下角按需标出钉住的链路锚点。 */
 export function ActionGraphNodeButton({
   node,
   author,
   authorName,
   level,
-  hasExpression,
   isHighlightTip,
   selected,
   locatePulseSeq = 0,
@@ -315,7 +312,6 @@ export function ActionGraphNodeButton({
   author?: UserProfile
   authorName: string
   level?: number
-  hasExpression: boolean
   isHighlightTip?: boolean
   selected?: boolean
   locatePulseSeq?: number
@@ -331,7 +327,7 @@ export function ActionGraphNodeButton({
       className="action-graph-node-target"
       style={{ left, top }}
       type="button"
-      title={`${authorName} · 节点 ${node.code || node.number}，深度 ${level}${hasExpression ? '，含观点' : ''}${isHighlightTip ? '，已钉住链路' : ''}`}
+      title={`${authorName} · 节点 ${node.code || node.number}，深度 ${level}${isHighlightTip ? '，已钉住链路' : ''}`}
       data-action-id={node.uuid}
       data-highlight-tip={isHighlightTip ? 'true' : undefined}
       data-selected={selected ? 'true' : undefined}
@@ -346,14 +342,6 @@ export function ActionGraphNodeButton({
         <span key={locatePulseSeq} className="action-graph-locate-pulse" data-locate-pulse={node.uuid} />
       )}
       <Avatar profile={author} label={authorName} size="small" shape="circle" />
-      {hasExpression && (
-        <span
-          className="pointer-events-none absolute -right-0.5 -top-0.5 inline-flex text-copy [filter:drop-shadow(0_0_1.5px_var(--surface))]"
-          data-expression-badge={node.uuid}
-        >
-          <Lightbulb size={14} strokeWidth={2.1} fill="var(--surface)" />
-        </span>
-      )}
       {isHighlightTip && (
         <span
           className="pointer-events-none absolute -bottom-0.5 -right-0.5 inline-flex size-3.5 items-center justify-center rounded-full border border-line bg-surface text-ink shadow-[0_0_0_1px_var(--surface)]"
