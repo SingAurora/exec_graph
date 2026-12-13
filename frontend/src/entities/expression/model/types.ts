@@ -1,3 +1,5 @@
+import type { ProblemKind } from '../../problem/model/types'
+
 export type ExpressionCitationStance = 'adopt' | 'doubt' | 'reject'
 
 export type ExpressionAuthorSummary = {
@@ -8,8 +10,12 @@ export type ExpressionAuthorSummary = {
 
 export type ExpressionProblemTag = {
   uuid: string
+  kind?: ProblemKind
   title: string
   ruleText?: string
+  reviewSummary?: string
+  reviewReasoningMarkdown?: string
+  reviewModel?: string
 }
 
 export type EvidenceActionView = {

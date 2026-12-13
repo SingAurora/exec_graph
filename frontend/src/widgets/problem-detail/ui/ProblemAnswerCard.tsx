@@ -143,9 +143,13 @@ export function ProblemAnswerCard({
             <div className="flex min-w-0 flex-1 items-start gap-1.5">
               <Sparkles size={13} className="mt-0.5 shrink-0 text-signal/80" />
               <span className="shrink-0 font-medium text-copy">{reviewLabel}</span>
-              <span className={`min-w-0 flex-1 text-muted ${reasoningOpen ? '' : 'line-clamp-2'}`}>
+              <p
+                className={`min-w-0 flex-1 text-muted ${reasoningOpen ? '' : 'line-clamp-2'}`}
+                title={summaryText || undefined}
+                data-answer-review-summary
+              >
                 {summaryText || '已通过规则核验'}
-              </span>
+              </p>
             </div>
             {hasDistinctReasoning && (
               <button

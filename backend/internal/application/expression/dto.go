@@ -68,11 +68,15 @@ type AuthorSummary struct {
 	Avatar string `json:"avatar"`
 }
 
-// ProblemTagSummary 表示表达挂接的问题摘要。
+// ProblemTagSummary 表示表达挂接的问题摘要及核验结论。
 type ProblemTagSummary struct {
-	UUID     string `json:"uuid"`
-	Title    string `json:"title"`
-	RuleText string `json:"ruleText,omitempty"`
+	UUID                    string `json:"uuid"`
+	Kind                    string `json:"kind,omitempty"`
+	Title                   string `json:"title"`
+	RuleText                string `json:"ruleText,omitempty"`
+	ReviewSummary           string `json:"reviewSummary,omitempty"`
+	ReviewReasoningMarkdown string `json:"reviewReasoningMarkdown,omitempty"`
+	ReviewModel             string `json:"reviewModel,omitempty"`
 }
 
 // EvidenceActionView 是表达依据的个人行动展示结构（已删除行动不返回）。

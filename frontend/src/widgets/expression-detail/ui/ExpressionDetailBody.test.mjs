@@ -140,11 +140,47 @@ describe('ExpressionDetailBody tabs, trace panel, and left-right AI chat bubbles
     expect(html).toContain('番茄切块大小对出汁的影响')
     expect(html).toContain('被引用 · 林深')
     expect(html).toContain('>理由<')
+    expect(html).toContain('切小块确实出汁快，但火太猛容易糊底。')
+    expect(html).not.toMatch(/line-clamp-2[^>]*>切小块确实出汁快/)
     expect(html).not.toContain('评语：')
     expect(html).toContain('text-warning')
     expect(html).not.toContain('amber-500')
     // citedBy 为空，不渲染「被引用」小节标题
     expect(html).not.toContain('<span>被引用</span>')
+  })
+
+  test('ExpressionDetailBody renders full problem review footnote without 2-line clamping for both discuss and define problems', () => {
+    const discussHtml = renderDetail({
+      ...baseDetail,
+      problem: {
+        uuid: 'prob-discuss',
+        kind: 'discuss',
+        title: '你煮番茄面最推荐的一个提香技巧？',
+        reviewSummary: '基于真实下锅实测，给出了关火前淋香油的时机与口感反馈，完整展示不截断。',
+        reviewReasoningMarkdown: '额外过程文本在交流型中不展开。',
+        reviewModel: 'deepseek-flash',
+      },
+    })
+    expect(discussHtml).toContain('data-expression-problem-review')
+    expect(discussHtml).toContain('规则核验')
+    expect(discussHtml).toContain('基于真实下锅实测，给出了关火前淋香油的时机与口感反馈，完整展示不截断。')
+    expect(discussHtml).not.toMatch(/line-clamp-2[^>]*data-expression-problem-review-summary/)
+    expect(discussHtml).not.toContain('data-expression-problem-review-toggle')
+
+    const defineHtml = renderDetail({
+      ...baseDetail,
+      problem: {
+        uuid: 'prob-define',
+        kind: 'define',
+        title: '如何把番茄面汤底熬浓不糊锅？',
+        reviewSummary: '补齐中小火 6 分钟出沙与厚底不粘锅防糊核心变量，稳定性优于前版。',
+        reviewReasoningMarkdown: '对比前版补充了防糊锅关键约束。',
+        reviewModel: 'deepseek-flash',
+      },
+    })
+    expect(defineHtml).toContain('评优依据')
+    expect(defineHtml).toContain('补齐中小火 6 分钟出沙与厚底不粘锅防糊核心变量，稳定性优于前版。')
+    expect(defineHtml).toContain('data-expression-problem-review-toggle')
   })
 
   test('ExpressionConversationPanel renders author messages as right bubbles and AI replies full-width without bubbles', () => {

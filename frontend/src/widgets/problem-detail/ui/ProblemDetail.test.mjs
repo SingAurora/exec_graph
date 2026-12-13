@@ -157,10 +157,11 @@ describe('graph problem workbench & routing', () => {
     expect(html).toContain('在初版基础上缩短过熟段并增加冰水对照')
     expect(html).toMatch(/class="[^"]*line-clamp-2[^"]*"[^>]*data-answer-citation-opinion/)
     expect(html).not.toContain('>节点 Abc123<')
-    // 底部 AI 评优注脚默认收起，不把详细推理链和模型名直接铺满首屏
+    // 底部 AI 评优注脚默认收起且最多两行截断，不把详细推理链和模型名直接铺满首屏
     expect(html).toContain('data-answer-review-footnote')
     expect(html).toContain('评优依据')
     expect(html).toContain('补充了可复现温控与冰水对比，稳定性优于第 1 代')
+    expect(html).toMatch(/class="[^"]*line-clamp-2[^"]*"[^>]*data-answer-review-summary/)
     expect(html).toContain('data-answer-review-toggle')
     expect(html).toContain('详情')
     expect(html).not.toContain('data-answer-review-detail')
@@ -195,10 +196,11 @@ describe('graph problem workbench & routing', () => {
       nodeTitleByUuid: new Map([['node-1', '第 1 版方法']]),
       onOpenNode() {},
     }))
-    // 交流型问题只展示符合理由，不展开多余的规则核验过程；引用缺 sourceTitle 时用图节点标题兜底
+    // 交流型问题只展示最多两行的符合理由，不展开多余的规则核验过程；引用缺 sourceTitle 时用图节点标题兜底
     expect(discussWithExtraReasoningHtml).toContain('第 1 版方法')
     expect(discussWithExtraReasoningHtml).toContain('规则核验')
     expect(discussWithExtraReasoningHtml).toContain('附带真实下锅实测与半勺用量细节，且补充了减盐副作用控制。')
+    expect(discussWithExtraReasoningHtml).toMatch(/class="[^"]*line-clamp-2[^"]*"[^>]*data-answer-review-summary/)
     expect(discussWithExtraReasoningHtml).not.toContain('评优依据')
     expect(discussWithExtraReasoningHtml).not.toContain('data-answer-review-toggle')
     expect(discussWithExtraReasoningHtml).not.toContain('data-answer-review-detail')

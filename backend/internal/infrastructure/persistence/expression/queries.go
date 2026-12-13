@@ -277,17 +277,22 @@ func (r *Repository) hydrateExpressions(ctx context.Context, rows []model.Expres
 		citeMap[c.UUID] = c.Total
 	}
 	type probRow struct {
-		NodeUUID        string `gorm:"column:node_uuid"`
-		ProblemUUID     string `gorm:"column:problem_uuid"`
-		ProblemTitle    string `gorm:"column:problem_title"`
-		ProblemRuleText string `gorm:"column:problem_rule_text"`
+		NodeUUID                string `gorm:"column:node_uuid"`
+		ProblemUUID             string `gorm:"column:problem_uuid"`
+		ProblemKind             string `gorm:"column:problem_kind"`
+		ProblemTitle            string `gorm:"column:problem_title"`
+		ProblemRuleText         string `gorm:"column:problem_rule_text"`
+		ReviewSummary           string `gorm:"column:review_summary"`
+		ReviewReasoningMarkdown string `gorm:"column:review_reasoning_markdown"`
+		ReviewModel             string `gorm:"column:review_model"`
 	}
 	var probRows []probRow
 	if err := r.db.WithContext(ctx).
 		Table("problem_answers AS pa").
-		Select("pa.node_uuid, p.uuid AS problem_uuid, p.title AS problem_title, p.rule_text AS problem_rule_text").
+		Select("pa.node_uuid, p.uuid AS problem_uuid, p.kind AS problem_kind, p.title AS problem_title, p.rule_text AS problem_rule_text, pa.review_summary, pa.review_reasoning_markdown, pa.review_model").
 		Joins("INNER JOIN graph_problems AS p ON p.uuid = pa.problem_uuid").
 		Where("pa.node_uuid IN ? AND pa.review_status = 'accepted'", exprIDs).
+		Order("pa.id DESC").
 		Scan(&probRows).Error; err != nil {
 		return nil, err
 	}
@@ -295,9 +300,13 @@ func (r *Repository) hydrateExpressions(ctx context.Context, rows []model.Expres
 	for _, p := range probRows {
 		if _, exists := probMap[p.NodeUUID]; !exists {
 			probMap[p.NodeUUID] = &app.ProblemTagSummary{
-				UUID:     p.ProblemUUID,
-				Title:    p.ProblemTitle,
-				RuleText: p.ProblemRuleText,
+				UUID:                    p.ProblemUUID,
+				Kind:                    p.ProblemKind,
+				Title:                   p.ProblemTitle,
+				RuleText:                p.ProblemRuleText,
+				ReviewSummary:           p.ReviewSummary,
+				ReviewReasoningMarkdown: p.ReviewReasoningMarkdown,
+				ReviewModel:             p.ReviewModel,
 			}
 		}
 	}

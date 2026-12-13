@@ -1,4 +1,4 @@
-import { ArrowUpRight, Pencil, Target, Trash2 } from 'lucide-react'
+import { ArrowUpRight, ChevronDown, ChevronUp, Pencil, Sparkles, Target, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -8,6 +8,7 @@ import {
 } from '../../../entities/expression/api/expressions'
 import type { ExpressionDetailView } from '../../../entities/expression/model/types'
 import { GraphContextLink } from '../../../entities/graph/ui/GraphContextLink'
+import { normalizeProblemKind } from '../../../entities/problem/model/types'
 import { ProfilePreview } from '../../../entities/profile/ui/ProfilePreview'
 import { formatFullPublicationTime, formatPublicationTime } from '../../../shared/lib/date'
 import { setCurrentRouteTitle } from '../../../shared/lib/navigation'
@@ -53,6 +54,7 @@ export function ExpressionDetailBody({
   const { showToast } = useToast()
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false)
   const [activeTab, setActiveTab] = useState<ExpressionDetailTab>(initialTab)
+  const [problemReasoningOpen, setProblemReasoningOpen] = useState(false)
 
   const detail = useQuery({
     queryKey: expressionKeys.detail(expressionUuid),
@@ -122,10 +124,52 @@ export function ExpressionDetailBody({
         ? 'conversation'
         : 'content'
 
+  const problemIsDiscuss = normalizeProblemKind(data.problem?.kind) === 'discuss'
+  const problemReviewSummary = data.problem?.reviewSummary?.trim() ?? ''
+  const problemReviewReasoning = data.problem?.reviewReasoningMarkdown?.trim() ?? ''
+  const hasDistinctProblemReasoning = !problemIsDiscuss && Boolean(problemReviewReasoning && problemReviewReasoning !== problemReviewSummary)
+  const showProblemReview = Boolean(data.problem && (problemReviewSummary || (!problemIsDiscuss && problemReviewReasoning)))
+  const problemReviewLabel = problemIsDiscuss ? '规则核验' : '评优依据'
+
   const contentBody = (
-    <section className="min-w-0 text-[15px] leading-[1.85] text-ink">
-      <MarkdownContent markdown={data.markdown} />
-    </section>
+    <div className="grid gap-5">
+      <section className="min-w-0 text-[15px] leading-[1.85] text-ink">
+        <MarkdownContent markdown={data.markdown} />
+      </section>
+      {showProblemReview && (
+        <section className="border-t border-line/70 pt-4" data-expression-problem-review>
+          <div className="flex items-center justify-between gap-3">
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-copy">
+              <Sparkles size={13} className="shrink-0 text-signal/80" />
+              {problemReviewLabel}
+            </span>
+            {hasDistinctProblemReasoning && (
+              <button
+                type="button"
+                className="inline-flex shrink-0 cursor-pointer items-center gap-0.5 border-0 bg-transparent p-0 text-xs text-muted transition-colors hover:text-signal"
+                onClick={() => setProblemReasoningOpen((open) => !open)}
+                data-expression-problem-review-toggle
+              >
+                {problemReasoningOpen ? '收起' : '详情'}
+                {problemReasoningOpen ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+              </button>
+            )}
+          </div>
+          <p className="mt-1.5 whitespace-pre-wrap break-words text-xs leading-6 text-copy" data-expression-problem-review-summary>
+            {problemReviewSummary || '已通过规则核验'}
+          </p>
+          {problemReasoningOpen && hasDistinctProblemReasoning && (
+            <div className="mt-2.5 rounded-lg bg-paper/80 px-3.5 py-2.5 text-xs" data-expression-problem-review-detail>
+              <div className="mb-2 flex items-center justify-between text-[11px] text-muted">
+                <span>模型：{data.problem?.reviewModel || '平台评审模型'}</span>
+                <span>评审推理链</span>
+              </div>
+              <MarkdownContent markdown={problemReviewReasoning} showImageCaptions={false} />
+            </div>
+          )}
+        </section>
+      )}
+    </div>
   )
 
   return (
