@@ -210,6 +210,24 @@ function ProfileSlot({ userUuid, followingIds, request, active, ...props }: Prof
     graphs: graphList.isFetchingNextPage,
   }), [expressions.isFetchingNextPage, problems.isFetchingNextPage, actions.isFetchingNextPage, graphList.isFetchingNextPage])
 
+  const tabErrors = useMemo(() => ({
+    expressions: expressions.isError ? (expressions.error instanceof Error ? expressions.error.message : '加载观点列表失败，请重试') : null,
+    problems: problems.isError ? (problems.error instanceof Error ? problems.error.message : '加载问题列表失败，请重试') : null,
+    actions: actions.isError ? (actions.error instanceof Error ? actions.error.message : '加载行动列表失败，请重试') : null,
+    graphs: graphList.isError ? (graphList.error instanceof Error ? graphList.error.message : '加载引文图列表失败，请重试') : null,
+  }), [expressions.isError, expressions.error, problems.isError, problems.error, actions.isError, actions.error, graphList.isError, graphList.error])
+
+  const { refetch: refetchExpressions } = expressions
+  const { refetch: refetchProblems } = problems
+  const { refetch: refetchActions } = actions
+  const { refetch: refetchGraphs } = graphList
+  const onRetryTab = useMemo(() => ({
+    expressions: () => { void refetchExpressions() },
+    problems: () => { void refetchProblems() },
+    actions: () => { void refetchActions() },
+    graphs: () => { void refetchGraphs() },
+  }), [refetchExpressions, refetchProblems, refetchActions, refetchGraphs])
+
   const { hasNextPage: hasMoreExpressions, isFetchingNextPage: fetchingMoreExpressions, fetchNextPage: fetchMoreExpressions } = expressions
   const { hasNextPage: hasMoreProblems, isFetchingNextPage: fetchingMoreProblems, fetchNextPage: fetchMoreProblems } = problems
   const { hasNextPage: hasMoreActions, isFetchingNextPage: fetchingMoreActions, fetchNextPage: fetchMoreActions } = actions
@@ -290,6 +308,8 @@ function ProfileSlot({ userUuid, followingIds, request, active, ...props }: Prof
       actionsLoading={tab === 'actions' && actions.isLoading}
       problemsLoading={tab === 'problems' && problems.isLoading}
       graphsLoading={tab === 'graphs' && graphList.isLoading}
+      tabErrors={tabErrors}
+      onRetryTab={onRetryTab}
       following={followingIds.includes(userUuid)}
     />
   )

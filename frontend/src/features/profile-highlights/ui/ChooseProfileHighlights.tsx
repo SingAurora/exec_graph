@@ -26,14 +26,16 @@ export function ChooseProfileHighlights({ userUuid, highlights, initialEntries, 
 }) {
   const [knownEntries, setKnownEntries] = useState(() => new Map(initialEntries.map((entry) => [entry.node.uuid, entry])))
   const [knownGraphs, setKnownGraphs] = useState(() => new Map(graphs.map((graph) => [graph.uuid, graph])))
-  const [draft, setDraft] = useState(() => {
+  const [initialOrder] = useState<string[]>(() => {
     const initialIds = initialEntries.map((entry) => entry.node.uuid)
     if (initialIds.length > 0) return [...new Set(initialIds)].slice(0, profileHighlightLimit)
     return [...new Set(highlights?.expressionNodeUuids ?? [])].filter((id) => knownEntries.has(id)).slice(0, profileHighlightLimit)
   })
+  const [draft, setDraft] = useState<string[]>(initialOrder)
   const [adding, setAdding] = useState(false)
   const addRef = useRef<HTMLButtonElement>(null)
   const scrollRef = useRef<HTMLElement>(null)
+  const isDirty = draft.length !== initialOrder.length || draft.some((id, idx) => id !== initialOrder[idx])
   const selected = draft.flatMap((id) => {
     const entry = knownEntries.get(id)
     return entry ? [entry] : []
@@ -92,15 +94,20 @@ export function ChooseProfileHighlights({ userUuid, highlights, initialEntries, 
             <button ref={addRef} type="button" className="text-button text-sm" onClick={() => { scrollRef.current?.scrollTo({ top: 0 }); setAdding((current) => !current) }}>{adding ? <ArrowLeft size={15} /> : <Plus size={15} />}{adding ? '返回已选' : '添加观点'}</button>
           </div>
           {draft.length >= profileHighlightLimit && <p className="mb-2 text-xs text-muted">已选满 5 个，可先移出再添加</p>}
-          <section ref={scrollRef} hidden={adding} className="max-h-[50dvh] overflow-x-hidden overflow-y-auto overscroll-contain pr-4 [scrollbar-gutter:stable]">
+          <section ref={scrollRef} hidden={adding} className="max-h-[50dvh] overflow-x-hidden overflow-y-auto overscroll-contain thin-scroll pr-4 [scrollbar-gutter:stable]">
             <h3 className="text-sm font-semibold">精选观点</h3>
             {!selected.length && <p className="py-5 text-sm text-muted">尚未挑选精选观点</p>}
             <ol className="divide-y divide-line">{selected.map((entry, index) => <li key={entry.node.uuid} className="py-3">
-              <div className="flex items-start gap-3"><span className="w-4 shrink-0 text-sm tabular-nums text-muted">{index + 1}</span>{describe(entry)}</div>
+              <div className="flex items-start gap-3">
+                <span className="mt-0.5 inline-flex shrink-0 items-center justify-center rounded-full bg-signal-soft px-2 py-0.5 text-[11px] font-bold leading-4 tabular-nums text-signal">
+                  {String(index + 1).padStart(2, '0')}
+                </span>
+                {describe(entry)}
+              </div>
               <div className="mt-2 flex justify-end gap-1">
                 <button type="button" className="icon-button" title="上移" disabled={index === 0} onClick={() => move(entry.node.uuid, -1)}><ArrowUp size={16} /></button>
                 <button type="button" className="icon-button" title="下移" disabled={index === selected.length - 1} onClick={() => move(entry.node.uuid, 1)}><ArrowDown size={16} /></button>
-                <button type="button" className="icon-button" title="移出精选" onClick={() => { setDraft((current) => current.filter((id) => id !== entry.node.uuid)); addRef.current?.focus() }}><Trash2 size={16} /></button>
+                <button type="button" className="icon-button hover:text-coral" title="移出精选" onClick={() => { setDraft((current) => current.filter((id) => id !== entry.node.uuid)); addRef.current?.focus() }}><Trash2 size={16} /></button>
               </div>
             </li>)}</ol>
           </section>
@@ -128,7 +135,7 @@ export function ChooseProfileHighlights({ userUuid, highlights, initialEntries, 
               addRef.current?.focus()
             }}
           />
-          <div className="mt-5 flex justify-end gap-2"><button type="button" className="quiet-button" onClick={onClose}>取消</button><button type="button" className="primary-button" disabled={!currentUser || currentUser.uuid !== userUuid || save.isPending} onClick={() => { if (!save.isPending && currentUser?.uuid === userUuid) save.mutate() }}>{save.isPending ? '保存中…' : '保存精选'}</button></div>
+          <div className="mt-5 flex justify-end gap-2"><button type="button" className="quiet-button" onClick={onClose}>取消</button><button type="button" className="primary-button" disabled={!isDirty || !currentUser || currentUser.uuid !== userUuid || save.isPending} onClick={() => { if (isDirty && !save.isPending && currentUser?.uuid === userUuid) save.mutate() }}>{save.isPending ? '保存中…' : '保存精选'}</button></div>
         </fieldset>
         {save.error && <p className="mt-3 text-xs text-coral">{save.error.message}</p>}
       </div>

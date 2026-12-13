@@ -31,7 +31,7 @@ import { ProfileHome } from './ProfileHome'
 import { ProfileHighlights } from './ProfileHighlights'
 
 /** 本人与他人共用的公开主页，组织主页展示（精选观点、引用关系与时间线）以及内容明细栏目。 */
-export function PublicProfile({ profile, currentUserUuid, following, users, graphs, actions, expressionItems, actionItems, paperExpressions, personalActions, graphItems, homeActions, homeGraphs, problems = [], highlightItems, highlightActions, highlightGraphs, highlightsLoading = false, citationNetwork, citationNetworkLoading = false, homeActionsLoading = false, active, remote = false, activityTabRequest, tab, onTabChange, submittedQueries, onSearchSubmit, expressionSort, onExpressionSortChange, problemSort, onProblemSortChange, actionSort, onActionSortChange, graphSort, onGraphSortChange, totals, expressionsLoading, actionsLoading, problemsLoading, problemsLoaded, graphsLoading, graphsLoaded, hasMore, loadingMore, onLoadMore, stats, onCreateGraph, onSetUserFollow, onOpenGraph, onOpenNode, onOpenProblem }: {
+export function PublicProfile({ profile, currentUserUuid, following, users, graphs, actions, expressionItems, actionItems, paperExpressions, personalActions, graphItems, homeActions, homeGraphs, problems = [], highlightItems, highlightActions, highlightGraphs, highlightsLoading = false, citationNetwork, citationNetworkLoading = false, homeActionsLoading = false, active, remote = false, activityTabRequest, tab, onTabChange, submittedQueries, onSearchSubmit, expressionSort, onExpressionSortChange, problemSort, onProblemSortChange, actionSort, onActionSortChange, graphSort, onGraphSortChange, totals, expressionsLoading, actionsLoading, problemsLoading, problemsLoaded, graphsLoading, graphsLoaded, tabErrors, onRetryTab, hasMore, loadingMore, onLoadMore, stats, onCreateGraph, onSetUserFollow, onOpenGraph, onOpenNode, onOpenProblem }: {
   profile: UserProfile; currentUserUuid: string; following: boolean; users: UserProfile[]
   graphs: Graph[]; actions: ActionNode[]
   expressionItems?: ActionNode[]; actionItems?: ActionNode[]; graphItems?: Graph[]
@@ -65,6 +65,8 @@ export function PublicProfile({ profile, currentUserUuid, following, users, grap
   problemsLoaded?: boolean
   graphsLoading?: boolean
   graphsLoaded?: boolean
+  tabErrors?: Partial<Record<ActivityDetailTab, string | null>>
+  onRetryTab?: Partial<Record<ActivityDetailTab, () => void>>
   hasMore?: Partial<Record<ActivityDetailTab, boolean>>
   loadingMore?: Partial<Record<ActivityDetailTab, boolean>>
   onLoadMore?: Partial<Record<ActivityDetailTab, () => void>>
@@ -133,6 +135,8 @@ export function PublicProfile({ profile, currentUserUuid, following, users, grap
         actionsLoading={actionsLoading}
         problemsLoading={problemsLoading}
         graphsLoading={graphsLoading}
+        tabErrors={tabErrors}
+        onRetryTab={onRetryTab}
         hasMore={hasMore}
         loadingMore={loadingMore}
         onLoadMore={onLoadMore}

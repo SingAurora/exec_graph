@@ -79,7 +79,7 @@ function comparePersonalActionsLocally(a: PersonalActionView, b: PersonalActionV
 }
 
 /** Retains the public profile's two-level tabs, detail subtabs and reading positions. */
-export function ActivityFeed({ actions, allActions = actions, expressionItems, actionItems, paperExpressions, personalActions, self = false, users, graphs, authorUuids, graphItems, problemItems = [], active = true, compactTabs = false, remote = false, tabRequest, tab: controlledTab, onTabChange, submittedQueries: controlledQueries, onSearchSubmit, expressionSort: controlledExpressionSort, onExpressionSortChange, problemSort: controlledProblemSort, onProblemSortChange, actionSort: controlledActionSort, onActionSortChange, graphSort: controlledGraphSort, onGraphSortChange, totals, expressionsLoading = false, actionsLoading = false, problemsLoading = false, graphsLoading = false, hasMore, loadingMore, onLoadMore, home, contentHeaderTrailing, actionCreateAction, graphCreateAction, graphEmptyTitle, problemEmptyTitle, onOpenNode, onOpenProblem, onOpenGraph }: {
+export function ActivityFeed({ actions, allActions = actions, expressionItems, actionItems, paperExpressions, personalActions, self = false, users, graphs, authorUuids, graphItems, problemItems = [], active = true, compactTabs = false, remote = false, tabRequest, tab: controlledTab, onTabChange, submittedQueries: controlledQueries, onSearchSubmit, expressionSort: controlledExpressionSort, onExpressionSortChange, problemSort: controlledProblemSort, onProblemSortChange, actionSort: controlledActionSort, onActionSortChange, graphSort: controlledGraphSort, onGraphSortChange, totals, expressionsLoading = false, actionsLoading = false, problemsLoading = false, graphsLoading = false, tabErrors, onRetryTab, hasMore, loadingMore, onLoadMore, home, contentHeaderTrailing, actionCreateAction, graphCreateAction, graphEmptyTitle, problemEmptyTitle, onOpenNode, onOpenProblem, onOpenGraph }: {
   actions: ActionNode[]; allActions?: ActionNode[]; expressionItems?: ActionNode[]; actionItems?: ActionNode[]
   paperExpressions?: ExpressionView[]; personalActions?: PersonalActionView[]
   self?: boolean
@@ -103,6 +103,8 @@ export function ActivityFeed({ actions, allActions = actions, expressionItems, a
   actionsLoading?: boolean
   problemsLoading?: boolean
   graphsLoading?: boolean
+  tabErrors?: Partial<Record<SearchableDetailTab, string | null>>
+  onRetryTab?: Partial<Record<SearchableDetailTab, () => void>>
   hasMore?: Partial<Record<SearchableDetailTab, boolean>>
   loadingMore?: Partial<Record<SearchableDetailTab, boolean>>
   onLoadMore?: Partial<Record<SearchableDetailTab, () => void>>
@@ -332,12 +334,32 @@ export function ActivityFeed({ actions, allActions = actions, expressionItems, a
       </div>
     </div>
   )
+  const renderTabError = (targetTab: SearchableDetailTab) => {
+    const message = tabErrors?.[targetTab]
+    if (!message) return null
+    const retry = onRetryTab?.[targetTab]
+    return (
+      <EmptyState
+        compact
+        title="加载失败"
+        description={message}
+        action={retry ? (
+          <button type="button" className="quiet-button mt-1 text-xs" onClick={retry}>
+            重新加载
+          </button>
+        ) : undefined}
+      />
+    )
+  }
+
   const detailPanels = (
     <>
       <div hidden={detailTab !== 'expressions'}>
-        {submittedQueries.expressions && !expressionsLoading && <p className="pt-2 text-xs leading-5 text-muted">找到 {expressionTotal} {searchConfigs.expressions.unit}{searchConfigs.expressions.label}</p>}
+        {submittedQueries.expressions && !expressionsLoading && !tabErrors?.expressions && <p className="pt-2 text-xs leading-5 text-muted">找到 {expressionTotal} {searchConfigs.expressions.unit}{searchConfigs.expressions.label}</p>}
         {expressionsLoading ? (
           <div className="pt-4"><ListSkeleton rows={3} /></div>
+        ) : tabErrors?.expressions ? (
+          renderTabError('expressions')
         ) : paperExpressions ? (
           paperExpressions.length === 0 ? (
             submittedQueries.expressions
@@ -377,9 +399,11 @@ export function ActivityFeed({ actions, allActions = actions, expressionItems, a
         )}
       </div>
       <div hidden={detailTab !== 'problems'}>
-        {submittedQueries.problems && !problemsLoading && <p className="pt-2 text-xs leading-5 text-muted">找到 {problemTotal} {searchConfigs.problems.unit}{searchConfigs.problems.label}</p>}
+        {submittedQueries.problems && !problemsLoading && !tabErrors?.problems && <p className="pt-2 text-xs leading-5 text-muted">找到 {problemTotal} {searchConfigs.problems.unit}{searchConfigs.problems.label}</p>}
         {problemsLoading ? (
           <div className="pt-4"><ListSkeleton rows={3} /></div>
+        ) : tabErrors?.problems ? (
+          renderTabError('problems')
         ) : !visibleProblems.length ? (
           submittedQueries.problems
             ? <EmptyState compact title="没有找到匹配的问题" description="换个关键词试试" />
@@ -402,9 +426,11 @@ export function ActivityFeed({ actions, allActions = actions, expressionItems, a
         )}
       </div>
       <div hidden={detailTab !== 'actions'}>
-        {submittedQueries.actions && !actionsLoading && <p className="pt-2 text-xs leading-5 text-muted">找到 {actionTotal} {searchConfigs.actions.unit}{searchConfigs.actions.label}</p>}
+        {submittedQueries.actions && !actionsLoading && !tabErrors?.actions && <p className="pt-2 text-xs leading-5 text-muted">找到 {actionTotal} {searchConfigs.actions.unit}{searchConfigs.actions.label}</p>}
         {actionsLoading ? (
           <div className="pt-4"><ListSkeleton rows={3} /></div>
+        ) : tabErrors?.actions ? (
+          renderTabError('actions')
         ) : visiblePersonalActions ? (
           <PersonalActionList
             items={visiblePersonalActions}
@@ -434,9 +460,11 @@ export function ActivityFeed({ actions, allActions = actions, expressionItems, a
       </div>
       {visibleGraphActivities && (
         <div hidden={detailTab !== 'graphs'}>
-          {submittedQueries.graphs && !graphsLoading && <p className="pt-3 text-xs leading-5 text-muted">找到 {graphTotal} {searchConfigs.graphs.unit}{searchConfigs.graphs.label}</p>}
+          {submittedQueries.graphs && !graphsLoading && !tabErrors?.graphs && <p className="pt-3 text-xs leading-5 text-muted">找到 {graphTotal} {searchConfigs.graphs.unit}{searchConfigs.graphs.label}</p>}
           {graphsLoading ? (
             <div className="pt-4"><ListSkeleton rows={3} /></div>
+          ) : tabErrors?.graphs ? (
+            renderTabError('graphs')
           ) : graphEmptyTitle && !visibleGraphActivities.length && !submittedQueries.graphs ? (
             <EmptyState title={graphEmptyTitle} />
           ) : (

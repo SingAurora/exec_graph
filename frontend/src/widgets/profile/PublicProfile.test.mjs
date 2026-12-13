@@ -635,4 +635,34 @@ describe('PublicProfile', () => {
     expect(emptyOwnerHtml).toContain('还没有行动记录')
     expect(emptyOwnerHtml).not.toContain('TA 还没有公开动态')
   })
+
+  test('renders error state with retry action instead of false empty copy when a content subtab fails to load', () => {
+    const html = renderToStaticMarkup(
+      createElement(
+        ToastProvider,
+        null,
+        createElement(PublicProfile, {
+          profile: baseProfile,
+          currentUserUuid: 'user-1',
+          following: false,
+          users: [baseProfile],
+          graphs: [],
+          actions: [],
+          paperExpressions: [],
+          tab: 'expressions',
+          active: true,
+          tabErrors: { expressions: '服务暂时不可用' },
+          onRetryTab: { expressions() {} },
+          onSetUserFollow: () => false,
+          onOpenGraph() {},
+          onOpenNode() {},
+        }),
+      ),
+    )
+
+    expect(html).toContain('加载失败')
+    expect(html).toContain('服务暂时不可用')
+    expect(html).toContain('重新加载')
+    expect(html).not.toContain('还没有发布过观点')
+  })
 })

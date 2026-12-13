@@ -96,9 +96,16 @@ export function HighlightCandidates({ userUuid, active, selectedIds, full, onAdd
         <button type="submit" className="primary-button">搜索</button>
       </form>
       <p className="mb-2 text-xs text-muted">{keyword ? '搜索结果' : '可选观点'} · 共 {total} 条</p>
-      <div ref={scrollRef} className="max-h-[40dvh] overflow-x-hidden overflow-y-auto overscroll-contain pr-4 [scrollbar-gutter:stable]">
+      <div ref={scrollRef} className="max-h-[40dvh] overflow-x-hidden overflow-y-auto overscroll-contain thin-scroll pr-4 [scrollbar-gutter:stable]">
         {query.isLoading && <ListSkeleton rows={3} />}
-        {query.isError && <p className="py-4 text-xs text-coral">{query.error instanceof Error ? query.error.message : '加载观点列表失败'}</p>}
+        {query.isError && (
+          <div className="flex items-center justify-between gap-3 py-4 text-xs text-coral">
+            <span>{query.error instanceof Error ? query.error.message : '加载观点列表失败'}</span>
+            <button type="button" className="quiet-button !h-7 !px-2.5 text-xs" onClick={() => { void query.refetch() }}>
+              重新加载
+            </button>
+          </div>
+        )}
         {!query.isLoading && !query.isError && !entries.length && <ListEmptyState compact />}
         {entries.length > 0 && (
           <ul className="divide-y divide-line">
