@@ -50,6 +50,7 @@ type AnswerCardProps = {
   isBestHighlight?: boolean
   defaultReasoningOpen?: boolean
   onOpenNode: (nodeUuid: string, mode?: ActionDocumentMode) => void
+  onHoverNode?: (nodeUuid: string | null) => void
 }
 
 /** 单条回答评审卡片：展示表达快照、引用立场以及可展开的透明 AI 评审推理链。 */
@@ -58,6 +59,7 @@ export function ProblemAnswerCard({
   isBestHighlight = false,
   defaultReasoningOpen = false,
   onOpenNode,
+  onHoverNode,
 }: AnswerCardProps) {
   const [reasoningOpen, setReasoningOpen] = useState(defaultReasoningOpen)
   const authorName = answer.author?.name ?? answer.authorUuid
@@ -66,9 +68,11 @@ export function ProblemAnswerCard({
     <article
       className={
         isBestHighlight
-          ? 'rounded-xl border border-signal/45 bg-surface p-5 shadow-xs'
-          : 'rounded-xl border border-line bg-surface p-5'
+          ? 'rounded-xl border border-signal/45 bg-surface p-5 shadow-xs transition-colors hover:border-signal/70'
+          : 'rounded-xl border border-line bg-surface p-5 transition-colors hover:border-signal/45'
       }
+      onMouseEnter={onHoverNode ? () => onHoverNode(answer.nodeUuid) : undefined}
+      onMouseLeave={onHoverNode ? () => onHoverNode(null) : undefined}
     >
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line/70 pb-3">
         <div className="flex flex-wrap items-center gap-2.5 text-xs text-muted">
@@ -167,6 +171,7 @@ type ProblemDetailContentProps = {
   onEditRule?: () => void
   followAction?: ReactNode
   onOpenNode: (nodeUuid: string, mode?: ActionDocumentMode) => void
+  onHoverNode?: (nodeUuid: string | null) => void
   onEditExpressionForProblem: (node: ActionNode) => void
   onRetrySubmit?: () => void
   onPageChange?: (page: number) => void
@@ -185,6 +190,7 @@ export function ProblemDetailContent({
   onEditRule,
   followAction,
   onOpenNode,
+  onHoverNode,
   onEditExpressionForProblem,
   onRetrySubmit,
   onPageChange,
@@ -318,6 +324,7 @@ export function ProblemDetailContent({
             isBestHighlight
             defaultReasoningOpen
             onOpenNode={onOpenNode}
+            onHoverNode={onHoverNode}
           />
         ) : (
           <div className="rounded-xl border border-dashed border-line bg-surface/60 px-6 py-8 text-center">
@@ -349,6 +356,7 @@ export function ProblemDetailContent({
                 key={answer.uuid}
                 answer={answer}
                 onOpenNode={onOpenNode}
+                onHoverNode={onHoverNode}
               />
             ))}
           </div>
@@ -384,6 +392,7 @@ export type ProblemDetailProps = {
   throughUpdateUuid?: string
   onSetProblemFollow?: (following: boolean) => boolean | Promise<boolean>
   onOpenNode: (nodeUuid: string, mode?: ActionDocumentMode) => void
+  onHoverNode?: (nodeUuid: string | null) => void
   onStartNewActionForProblem: (problemUuid: string, parentUuid?: string) => void
   onEditExpressionForProblem: (problemUuid: string, node: ActionNode) => void
   onConsumeSubmitNode?: () => void
@@ -401,6 +410,7 @@ export function ProblemDetail({
   throughUpdateUuid,
   onSetProblemFollow,
   onOpenNode,
+  onHoverNode,
   onEditExpressionForProblem,
   onConsumeSubmitNode,
 }: ProblemDetailProps) {
@@ -529,6 +539,7 @@ export function ProblemDetail({
           <FollowButton kind="problem" name={problem.title} following={following} onChange={onSetProblemFollow} />
         ) : undefined}
         onOpenNode={onOpenNode}
+        onHoverNode={onHoverNode}
         onEditExpressionForProblem={(node) => onEditExpressionForProblem(problem.uuid, node)}
         onRetrySubmit={submitNodeUuid ? () => submitMutation.mutate(submitNodeUuid) : undefined}
         onPageChange={setPage}

@@ -12,6 +12,7 @@ import {
 import { ExpressionListRow } from '../../../entities/expression/ui/ExpressionListRow'
 import type { Graph } from '../../../entities/graph/model/types'
 import { GraphHeader } from '../../../entities/graph/ui/GraphHeader'
+import { problemKeys, readProblem, readProblemAnswers } from '../../../entities/problem/api/problems'
 import type { ProblemFeedSort } from '../../../entities/problem/model/types'
 import { ProblemSortFilter } from '../../../entities/problem/ui/ProblemSortFilter'
 import type { UserProfile } from '../../../entities/profile/model/types'
@@ -29,6 +30,7 @@ import { SearchInput } from '../../../shared/ui/SearchInput'
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from '../../../shared/ui/tabs/Tabs'
 import { Tooltip } from '../../../shared/ui/tooltip/Tooltip'
 import { ActionGraph } from '../../action-graph/ui/ActionGraph'
+import type { ProblemGraphHighlight } from '../../action-graph/lib/problemHighlight'
 import { ExpressionDetailBody } from '../../expression-detail/ui/ExpressionDetailBody'
 import { ProblemDetail } from '../../problem-detail/ui/ProblemDetail'
 import { ProblemListTab } from '../../problem-list/ui/ProblemListTab'
@@ -121,6 +123,7 @@ export function GraphDetail({
   const [expressionSort, setExpressionSort] = useState<ExpressionSort>('citations')
   const [problemSort, setProblemSort] = useState<ProblemFeedSort>('answers')
   const [hoveredListExprUuid, setHoveredListExprUuid] = useState<string | null>(null)
+  const [hoveredProblemNodeUuid, setHoveredProblemNodeUuid] = useState<string | null>(null)
   const background = useAppearanceStore((state) => state.graphBackground)
 
   const expressionsQuery = useInfiniteQuery({
@@ -143,6 +146,19 @@ export function GraphDetail({
     queryFn: ({ signal }) => readGraphCitationNetwork(graph.uuid, signal),
     enabled: active && Boolean(graph.uuid),
     ...firstLevelPageCache,
+  })
+
+  // 与右侧 ProblemDetail 共享同一 TanStack Query 缓存键，零额外请求即可驱动左图的问题回答演进高亮。
+  const readingProblemOnly = Boolean(readingProblemUuid && !readingExprUuid)
+  const activeProblemQuery = useQuery({
+    queryKey: problemKeys.detail(readingProblemUuid ?? ''),
+    queryFn: ({ signal }) => readProblem(readingProblemUuid ?? '', signal),
+    enabled: active && readingProblemOnly,
+  })
+  const activeProblemAnswersQuery = useQuery({
+    queryKey: problemKeys.answers(readingProblemUuid ?? '', 1),
+    queryFn: ({ signal }) => readProblemAnswers(readingProblemUuid ?? '', 1, 30, signal),
+    enabled: active && readingProblemOnly,
   })
 
   const {
@@ -185,6 +201,21 @@ export function GraphDetail({
     return [...chain, tip]
   }, [networkGraph.actions, readingExprUuid])
 
+  // 在问题详情态下，把本题全部有效回答及主焦点（定义型=最佳 / 交流型=最新）交给左图做演进高亮。
+  const problemHighlight = useMemo<ProblemGraphHighlight | null>(() => {
+    if (!readingProblemOnly || !readingProblemUuid) return null
+    const problem = activeProblemQuery.data
+    if (!problem || problem.uuid !== readingProblemUuid) return null
+    const answerNodeUuids = (activeProblemAnswersQuery.data?.items ?? []).map((item) => item.nodeUuid)
+    return {
+      problemUuid: problem.uuid,
+      title: problem.title,
+      kind: problem.kind,
+      focusNodeUuid: problem.bestAnswer?.nodeUuid ?? problem.bestNodeUuid ?? undefined,
+      answerNodeUuids,
+    }
+  }, [readingProblemOnly, readingProblemUuid, activeProblemQuery.data, activeProblemAnswersQuery.data?.items])
+
   const expressionTotal = expressionsQuery.data?.pages[0]?.total ?? graph.expressionCount ?? expressionItems.length
   const participantUuids = useMemo(() => {
     const ids = new Set<string>(graph.participantUuids ?? [])
@@ -225,11 +256,13 @@ export function GraphDetail({
       setActiveTab('problems')
       setReadingExprUuid(null)
       setReadingProblemUuid(externalFocus.problemUuid)
+      setHoveredProblemNodeUuid(null)
       setProblemMeta({
         submitNodeUuid: externalFocus.submitNodeUuid,
         throughUpdateUuid: externalFocus.throughUpdateUuid,
       })
       setGraphExpanded(false)
+      setFocusRequest((value) => value + 1)
     }
   }, [active, externalFocus])
 
@@ -258,6 +291,7 @@ export function GraphDetail({
       tabScroll.current[activeTab] = rightScrollRef.current.scrollTop
     }
     setReadingProblemUuid(null)
+    setHoveredProblemNodeUuid(null)
     setProblemMeta(null)
     setReadingExprUuid(expressionUuid)
     setGraphExpanded(false)
@@ -274,8 +308,10 @@ export function GraphDetail({
     setActiveTab('problems')
     setReadingExprUuid(null)
     setReadingProblemUuid(problemUuid)
+    setHoveredProblemNodeUuid(null)
     setProblemMeta(null)
     setGraphExpanded(false)
+    setFocusRequest((value) => value + 1)
     requestAnimationFrame(() => {
       if (rightScrollRef.current) rightScrollRef.current.scrollTop = 0
     })
@@ -284,6 +320,7 @@ export function GraphDetail({
   const closeDetailToList = () => {
     setReadingExprUuid(null)
     setReadingProblemUuid(null)
+    setHoveredProblemNodeUuid(null)
     setProblemMeta(null)
   }
 
@@ -358,9 +395,10 @@ export function GraphDetail({
             <ActionGraph
               actions={networkGraph.actions}
               highlightedPath={highlightedPath}
+              problemHighlight={problemHighlight}
               users={networkGraph.users}
               selectedId={readingExprUuid ?? undefined}
-              hoveredNodeUuid={!inDetailMode && activeTab === 'expressions' ? hoveredListExprUuid : null}
+              hoveredNodeUuid={readingProblemOnly ? hoveredProblemNodeUuid : (!inDetailMode && activeTab === 'expressions' ? hoveredListExprUuid : null)}
               background={background}
               active={active}
               focusRequest={focusRequest}
@@ -444,6 +482,7 @@ export function GraphDetail({
                       ? (next) => onSetProblemFollow(readingProblemUuid, next)
                       : undefined}
                     onOpenNode={(nodeUuid) => openExpressionDetail(nodeUuid)}
+                    onHoverNode={setHoveredProblemNodeUuid}
                     onStartNewActionForProblem={(targetProblemUuid, parentUuid) => {
                       onStartNewActionForProblem?.(targetProblemUuid, parentUuid)
                     }}

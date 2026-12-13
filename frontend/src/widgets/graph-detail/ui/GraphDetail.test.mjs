@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { ToastProvider } from '../../../shared/ui/toast/Toast.tsx'
 import { TooltipProvider } from '../../../shared/ui/tooltip/Tooltip.tsx'
 import { GraphHeader } from '../../../entities/graph/ui/GraphHeader.tsx'
+import { expressionKeys } from '../../../entities/expression/api/expressions.ts'
 import { problemKeys } from '../../../entities/problem/api/problems.ts'
 import { ActionGraphLegend, ActionGraphLegendHover } from '../../../entities/action/ui/ActionGraphLegend.tsx'
 import { ActionDetail } from '../../action-detail/ui/ActionDetail.tsx'
@@ -106,26 +107,118 @@ describe('GraphDetail split layout (fixed left graph + scrollable right tabs)', 
     expect(html).not.toContain('创建行动')
   })
 
-  test('renders embedded ProblemDetail inside right scrollable pane when externalFocus specifies problemUuid', () => {
+  test('renders embedded ProblemDetail inside right scrollable pane and highlights problem answers on left graph when externalFocus specifies problemUuid', () => {
     const client = new QueryClient()
+    client.setQueryData(expressionKeys.graphNetwork(graph.uuid), {
+      expressions: [
+        {
+          uuid: 'node-1',
+          graphUuid: 'graph-1',
+          authorUuid: 'user-1',
+          author: { uuid: 'user-1', name: '乔', avatar: '' },
+          title: '先炒蛋再下番茄',
+          markdown: '先炒蛋再下番茄出汁。',
+          citationCount: 1,
+          createdAt: '2026-12-01T08:30:00+08:00',
+          version: 1,
+        },
+        {
+          uuid: 'node-2',
+          graphUuid: 'graph-1',
+          authorUuid: 'user-1',
+          author: { uuid: 'user-1', name: '乔', avatar: '' },
+          title: '盐激出汁更稳定',
+          markdown: '在第一版基础上撒一点盐加速出汁。',
+          citationCount: 0,
+          createdAt: '2026-12-01T09:10:00+08:00',
+          version: 1,
+        },
+        {
+          uuid: 'node-unrelated',
+          graphUuid: 'graph-1',
+          authorUuid: 'user-1',
+          author: { uuid: 'user-1', name: '乔', avatar: '' },
+          title: '完全无关的配菜记录',
+          markdown: '煎了根火腿肠。',
+          citationCount: 0,
+          createdAt: '2026-12-01T09:20:00+08:00',
+          version: 1,
+        },
+      ],
+      citations: [
+        {
+          uuid: 'cite-1',
+          sourceExpressionUuid: 'node-1',
+          targetExpressionUuid: 'node-2',
+          stance: 'adopt',
+          opinion: '延续基础顺序并补充控火细节',
+          sourceTitle: '先炒蛋再下番茄',
+          sourceMarkdownExcerpt: '先炒蛋再下番茄出汁。',
+          createdAt: '2026-12-01T09:10:00+08:00',
+        },
+      ],
+    })
     client.setQueryData(problemKeys.detail('prob-1'), {
       uuid: 'prob-1',
       graphUuid: 'graph-1',
       graphTitle: graph.title,
       authorUuid: 'user-1',
       author: { uuid: 'user-1', name: '乔', avatar: '' },
+      kind: 'define',
       title: '如何稳定炒出浓郁番茄底',
       ruleText: '请结合真实下锅记录说明关键变量。',
-      answerCount: 0,
-      bestGeneration: 0,
+      bestNodeUuid: 'node-2',
+      answerCount: 2,
+      bestGeneration: 2,
       version: 1,
       createdAt: '2026-12-01T09:00:00+08:00',
-      updatedAt: '2026-12-01T09:00:00+08:00',
-      lastActivityAt: '2026-12-01T09:00:00+08:00',
+      updatedAt: '2026-12-01T09:15:00+08:00',
+      lastActivityAt: '2026-12-01T09:15:00+08:00',
     })
     client.setQueryData(problemKeys.answers('prob-1', 1), {
-      items: [],
-      total: 0,
+      items: [
+        {
+          uuid: 'ans-2',
+          problemUuid: 'prob-1',
+          graphUuid: 'graph-1',
+          nodeUuid: 'node-2',
+          nodeCode: '2',
+          nodeNumber: 2,
+          authorUuid: 'user-1',
+          author: { uuid: 'user-1', name: '乔', avatar: '' },
+          expressionTitle: '盐激出汁更稳定',
+          expressionSnapshot: '在第一版基础上撒一点盐加速出汁。',
+          citations: [],
+          reviewStatus: 'accepted',
+          reviewSummary: '实操细节更完整',
+          reviewReasoningMarkdown: '通过实操对比给出控火节点。',
+          reviewModel: 'deepseek-chat',
+          bestGeneration: 2,
+          isCurrentBest: true,
+          createdAt: '2026-12-01T09:10:00+08:00',
+        },
+        {
+          uuid: 'ans-1',
+          problemUuid: 'prob-1',
+          graphUuid: 'graph-1',
+          nodeUuid: 'node-1',
+          nodeCode: '1',
+          nodeNumber: 1,
+          authorUuid: 'user-1',
+          author: { uuid: 'user-1', name: '乔', avatar: '' },
+          expressionTitle: '先炒蛋再下番茄',
+          expressionSnapshot: '先炒蛋再下番茄出汁。',
+          citations: [],
+          reviewStatus: 'accepted',
+          reviewSummary: '步骤清晰',
+          reviewReasoningMarkdown: '提供了基础出汁步骤。',
+          reviewModel: 'deepseek-chat',
+          bestGeneration: 1,
+          isCurrentBest: false,
+          createdAt: '2026-12-01T08:30:00+08:00',
+        },
+      ],
+      total: 2,
       page: 1,
       pageSize: 30,
       hasMore: false,
@@ -169,6 +262,12 @@ describe('GraphDetail split layout (fixed left graph + scrollable right tabs)', 
     expect(html).toContain('title="编辑问题"')
     expect(html).not.toContain('回应此问题')
     expect(html).not.toContain('role="tablist"')
+    // 左侧节点图应自动进入问题演进高亮态：展示高亮条、置顶最佳回答为焦点，并将无关节点降噪
+    expect(html).toContain('data-problem-graph-highlight="prob-1"')
+    expect(html).toContain('· 2 条回答')
+    expect(html).toContain('title="定位当前最佳回答"')
+    expect(html).toMatch(/data-action-id="node-2"[^>]*data-highlight-tip="true"[^>]*data-selected="true"/)
+    expect(html).toMatch(/data-action-id="node-unrelated"[^>]*data-outside="true"/)
   })
 
   test('GraphHeader renders separated 5:1 banner and paper footer with rounded-square graph avatar', () => {

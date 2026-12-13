@@ -2,6 +2,9 @@ import { useLayoutEffect, useState } from 'react'
 import { useAppearanceStore } from '../../../features/appearance/model/appearance-store'
 
 function readPalette() {
+  if (typeof document === 'undefined' || typeof getComputedStyle === 'undefined') {
+    return { surface: '', soft: '', line: '', ink: '', muted: '', signal: '', signalSoft: '', blue: '', purple: '', coral: '' }
+  }
   const styles = getComputedStyle(document.documentElement)
   const color = (token: string) => styles.getPropertyValue(token).trim()
   return { surface: color('--surface'), soft: color('--soft'), line: color('--line'), ink: color('--ink'),
