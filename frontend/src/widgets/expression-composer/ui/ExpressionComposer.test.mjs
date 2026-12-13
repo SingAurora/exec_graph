@@ -102,6 +102,7 @@ describe('ExpressionComposer standalone workbench', () => {
 
     expect(html).toContain('返回引文图')
     expect(html).toContain('写观点')
+    expect(html).not.toContain(graph.title)
     expect(html).toContain('发布这条观点')
     expect(html).toContain('role="tablist"')
     expect(html).toContain('AI 对话')

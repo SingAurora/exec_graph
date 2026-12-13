@@ -1,4 +1,4 @@
-import { BookOpen, Check, Lightbulb, Link2, Sparkles, Waypoints } from 'lucide-react'
+import { BookOpen, Check, Lightbulb, Link2, Sparkles } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Popover } from 'radix-ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -224,17 +224,13 @@ export function ExpressionComposer({
   return (
     <section className="flex h-full min-h-0 w-full flex-col overflow-y-clip max-[1000px]:h-auto max-[1000px]:overflow-visible">
       <header className="flex min-h-[66px] shrink-0 flex-wrap items-center justify-between gap-3 border-b border-line">
-        <div className="relative flex min-w-0 flex-wrap items-center gap-3">
+        <div className="relative flex min-w-0 items-center">
           <div className="absolute right-full top-1/2 mr-2.5 flex -translate-y-1/2">
             <BackButton label="返回引文图" onBack={onBack} />
           </div>
           <h1 className="text-[22px] font-semibold tracking-tight text-ink">
             {expressionUuid ? '修改观点' : '写观点'}
           </h1>
-          <span className="inline-flex max-w-[320px] items-center gap-1.5 rounded-full bg-soft px-2.5 py-1 text-xs text-muted">
-            <Waypoints size={12} className="shrink-0" />
-            <span className="truncate">{graph.title}</span>
-          </span>
         </div>
         <button
           type="button"
