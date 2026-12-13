@@ -136,9 +136,9 @@ export function ProfileHome({ userUuid, self = false, actions, graphs = [], acti
           <div className="relative">
             {visibleActivity.length > 1 && (
               <>
-                <span className="pointer-events-none absolute bottom-5 left-[11px] top-5 w-px bg-line/80" />
+                <span className="pointer-events-none absolute bottom-5 left-[99px] top-5 w-px bg-line/80 max-[640px]:left-[11px]" />
                 <span
-                  className="profile-timeline-spine pointer-events-none absolute bottom-5 left-[11px] top-5 w-[1.5px] -translate-x-[0.25px] origin-top rounded-full bg-gradient-to-b from-signal via-signal/80 to-signal/30"
+                  className="profile-timeline-spine pointer-events-none absolute bottom-5 left-[99px] top-5 w-[1.5px] -translate-x-[0.25px] origin-top rounded-full bg-gradient-to-b from-signal via-signal/80 to-signal/30 max-[640px]:left-[11px]"
                   style={{ transform: `scaleY(${scrollProgress})` }}
                 />
               </>

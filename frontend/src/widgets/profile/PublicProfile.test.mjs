@@ -519,13 +519,18 @@ describe('PublicProfile', () => {
 
     expect(html).toContain('profile-timeline-spine')
     expect(html).toContain('profile-timeline-pulse')
+    expect(html).toContain('profile-timeline-date')
     expect(html).toContain('2 条记录')
     expect(html).toContain('熟铁锅与不粘锅起沙效率实测')
     expect(html).toContain('厚底不粘锅 6 分钟稳定出沙')
     expect(html).toContain('data-tooltip="支撑 3 条观点"')
+    // 左侧时间标尺位于标题之前，卡片内依次为标题 → 正文摘要 → 支撑数
+    const datePos = html.indexOf('profile-timeline-date')
     const titlePos = html.indexOf('熟铁锅与不粘锅起沙效率实测')
     const bodyPos = html.indexOf('厚底不粘锅 6 分钟稳定出沙')
     const supportPos = html.indexOf('data-tooltip="支撑 3 条观点"')
+    expect(datePos).toBeGreaterThan(-1)
+    expect(datePos).toBeLessThan(titlePos)
     expect(titlePos).toBeLessThan(bodyPos)
     expect(bodyPos).toBeLessThan(supportPos)
   })

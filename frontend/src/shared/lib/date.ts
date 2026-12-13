@@ -80,3 +80,22 @@ export function formatFullPublicationTime(value: string) {
   if (!parts) return value
   return `${parts.year}年${parts.month}月${parts.day}日 ${pad(parts.hour)}:${pad(parts.minute)}`
 }
+
+/** 时间轴左侧标尺专用的双行时间（日期主行 + 时刻副行），使用中国固定时区。 */
+export function formatTimelineStamp(value: string, now = new Date()): { date: string; time: string } {
+  const parts = chinaParts(value)
+  const current = chinaParts(now)
+  if (!parts || !current) return { date: value, time: '' }
+  const dateDay = dayNumber(parts)
+  const today = dayNumber(current)
+  const yesterday = today - 86_400_000
+  const weekStart = today - ((new Date(today).getUTCDay() + 6) % 7) * 86_400_000
+  const time = `${pad(parts.hour)}:${pad(parts.minute)}`
+  if (dateDay === today) return { date: '今天', time }
+  if (dateDay === yesterday) return { date: '昨天', time }
+  if (dateDay >= weekStart && dateDay < today) return { date: `周${'日一二三四五六'[new Date(dateDay).getUTCDay()]}`, time }
+  const date = parts.year === current.year
+    ? `${parts.month}月${parts.day}日`
+    : `${parts.year}/${pad(parts.month)}/${pad(parts.day)}`
+  return { date, time }
+}
