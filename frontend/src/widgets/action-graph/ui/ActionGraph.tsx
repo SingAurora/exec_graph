@@ -1,14 +1,13 @@
 import { useEffect, useId, useMemo, useRef, useState, type FocusEvent, type MouseEvent, type ReactNode } from 'react'
 import cytoscape, { type Core } from 'cytoscape'
-import { GitBranch, LocateFixed, Minus, Pin, Plus, Scan, Target, Waypoints, X } from 'lucide-react'
+import { Waypoints } from 'lucide-react'
 import type { ActionNode } from '../../../entities/expression/model/node-types'
 import { getActionParentUuids } from '../../../entities/expression/lib/graph'
 import { ActionGraphLegendHover } from '../../../entities/graph/ui/ActionGraphLegend'
 import type { UserProfile } from '../../../entities/profile/model/types'
-import { Avatar } from '../../../shared/ui/Avatar'
 import { GraphBackground } from '../../../shared/ui/graph-background/GraphBackground'
 import type { GraphBackgroundPreferences } from '../../../shared/ui/graph-background/model'
-import { createActionLayout, type CitationTier } from '../lib/layout'
+import { createActionLayout } from '../lib/layout'
 import { computeProblemHighlightSets, type ProblemGraphHighlight } from '../lib/problemHighlight'
 import { getDoubtEdgeMarkers, getEdgeHitPaths, getExceptionEdgeMarkers, getSatisfiedEdgeMarkers, type EdgeHitPath, type EdgeMarker } from '../lib/edgeGeometry'
 import { GRAPH_ZOOM } from '../lib/viewport'
@@ -16,7 +15,11 @@ import { useGraphViewport } from '../model/useGraphViewport'
 import { createGraphStyles } from './graphStyles'
 import { useGraphPalette } from './useGraphPalette'
 import { GraphTooltip, type GraphHover } from './GraphTooltip'
+import { ActionGraphNodeButton } from './ActionGraphNodeButton'
+import { ActionGraphToolbar } from './ActionGraphToolbar'
 import './action-graph.css'
+
+export { ActionGraphNodeButton }
 
 type Props = {
   actions: ActionNode[]
@@ -46,57 +49,42 @@ export function ActionGraph({ actions, highlightedPath, problemHighlight = null,
   const [satisfiedMarkers, setSatisfiedMarkers] = useState<EdgeMarker[]>([])
   const [exceptionMarkers, setExceptionMarkers] = useState<EdgeMarker[]>([])
   const [doubtMarkers, setDoubtMarkers] = useState<EdgeMarker[]>([])
-  // 高亮和选择只改样式；布局仅随行动数据变化，避免点击节点时整个图重新排列。
+
   const layout = useMemo(() => createActionLayout(actions, []), [actions])
   const graphNodeIds = useMemo(() => new Set(actions.map((node) => node.uuid)), [actions])
   const problemSets = useMemo(
     () => computeProblemHighlightSets(
       selectedId ? null : problemHighlight,
       graphNodeIds,
-      layout.references.map((ref) => ({
-        uuid: ref.uuid,
-        sourceUuid: ref.source.uuid,
-        targetUuid: ref.target.uuid,
-      })),
+      layout.references.map((ref) => ({ uuid: ref.uuid, sourceUuid: ref.source.uuid, targetUuid: ref.target.uuid })),
     ),
     [selectedId, problemHighlight, graphNodeIds, layout.references],
   )
   const effectiveSelectedId = selectedId ?? problemSets.focusId
   const locateTrigger = `${focusRequest}:${locateRequest}`
   const [locatePulse, setLocatePulse] = useState<{ id: string; seq: number } | null>(() => (
-    focusRequest + locateRequest > 0 && effectiveSelectedId
-      ? { id: effectiveSelectedId, seq: 1 }
-      : null
+    focusRequest + locateRequest > 0 && effectiveSelectedId ? { id: effectiveSelectedId, seq: 1 } : null
   ))
   const [lastLocateTrigger, setLastLocateTrigger] = useState(locateTrigger)
   if (locateTrigger !== lastLocateTrigger) {
     setLastLocateTrigger(locateTrigger)
-    if (effectiveSelectedId) {
-      setLocatePulse((prev) => ({ id: effectiveSelectedId, seq: (prev?.seq ?? 0) + 1 }))
-    }
+    if (effectiveSelectedId) setLocatePulse((prev) => ({ id: effectiveSelectedId, seq: (prev?.seq ?? 0) + 1 }))
   }
+
   const highlightTip = highlightedPath.at(-1)
   const userById = useMemo(() => new Map(users.map((user) => [user.uuid, user])), [users])
   const referenceById = useMemo(() => new Map(layout.references.map((reference) => [reference.uuid, reference])), [layout])
   const palette = useGraphPalette()
   const hoveredNode = hover?.kind === 'node' ? actions.find((node) => node.uuid === hover.id) : undefined
   const hoveredReference = hover?.kind === 'reference' ? referenceById.get(hover.id) : undefined
-  const selectedNode = useMemo(
-    () => (selectedId ? actions.find((node) => node.uuid === selectedId) : undefined),
-    [actions, selectedId],
-  )
+  const selectedNode = useMemo(() => (selectedId ? actions.find((node) => node.uuid === selectedId) : undefined), [actions, selectedId])
   const focusExprNode = selectedNode ?? highlightTip
-  const directSourceIds = useMemo(
-    () => new Set(focusExprNode ? getActionParentUuids(focusExprNode) : []),
-    [focusExprNode],
-  )
+  const directSourceIds = useMemo(() => new Set(focusExprNode ? getActionParentUuids(focusExprNode) : []), [focusExprNode])
   const directChildIds = useMemo(() => {
     const ids = new Set<string>()
     if (!focusExprNode) return ids
     for (const reference of layout.references) {
-      if (reference.source.uuid === focusExprNode.uuid && reference.target.uuid !== focusExprNode.uuid) {
-        ids.add(reference.target.uuid)
-      }
+      if (reference.source.uuid === focusExprNode.uuid && reference.target.uuid !== focusExprNode.uuid) ids.add(reference.target.uuid)
     }
     return ids
   }, [layout.references, focusExprNode])
@@ -113,25 +101,33 @@ export function ActionGraph({ actions, highlightedPath, problemHighlight = null,
     const ids = new Set<string>()
     if (!focusExprNode) return ids
     for (const reference of layout.references) {
-      const isDirectLink = reference.target.uuid === focusExprNode.uuid || reference.source.uuid === focusExprNode.uuid
-      if (!isDirectLink) ids.add(reference.uuid)
+      if (reference.target.uuid !== focusExprNode.uuid && reference.source.uuid !== focusExprNode.uuid) ids.add(reference.uuid)
     }
     return ids
   }, [selectedId, problemSets, focusExprNode, layout.references])
 
   useEffect(() => {
-    // Cytoscape 直接管理画布 DOM，放入 effect 创建；清理时销毁实例，避免重复监听和资源泄漏。
     if (!container.current) return
     const graph = cytoscape({
       container: container.current,
       elements: layout.elements.map((element) => ({ ...element, position: layout.positions.get(element.data.id!) })),
-      layout: { name: 'preset', fit: false }, style: [],
-      zoom: 1, minZoom: GRAPH_ZOOM.min, maxZoom: GRAPH_ZOOM.max, pan: { x: 0, y: 0 },
-      userZoomingEnabled: true, userPanningEnabled: true, boxSelectionEnabled: false,
-      autoungrabify: true, autounselectify: true,
+      layout: { name: 'preset', fit: false },
+      style: [],
+      zoom: 1,
+      minZoom: GRAPH_ZOOM.min,
+      maxZoom: GRAPH_ZOOM.max,
+      pan: { x: 0, y: 0 },
+      userZoomingEnabled: true,
+      userPanningEnabled: true,
+      boxSelectionEnabled: false,
+      autoungrabify: true,
+      autounselectify: true,
     })
     graphRef.current = graph
-    return () => { graphRef.current = null; graph.destroy() }
+    return () => {
+      graphRef.current = null
+      graph.destroy()
+    }
   }, [layout])
 
   useEffect(() => {
@@ -144,26 +140,30 @@ export function ActionGraph({ actions, highlightedPath, problemHighlight = null,
     setDoubtMarkers(getDoubtEdgeMarkers(graph))
   }, [palette, layout])
 
-  const { zoom, changeZoom, locate, fit } = useGraphViewport({ graphRef, container, targets, active,
-    focusId: effectiveSelectedId, selectionId: effectiveSelectedId,
-    focusRequest, locateRequest, generation: layout, onMove: () => setHover(null) })
+  const { zoom, changeZoom, locate, fit } = useGraphViewport({
+    graphRef,
+    container,
+    targets,
+    active,
+    focusId: effectiveSelectedId,
+    selectionId: effectiveSelectedId,
+    focusRequest,
+    locateRequest,
+    generation: layout,
+    onMove: () => setHover(null),
+  })
 
   useEffect(() => {
     const graph = graphRef.current
     if (!graph || !active) return
-    // 批量更新视觉类：观点详情高亮本节点及其 1 跳直接引用/被引用节点；问题详情展示三层回答演进高亮。
     graph.batch(() => {
       graph.elements().removeClass('active source downstream outside main context related')
       if (!selectedId && problemSets.active) {
         graph.nodes().forEach((node) => {
           const id = node.id()
-          if (problemSets.answerIds.has(id)) {
-            node.addClass('main source')
-          } else if (problemSets.upstreamContextIds.has(id)) {
-            node.addClass('context')
-          } else {
-            node.addClass('outside')
-          }
+          if (problemSets.answerIds.has(id)) node.addClass('main source')
+          else if (problemSets.upstreamContextIds.has(id)) node.addClass('context')
+          else node.addClass('outside')
         })
         graph.edges().forEach((edge) => {
           const id = edge.id()
@@ -188,13 +188,8 @@ export function ActionGraph({ actions, highlightedPath, problemHighlight = null,
         if (!isSource && !isChild) node.addClass('outside')
       })
       graph.edges().forEach((edge) => {
-        const sourceUuid = edge.source().id()
-        const targetUuid = edge.target().id()
-        if (targetUuid === focusExprNode.uuid || sourceUuid === focusExprNode.uuid) {
-          edge.addClass('related')
-        } else {
-          edge.addClass('outside')
-        }
+        const isDirect = edge.target().id() === focusExprNode.uuid || edge.source().id() === focusExprNode.uuid
+        edge.addClass(isDirect ? 'related' : 'outside')
       })
     })
   }, [selectedId, focusExprNode, directSourceIds, directChildIds, layout, palette, active, problemSets])
@@ -222,11 +217,19 @@ export function ActionGraph({ actions, highlightedPath, problemHighlight = null,
   function showHover(kind: GraphHover['kind'], id: string, event: MouseEvent<Element> | FocusEvent<Element>) {
     const rect = event.currentTarget.getBoundingClientRect()
     const graphRect = container.current?.getBoundingClientRect()
-    setHover({ kind, id, left: graphRect?.right ?? rect.right,
-      top: 'clientY' in event ? event.clientY : rect.top + rect.height / 2 })
+    setHover({
+      kind,
+      id,
+      left: graphRect?.right ?? rect.right,
+      top: 'clientY' in event ? event.clientY : rect.top + rect.height / 2,
+    })
   }
 
-  function selectNode(id: string) { setHover(null); setLocatePulse(null); onSelect(id) }
+  function selectNode(id: string) {
+    setHover(null)
+    setLocatePulse(null)
+    onSelect(id)
+  }
   function locateNode(id?: string) {
     locate(id)
     if (id) setLocatePulse((prev) => ({ id, seq: (prev?.seq ?? 0) + 1 }))
@@ -237,55 +240,26 @@ export function ActionGraph({ actions, highlightedPath, problemHighlight = null,
     locateNode(id)
   }
 
-  const highlightTipLabel = highlightTip ? (highlightTip.expressionTitle?.trim() || highlightTip.title?.trim() || '当前观点') : ''
-
   return (
     <aside className={`action-graph-panel ${detailsVisible ? '' : 'border-r-0'}`}>
-      <header className="action-graph-heading"><div><h3><Waypoints size={16} />节点关系</h3></div>
+      <header className="action-graph-heading">
+        <div><h3><Waypoints size={16} />节点关系</h3></div>
       </header>
-      <div className="action-graph-toolbar">
-      {highlightTip ? <div className="action-graph-highlight max-w-[60%]">
-        <button
-          className="inline-flex min-w-0 items-center gap-1.5 border-0 bg-transparent p-0 text-signal hover:underline"
-          type="button"
-          title={`回到并定位：${highlightTipLabel}`}
-          onClick={() => focusHighlightTip(highlightTip.uuid)}
-        >
-          <GitBranch size={14} className="shrink-0" />
-          <span className="truncate">{highlightTipLabel}</span>
-        </button>
-        <div className="flex shrink-0 items-center gap-1">
-          <button className="action-graph-icon-button border-0 text-signal" type="button" title="定位当前观点" onClick={() => focusHighlightTip(highlightTip.uuid)}><LocateFixed size={15} /></button>
-          <button className="action-graph-icon-button border-0 text-signal" type="button" title="取消引用高亮" onClick={() => { setHover(null); onClearHighlight() }}><X size={15} /></button>
-        </div>
-      </div> : problemHighlight ? <div className="action-graph-highlight max-w-[64%]" data-problem-graph-highlight={problemHighlight.problemUuid}>
-        <span className="inline-flex min-w-0 items-center gap-1.5 text-signal" title={problemHighlight.title}>
-          <Target size={14} className="shrink-0" />
-          <span className="truncate">{problemHighlight.title}</span>
-          <span className="shrink-0 text-[11px] tabular-nums opacity-75">· {problemSets.answerIds.size} 条回答</span>
-        </span>
-        <div className="flex shrink-0 items-center gap-1">
-          {problemSets.focusId && (
-            <button
-              className="action-graph-icon-button border-0 text-signal"
-              type="button"
-              title={problemHighlight.kind === 'discuss' ? '定位最新回答' : '定位当前最佳回答'}
-              onClick={() => locateNode(problemSets.focusId)}
-            >
-              <LocateFixed size={15} />
-            </button>
-          )}
-          <button className="action-graph-icon-button border-0 text-signal" type="button" title="退出问题高亮" onClick={() => { setHover(null); onClearHighlight() }}><X size={15} /></button>
-        </div>
-      </div> : <span className="text-xs tabular-nums text-muted">{actions.length} 条观点 · {layout.references.length} 条引用</span>}
-      <div className="action-graph-zoom-controls">
-        <button className="action-graph-icon-button" type="button" title="缩小画布" disabled={zoom <= GRAPH_ZOOM.min} onClick={() => changeZoom(-1)}><Minus size={14} /></button>
-        <output className="action-graph-zoom-value">{Math.round(zoom * 100)}%</output>
-        <button className="action-graph-icon-button" type="button" title="放大画布" disabled={zoom >= GRAPH_ZOOM.max} onClick={() => changeZoom(1)}><Plus size={14} /></button>
-        <button className="action-graph-icon-button" type="button" title="适应画布" onClick={fit}><Scan size={14} /></button>
-        {extraControls}
-      </div>
-      </div>
+      <ActionGraphToolbar
+        highlightTip={highlightTip}
+        problemHighlight={problemHighlight}
+        problemAnswerCount={problemSets.answerIds.size}
+        problemFocusId={problemSets.focusId}
+        actionCount={actions.length}
+        referenceCount={layout.references.length}
+        zoom={zoom}
+        extraControls={extraControls}
+        onFocusHighlightTip={focusHighlightTip}
+        onLocateNode={locateNode}
+        onClearHighlight={() => { setHover(null); onClearHighlight() }}
+        onChangeZoom={changeZoom}
+        onFit={fit}
+      />
       <div className="action-graph-viewport" tabIndex={0} onKeyDown={(event) => {
         if (event.target !== event.currentTarget) return
         const graph = graphRef.current
@@ -296,9 +270,8 @@ export function ActionGraph({ actions, highlightedPath, problemHighlight = null,
         else if (event.key === '-') { event.preventDefault(); changeZoom(-1) }
         else if (event.key === '0') { event.preventDefault(); fit() }
       }}>
-          <GraphBackground preferences={background} />
-          {/* Cytoscape 会注入 relative 定位，这里显式保持画布绝对定位，避免改变容器布局。 */}
-          <div className="action-graph-surface" style={{ position: 'absolute' }} ref={container} />
+        <GraphBackground preferences={background} />
+        <div className="action-graph-surface" style={{ position: 'absolute' }} ref={container} />
         <div className="action-graph-targets" ref={targets} style={{ width: layout.width, height: layout.height }}>
           <svg className="action-graph-edge-targets" width={layout.width} height={layout.height}>
             {hitPaths.map((edge) => (
@@ -369,76 +342,5 @@ export function ActionGraph({ actions, highlightedPath, problemHighlight = null,
         />
       )}
     </aside>
-  )
-}
-
-const citationTierAvatarSize: Record<CitationTier, 'compact' | 'small' | 'medium'> = {
-  0: 'compact',
-  1: 'small',
-  2: 'medium',
-}
-
-/** 画布节点交互按钮：按相对被引用分档展示三档尺寸的圆形作者头像，右下角按需标出钉住的链路锚点。 */
-export function ActionGraphNodeButton({
-  node,
-  author,
-  authorName,
-  citationTier = 0,
-  isHighlightTip,
-  isListHovered,
-  selected,
-  locatePulseSeq = 0,
-  outside,
-  left,
-  top,
-  onSelect,
-  onShowHover,
-  onHideHover,
-}: {
-  node: ActionNode
-  author?: UserProfile
-  authorName: string
-  citationTier?: CitationTier
-  isHighlightTip?: boolean
-  isListHovered?: boolean
-  selected?: boolean
-  locatePulseSeq?: number
-  outside?: boolean
-  left: number
-  top: number
-  onSelect: (id: string) => void
-  onShowHover: (kind: GraphHover['kind'], id: string, event: MouseEvent<Element> | FocusEvent<Element>) => void
-  onHideHover: () => void
-}) {
-  return (
-    <button
-      className="action-graph-node-target"
-      style={{ left, top }}
-      type="button"
-      data-action-id={node.uuid}
-      data-citation-tier={citationTier}
-      data-highlight-tip={isHighlightTip ? 'true' : undefined}
-      data-list-hovered={isListHovered ? 'true' : undefined}
-      data-selected={selected ? 'true' : undefined}
-      data-outside={outside ? 'true' : undefined}
-      onClick={() => onSelect(node.uuid)}
-      onMouseEnter={(event) => onShowHover('node', node.uuid, event)}
-      onMouseLeave={onHideHover}
-      onFocus={(event) => onShowHover('node', node.uuid, event)}
-      onBlur={onHideHover}
-    >
-      {locatePulseSeq > 0 && (
-        <span key={locatePulseSeq} className="action-graph-locate-pulse" data-locate-pulse={node.uuid} />
-      )}
-      <Avatar profile={author} label={authorName} size={citationTierAvatarSize[citationTier]} shape="circle" />
-      {isHighlightTip && (
-        <span
-          className="pointer-events-none absolute -bottom-0.5 -right-0.5 inline-flex size-3.5 items-center justify-center rounded-full border border-line bg-surface text-ink shadow-[0_0_0_1px_var(--surface)]"
-          data-highlight-tip-badge={node.uuid}
-        >
-          <Pin size={9} strokeWidth={2.3} />
-        </span>
-      )}
-    </button>
   )
 }
