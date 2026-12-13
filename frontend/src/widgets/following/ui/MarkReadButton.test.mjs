@@ -291,6 +291,7 @@ describe('MarkReadButton', () => {
     ))
     expect(graphDirectoryHtml).toContain('py-4')
     expect(graphDirectoryHtml).not.toContain('px-2 py-4')
+    expect(graphDirectoryHtml).toContain('data-state="closed"')
 
     const userDirectoryHtml = renderToStaticMarkup(createElement(
       ToastProvider,
@@ -336,7 +337,7 @@ describe('MarkReadButton', () => {
     expect(scrollPos).toBeGreaterThan(readAllPos)
     expect(panelPos).toBeGreaterThan(scrollPos)
     const tabs = [...followingHtml.matchAll(/<button[^>]*data-orientation="horizontal"[^>]*>[\s\S]*?<\/button>/g)]
-    expect(tabs.map(([markup]) => markup.replace(/<[^>]+>/g, '').replace(/\d+$/, ''))).toEqual(['观点', '问题', '引用', '用户', '引文图'])
+    expect(tabs.map(([markup]) => markup.replace(/<[^>]+>/g, '').replace(/\d+$/, ''))).toEqual(['观点', '引用', '问题', '用户', '引文图'])
   })
 
   test('hides footer metrics in ActionPostList and leaves citation search text unhighlighted', () => {

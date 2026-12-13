@@ -148,7 +148,7 @@ export function RecentUsersAside({ items, active = true, remote = false }: Props
                   </div>
                   <UserSortFilter value={sort} onChange={setSort} />
                 </div>
-                <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-2">
+                <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain thin-scroll px-4 py-2">
                   {panelLoading ? (
                     <ListSkeleton rows={4} compact className="py-2" />
                   ) : panelItems.length ? (

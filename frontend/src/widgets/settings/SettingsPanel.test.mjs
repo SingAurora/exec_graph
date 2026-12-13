@@ -47,6 +47,13 @@ describe('SettingsPanel profile identity & form layout', () => {
     expect(html).toContain('上传头图')
     expect(html).toMatch(/<button[^>]*disabled=""[^>]*>.*使用文字头像<\/button>/)
     expect(html).toMatch(/<button[^>]*disabled=""[^>]*>.*使用默认头图<\/button>/)
+    // 顶部 Tab 栏固定在滚动容器之外，且初始未改动时禁用重置与保存按钮
+    const tabPos = html.indexOf('个人资料')
+    const scrollPos = html.indexOf('overflow-y-auto overscroll-contain list-scroll')
+    expect(tabPos).toBeGreaterThan(-1)
+    expect(scrollPos).toBeGreaterThan(tabPos)
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>重置<\/button>/)
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>保存资料<\/button>/)
   })
 
   test('enables text avatar and default cover buttons when custom images are present', () => {

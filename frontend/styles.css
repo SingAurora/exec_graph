@@ -144,6 +144,12 @@
   .list-scroll::-webkit-scrollbar-track { background: transparent; }
   .list-scroll::-webkit-scrollbar-thumb { border-radius: 999px; background: var(--line); }
   .list-scroll::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+  /* 弹层与卡片内部滚动区：复用 6px 细滚动条，保留容器自身内边距。 */
+  .thin-scroll { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+  .thin-scroll::-webkit-scrollbar { width: 6px; }
+  .thin-scroll::-webkit-scrollbar-track { background: transparent; }
+  .thin-scroll::-webkit-scrollbar-thumb { border-radius: 999px; background: var(--line); }
+  .thin-scroll::-webkit-scrollbar-thumb:hover { background: var(--muted); }
   /* 摘要最多显示三行，超出的内容截断；不会改变原始正文。 */
   .post-summary-clamp { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
   /* 个人时间线摘要最多两行，末尾省略号。 */

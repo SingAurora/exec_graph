@@ -21,7 +21,7 @@ export function AccountSecurity({email}: { email: string }) {
 
     return (
         <div className="mt-7 grid gap-7">
-            <section className="grid grid-cols-[minmax(130px,1fr)_minmax(0,460px)] items-start gap-8">
+            <section className="grid grid-cols-[minmax(130px,1fr)_minmax(0,460px)] items-start gap-8 max-[720px]:grid-cols-1 max-[720px]:gap-5">
                 <div>
                     <div className="flex items-center gap-2">
                         <Mail size={17} className="text-muted"/>
@@ -35,7 +35,7 @@ export function AccountSecurity({email}: { email: string }) {
                     onRequestCode={setEmailCountdown}
                 />
             </section>
-            <section className="grid grid-cols-[minmax(130px,1fr)_minmax(0,460px)] items-start gap-8 border-t border-line pt-7">
+            <section className="grid grid-cols-[minmax(130px,1fr)_minmax(0,460px)] items-start gap-8 border-t border-line pt-7 max-[720px]:grid-cols-1 max-[720px]:gap-5">
                 <div>
                     <div className="flex items-center gap-2">
                         <LockKeyhole size={17} className="text-muted"/>

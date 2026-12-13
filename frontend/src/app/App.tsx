@@ -605,7 +605,10 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
             <a className="quiet-button" href="#home">浏览发现</a>
           </div>
       )}
-      <div hidden={route !== 'settings'}>
+      <div
+        hidden={route !== 'settings'}
+        className={route === 'settings' ? 'flex min-h-0 flex-1 flex-col overflow-y-clip max-[800px]:overflow-visible' : undefined}
+      >
         <SettingsPanel profile={profile} onSave={saveProfile}/>
       </div>
     </AppShell>

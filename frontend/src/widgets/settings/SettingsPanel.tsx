@@ -1,5 +1,5 @@
 import {History, LockKeyhole, Palette, PanelsTopLeft, UserRound} from 'lucide-react'
-import {type SubmitEvent, useState} from 'react'
+import {type SubmitEvent, useLayoutEffect, useRef, useState} from 'react'
 import {AvatarEditor} from '../../features/profile/ui/AvatarEditor'
 import {ProfileBackgroundEditor} from '../../features/profile/ui/ProfileBackgroundEditor'
 import {MainlandLocationSelect} from '../../features/profile/ui/MainlandLocationSelect'
@@ -34,23 +34,56 @@ const categories = [
     {id: 'updates', label: '版本更新', icon: History},
 ] as const
 
+function isProfileDirty(draft: UserProfile, saved: UserProfile): boolean {
+    return (
+        draft.name.trim() !== saved.name.trim() ||
+        draft.bio.trim() !== saved.bio.trim() ||
+        (draft.bioMarkdown ?? false) !== (saved.bioMarkdown ?? false) ||
+        draft.gender !== saved.gender ||
+        (draft.avatar ?? '') !== (saved.avatar ?? '') ||
+        (draft.backgroundImage ?? '') !== (saved.backgroundImage ?? '') ||
+        (draft.location?.code ?? '') !== (saved.location?.code ?? '')
+    )
+}
+
 /** Global preferences with consistent forms and retained tab drafts. */
 export function SettingsPanel({profile, onSave}: SettingsPanelProps) {
+    const [syncedProfile, setSyncedProfile] = useState(profile)
     const [draft, setDraft] = useState(profile)
+    if (syncedProfile !== profile) {
+        setSyncedProfile(profile)
+        setDraft(profile)
+    }
     const [backgroundLoading, setBackgroundLoading] = useState(false)
     const [saving, setSaving] = useState(false)
     const [activeTab, setActiveTab] = useState<SettingsTab>('profile')
+    const contentRef = useRef<HTMLDivElement>(null)
+    const scrollPositions = useRef<Partial<Record<SettingsTab, number>>>({})
     const {showToast} = useToast()
     const visibleCategories = categories.filter((category) => category.id !== 'components' || profile.isTestAccount)
     const nameError = validateNickname(draft.name)
     const bioError = validateBiography(draft.bio)
     const bioLength = [...draft.bio.trim()].length
+    const dirty = isProfileDirty(draft, profile)
     const update = <K extends keyof UserProfile>(key: K, value: UserProfile[K]) => setDraft((current) => ({...current, [key]: value}))
     const resetProfile = () => setDraft(profile)
 
+    useLayoutEffect(() => {
+        const frame = requestAnimationFrame(() => {
+            if (contentRef.current) contentRef.current.scrollTop = scrollPositions.current[activeTab] ?? 0
+        })
+        return () => cancelAnimationFrame(frame)
+    }, [activeTab])
+
+    const switchTab = (next: SettingsTab) => {
+        if (next === activeTab) return
+        if (contentRef.current) scrollPositions.current[activeTab] = contentRef.current.scrollTop
+        setActiveTab(next)
+    }
+
     const saveProfile = async (event: SubmitEvent<HTMLFormElement>) => {
         event.preventDefault()
-        if (nameError || bioError || backgroundLoading || saving) return
+        if (!dirty || nameError || bioError || backgroundLoading || saving) return
         setSaving(true)
         try {
             await onSave({...draft, name: draft.name.trim(), bio: draft.bio.trim()})
@@ -61,22 +94,29 @@ export function SettingsPanel({profile, onSave}: SettingsPanelProps) {
         }
     }
     return (
-        <section>
-            <TabsRoot value={activeTab} onValueChange={(value) => setActiveTab(value as SettingsTab)}>
-                <TabsList showDivider={false}>
-                    {visibleCategories.map((category) => {
-                        const Icon = category.icon
+        <section className="flex min-h-0 flex-1 flex-col overflow-y-clip max-[800px]:h-auto max-[800px]:overflow-visible">
+            <TabsRoot
+                value={activeTab}
+                onValueChange={(value) => switchTab(value as SettingsTab)}
+                className="flex min-h-0 flex-1 flex-col overflow-y-clip max-[800px]:overflow-visible"
+            >
+                <div className="shrink-0 bg-paper pt-[23px] pb-1.5">
+                    <TabsList showDivider={false} compact>
+                        {visibleCategories.map((category) => {
+                            const Icon = category.icon
 
-                        return (
-                            <TabsTrigger key={category.id} value={category.id}>
-                                <span className="inline-flex items-center gap-1.5">
-                                    <Icon size={16}/>
-                                    {category.label}
-                                </span>
-                            </TabsTrigger>
-                        )
-                    })}
-                </TabsList>
+                            return (
+                                <TabsTrigger key={category.id} value={category.id}>
+                                    <span className="inline-flex items-center gap-1.5">
+                                        <Icon size={16}/>
+                                        {category.label}
+                                    </span>
+                                </TabsTrigger>
+                            )
+                        })}
+                    </TabsList>
+                </div>
+                <div ref={contentRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain list-scroll pb-16 max-[800px]:mr-0 max-[800px]:overflow-visible max-[800px]:pr-0">
                 <TabsContent value="profile" keepMounted>
                     <div className="mt-7 grid grid-cols-[minmax(130px,1fr)_minmax(0,460px)] items-start gap-8 max-[720px]:grid-cols-1 max-[720px]:gap-5">
                         <div><h2 className="text-base font-semibold">公开资料</h2></div>
@@ -161,11 +201,12 @@ export function SettingsPanel({profile, onSave}: SettingsPanelProps) {
                                         <label htmlFor="profile-bio-markdown">Markdown格式</label>
                                     </div>
                                 </div>
-                                <div className="flex justify-end gap-2">
+                                <div className="flex items-center justify-end gap-2">
+                                    {dirty && <span className="mr-auto text-xs text-muted">有未保存的更改</span>}
                                     <button
                                         className="quiet-button"
                                         type="button"
-                                        disabled={saving || backgroundLoading}
+                                        disabled={!dirty || saving || backgroundLoading}
                                         onClick={resetProfile}
                                     >
                                         重置
@@ -173,9 +214,9 @@ export function SettingsPanel({profile, onSave}: SettingsPanelProps) {
                                     <button
                                         className="primary-button"
                                         type="submit"
-                                        disabled={Boolean(nameError) || Boolean(bioError) || backgroundLoading}
+                                        disabled={!dirty || Boolean(nameError) || Boolean(bioError) || backgroundLoading || saving}
                                     >
-                                        保存资料
+                                        {saving ? '保存中…' : '保存资料'}
                                     </button>
                                 </div>
                             </fieldset>
@@ -190,6 +231,7 @@ export function SettingsPanel({profile, onSave}: SettingsPanelProps) {
                 </TabsContent>
                 <TabsContent value="components" keepMounted><ComponentShowcase/></TabsContent>
                 <TabsContent value="updates" keepMounted><VersionUpdates/></TabsContent>
+                </div>
             </TabsRoot>
         </section>
     )

@@ -198,9 +198,14 @@ export function Following({ scope, active, initialTab = 'expressions', sources: 
   const renderCitationTrailing = (reference: ReturnType<typeof getActionReferences>[number]) => findUnreadCitationNotification(reference)
     ? <MarkReadButton onMarkRead={() => markCitationRead(reference, true)} />
     : null
-  const loading = (state: { isLoading: boolean; isError: boolean; error: unknown }) => state.isLoading
+  const loading = (state: { isLoading: boolean; isError: boolean; error: unknown; refetch: () => unknown }) => state.isLoading
     ? <ListSkeleton rows={4} />
-    : state.isError ? <p className="empty-state">{(state.error as Error)?.message ?? '加载失败'}</p> : null
+    : state.isError ? (
+      <div className="empty-state">
+        <p>{(state.error as Error)?.message ?? '加载失败'}</p>
+        <button type="button" className="quiet-button" onClick={() => { void state.refetch() }}>重试</button>
+      </div>
+    ) : null
 
   return (
     <section className="flex min-h-0 flex-1 flex-col overflow-y-clip max-[800px]:h-auto max-[800px]:overflow-visible">
@@ -212,10 +217,10 @@ export function Following({ scope, active, initialTab = 'expressions', sources: 
         <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 bg-paper pt-[23px] pb-1.5">
           <TabsList showDivider={false} compact>
             <TabsTrigger value="expressions"><span className="inline-flex items-center gap-1.5"><Lightbulb size={16} />观点{unreadExpression > 0 && <span className="rounded-full bg-coral/12 px-1.5 text-[10px] font-medium tabular-nums text-coral">{unreadExpression}</span>}</span></TabsTrigger>
-            <TabsTrigger value="problems"><span className="inline-flex items-center gap-1.5"><Target size={16} />问题<span className="ml-0.5 text-xs tabular-nums text-muted">{source.problemUuids.length}</span></span></TabsTrigger>
-            <TabsTrigger value="citations" className="ml-5"><span className="inline-flex items-center gap-1.5"><Link2 size={16} />引用{unreadCitation > 0 && <span className="rounded-full bg-coral/12 px-1.5 text-[10px] font-medium tabular-nums text-coral">{unreadCitation}</span>}</span></TabsTrigger>
+            <TabsTrigger value="citations"><span className="inline-flex items-center gap-1.5"><Link2 size={16} />引用{unreadCitation > 0 && <span className="rounded-full bg-coral/12 px-1.5 text-[10px] font-medium tabular-nums text-coral">{unreadCitation}</span>}</span></TabsTrigger>
+            <TabsTrigger value="problems" className="ml-5"><span className="inline-flex items-center gap-1.5"><Target size={16} />问题<span className="ml-0.5 text-xs tabular-nums text-muted">{source.problemUuids.length}</span></span></TabsTrigger>
             <TabsTrigger value="users"><span className="inline-flex items-center gap-1.5"><UsersRound size={16} />用户<span className="ml-0.5 text-xs tabular-nums text-muted">{source.userUuids.length}</span></span></TabsTrigger>
-            <TabsTrigger value="graphs" className="ml-5"><span className="inline-flex items-center gap-1.5"><Waypoints size={16} />引文图<span className="ml-0.5 text-xs tabular-nums text-muted">{source.graphUuids.length}</span></span></TabsTrigger>
+            <TabsTrigger value="graphs"><span className="inline-flex items-center gap-1.5"><Waypoints size={16} />引文图<span className="ml-0.5 text-xs tabular-nums text-muted">{source.graphUuids.length}</span></span></TabsTrigger>
           </TabsList>
           {currentNotificationType && <button className="text-button text-xs" type="button" disabled={readAll.isPending || !currentUnread} onClick={handleReadAll}>全部已读</button>}
         </div>

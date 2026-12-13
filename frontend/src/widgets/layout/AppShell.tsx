@@ -96,10 +96,10 @@ export function AppShell({
     }
 
     const isWorkbenchFullHeightView = activeView === 'graph' || activeView === 'expression-compose'
-    const isListFullHeightView = activeView === 'home' || activeView === 'following'
+    const isListFullHeightView = activeView === 'home' || activeView === 'following' || activeView === 'settings'
 
     return (
-        // 两栏布局：左侧固定导航，右侧为主内容区；全站保持统一的左右宽度，引文图详情、写观点、发现页与关注页锁定视口高度以支持内部列表滚动。
+        // 两栏布局：左侧固定导航，右侧为主内容区；全站保持统一的左右宽度，引文图详情、写观点、发现页、关注页与设置页锁定视口高度以支持内部区域滚动。
         <div
             className={'relative isolate mx-auto grid w-[min(1360px,calc(100%-72px))] grid-cols-[224px_minmax(0,1040px)] gap-[52px] max-[1000px]:w-[min(960px,calc(100%-48px))] max-[1000px]:grid-cols-[190px_minmax(0,1fr)] max-[1000px]:gap-[36px] ' + (isWorkbenchFullHeightView
                 ? 'h-dvh min-h-[600px] overflow-y-clip max-[1000px]:h-auto max-[1000px]:min-h-screen max-[1000px]:overflow-visible'

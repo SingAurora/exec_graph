@@ -78,6 +78,7 @@ export function Discovery({
     hasNextPage: hasMoreExpressions,
     isFetchingNextPage: loadingMoreExpressions,
     fetchNextPage: fetchMoreExpressions,
+    refetch: refetchExpressions,
   } = useInfiniteQuery({
     queryKey: expressionKeys.feed(remoteFeed ? submittedQuery : '', remoteFeed ? expressionSort : 'citations'),
     queryFn: ({ pageParam, signal }) => readFeedExpressions({
@@ -105,6 +106,7 @@ export function Discovery({
     hasNextPage: hasMoreProblems,
     isFetchingNextPage: loadingMoreProblems,
     fetchNextPage: fetchMoreProblems,
+    refetch: refetchProblems,
   } = useInfiniteQuery({
     queryKey: problemKeys.feed(remoteFeed ? submittedProblemQuery : '', remoteFeed ? problemSort : 'answers'),
     queryFn: ({ pageParam, signal }) => readDiscoveryProblems(pageParam, {
@@ -282,7 +284,10 @@ export function Discovery({
               {remoteFeed && isLoading ? (
                 <div className="pt-5"><ListSkeleton rows={3} /></div>
               ) : remoteFeed && error ? (
-                <p className="mt-4 px-1 text-sm text-coral">{error.message}</p>
+                <div className="empty-state">
+                  <p className="text-coral">{error.message}</p>
+                  <button type="button" className="quiet-button" onClick={() => { void refetchExpressions() }}>重试</button>
+                </div>
               ) : remoteFeed ? (
                 remotePaperExpressions.length === 0 ? (
                   submittedQuery ? (
@@ -317,7 +322,10 @@ export function Discovery({
               {remoteFeed && problemsLoading ? (
                 <div className="pt-5"><ListSkeleton rows={3} /></div>
               ) : remoteFeed && problemsError ? (
-                <p className="mt-4 px-1 text-sm text-coral">{problemsError.message}</p>
+                <div className="empty-state">
+                  <p className="text-coral">{problemsError.message}</p>
+                  <button type="button" className="quiet-button" onClick={() => { void refetchProblems() }}>重试</button>
+                </div>
               ) : (
                 <DiscoveryProblemList problems={visibleProblems} searchQuery={submittedProblemQuery} active={active && tab === 'problems'} hasMore={remoteFeed ? Boolean(hasMoreProblems) : false} loadingMore={remoteFeed ? loadingMoreProblems : false} onLoadMore={remoteFeed ? () => { void fetchMoreProblems() } : undefined} onOpenProblem={handleOpenProblem} onOpenGraph={onOpenGraph} />
               )}

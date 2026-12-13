@@ -1,3 +1,4 @@
+import { Target } from 'lucide-react'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
 import { followingTabKeys, readFollowingProblems } from '../../../entities/following/api/following'
@@ -63,10 +64,11 @@ export function FollowedProblemList({ scope, active, followingProblemUuids = [],
               <div className="grid min-w-0 flex-1 gap-1">
                 <button
                   type="button"
-                  className="max-w-full cursor-pointer truncate rounded-sm border-0 bg-transparent p-0 text-left text-base font-semibold leading-6 text-ink transition-colors hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+                  className="inline-flex max-w-full cursor-pointer items-center gap-1.5 rounded-sm border-0 bg-transparent p-0 text-left text-base font-semibold leading-6 text-ink transition-colors hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
                   onClick={() => onOpenProblem(problem.graphUuid, problem.uuid, problem.latestUpdateUuid)}
                 >
-                  {problem.title}
+                  <Target size={15} className="shrink-0 text-muted" />
+                  <span className="min-w-0 truncate">{problem.title}</span>
                 </button>
                 <p className="truncate text-sm leading-6 text-copy">{rule || '暂无规则'}</p>
                 <div className="pt-0.5">
