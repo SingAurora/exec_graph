@@ -1,4 +1,4 @@
-import { ArrowLeft, Lightbulb, LocateFixed, Maximize2, Minimize2, PenLine, Plus, Settings2, Target } from 'lucide-react'
+import { Lightbulb, Maximize2, Minimize2, PenLine, Plus, Settings2, Target } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { getActionContextIds } from '../../../entities/action/lib/graph'
@@ -24,6 +24,7 @@ import { observeListEnd } from '../../../shared/lib/useInfiniteList'
 import { EmptyState } from '../../../shared/ui/empty-state/EmptyState'
 import { ListEnd } from '../../../shared/ui/ListEnd'
 import { ListSkeleton } from '../../../shared/ui/ListSkeleton'
+import { BackButton } from '../../../shared/ui/navigation/BackButton'
 import { SearchInput } from '../../../shared/ui/SearchInput'
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from '../../../shared/ui/tabs/Tabs'
 import { ActionGraph } from '../../action-graph/ui/ActionGraph'
@@ -115,7 +116,6 @@ export function GraphDetail({
   )
   const [graphExpanded, setGraphExpanded] = useState(false)
   const [focusRequest, setFocusRequest] = useState(0)
-  const [locateRequest, setLocateRequest] = useState(0)
   const [tabSearch, setTabSearch] = useState(createGraphTabSearchState)
   const [expressionSort, setExpressionSort] = useState<ExpressionSort>('citations')
   const [problemSort, setProblemSort] = useState<ProblemFeedSort>('answers')
@@ -343,7 +343,6 @@ export function GraphDetail({
               background={background}
               active={active}
               focusRequest={focusRequest}
-              locateRequest={locateRequest}
               detailsVisible={!graphExpanded}
               extraControls={(
                 <button
@@ -368,22 +367,13 @@ export function GraphDetail({
         >
           {inDetailMode ? (
             <div className="flex min-h-0 flex-1 flex-col overflow-y-clip">
-              <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line/70 pb-3" data-graph-detail-bar>
-                <button type="button" className="text-button text-xs" onClick={closeDetailToList}>
-                  <ArrowLeft size={14} />
-                  {backToListLabel}
-                </button>
-                {readingExprUuid && (
-                  <button
-                    type="button"
-                    className="text-button text-xs"
-                    title="在左侧节点图中居中定位这条观点"
-                    onClick={() => setLocateRequest((value) => value + 1)}
-                  >
-                    <LocateFixed size={14} />
-                    定位节点
-                  </button>
-                )}
+              <div className="flex shrink-0 items-center gap-1.5 border-b border-line/70 pb-2.5" data-graph-detail-bar>
+                <div className="-ml-1.5 shrink-0">
+                  <BackButton label={backToListLabel} onBack={closeDetailToList} />
+                </div>
+                <h2 className="text-sm font-semibold leading-5 text-ink">
+                  {readingProblemUuid && !readingExprUuid ? '问题详情' : '观点详情'}
+                </h2>
               </div>
               <div ref={rightScrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain list-scroll pt-4 pb-6 max-[960px]:mr-0 max-[960px]:pr-0">
                 {readingExprUuid && (

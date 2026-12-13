@@ -162,7 +162,9 @@ describe('GraphDetail split layout (fixed left graph + scrollable right tabs)', 
 
     expect(html).toContain('grid-cols-[minmax(320px,42%)_minmax(0,1fr)]')
     expect(html).toContain('data-graph-detail-bar')
-    expect(html).toContain('返回问题列表')
+    expect(html).toContain('title="返回问题列表"')
+    expect(html).toContain('问题详情')
+    expect(html).not.toContain('定位节点')
     expect(html).toContain('如何稳定炒出浓郁番茄底')
     expect(html).toContain('回应此问题')
     expect(html).not.toContain('role="tablist"')
