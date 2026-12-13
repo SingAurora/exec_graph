@@ -19,6 +19,27 @@ export function isAuthView(value: string): value is AuthView {
   return authViews.includes(value as AuthView)
 }
 
+const silentHashListeners = new Set<(nextHash: string) => void>()
+
+/** 静默更新 URL hash（不新增浏览器历史、不触发 hashchange），并同步通知应用导航状态，用于图内切换详情时保持返回目标精确。 */
+export function replaceHashSilently(nextHash: string): void {
+  const normalized = nextHash.replace(/^#/, '')
+  if (typeof window !== 'undefined') {
+    window.history.replaceState(null, '', '#' + normalized)
+  }
+  for (const listener of silentHashListeners) {
+    listener(normalized)
+  }
+}
+
+/** 订阅静默 hash 替换事件，供顶层路由状态保持 currentHash 与地址栏一致。 */
+export function subscribeSilentHashReplace(listener: (nextHash: string) => void): () => void {
+  silentHashListeners.add(listener)
+  return () => {
+    silentHashListeners.delete(listener)
+  }
+}
+
 /** Tracks valid hash-route names and falls back without rewriting an unknown URL. */
 export function useHashRoute<T extends string>(fallback: T, isRoute: (value: string) => value is T) {
   const readRoute = useCallback(() => {

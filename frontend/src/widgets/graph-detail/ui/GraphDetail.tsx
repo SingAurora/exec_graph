@@ -20,6 +20,7 @@ import { FollowButton } from '../../../features/follow/ui/FollowButton'
 import { DeleteGraph } from '../../../features/graph/ui/DeleteGraph'
 import { GraphSettingsPanel } from '../../../features/graph/ui/GraphSettingsPanel'
 import { firstLevelPageCache } from '../../../shared/lib/query-cache'
+import { replaceHashSilently } from '../../../shared/lib/navigation'
 import { observeListEnd } from '../../../shared/lib/useInfiniteList'
 import { EmptyState } from '../../../shared/ui/empty-state/EmptyState'
 import { ListEnd } from '../../../shared/ui/ListEnd'
@@ -231,6 +232,23 @@ export function GraphDetail({
       setGraphExpanded(false)
     }
   }, [active, externalFocus])
+
+  useEffect(() => {
+    if (!active || typeof window === 'undefined') return
+    const currentView = window.location.hash.slice(1).split('?')[0]
+    if (currentView !== 'graph') return
+    const params = new URLSearchParams({ graphUuid: graph.uuid })
+    if (readingExprUuid) {
+      params.set('nodeUuid', readingExprUuid)
+      params.set('document', 'expression')
+    } else if (readingProblemUuid) {
+      params.set('problemUuid', readingProblemUuid)
+    }
+    const nextHash = 'graph?' + params.toString()
+    if (window.location.hash.slice(1) !== nextHash) {
+      replaceHashSilently(nextHash)
+    }
+  }, [active, graph.uuid, readingExprUuid, readingProblemUuid])
 
   const openExpressionDetail = (expressionUuid: string) => {
     if (rightScrollRef.current && !readingExprUuid && !readingProblemUuid) {

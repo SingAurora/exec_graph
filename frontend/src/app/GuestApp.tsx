@@ -1,5 +1,5 @@
 import { Compass, LogIn } from 'lucide-react'
-import { isAppView, useHashRoute } from '../shared/lib/navigation'
+import { useMemo } from 'react'
 import { AppBackdrop } from '../widgets/layout/AppBackdrop'
 import { Brand } from '../shared/ui/Brand'
 import { BackButton } from '../shared/ui/navigation/BackButton'
@@ -11,20 +11,19 @@ import { ProblemPage } from '../pages/ProblemPage'
 import { PersonalActionPage } from '../pages/PersonalActionPage'
 import { ProfilePage } from '../pages/ProfilePage'
 import type { ActionDocumentMode, ActionNode } from '../entities/action/model/types'
+import { useAppNavigation } from './model/useAppNavigation'
 import { useGraphContext } from './model/useGraphContext'
 
 type GuestAppProps = { remoteFeed?: boolean }
 
 /** 未登录入口：两栏对称布局，左侧固定栏仅保留公开导航、轻量登录入口和备案信息，所有页面均为只读浏览态。 */
 export function GuestApp({ remoteFeed = false }: GuestAppProps) {
-  const [route, navigate] = useHashRoute('home', isAppView)
-  const query = new URLSearchParams(window.location.hash.split('?')[1])
+  const { hash, revision, route, backLabel, goBack } = useAppNavigation('', 'home')
+  const query = useMemo(() => new URLSearchParams(hash.split('?')[1]), [hash])
   const graphUuid = query.get('graphUuid') ?? ''
   const problemUuid = route === 'problem' ? (query.get('problemUuid') ?? '') : ''
   const actionUuid = route === 'action' ? (query.get('actionUuid') ?? '') : ''
   const profileUserUuid = route === 'profile' ? (query.get('userUuid') ?? '') : ''
-  const profileFromGraph = route === 'profile' ? (query.get('fromGraph') ?? '') : ''
-  const actionFromUser = route === 'action' ? (query.get('fromUser') ?? '') : ''
   const { graph: selectedGraph, actions: selectedActions, users } = useGraphContext('public', graphUuid, route === 'graph' || route === 'problem')
   const login = () => { window.location.hash = 'login' }
   const openGraph = (id: string) => { window.location.hash = 'graph?graphUuid=' + encodeURIComponent(id) }
@@ -39,9 +38,9 @@ export function GuestApp({ remoteFeed = false }: GuestAppProps) {
   const guestProblemUuid = route === 'graph' ? query.get('problemUuid') : null
   const document = query.get('document')
   const externalFocus = nodeUuid
-    ? { requestId: `guest:${nodeUuid}:${document ?? 'objective'}`, nodeUuid, mode: (document === 'expression' ? document : 'objective') as ActionDocumentMode }
+    ? { requestId: `guest:${revision}:${nodeUuid}:${document ?? 'objective'}`, nodeUuid, mode: (document === 'expression' ? document : 'objective') as ActionDocumentMode }
     : guestProblemUuid
-      ? { requestId: `guest:problem:${guestProblemUuid}`, problemUuid: guestProblemUuid }
+      ? { requestId: `guest:${revision}:problem:${guestProblemUuid}`, problemUuid: guestProblemUuid }
       : undefined
 
   const isGraphRoute = route === 'graph' && Boolean(selectedGraph)
@@ -96,14 +95,8 @@ export function GuestApp({ remoteFeed = false }: GuestAppProps) {
             : 'pt-[30px] pb-20')} id="top">
         {isProfileRoute ? (
           <>
-            <div className="absolute -left-[38px] top-[30px] z-10">
-              <BackButton
-                label={profileFromGraph ? '返回引文图' : '返回发现'}
-                onBack={() => {
-                  if (profileFromGraph) openGraph(profileFromGraph)
-                  else navigate('home')
-                }}
-              />
+            <div className="absolute -left-[42px] top-[30px] z-10">
+              <BackButton label={backLabel} onBack={goBack} />
             </div>
             <ProfilePage
               currentUserUuid=""
@@ -118,21 +111,12 @@ export function GuestApp({ remoteFeed = false }: GuestAppProps) {
         ) : isActionRoute ? (
           <>
             <div className="absolute -left-[42px] top-[30px] z-10">
-              <BackButton
-                label={actionFromUser ? '返回主页' : '返回发现'}
-                onBack={() => {
-                  if (actionFromUser) window.location.hash = 'profile?userUuid=' + encodeURIComponent(actionFromUser)
-                  else navigate('home')
-                }}
-              />
+              <BackButton label={backLabel} onBack={goBack} />
             </div>
             <PersonalActionPage
               actionUuid={actionUuid}
               currentUserUuid=""
-              onBack={() => {
-                if (actionFromUser) window.location.hash = 'profile?userUuid=' + encodeURIComponent(actionFromUser)
-                else navigate('home')
-              }}
+              onBack={goBack}
               onOpenGraph={openGraph}
               onOpenExpression={(targetGraphUuid, expressionUuid) => openNode({ graphUuid: targetGraphUuid, uuid: expressionUuid }, 'expression')}
             />
@@ -140,8 +124,8 @@ export function GuestApp({ remoteFeed = false }: GuestAppProps) {
         ) : isProblemRoute ? (
           <>
             {selectedGraph && (
-              <div className="absolute -left-[38px] top-[30px] z-10">
-                <BackButton label="返回引文图" onBack={() => openGraph(selectedGraph.uuid)} />
+              <div className="absolute -left-[42px] top-[30px] z-10">
+                <BackButton label={backLabel} onBack={goBack} />
               </div>
             )}
             <ProblemPage
@@ -160,8 +144,8 @@ export function GuestApp({ remoteFeed = false }: GuestAppProps) {
           </>
         ) : isGraphRoute && selectedGraph ? (
           <>
-            <div className="absolute -left-[38px] top-[30px] z-10">
-              <BackButton label="返回发现" onBack={() => navigate('home')} />
+            <div className="absolute -left-[42px] top-[30px] z-10">
+              <BackButton label={backLabel} onBack={goBack} />
             </div>
             <GraphPage
               graph={selectedGraph}

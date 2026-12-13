@@ -148,7 +148,7 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
   // ── 数据、路由和本地界面状态 ──
   const commands = useAppCommands(profile.uuid)
   const imageAsset = useImageAssets()
-  const { hash, revision, route, graphBackHash, profileBackHash, navigate } = useAppNavigation(profile.uuid)
+  const { hash, revision, route, hasBackHistory, backLabel, navigate, goBack } = useAppNavigation(profile.uuid, 'my')
   // useMemo 缓存从现有数据计算出的结果；这里仅在 hash 改变时重新解析路由参数。
   const query = useMemo(() => new URLSearchParams(hash.split('?')[1]), [hash])
   // useState 保存客户端交互状态；业务资料由传入的 Query 数据提供。
@@ -335,8 +335,6 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
     const backgroundAssetUuid = await imageAsset(value.backgroundImage, profile.backgroundImage, profile.backgroundAssetUuid, 'profile:' + profile.uuid)
     await commands.profileUpdate.mutateAsync({ name: value.name, bio: value.bio, bioMarkdown: value.bioMarkdown ?? false, gender: value.gender, locationCode: value.location?.code ?? null, avatarAssetUuid, backgroundAssetUuid, expectedVersion: profile.version })
   }
-  const profileReturnGraph = route === 'profile' ? query.get('fromGraph') : null
-  const profileReturn = profileReturnGraph ? () => openGraph(profileReturnGraph) : () => navigate(profileBackHash)
   const viewingOwnProfile = route === 'profile' && query.get('userUuid') === profile.uuid
   const personalAreaActive = route === 'my' || route === 'profile'
   const personalActionUuid = (route === 'action' || route === 'action-edit') ? (query.get('actionUuid') ?? '') : ''
@@ -354,17 +352,6 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
     else if (personalActionFromUser) params.set('fromUser', personalActionFromUser)
     navigate('action-edit?' + params.toString())
   }
-  const personalActionReturn = () => {
-    if (personalActionFromMy) {
-      navigate('my')
-      return
-    }
-    if (personalActionFromUser) {
-      navigate('profile?userUuid=' + encodeURIComponent(personalActionFromUser))
-      return
-    }
-    navigate('home')
-  }
 
   // ── 页面渲染 ──
   // hidden 而非卸载，保留各 Tab 的列表、筛选和阅读位置。
@@ -378,15 +365,11 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
         <GraphDetailsAside graph={selectedGraph} users={users} />
       ) : undefined}
       backAction={
-        route === 'graph-search' ? { label: '返回发现', onBack: () => navigate('home') }
-            : route === 'graph' ? { label: '返回列表', onBack: () => navigate(graphBackHash) }
-              : route === 'action'
-                ? { label: personalActionFromMy ? '返回我的' : personalActionFromUser ? '返回主页' : '返回发现', onBack: personalActionReturn }
-              : route === 'problem' && query.get('from') === 'following' ? { label: '返回关注', onBack: () => navigate('following') }
-                : route === 'problem' && selectedGraphUuid ? { label: '返回引文图', onBack: () => openGraph(selectedGraphUuid) }
-                : route === 'profile' && (!viewingOwnProfile || profileBackHash !== 'my')
-                  ? { label: profileReturnGraph ? '返回引文图' : '返回', onBack: profileReturn }
-                  : undefined
+        route === 'graph-search' || route === 'graph' || route === 'action' || route === 'problem'
+          ? { label: backLabel, onBack: goBack }
+          : route === 'profile' && (!viewingOwnProfile || hasBackHistory)
+            ? { label: backLabel, onBack: goBack }
+            : undefined
       }
       onLogout={onLogout}
     >
@@ -573,7 +556,7 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
           <PersonalActionPage
             actionUuid={personalActionUuid}
             currentUserUuid={profile.uuid}
-            onBack={personalActionReturn}
+            onBack={goBack}
             onEdit={openPersonalActionEdit}
             onOpenGraph={openGraph}
             onOpenExpression={(targetGraphUuid, expressionUuid) => openNode({ graphUuid: targetGraphUuid, uuid: expressionUuid }, 'expression')}
