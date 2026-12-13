@@ -300,7 +300,7 @@ describe('direct node composer & markdown workbench', () => {
     expect(html).toContain('编辑')
     expect(html).toContain('预览')
     expect(html).not.toContain('分栏')
-    expect(html).toContain('⌘/Ctrl + Enter 发布行动')
+    expect(html).not.toContain('⌘/Ctrl + Enter')
     // 标题输入位于同一写作卡片内部、工具栏与正文之前
     const cardPos = html.indexOf('rounded-xl border border-line bg-surface')
     const titleInputPos = html.indexOf('id="personal-action-create-title"')

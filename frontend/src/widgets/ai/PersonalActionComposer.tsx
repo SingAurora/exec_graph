@@ -47,11 +47,6 @@ export function PersonalActionComposer({ onBack, onCreated }: Props) {
 
   const handleTitleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key !== 'Enter') return
-    if (event.metaKey || event.ctrlKey) {
-      event.preventDefault()
-      event.currentTarget.form?.requestSubmit()
-      return
-    }
     event.preventDefault()
     document.getElementById('node-action')?.focus()
   }

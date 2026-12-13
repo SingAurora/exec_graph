@@ -322,11 +322,6 @@ export function ActionMarkdownEditor({
 
   const handleTextareaKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (!(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey) return
-    if (event.key === 'Enter') {
-      event.preventDefault()
-      event.currentTarget.form?.requestSubmit()
-      return
-    }
     const action = shortcutActionMap[event.key.toLowerCase()]
     if (!action) return
     event.preventDefault()
@@ -539,7 +534,6 @@ export function ActionMarkdownEditor({
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line bg-paper/60 px-4 py-2 text-[11px] text-muted">
             <span>{dragging ? '松开鼠标即可上传图片并插入正文' : `支持粘贴截图或拖拽上传图片（最多 ${ACTION_IMAGE_LIMIT} 张）`}</span>
-            <span className="max-[640px]:hidden">⌘/Ctrl + Enter {submitLabel}</span>
           </div>
         </div>
 
