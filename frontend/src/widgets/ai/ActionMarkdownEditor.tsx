@@ -1,5 +1,4 @@
 import {
-  ArrowLeft,
   Bold,
   Check,
   Code,
@@ -29,6 +28,7 @@ import { compressImageFile, formatMegabytes, imageCompressionThreshold, imageUpl
 import type { PostImage } from '../../shared/model/content'
 import { LocalDraftControls } from '../../shared/ui/LocalDraftControls'
 import { MarkdownContent } from '../../shared/ui/MarkdownContent'
+import { BackButton } from '../../shared/ui/navigation/BackButton'
 import {
   applyMarkdownFormat,
   applyMarkdownUrlPaste,
@@ -133,6 +133,7 @@ function retainUsedDraftImages(markdown: string, draftImages: PostImage[]): Post
 export type ActionMarkdownEditorProps = {
   title: string
   badge?: string
+  backLabel?: string
   contextBar?: ReactNode
   documentHeader?: ReactNode
   initialMarkdown?: string
@@ -157,6 +158,7 @@ const emptyImages: PostImage[] = []
 export function ActionMarkdownEditor({
   title,
   badge,
+  backLabel = '返回',
   contextBar,
   documentHeader,
   initialMarkdown = '',
@@ -476,13 +478,12 @@ export function ActionMarkdownEditor({
   return (
     <section className={fillHeight ? 'flex min-h-0 w-full flex-1 flex-col pb-2 max-[1000px]:block max-[1000px]:pb-12' : 'w-full pb-12'}>
       <form className={fillHeight ? 'flex min-h-0 flex-1 flex-col gap-4 max-[1000px]:grid' : 'grid gap-4'} onSubmit={submit}>
-        <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
-          <div className="flex min-w-0 flex-wrap items-center gap-3">
-            <button className="quiet-button" type="button" onClick={onBack}>
-              <ArrowLeft size={15} />
-              返回
-            </button>
-            <h1 className="text-lg font-semibold tracking-[-.02em] text-ink">{title}</h1>
+        <header className="flex min-h-[66px] shrink-0 flex-wrap items-center justify-between gap-3 border-b border-line">
+          <div className="relative flex min-w-0 flex-wrap items-center gap-3">
+            <div className="absolute right-full top-1/2 mr-2.5 flex -translate-y-1/2">
+              <BackButton label={backLabel} onBack={onBack} />
+            </div>
+            <h1 className="text-[22px] font-semibold tracking-tight text-ink">{title}</h1>
             {badge && <span className="rounded-full bg-soft px-2.5 py-0.5 text-xs text-muted">{badge}</span>}
           </div>
           <div className="ml-auto flex flex-wrap items-center gap-3">

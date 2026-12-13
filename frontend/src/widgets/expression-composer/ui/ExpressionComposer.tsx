@@ -1,4 +1,4 @@
-import { ArrowLeft, Check, Send, Sparkles, Waypoints } from 'lucide-react'
+import { Check, Send, Sparkles, Waypoints } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -19,6 +19,7 @@ import type { Graph } from '../../../entities/graph/model/types'
 import { PersonalActionEditorDialog } from '../../../features/personal-action/ui/PersonalActionEditorDialog'
 import { ListSkeleton } from '../../../shared/ui/ListSkeleton'
 import { MarkdownContent } from '../../../shared/ui/MarkdownContent'
+import { BackButton } from '../../../shared/ui/navigation/BackButton'
 import { useToast } from '../../../shared/ui/toast/useToast'
 import { ExpressionComposerPremises } from './ExpressionComposerPremises'
 
@@ -180,14 +181,13 @@ export function ExpressionComposer({
   }
 
   return (
-    <section className="flex h-full min-h-0 w-full flex-col overflow-hidden max-[1000px]:h-auto max-[1000px]:overflow-visible">
-      <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
-        <div className="flex min-w-0 flex-wrap items-center gap-3">
-          <button type="button" className="quiet-button" onClick={onBack}>
-            <ArrowLeft size={15} />
-            返回引文图
-          </button>
-          <h1 className="text-lg font-semibold tracking-[-.02em] text-ink">
+    <section className="flex h-full min-h-0 w-full flex-col overflow-y-clip max-[1000px]:h-auto max-[1000px]:overflow-visible">
+      <header className="flex min-h-[66px] shrink-0 flex-wrap items-center justify-between gap-3 border-b border-line">
+        <div className="relative flex min-w-0 flex-wrap items-center gap-3">
+          <div className="absolute right-full top-1/2 mr-2.5 flex -translate-y-1/2">
+            <BackButton label="返回引文图" onBack={onBack} />
+          </div>
+          <h1 className="text-[22px] font-semibold tracking-tight text-ink">
             {expressionUuid ? '修改观点' : '写观点'}
           </h1>
           <span className="inline-flex max-w-[320px] items-center gap-1.5 rounded-full bg-soft px-2.5 py-1 text-xs text-muted">

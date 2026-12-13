@@ -65,6 +65,7 @@ export function PersonalActionComposer({ onBack, onCreated }: Props) {
   return (
     <ActionMarkdownEditor
       title="记录行动"
+      backLabel="返回我的"
       defaultView="edit"
       allowSplit={false}
       compactToolbar

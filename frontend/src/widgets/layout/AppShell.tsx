@@ -37,10 +37,10 @@ const globalNavigation: { view: AppView; label: string; icon: typeof Home }[] = 
 
 type BackAction = { label: string; onBack: () => void }
 
-/** 图详情使用自己的 GraphHeader，返回按钮单独放在主内容区左侧。 */
+/** 图详情使用自己的 GraphHeader，返回按钮单独放在主内容区左侧，与普通页 PageHeader 保持同一水平对齐线。 */
 function GraphBackButton({action}: { action: BackAction }) {
     return (
-        <div className="absolute -left-[38px] top-[30px] z-10">
+        <div className="absolute -left-[42px] top-[30px] z-10">
             <BackButton label={action.label} onBack={action.onBack}/>
         </div>
     )

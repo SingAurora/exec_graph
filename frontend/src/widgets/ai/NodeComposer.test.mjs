@@ -295,6 +295,8 @@ describe('direct node composer & markdown workbench', () => {
     )
 
     expect(html).toContain('记录行动')
+    expect(html).toContain('title="返回我的"')
+    expect(html).not.toContain('quiet-button')
     expect(html).not.toContain('个人行动库')
     expect(html).toContain('placeholder="请输入行动标题"')
     expect(html).toContain('maxLength="64"')
