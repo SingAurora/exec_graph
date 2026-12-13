@@ -30,7 +30,7 @@ export function applyStancePrefill<T extends { sourceUuid: string; stance?: Cita
   return changed ? next : citations
 }
 
-/** 判断轻表态是否允许提交：认可、质疑、反对的说明均选填，不能超过字数上限或与上次一致。 */
+/** 判断轻表态是否允许提交：认可、质疑、反对均必须填写理由，且不能超过字数上限或与上次一致。 */
 export function canSubmitExpressionStance({
   stance,
   opinion,
@@ -42,7 +42,7 @@ export function canSubmitExpressionStance({
 }): boolean {
   const trimmed = opinion.trim()
   const count = [...trimmed].length
-  if (count > EXPRESSION_STANCE_OPINION_LIMIT) return false
+  if (count === 0 || count > EXPRESSION_STANCE_OPINION_LIMIT) return false
   if (previous && previous.stance === stance && previous.opinion.trim() === trimmed) return false
   return true
 }

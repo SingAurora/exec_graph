@@ -74,9 +74,9 @@ describe('ExpressionStanceSection', () => {
     expect(html).toContain('max-h-36')
     expect(html).toContain('resize-none')
     expect(html).toContain('0/256')
-    expect(html).toContain('placeholder="写明理由（选填）"')
+    expect(html).toContain('placeholder="写明你的理由（必填）"')
     expect(html).not.toContain('认可可直接发表')
-    expect(html).toMatch(/<button class="primary-button" type="submit">发表表态<\/button>/)
+    expect(html).toMatch(/<button class="primary-button" type="submit" disabled="">发表表态<\/button>/)
     expect(html).toContain('乔')
     expect(html).toContain('需要补做一组冷水下锅对照')
     expect(html.match(/mt-1\.5 whitespace-pre-wrap/g)?.length).toBe(1)
@@ -118,18 +118,18 @@ describe('ExpressionStanceSection', () => {
     expect(html).not.toContain('登录后可对这条观点发表')
   })
 
-  test('canSubmitExpressionStance treats opinion as optional for adopt/doubt/reject and enforces 256-rune limit', () => {
+  test('canSubmitExpressionStance requires non-empty opinion for adopt/doubt/reject and enforces 256-rune limit', () => {
     expect(EXPRESSION_STANCE_OPINION_LIMIT).toBe(256)
-    expect(canSubmitExpressionStance({ stance: 'adopt', opinion: '   ' })).toBe(true)
-    expect(canSubmitExpressionStance({ stance: 'doubt', opinion: '   ' })).toBe(true)
-    expect(canSubmitExpressionStance({ stance: 'reject', opinion: '' })).toBe(true)
+    expect(canSubmitExpressionStance({ stance: 'adopt', opinion: '   ' })).toBe(false)
+    expect(canSubmitExpressionStance({ stance: 'doubt', opinion: '   ' })).toBe(false)
+    expect(canSubmitExpressionStance({ stance: 'reject', opinion: '' })).toBe(false)
     expect(canSubmitExpressionStance({ stance: 'doubt', opinion: '需要补充对照组' })).toBe(true)
     expect(canSubmitExpressionStance({ stance: 'adopt', opinion: '稳'.repeat(256) })).toBe(true)
     expect(canSubmitExpressionStance({ stance: 'adopt', opinion: '稳'.repeat(257) })).toBe(false)
     expect(canSubmitExpressionStance({
       stance: 'doubt',
-      opinion: '',
-      previous: { stance: 'doubt', opinion: '' },
+      opinion: '原理由',
+      previous: { stance: 'doubt', opinion: '原理由' },
     })).toBe(false)
   })
 

@@ -371,6 +371,8 @@ func (s *Service) validateCitations(ctx context.Context, graphUUID, authorUUID s
 		if src.AuthorUUID == authorUUID {
 			clean[i].Stance = "adopt"
 			clean[i].Opinion = constants.SelfCitationFixedOpinion
+		} else if clean[i].Opinion == "" {
+			return nil, nil, fault.New(fault.Invalid, "引用他人观点时必须填写理由")
 		}
 		if existing != nil {
 			hasCycle, err := s.repo.HasCitationPath(ctx, graphUUID, existing.UUID, src.UUID)

@@ -236,6 +236,26 @@ func TestExpressionGenerateCreateUpdateAndSelfCitation(t *testing.T) {
 		t.Fatalf("expected AI prompt to receive fixed self-citation opinion")
 	}
 
+	// 引用他人观点时无论认可/质疑/反对都必须提供理由
+	for _, stance := range []string{"adopt", "doubt", "reject"} {
+		if _, err := svc.Generate(context.Background(), alice, GenerateInput{
+			GraphUUID: graphID,
+			Citations: []CitationInput{{
+				SourceExpressionUUID: bobExprID,
+				Stance:               stance,
+				Opinion:              "   ",
+			}},
+			Message: "不填理由直接引用他人观点",
+		}); err == nil {
+			t.Fatalf("expected citing other expression with stance=%s and empty opinion to fail", stance)
+		} else {
+			var fe *fault.Error
+			if !errors.As(err, &fe) || fe.Code != fault.Invalid {
+				t.Fatalf("expected invalid fault for empty citation opinion, got %v", err)
+			}
+		}
+	}
+
 	// 正常三前提生成 + 发布
 	gen, err := svc.Generate(context.Background(), alice, GenerateInput{
 		GraphUUID:   graphID,

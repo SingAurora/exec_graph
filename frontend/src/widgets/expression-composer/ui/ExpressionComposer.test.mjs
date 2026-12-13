@@ -152,4 +152,53 @@ describe('ExpressionComposer standalone workbench', () => {
     expect(html).toContain('已有观点标题')
     expect(html).toContain('已有观点正文。')
   })
+
+  test('warns and blocks sending when a cited other-author expression is missing its required opinion', () => {
+    const client = new QueryClient()
+    client.setQueryData(expressionKeys.detail('expr-missing-opinion'), {
+      uuid: 'expr-missing-opinion',
+      graphUuid: 'graph-1',
+      graphTitle: graph.title,
+      authorUuid: 'user-1',
+      title: '标题',
+      markdown: '正文',
+      model: 'deepseek-flash',
+      conversationUuid: 'conv-2',
+      evidenceCount: 0,
+      citationCount: 1,
+      version: 1,
+      createdAt: '2026-12-01T09:00:00+08:00',
+      updatedAt: '2026-12-01T09:00:00+08:00',
+      evidenceActions: [],
+      citations: [
+        {
+          uuid: 'cit-empty',
+          sourceExpressionUuid: 'expr-other',
+          sourceTitle: '他人观点',
+          sourceMarkdownExcerpt: '摘要',
+          sourceAuthor: { uuid: 'user-2', name: '林', avatar: '' },
+          targetExpressionUuid: 'expr-missing-opinion',
+          stance: 'doubt',
+          opinion: '',
+          createdAt: '2026-12-01T09:00:00+08:00',
+        },
+      ],
+      citedBy: [],
+      messages: [],
+    })
+
+    const html = renderComposer(client, {
+      graph,
+      currentUserUuid: 'user-1',
+      expressionUuid: 'expr-missing-opinion',
+      onBack() {},
+      onPublished() {},
+    })
+
+    expect(html).toContain('待补引用理由')
+    expect(html).toContain('有 1 条引用观点尚未填写理由')
+    expect(html).toContain('去填写理由')
+    expect(html).toContain('data-opinion-missing="true"')
+    expect(html).toContain('请填写质疑理由（必填，最多 256 字）')
+  })
 })

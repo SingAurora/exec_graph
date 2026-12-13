@@ -26,7 +26,7 @@ const stanceOptions: { value: CitationStance; label: string }[] = [
   { value: 'reject', label: '反对' },
 ]
 
-/** 表达正文下方的任意人轻表态区：认可、质疑与反对均支持选填理由，禁止作者对自己的表达表态。 */
+/** 表达正文下方的任意人轻表态区：认可、质疑与反对均须填写理由，禁止作者对自己的表达表态。 */
 export function ExpressionStanceSection({ nodeUuid, viewer, isAuthor = false }: { nodeUuid: string; viewer?: { uuid: string } | null; isAuthor?: boolean }) {
   const client = useQueryClient()
   const authStatus = useAuthStore((state) => state.status)
@@ -147,7 +147,7 @@ export function ExpressionStanceSection({ nodeUuid, viewer, isAuthor = false }: 
             maxLength={EXPRESSION_STANCE_OPINION_LIMIT}
             value={opinion}
             disabled={submitting}
-            placeholder="写明理由（选填）"
+            placeholder="写明你的理由（必填）"
             onChange={(event) => setOpinion(event.target.value)}
             title="表态说明"
           />

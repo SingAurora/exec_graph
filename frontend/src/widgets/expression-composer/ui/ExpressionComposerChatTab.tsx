@@ -12,6 +12,7 @@ type Props = {
   draftReady: boolean
   selectedActionCount: number
   selectedCitationCount: number
+  missingCitationOpinionCount: number
   chatInput: string
   chatLength: number
   chatOverLimit: boolean
@@ -32,6 +33,7 @@ export function ExpressionComposerChatTab({
   draftReady,
   selectedActionCount,
   selectedCitationCount,
+  missingCitationOpinionCount,
   chatInput,
   chatLength,
   chatOverLimit,
@@ -134,6 +136,19 @@ export function ExpressionComposerChatTab({
       {/* 底部一体式输入区 */}
       <div className="shrink-0 border-t border-line bg-surface px-6 pb-4 pt-3">
         <form onSubmit={onSend} className="flex flex-col gap-2">
+          {missingCitationOpinionCount > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-warning/40 bg-warning/10 px-3 py-1.5 text-xs text-warning">
+              <span>有 {missingCitationOpinionCount} 条引用观点尚未填写理由，填写后才可发送推理</span>
+              <button
+                type="button"
+                onClick={onOpenRelations}
+                className="inline-flex shrink-0 cursor-pointer items-center gap-1 border-0 bg-transparent p-0 font-medium text-warning hover:underline"
+              >
+                去填写理由
+                <ArrowRight size={12} />
+              </button>
+            </div>
+          )}
           <div className="rounded-xl border border-line bg-paper px-3.5 py-2.5 transition-colors focus-within:border-signal">
             <textarea
               rows={2}
@@ -143,7 +158,7 @@ export function ExpressionComposerChatTab({
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
                   e.preventDefault()
-                  if (chatInput.trim() && !chatOverLimit && !sending) {
+                  if (chatInput.trim() && !chatOverLimit && !sending && missingCitationOpinionCount === 0) {
                     e.currentTarget.form?.requestSubmit()
                   }
                 }
@@ -169,8 +184,8 @@ export function ExpressionComposerChatTab({
               </span>
               <button
                 type="submit"
-                title="发送推理请求"
-                disabled={sending || !chatInput.trim() || chatOverLimit}
+                title={missingCitationOpinionCount > 0 ? '请先在「关联」中补全引用理由' : '发送推理请求'}
+                disabled={sending || !chatInput.trim() || chatOverLimit || missingCitationOpinionCount > 0}
                 className="inline-grid size-8 shrink-0 cursor-pointer place-items-center rounded-md border-0 bg-transparent text-signal transition hover:bg-soft disabled:cursor-not-allowed disabled:text-muted disabled:hover:bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
               >
                 <SendHorizontal size={17} />

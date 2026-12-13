@@ -111,10 +111,10 @@ func TestStanceLifecycleAndValidation(t *testing.T) {
 	}
 
 	// 认可、质疑与反对均允许不附带说明直接发表，256 字以内也合法
+	// 认可、质疑、反对均必须填写理由
 	for _, stance := range []string{"adopt", "doubt", "reject"} {
-		list, err := svc.Set(ctx, identity.Actor{UserID: bobID}, SetInput{NodeID: nodeID, Stance: stance, Opinion: "   "})
-		if err != nil || len(list.Items) != 1 || list.Items[0].Stance != stance || list.Items[0].Opinion != "" {
-			t.Fatalf("%s without opinion should succeed, got %+v err=%v", stance, list, err)
+		if _, err := svc.Set(ctx, identity.Actor{UserID: bobID}, SetInput{NodeID: nodeID, Stance: stance, Opinion: "   "}); err == nil {
+			t.Fatalf("%s without opinion should fail", stance)
 		}
 	}
 

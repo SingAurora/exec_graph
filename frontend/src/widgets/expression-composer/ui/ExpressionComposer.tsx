@@ -187,22 +187,29 @@ export function ExpressionComposer({
   const draftMarkdownLength = [...draftMarkdown.trim()].length
   const draftOverLimit = draftTitleLength > EXPRESSION_TITLE_LIMIT || draftMarkdownLength > EXPRESSION_MARKDOWN_LIMIT
   const relationCount = selectedActions.length + selectedCitations.length
+  const missingCitationOpinionCount = selectedCitations.filter((c) => !c.isSelf && !(c.opinion ?? '').trim()).length
 
   const statusMeta = generateMutation.isPending
     ? { text: '正在推理…', dot: 'bg-signal' }
     : publishMutation.isPending
       ? { text: '保存中…', dot: 'bg-signal' }
-      : draftOverLimit
-        ? { text: '字数超出上限', dot: 'bg-coral' }
-        : generationUuid
-          ? { text: '草稿已就绪', dot: 'bg-adopt' }
-          : draftMarkdown
-            ? { text: '已发布版本', dot: 'bg-muted' }
-            : { text: '等待生成', dot: 'bg-muted' }
+      : missingCitationOpinionCount > 0
+        ? { text: '待补引用理由', dot: 'bg-warning' }
+        : draftOverLimit
+          ? { text: '字数超出上限', dot: 'bg-coral' }
+          : generationUuid
+            ? { text: '草稿已就绪', dot: 'bg-adopt' }
+            : draftMarkdown
+              ? { text: '已发布版本', dot: 'bg-muted' }
+              : { text: '等待生成', dot: 'bg-muted' }
 
   const handleSend = (event: React.FormEvent) => {
     event.preventDefault()
     if (!trimmedChat || chatOverLimit || generateMutation.isPending) return
+    if (missingCitationOpinionCount > 0) {
+      setErrorText(`还有 ${missingCitationOpinionCount} 条引用观点未填写理由，请先在「关联」中补充`)
+      return
+    }
     setErrorText('')
     generateMutation.mutate()
   }
@@ -259,6 +266,9 @@ export function ExpressionComposer({
                   {relationCount > 0 && (
                     <span className="text-xs font-normal tabular-nums opacity-75">{relationCount}</span>
                   )}
+                  {missingCitationOpinionCount > 0 && (
+                    <span className="size-1.5 rounded-full bg-warning" title="有引用观点尚未填写理由" />
+                  )}
                 </span>
               </TabsTrigger>
               <TabsTrigger value="preview">
@@ -314,6 +324,7 @@ export function ExpressionComposer({
               draftReady={Boolean(generationUuid && draftMarkdown)}
               selectedActionCount={selectedActions.length}
               selectedCitationCount={selectedCitations.length}
+              missingCitationOpinionCount={missingCitationOpinionCount}
               chatInput={chatInput}
               chatLength={chatLength}
               chatOverLimit={chatOverLimit}
