@@ -62,6 +62,7 @@ export function createGraphStyles(palette: GraphPalette): StylesheetJson {
     { selector: 'edge.outside', style: { opacity: 0.22 } },
     { selector: 'edge.related', style: { width: 2.6, 'line-color': palette.signal, 'target-arrow-color': palette.signal, 'arrow-scale': 1.3, opacity: 1 } },
     { selector: 'node.source', style: { 'border-width': 2.5, 'border-color': palette.blue, opacity: 1 } },
+    { selector: 'node.downstream', style: { 'border-width': 2.25, 'border-color': palette.signal, opacity: 1 } },
     { selector: 'edge.inspected', style: { width: 3, 'arrow-scale': 1.35, opacity: 1 } },
     {
       selector: 'node.list-hovered',

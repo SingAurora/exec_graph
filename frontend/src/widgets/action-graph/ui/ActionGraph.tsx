@@ -90,23 +90,34 @@ export function ActionGraph({ actions, highlightedPath, problemHighlight = null,
     () => new Set(focusExprNode ? getActionParentUuids(focusExprNode) : []),
     [focusExprNode],
   )
+  const directChildIds = useMemo(() => {
+    const ids = new Set<string>()
+    if (!focusExprNode) return ids
+    for (const reference of layout.references) {
+      if (reference.source.uuid === focusExprNode.uuid && reference.target.uuid !== focusExprNode.uuid) {
+        ids.add(reference.target.uuid)
+      }
+    }
+    return ids
+  }, [layout.references, focusExprNode])
   const expressionHighlightIds = useMemo(() => {
     const ids = new Set<string>()
     if (!focusExprNode) return ids
     ids.add(focusExprNode.uuid)
     for (const id of directSourceIds) ids.add(id)
+    for (const id of directChildIds) ids.add(id)
     return ids
-  }, [focusExprNode, directSourceIds])
+  }, [focusExprNode, directSourceIds, directChildIds])
   const outsideEdgeIds = useMemo(() => {
     if (!selectedId && problemSets.active) return problemSets.outsideEdgeIds
     const ids = new Set<string>()
     if (!focusExprNode) return ids
     for (const reference of layout.references) {
-      const isDirectCitation = reference.target.uuid === focusExprNode.uuid && directSourceIds.has(reference.source.uuid)
-      if (!isDirectCitation) ids.add(reference.uuid)
+      const isDirectLink = reference.target.uuid === focusExprNode.uuid || reference.source.uuid === focusExprNode.uuid
+      if (!isDirectLink) ids.add(reference.uuid)
     }
     return ids
-  }, [selectedId, problemSets, focusExprNode, directSourceIds, layout.references])
+  }, [selectedId, problemSets, focusExprNode, layout.references])
 
   useEffect(() => {
     // Cytoscape 直接管理画布 DOM，放入 effect 创建；清理时销毁实例，避免重复监听和资源泄漏。
@@ -140,9 +151,9 @@ export function ActionGraph({ actions, highlightedPath, problemHighlight = null,
   useEffect(() => {
     const graph = graphRef.current
     if (!graph || !active) return
-    // 批量更新视觉类：观点详情仅高亮本节点与直接引用节点；问题详情展示三层回答演进高亮。
+    // 批量更新视觉类：观点详情高亮本节点及其 1 跳直接引用/被引用节点；问题详情展示三层回答演进高亮。
     graph.batch(() => {
-      graph.elements().removeClass('active source outside main context related')
+      graph.elements().removeClass('active source downstream outside main context related')
       if (!selectedId && problemSets.active) {
         graph.nodes().forEach((node) => {
           const id = node.id()
@@ -166,21 +177,27 @@ export function ActionGraph({ actions, highlightedPath, problemHighlight = null,
       if (!focusExprNode) return
       graph.nodes().forEach((node) => {
         const id = node.id()
-        if (id === focusExprNode.uuid) node.addClass('main active')
-        else if (directSourceIds.has(id)) node.addClass('main source')
-        else node.addClass('outside')
+        if (id === focusExprNode.uuid) {
+          node.addClass('main active')
+          return
+        }
+        const isSource = directSourceIds.has(id)
+        const isChild = directChildIds.has(id)
+        if (isSource) node.addClass('main source')
+        if (isChild) node.addClass('downstream')
+        if (!isSource && !isChild) node.addClass('outside')
       })
       graph.edges().forEach((edge) => {
         const sourceUuid = edge.source().id()
         const targetUuid = edge.target().id()
-        if (targetUuid === focusExprNode.uuid && directSourceIds.has(sourceUuid)) {
+        if (targetUuid === focusExprNode.uuid || sourceUuid === focusExprNode.uuid) {
           edge.addClass('related')
         } else {
           edge.addClass('outside')
         }
       })
     })
-  }, [selectedId, focusExprNode, directSourceIds, layout, palette, active, problemSets])
+  }, [selectedId, focusExprNode, directSourceIds, directChildIds, layout, palette, active, problemSets])
 
   useEffect(() => {
     const graph = graphRef.current
