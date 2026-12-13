@@ -1,4 +1,4 @@
-import { Lightbulb, Maximize2, Minimize2, PenLine, Plus, Settings2, Target } from 'lucide-react'
+import { Lightbulb, Maximize2, Minimize2, PenLine, Plus, Settings2, Target, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { getActionContextIds } from '../../../entities/action/lib/graph'
@@ -20,14 +20,14 @@ import { FollowButton } from '../../../features/follow/ui/FollowButton'
 import { DeleteGraph } from '../../../features/graph/ui/DeleteGraph'
 import { GraphSettingsPanel } from '../../../features/graph/ui/GraphSettingsPanel'
 import { firstLevelPageCache } from '../../../shared/lib/query-cache'
-import { replaceHashSilently } from '../../../shared/lib/navigation'
+import { replaceHashSilently, setCurrentRouteTitle } from '../../../shared/lib/navigation'
 import { observeListEnd } from '../../../shared/lib/useInfiniteList'
 import { EmptyState } from '../../../shared/ui/empty-state/EmptyState'
 import { ListEnd } from '../../../shared/ui/ListEnd'
 import { ListSkeleton } from '../../../shared/ui/ListSkeleton'
-import { BackButton } from '../../../shared/ui/navigation/BackButton'
 import { SearchInput } from '../../../shared/ui/SearchInput'
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from '../../../shared/ui/tabs/Tabs'
+import { Tooltip } from '../../../shared/ui/tooltip/Tooltip'
 import { ActionGraph } from '../../action-graph/ui/ActionGraph'
 import { ExpressionDetailBody } from '../../expression-detail/ui/ExpressionDetailBody'
 import { ProblemDetail } from '../../problem-detail/ui/ProblemDetail'
@@ -248,7 +248,10 @@ export function GraphDetail({
     if (window.location.hash.slice(1) !== nextHash) {
       replaceHashSilently(nextHash)
     }
-  }, [active, graph.uuid, readingExprUuid, readingProblemUuid])
+    if (!readingExprUuid && !readingProblemUuid) {
+      setCurrentRouteTitle(graph.title)
+    }
+  }, [active, graph.uuid, graph.title, readingExprUuid, readingProblemUuid])
 
   const openExpressionDetail = (expressionUuid: string) => {
     if (rightScrollRef.current && !readingExprUuid && !readingProblemUuid) {
@@ -385,13 +388,30 @@ export function GraphDetail({
         >
           {inDetailMode ? (
             <div className="flex min-h-0 flex-1 flex-col overflow-y-clip">
-              <div className="flex shrink-0 items-center gap-1.5 border-b border-line/70 pb-2.5" data-graph-detail-bar>
-                <div className="-ml-1.5 shrink-0">
-                  <BackButton label={backToListLabel} onBack={closeDetailToList} />
-                </div>
-                <h2 className="text-sm font-semibold leading-5 text-ink">
-                  {readingProblemUuid && !readingExprUuid ? '问题详情' : '观点详情'}
+              <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line/70 pb-2.5" data-graph-detail-bar>
+                <h2 className="inline-flex items-center gap-1.5 text-sm font-semibold leading-5 text-ink">
+                  {readingProblemUuid && !readingExprUuid ? (
+                    <>
+                      <Target size={15} className="shrink-0 text-signal" />
+                      问题详情
+                    </>
+                  ) : (
+                    <>
+                      <Lightbulb size={15} className="shrink-0 text-signal" />
+                      观点详情
+                    </>
+                  )}
                 </h2>
+                <Tooltip content={backToListLabel} side="bottom">
+                  <button
+                    type="button"
+                    title={backToListLabel}
+                    onClick={closeDetailToList}
+                    className="inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-muted transition-colors hover:bg-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+                  >
+                    <X size={16} strokeWidth={1.8} />
+                  </button>
+                </Tooltip>
               </div>
               <div ref={rightScrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain list-scroll pt-4 pb-6 max-[960px]:mr-0 max-[960px]:pr-0">
                 {readingExprUuid && (

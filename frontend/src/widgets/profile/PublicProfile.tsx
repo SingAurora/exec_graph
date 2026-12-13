@@ -1,5 +1,5 @@
 import { Plus } from 'lucide-react'
-import type { ComponentProps } from 'react'
+import { useEffect, type ComponentProps } from 'react'
 import { getProfileActivity } from '../../entities/action/lib/profile-activity'
 import { getProfileHighlightCandidates } from '../../entities/action/lib/profile-highlights'
 import { getPublishedExpressions } from '../../entities/action/lib/published'
@@ -17,6 +17,7 @@ import { ProfileCover } from '../../entities/profile/ui/ProfileCover'
 import { ProfileBiography } from '../../entities/profile/ui/ProfileBiography'
 import { ProfileStatsRow } from '../../entities/profile/ui/ProfileStatsRow'
 import { formatMainlandLocation } from '../../entities/profile/model/mainland-regions'
+import { setCurrentRouteTitle } from '../../shared/lib/navigation'
 import { Avatar } from '../../shared/ui/Avatar'
 import { EmptyState } from '../../shared/ui/empty-state/EmptyState'
 import { ImagePreviewTrigger } from '../../shared/ui/ImagePreviewTrigger'
@@ -87,6 +88,9 @@ export function PublicProfile({ profile, currentUserUuid, following, users, grap
     citations: stats?.citations ?? 0,
   }
   const self = profile.uuid === currentUserUuid
+  useEffect(() => {
+    if (active && !self && profile.name) setCurrentRouteTitle(profile.name)
+  }, [active, self, profile.name])
   const hasHighlights = highlightItems !== undefined
     ? highlightItems.some((node) => Boolean(node.expressionMarkdown?.trim()))
     : Boolean(

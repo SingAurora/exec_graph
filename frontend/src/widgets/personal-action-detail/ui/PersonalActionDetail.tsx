@@ -1,5 +1,5 @@
 import { ArrowUpRight, Lightbulb, Pencil, Trash2 } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { GraphContextLink } from '../../../entities/graph/ui/GraphContextLink'
 import {
@@ -9,6 +9,7 @@ import {
 } from '../../../entities/personal-action/api/personal-actions'
 import { ProfilePreview } from '../../../entities/profile/ui/ProfilePreview'
 import { formatFullPublicationTime, formatPublicationTime } from '../../../shared/lib/date'
+import { setCurrentRouteTitle } from '../../../shared/lib/navigation'
 import { Avatar } from '../../../shared/ui/Avatar'
 import { Dialog } from '../../../shared/ui/dialog/Dialog'
 import { ListSkeleton } from '../../../shared/ui/ListSkeleton'
@@ -42,6 +43,10 @@ export function PersonalActionDetail({
     queryFn: ({ signal }) => readPersonalAction(actionUuid, signal),
     enabled: Boolean(actionUuid),
   })
+
+  useEffect(() => {
+    if (detail.data?.title) setCurrentRouteTitle(detail.data.title)
+  }, [detail.data?.title])
 
   const deleteMutation = useMutation({
     mutationFn: () => deletePersonalAction(actionUuid),

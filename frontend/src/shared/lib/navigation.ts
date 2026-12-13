@@ -20,6 +20,8 @@ export function isAuthView(value: string): value is AuthView {
 }
 
 const silentHashListeners = new Set<(nextHash: string) => void>()
+const routeTitleListeners = new Set<(title: string) => void>()
+let latestRouteTitle = ''
 
 /** 静默更新 URL hash（不新增浏览器历史、不触发 hashchange），并同步通知应用导航状态，用于图内切换详情时保持返回目标精确。 */
 export function replaceHashSilently(nextHash: string): void {
@@ -37,6 +39,29 @@ export function subscribeSilentHashReplace(listener: (nextHash: string) => void)
   silentHashListeners.add(listener)
   return () => {
     silentHashListeners.delete(listener)
+  }
+}
+
+/** 上报当前正在浏览页面的业务标题（如观点/行动/引文图标题），供返回栈在离开时记录精准的返回提示文案。 */
+export function setCurrentRouteTitle(title: string): void {
+  const trimmed = title.trim()
+  if (trimmed === latestRouteTitle) return
+  latestRouteTitle = trimmed
+  for (const listener of routeTitleListeners) {
+    listener(trimmed)
+  }
+}
+
+/** 读取最近上报的当前页标题。 */
+export function getCurrentRouteTitle(): string {
+  return latestRouteTitle
+}
+
+/** 订阅当前页标题更新。 */
+export function subscribeRouteTitle(listener: (title: string) => void): () => void {
+  routeTitleListeners.add(listener)
+  return () => {
+    routeTitleListeners.delete(listener)
   }
 }
 

@@ -12,6 +12,7 @@ import {
 import { useEffect, useRef, useState } from 'react'
 import { followingTabKeys } from '../../../entities/following/api/following'
 import { readProblemNotifications } from '../../../entities/notification/api/notifications'
+import { setCurrentRouteTitle } from '../../../shared/lib/navigation'
 import type { ActionDocumentMode, ActionNode } from '../../../entities/action/model/types'
 import {
   problemKeys,
@@ -419,6 +420,10 @@ export function ProblemDetail({
     queryFn: ({ signal }) => readProblem(problemUuid, signal),
     enabled: Boolean(problemUuid),
   })
+
+  useEffect(() => {
+    if (problemQuery.data?.title) setCurrentRouteTitle(problemQuery.data.title)
+  }, [problemQuery.data?.title])
   const answersQuery = useQuery<ProblemAnswerPage>({
     queryKey: problemKeys.answers(problemUuid, page),
     queryFn: ({ signal }) => readProblemAnswers(problemUuid, page, 30, signal),

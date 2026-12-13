@@ -1,7 +1,10 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import {
+  getCurrentRouteTitle,
   isAppView,
   isAuthView,
+  setCurrentRouteTitle,
+  subscribeRouteTitle,
   subscribeSilentHashReplace,
   type AppView,
 } from '../../shared/lib/navigation'
@@ -10,6 +13,7 @@ import {
   getBackLabel,
   resolveBackTarget,
   transitionNavigationStack,
+  type NavigationEntry,
 } from './navigation-stack'
 
 function readHash(defaultHash: string) {
@@ -19,14 +23,15 @@ function viewOf(hash: string) {
   return hash.split('?')[0]
 }
 
-/** 以 URL 的 # 后内容管理前端路由，维护统一的应用内返回栈和滚动位置。 */
+/** 以 URL 的 # 后内容管理前端路由，维护防循环折叠的应用内返回栈、页面标题和滚动位置。 */
 export function useAppNavigation(currentUserUuid: string, defaultHash: 'my' | 'home' = 'my') {
   const [hash, setHash] = useState(() => readHash(defaultHash))
   const [revision, setRevision] = useState(0)
-  const [backStack, setBackStack] = useState<string[]>([])
-  // state 驱动画面更新；ref 让事件回调拿到最新地址，并保存不需要直接渲染的阅读记录。
+  const [backStack, setBackStack] = useState<NavigationEntry[]>([])
+  // state 驱动画面更新；ref 让事件回调拿到最新地址与标题，并保存不需要直接渲染的阅读记录。
   const currentHash = useRef(hash)
-  const backStackRef = useRef<string[]>(backStack)
+  const currentTitle = useRef(getCurrentRouteTitle())
+  const backStackRef = useRef<NavigationEntry[]>(backStack)
   const pendingPopRef = useRef(false)
   const positions = useRef(new Map<string, number>())
 
@@ -34,16 +39,25 @@ export function useAppNavigation(currentUserUuid: string, defaultHash: 'my' | 'h
     const unsubscribeSilent = subscribeSilentHashReplace((nextHash) => {
       currentHash.current = nextHash
     })
+    const unsubscribeTitle = subscribeRouteTitle((title) => {
+      currentTitle.current = title
+    })
     const sync = () => {
       const next = readHash(defaultHash)
       const previous = currentHash.current
+      const previousTitle = currentTitle.current
       positions.current.set(getNavigationPositionKey(previous, currentUserUuid), window.scrollY)
       const isPop = pendingPopRef.current
       pendingPopRef.current = false
-      const nextStack = transitionNavigationStack(backStackRef.current, previous, next, { isPop })
+      const nextStack = transitionNavigationStack(backStackRef.current, previous, next, {
+        isPop,
+        previousTitle,
+      })
       backStackRef.current = nextStack
       setBackStack(nextStack)
       currentHash.current = next
+      currentTitle.current = ''
+      setCurrentRouteTitle('')
       setHash(next)
       setRevision((value) => value + 1)
     }
@@ -51,6 +65,7 @@ export function useAppNavigation(currentUserUuid: string, defaultHash: 'my' | 'h
     window.addEventListener('hashchange', sync)
     return () => {
       unsubscribeSilent()
+      unsubscribeTitle()
       window.removeEventListener('hashchange', sync)
     }
   }, [currentUserUuid, defaultHash])
@@ -66,15 +81,15 @@ export function useAppNavigation(currentUserUuid: string, defaultHash: 'my' | 'h
     return () => window.cancelAnimationFrame(frame)
   }, [hash, route, currentUserUuid])
 
-  const backTarget = resolveBackTarget(backStack, hash, currentUserUuid)
-  const backLabel = getBackLabel(backTarget, currentUserUuid)
+  const backEntry = resolveBackTarget(backStack, hash, currentUserUuid)
+  const backLabel = getBackLabel(backEntry, currentUserUuid)
   const navigate = (next: string) => {
     window.location.hash = next
   }
   const goBack = () => {
     const target = resolveBackTarget(backStackRef.current, currentHash.current, currentUserUuid)
     pendingPopRef.current = true
-    window.location.hash = target
+    window.location.hash = target.hash
   }
 
   return {
@@ -83,7 +98,7 @@ export function useAppNavigation(currentUserUuid: string, defaultHash: 'my' | 'h
     route,
     authRoute,
     hasBackHistory: backStack.length > 0,
-    backTarget,
+    backTarget: backEntry.hash,
     backLabel,
     navigate,
     goBack,

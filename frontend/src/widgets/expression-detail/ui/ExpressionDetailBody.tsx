@@ -1,5 +1,5 @@
 import { ArrowUpRight, Sparkles, Target, Trash2 } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   deleteExpression,
@@ -10,6 +10,7 @@ import type { ExpressionDetailView } from '../../../entities/expression/model/ty
 import { GraphContextLink } from '../../../entities/graph/ui/GraphContextLink'
 import { ProfilePreview } from '../../../entities/profile/ui/ProfilePreview'
 import { formatFullPublicationTime, formatPublicationTime } from '../../../shared/lib/date'
+import { setCurrentRouteTitle } from '../../../shared/lib/navigation'
 import { Avatar } from '../../../shared/ui/Avatar'
 import { Dialog } from '../../../shared/ui/dialog/Dialog'
 import { EmptyState } from '../../../shared/ui/empty-state/EmptyState'
@@ -51,6 +52,10 @@ export function ExpressionDetailBody({
     queryFn: ({ signal }) => readExpressionDetail(expressionUuid, signal),
     enabled: Boolean(expressionUuid),
   })
+
+  useEffect(() => {
+    if (detail.data?.title) setCurrentRouteTitle(detail.data.title)
+  }, [detail.data?.title])
 
   const deleteMutation = useMutation({
     mutationFn: (uuid: string) => deleteExpression(uuid),
