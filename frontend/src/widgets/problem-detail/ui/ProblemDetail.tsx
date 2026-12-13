@@ -3,6 +3,7 @@ import {
   AlertCircle,
   ChevronDown,
   ChevronUp,
+  Clock,
   ExternalLink,
   Pencil,
   Sparkles,
@@ -71,20 +72,6 @@ export function ProblemAnswerCard({
     >
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line/70 pb-3">
         <div className="flex flex-wrap items-center gap-2.5 text-xs text-muted">
-          {answer.bestGeneration > 0 && (
-            <span
-              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-medium ${
-                answer.isCurrentBest
-                  ? 'bg-signal text-white'
-                  : 'bg-signal-soft text-signal'
-              }`}
-            >
-              <Trophy size={12} />
-              {answer.isCurrentBest
-                ? `第 ${answer.bestGeneration} 代当前最佳`
-                : `曾任第 ${answer.bestGeneration} 代最佳`}
-            </span>
-          )}
           <span className="inline-flex items-center gap-1.5 font-medium text-ink">
             <Avatar
               profile={answer.author}
@@ -273,11 +260,13 @@ export function ProblemDetailContent({
 
       {latestResult && latestResult.reviewStatus === 'accepted' && (
         <div className="flex items-center gap-2.5 rounded-xl border border-emerald-600/35 bg-emerald-50/70 px-5 py-3.5 text-sm text-emerald-900">
-          <Trophy size={16} />
+          {isDiscussProblem ? <Clock size={16} /> : <Trophy size={16} />}
           <span>
             {latestResult.isCurrentBest
-              ? `恭喜！你的回答已通过校验，成为第 ${latestResult.bestGeneration} 代当前最佳回答。`
-              : '你的回答已通过规则校验并收入问题演进记录。'}
+              ? (isDiscussProblem
+                  ? '你的回答已通过规则校验，现已展示为最新回答。'
+                  : '你的回答已通过校验，现已更新为当前最佳回答。')
+              : '你的回答已通过规则校验并收入全部有效回答。'}
           </span>
         </div>
       )}
@@ -308,11 +297,20 @@ export function ProblemDetailContent({
         </section>
       )}
 
-      {/* ── 置顶：当前最佳回答 ── */}
+      {/* ── 置顶：定义型展示当前最佳，交流型展示最新回答 ── */}
       <section className="grid gap-3">
         <div className="flex items-center gap-2 text-sm font-semibold text-ink">
-          <Trophy size={16} className="text-signal" />
-          <span>当前最佳回答</span>
+          {isDiscussProblem ? (
+            <>
+              <Clock size={16} className="text-adopt" />
+              <span>最新回答</span>
+            </>
+          ) : (
+            <>
+              <Trophy size={16} className="text-signal" />
+              <span>当前最佳回答</span>
+            </>
+          )}
         </div>
         {problem.bestAnswer ? (
           <ProblemAnswerCard
@@ -323,20 +321,26 @@ export function ProblemDetailContent({
           />
         ) : (
           <div className="rounded-xl border border-dashed border-line bg-surface/60 px-6 py-8 text-center">
-            <p className="text-sm font-medium text-ink">暂无最佳回答</p>
-            <p className="mt-1 text-xs text-muted">第 1 条通过问题规则校验的回答将自动成为第 1 代最佳。</p>
+            <p className="text-sm font-medium text-ink">
+              {isDiscussProblem ? '暂无回答' : '暂无最佳回答'}
+            </p>
+            <p className="mt-1 text-xs text-muted">
+              {isDiscussProblem
+                ? '第 1 条通过问题规则校验的回答会展示在这里。'
+                : '第 1 条通过问题规则校验的回答将自动成为当前最佳。'}
+            </p>
           </div>
         )}
       </section>
 
-      {/* ── 回答演进列表 ── */}
+      {/* ── 全部有效回答 ── */}
       <section className="grid gap-3">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-sm font-semibold text-ink">全部有效回答演进（{answers.total}）</h2>
+          <h2 className="text-sm font-semibold text-ink">全部有效回答（{answers.total}）</h2>
         </div>
         {answers.items.length === 0 ? (
           <p className="rounded-xl border border-line bg-surface/60 px-6 py-8 text-center text-sm text-muted">
-            尚无有效回答演进记录。
+            尚无有效回答记录。
           </p>
         ) : (
           <div className="grid gap-3">

@@ -141,7 +141,9 @@ describe('graph problem workbench & routing', () => {
     expect(html).toMatch(/<img src="https:\/\/example\.com\/setup\.jpg" alt="实验示意图"/)
     expect(html).toContain('data-problem-kind="define"')
     expect(html).toContain('定义型')
-    expect(html).toContain('第 2 代当前最佳')
+    expect(html).toContain('当前最佳回答')
+    expect(html).not.toContain('代当前最佳')
+    expect(html).not.toContain('曾任第')
     expect(html).toContain('90 秒控温方法')
     expect(html).toContain('补充了可复现温控与冰水对比，稳定性优于第 1 代')
     expect(html).toContain('模型：deepseek-reasoner')
@@ -169,8 +171,23 @@ describe('graph problem workbench & routing', () => {
     }))
 
     expect(html).toContain('暂无最佳回答')
-    expect(html).toContain('第 1 条通过问题规则校验的回答将自动成为第 1 代最佳')
+    expect(html).toContain('第 1 条通过问题规则校验的回答将自动成为当前最佳')
+    expect(html).not.toContain('第 1 代最佳')
     expect(html).not.toContain('编辑问题')
+
+    const discussHtml = renderToStaticMarkup(createElement(ProblemDetailContent, {
+      problem: { ...sampleProblem, kind: 'discuss' },
+      answers: { items: [bestAnswer], total: 1, page: 1, pageSize: 30, hasMore: false },
+      actions,
+      currentUserUuid: 'bob',
+      onOpenNode() {},
+      onEditExpressionForProblem() {},
+    }))
+    expect(discussHtml).toContain('data-problem-kind="discuss"')
+    expect(discussHtml).toContain('交流型')
+    expect(discussHtml).toContain('最新回答')
+    expect(discussHtml).not.toContain('当前最佳回答')
+    expect(discussHtml).not.toContain('代当前最佳')
   })
 
   test('CreateProblemForm and RespondProblemBody show kind selector, concise rule form, and response modes', () => {

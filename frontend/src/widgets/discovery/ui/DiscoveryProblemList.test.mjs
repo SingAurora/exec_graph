@@ -87,6 +87,16 @@ describe('DiscoveryProblemList', () => {
     expect(unanswered).toContain('交流型')
     expect(unanswered).toContain('收集实测有效的选菜与装盒细节。')
     expect(unanswered).not.toContain('>最佳</span>')
+    expect(unanswered).not.toContain('>最新</span>')
+
+    const answeredDiscussHtml = renderToStaticMarkup(createElement(DiscoveryProblemList, {
+      problems: [makeProblem({ uuid: 'prob-3', kind: 'discuss' })],
+      active: true,
+      onOpenProblem() {},
+      onOpenGraph() {},
+    }))
+    expect(answeredDiscussHtml).toContain('>最新</span>')
+    expect(answeredDiscussHtml).not.toContain('>最佳</span>')
     expect(unanswered).toMatch(/<footer[^>]*>[\s\S]*一周便当记录[\s\S]*data-tooltip="0 人关注"[^>]*>[\s\S]*<\/svg>0<\/span>[\s\S]*data-tooltip="0 条有效回答"[^>]*>[\s\S]*<\/svg>0<\/span><\/span><\/footer>/)
 
     for (const hiddenDetail of ['须引用当前最佳', '自由引用', '代最佳', '**火候**', '实拍', 'example.jpg', '节点 Xyz789', '先炒出红油后分两次加开水', '发起于', '最近演进', '待首答']) {

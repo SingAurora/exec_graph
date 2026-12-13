@@ -5,7 +5,7 @@ import { getMarkdownSummary } from '../../../shared/lib/markdownSummary'
 import { getSearchExcerpt } from '../../../shared/lib/search'
 import { HighlightedText } from '../../../shared/ui/HighlightedText'
 import { Tooltip } from '../../../shared/ui/tooltip/Tooltip'
-import type { ProblemView } from '../model/types'
+import { normalizeProblemKind, type ProblemView } from '../model/types'
 import { ProblemKindBadge } from './ProblemKindBadge'
 
 type ProblemListRowProps = {
@@ -21,6 +21,7 @@ export function ProblemListRow({ problem, searchQuery, updates, onOpen, onOpenGr
   const rule = getMarkdownSummary(problem.ruleText)
   const ruleExcerpt = searchQuery ? getSearchExcerpt(rule, searchQuery) : rule
   const best = problem.bestAnswer
+  const isDiscuss = normalizeProblemKind(problem.kind) === 'discuss'
   const answerCountLabel = `${problem.answerCount} 条有效回答`
   const followerCount = problem.followerCount ?? 0
   const followerCountLabel = `${followerCount} 人关注`
@@ -51,7 +52,9 @@ export function ProblemListRow({ problem, searchQuery, updates, onOpen, onOpenGr
 
       {best && (
         <div className="mt-1.5 flex min-w-0 items-baseline gap-2 text-sm leading-6">
-          <span className="shrink-0 text-xs font-medium text-signal">最佳</span>
+          <span className={`shrink-0 text-xs font-medium ${isDiscuss ? 'text-adopt' : 'text-signal'}`}>
+            {isDiscuss ? '最新' : '最佳'}
+          </span>
           <span className="max-w-[35%] truncate text-muted">{best.author?.name ?? best.authorUuid}</span>
           <span className="min-w-0 truncate text-copy">{best.expressionTitle.trim() || '未命名观点'}</span>
         </div>
