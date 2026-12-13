@@ -69,27 +69,27 @@ export function computeHandCardTarget(
     }
   }
 
-  const idealStepX = safeCount <= 2 ? 160 : safeCount === 3 ? 134 : safeCount === 4 ? 114 : 100
-  const maxUsableSpread = Math.max(140, stageWidth - CARD_WIDTH - 56)
+  const idealStepX = safeCount <= 2 ? 160 : safeCount === 3 ? 134 : safeCount === 4 ? 114 : 98
+  const maxUsableSpread = Math.max(140, stageWidth - CARD_WIDTH - 96)
   const stepX = safeCount > 1 ? Math.min(idealStepX, maxUsableSpread / (safeCount - 1)) : 0
   const stepRot = safeCount === 1 ? 0 : safeCount === 2 ? 4.5 : safeCount === 3 ? 6.4 : 5.2
 
   let x = offset * stepX
-  let y = Math.abs(offset) * Math.abs(offset) * (safeCount > 2 ? 5.5 : 2) + 10
+  let y = Math.abs(offset) * Math.abs(offset) * (safeCount > 2 ? 5.2 : 2) + 16
   let rot = offset * stepRot
   let scale = 1
   let opacity = 1
 
   if (hoveredIndex !== -1) {
     if (index === hoveredIndex) {
-      y = -32
+      y = -20
       rot = 0
       scale = 1.15
     } else {
       const dir = index < hoveredIndex ? -1 : 1
       const dist = Math.abs(index - hoveredIndex)
       const repelScale = Math.min(1, Math.max(0.55, stageWidth / DEFAULT_STAGE_WIDTH))
-      x += dir * (dist === 1 ? 52 : 30) * repelScale
+      x += dir * (dist === 1 ? 50 : 28) * repelScale
       y += 8
       rot += dir * 2.4
       scale = 0.96

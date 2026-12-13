@@ -207,10 +207,10 @@ export function ProfileHighlights({ profile, self, actions, graphs, highlightIte
     const timers: number[] = []
     entries.forEach((entry, index) => {
       const uuid = entry.node.uuid
-      const existing = physicsRef.current.get(uuid)
-      if (!existing) {
+      let state = physicsRef.current.get(uuid)
+      if (!state) {
         const initPose = computeHandCardTarget(index, entries.length, -1, stageWidthRef.current, suppressed)
-        const state: CardPhysics = {
+        state = {
           x: new SpringValue(initPose.x, 280, 23),
           y: new SpringValue(initPose.y, 280, 23),
           rot: new SpringValue(initPose.rot, 280, 23),
@@ -221,16 +221,15 @@ export function ProfileHighlights({ profile, self, actions, graphs, highlightIte
           dealt: suppressed,
         }
         physicsRef.current.set(uuid, state)
-        applyPhysicsToDom(uuid, state)
-        if (!suppressed) {
-          const timer = window.setTimeout(() => {
-            state.dealt = true
-            syncTargets(hoveredIndexRef.current, stageWidthRef.current)
-          }, 50 + index * 65)
-          timers.push(timer)
-        }
-      } else {
-        applyPhysicsToDom(uuid, existing)
+      }
+      applyPhysicsToDom(uuid, state)
+      if (!suppressed && !state.dealt) {
+        const cardState = state
+        const timer = window.setTimeout(() => {
+          cardState.dealt = true
+          syncTargets(hoveredIndexRef.current, stageWidthRef.current)
+        }, 50 + index * 65)
+        timers.push(timer)
       }
     })
 
