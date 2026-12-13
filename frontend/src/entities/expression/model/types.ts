@@ -131,3 +131,32 @@ export type GenerateExpressionResult = {
   problemRuleFeedback?: string
   graphPromptFeedback?: string
 }
+
+export type ExpressionDraftGenerationView = {
+  uuid: string
+  model: string
+  title: string
+  markdown: string
+  problemUuid?: string
+  problemRuleSatisfied: boolean
+  problemRuleFeedback?: string
+  graphPromptFeedback?: string
+}
+
+export type ExpressionDraftCitationItemView = {
+  uuid: string
+  authorUuid: string
+  authorName: string
+  title: string
+  markdown: string
+}
+
+/** 写观点云端草稿实时指针还原结果：已删除或无权项已被后端自动剔除。 */
+export type ExpressionDraftResolvedView = {
+  conversationUuid?: string
+  messages: ExpressionMessageView[]
+  generation?: ExpressionDraftGenerationView
+  problem?: ExpressionProblemTag
+  actions: EvidenceActionView[]
+  citations: ExpressionDraftCitationItemView[]
+}

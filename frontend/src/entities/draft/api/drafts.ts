@@ -1,8 +1,8 @@
 import { getAPI, postAPI } from '../../../shared/api/client'
 
 export type DraftScope = {
-  type: 'action' | 'expression'
-  graphUuid: string
+  type: 'action' | 'expression' | 'personal_action'
+  graphUuid?: string
   nodeUuid?: string
   parentUuid?: string
 }
@@ -15,13 +15,13 @@ export type CloudDraft = {
 }
 
 export const draftKeys = {
-  detail: (scope: DraftScope) => ['drafts', scope.type, scope.graphUuid, scope.nodeUuid ?? '', scope.parentUuid ?? ''] as const,
+  detail: (scope: DraftScope) => ['drafts', scope.type, scope.graphUuid ?? '', scope.nodeUuid ?? '', scope.parentUuid ?? ''] as const,
 }
 
 function scopeQuery(scope: DraftScope) {
   return {
     type: scope.type,
-    graphUuid: scope.graphUuid,
+    graphUuid: scope.graphUuid || undefined,
     nodeUuid: scope.nodeUuid,
     parentUuid: scope.parentUuid,
   }

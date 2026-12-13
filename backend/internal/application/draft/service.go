@@ -50,11 +50,17 @@ func (s *Service) Delete(ctx context.Context, actor identity.Actor, input Delete
 }
 
 func validateScope(scope Scope) error {
-	if scope.Type != "action" && scope.Type != "expression" {
+	switch scope.Type {
+	case "action", "expression":
+		if !id.Valid(scope.GraphUUID) {
+			return fault.New(fault.Invalid, "图标识不合法")
+		}
+	case "personal_action":
+		if strings.TrimSpace(scope.GraphUUID) != "" {
+			return fault.New(fault.Invalid, "个人行动草稿无需指定图标识")
+		}
+	default:
 		return fault.New(fault.Invalid, "草稿类型不合法")
-	}
-	if !id.Valid(scope.GraphUUID) {
-		return fault.New(fault.Invalid, "图标识不合法")
 	}
 	if scope.NodeUUID != nil && (strings.TrimSpace(*scope.NodeUUID) == "" || !id.Valid(*scope.NodeUUID)) {
 		return fault.New(fault.Invalid, "节点标识不合法")

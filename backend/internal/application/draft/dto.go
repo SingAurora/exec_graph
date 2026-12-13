@@ -12,7 +12,7 @@ import (
 // Scope 唯一标识一个工作区草稿。
 type Scope struct {
 	Type       string  `json:"type"`
-	GraphUUID  string  `json:"graphUuid"`
+	GraphUUID  string  `json:"graphUuid,omitempty"`
 	NodeUUID   *string `json:"nodeUuid,omitempty"`
 	ParentUUID *string `json:"parentUuid,omitempty"`
 }

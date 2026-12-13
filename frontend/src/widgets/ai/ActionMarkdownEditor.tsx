@@ -139,6 +139,10 @@ export type ActionMarkdownEditorProps = {
   initialMarkdown?: string
   initialImages?: PostImage[]
   draftScope?: DraftScope
+  draftSchemaVersion?: number
+  draftTitle?: string
+  onDraftTitleChange?: (nextTitle: string) => void
+  onDraftSchemaMismatch?: () => void
   defaultView?: ActionEditorView
   allowSplit?: boolean
   compactToolbar?: boolean
@@ -167,6 +171,10 @@ export function ActionMarkdownEditor({
   initialMarkdown = '',
   initialImages = emptyImages,
   draftScope,
+  draftSchemaVersion,
+  draftTitle,
+  onDraftTitleChange,
+  onDraftSchemaMismatch,
   defaultView = 'edit',
   allowSplit = true,
   compactToolbar = false,
@@ -201,17 +209,51 @@ export function ActionMarkdownEditor({
     }
   }, [])
 
+  const initialDraftValue: ActionComposerDraft = {
+    ...(draftSchemaVersion !== undefined ? { schemaVersion: draftSchemaVersion } : {}),
+    ...(draftTitle !== undefined ? { title: draftTitle } : {}),
+    markdown: initialMarkdown,
+  }
+  const initialDraftTitleRef = useRef(draftTitle ?? '')
+  const onDraftTitleChangeRef = useRef(onDraftTitleChange)
+  onDraftTitleChangeRef.current = onDraftTitleChange
+
   const draft = useCloudDraft<ActionComposerDraft>({
     scope: draftScope,
-    initialValue: { markdown: initialMarkdown },
-    validate: isActionComposerDraft,
-    hasContent: (value) => value.markdown.trim() !== initialMarkdown.trim() || Boolean(value.images?.length),
+    initialValue: initialDraftValue,
+    validate: (raw): raw is ActionComposerDraft => isActionComposerDraft(raw, draftSchemaVersion),
+    hasContent: (value) => (
+      value.markdown.trim() !== initialMarkdown.trim()
+      || (draftTitle !== undefined && (value.title ?? '').trim() !== initialDraftTitleRef.current.trim())
+      || Boolean(value.images?.length)
+    ),
+    getAssetUuids: (value) => extractReferencedAssetUuids(value.markdown),
+    onRestored: (restoredValue) => {
+      if (draftTitle !== undefined && restoredValue.title !== undefined) {
+        onDraftTitleChangeRef.current?.(restoredValue.title)
+      }
+    },
+    onSchemaMismatch: onDraftSchemaMismatch,
   })
 
   const latestDraftRef = useRef(draft.value)
   useEffect(() => {
     latestDraftRef.current = draft.value
   }, [draft.value])
+
+  // 当外部标题输入变化时，将其同步写入同一份云端草稿。
+  useEffect(() => {
+    if (!draftScope || !draft.ready || draftTitle === undefined) return
+    if ((latestDraftRef.current.title ?? '') === draftTitle) return
+    const nextDraft: ActionComposerDraft = {
+      ...(draftSchemaVersion !== undefined ? { schemaVersion: draftSchemaVersion } : {}),
+      ...latestDraftRef.current,
+      title: draftTitle,
+    }
+    latestDraftRef.current = nextDraft
+    draft.update(nextDraft)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draftTitle, draft.ready, draftScope, draftSchemaVersion])
 
   const markdown = draft.value.markdown
   const draftImages = draft.value.images ?? emptyImages
@@ -251,7 +293,12 @@ export function ActionMarkdownEditor({
 
   const commitDraft = (nextMarkdown: string, candidateDraftImages: PostImage[] = latestDraftRef.current.images ?? emptyImages) => {
     const keptImages = retainUsedDraftImages(nextMarkdown, candidateDraftImages)
-    const nextDraft: ActionComposerDraft = keptImages ? { markdown: nextMarkdown, images: keptImages } : { markdown: nextMarkdown }
+    const nextDraft: ActionComposerDraft = {
+      ...(draftSchemaVersion !== undefined ? { schemaVersion: draftSchemaVersion } : {}),
+      ...(draftTitle !== undefined ? { title: draftTitle } : {}),
+      markdown: nextMarkdown,
+      ...(keptImages ? { images: keptImages } : {}),
+    }
     latestDraftRef.current = nextDraft
     draft.update(nextDraft)
   }
@@ -497,8 +544,14 @@ export function ActionMarkdownEditor({
               <LocalDraftControls
                 status={draft.status}
                 hasDraft={draft.hasDraft}
+                savedAt={draft.savedAt}
+                restored={draft.restored}
                 disabled={publishing || uploading || !draft.ready}
-                onDiscard={draft.discard}
+                onDiscard={() => {
+                  draft.discard()
+                  if (draftTitle !== undefined) onDraftTitleChangeRef.current?.(initialDraftTitleRef.current)
+                }}
+                onRetry={draft.retry}
               />
             )}
             <button className="primary-button" type="submit" disabled={!valid || publishing}>

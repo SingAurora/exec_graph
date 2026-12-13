@@ -3,6 +3,7 @@ import type { ExpressionSort } from '../../action/ui/ExpressionSortFilter'
 import type {
   ExpressionCitationPage,
   ExpressionDetailView,
+  ExpressionDraftResolvedView,
   ExpressionPage,
   ExpressionView,
   GenerateExpressionInput,
@@ -85,6 +86,32 @@ export function readFollowingCitationPage(page = 1, pageSize = 20, signal?: Abor
 
 export function readGraphCitationNetwork(graphUuid: string, signal?: AbortSignal): Promise<GraphCitationNetwork> {
   return getAPI<GraphCitationNetwork>('/api/commands/expressions/graph/getInfo', { graphUuid }, { signal })
+}
+
+/** 按云端草稿中保存的 UUID 指针批量还原写观点实时会话、生成草稿与有效关联。 */
+export function resolveExpressionDraft(
+  input: {
+    graphUuid: string
+    conversationUuid?: string
+    generationUuid?: string
+    problemUuid?: string
+    actionUuids?: string[]
+    citationUuids?: string[]
+  },
+  signal?: AbortSignal,
+): Promise<ExpressionDraftResolvedView> {
+  return getAPI<ExpressionDraftResolvedView>(
+    '/api/commands/expressions/draft/getInfo',
+    {
+      graphUuid: input.graphUuid,
+      conversationUuid: input.conversationUuid || undefined,
+      generationUuid: input.generationUuid || undefined,
+      problemUuid: input.problemUuid || undefined,
+      actionUuid: input.actionUuids?.length ? input.actionUuids : undefined,
+      citationUuid: input.citationUuids?.length ? input.citationUuids : undefined,
+    },
+    { signal },
+  )
 }
 
 /** 基于图规范、个人行动依据、他人引用与对话输入，调用平台固定 AI 推理生成候选表达。 */

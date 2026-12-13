@@ -1,6 +1,7 @@
 import { BookOpen, Check, Lightbulb, Link2, Sparkles } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import type { DraftScope } from '../../../entities/draft/api/drafts'
 import {
   createExpression,
   expressionKeys,
@@ -21,13 +22,21 @@ import type {
 import type { Graph } from '../../../entities/graph/model/types'
 import { Dialog } from '../../../shared/ui/dialog/Dialog'
 import { ListSkeleton } from '../../../shared/ui/ListSkeleton'
+import { LocalDraftControls } from '../../../shared/ui/LocalDraftControls'
 import { BackButton } from '../../../shared/ui/navigation/BackButton'
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from '../../../shared/ui/tabs/Tabs'
 import { useToast } from '../../../shared/ui/toast/useToast'
 import {
+  EXPRESSION_DRAFT_SCHEMA_VERSION,
+  hasExpressionDraftContent,
+  mergeResolvedDraftCitations,
+  type ExpressionCloudDraftPayload,
+} from '../lib/expressionDraft'
+import {
   buildRelationsSnapshotKey,
   getExpressionPublishBlockers,
 } from '../lib/publishReadiness'
+import { useExpressionCloudDraft } from '../model/useExpressionCloudDraft'
 import { ExpressionActionPickerDialog } from './ExpressionActionPickerDialog'
 import {
   ExpressionCitationPickerDialog,
@@ -235,6 +244,7 @@ export function ExpressionComposer({
       return createExpression(generationUuid)
     },
     onSuccess: (saved) => {
+      void cloudDraft.remove()
       void queryClient.invalidateQueries({ queryKey: expressionKeys.all })
       void queryClient.invalidateQueries({ queryKey: ['profiles'] })
       void queryClient.invalidateQueries({ queryKey: ['graphs'] })
@@ -270,13 +280,6 @@ export function ExpressionComposer({
     selectedActions.map((a) => a.uuid),
     selectedCitations.map((c) => c.sourceExpressionUuid),
   )
-  const initialRelationsKey = revising
-    ? buildRelationsSnapshotKey(
-        revising.problem?.uuid,
-        revising.evidenceActions.map((a) => a.uuid),
-        revising.citations.map((c) => c.sourceExpressionUuid),
-      )
-    : buildRelationsSnapshotKey(null, [], [])
   const relationsStale = Boolean(
     generationUuid && generatedRelationsKey && currentRelationsKey !== generatedRelationsKey,
   )
@@ -295,18 +298,154 @@ export function ExpressionComposer({
   })
   const canPublish = publishBlockers.length === 0 && !publishMutation.isPending
 
-  const hasUnsavedChanges = Boolean(
-    generationUuid
-      || pendingUserMessage
-      || trimmedChat
-      || currentRelationsKey !== initialRelationsKey
-      || messages.length > (revising?.messages.length ?? 0),
+  const draftScope = useMemo<DraftScope>(
+    () => (expressionUuid
+      ? { type: 'expression', graphUuid: graph.uuid, nodeUuid: expressionUuid }
+      : { type: 'expression', graphUuid: graph.uuid }),
+    [graph.uuid, expressionUuid],
   )
 
-  const handleRequestBack = () => {
-    if (!hasUnsavedChanges) {
+  const baselineDraftPayload = useMemo<ExpressionCloudDraftPayload>(() => ({
+    schemaVersion: EXPRESSION_DRAFT_SCHEMA_VERSION,
+    problemUuid: revising?.problem?.uuid,
+    actionUuids: (revising?.evidenceActions ?? []).map((a) => a.uuid),
+    citations: (revising?.citations ?? []).map((c) => {
+      const isSelf = Boolean(currentUserUuid && c.sourceAuthor?.uuid === currentUserUuid)
+      return {
+        sourceExpressionUuid: c.sourceExpressionUuid,
+        stance: isSelf ? 'adopt' : c.stance,
+        opinion: isSelf ? SELF_CITATION_FIXED_OPINION : c.opinion,
+      }
+    }),
+    conversationUuid: revising?.conversationUuid || undefined,
+    generationUuid: undefined,
+    generatedProblemUuid: undefined,
+    generatedRelationsKey: undefined,
+    chatInput: '',
+  }), [revising, currentUserUuid])
+
+  const currentDraftPayload = useMemo<ExpressionCloudDraftPayload>(() => ({
+    schemaVersion: EXPRESSION_DRAFT_SCHEMA_VERSION,
+    problemUuid: selectedProblem?.uuid,
+    actionUuids: selectedActions.map((a) => a.uuid),
+    citations: selectedCitations.map(({ sourceExpressionUuid, stance, opinion }) => ({
+      sourceExpressionUuid,
+      stance,
+      opinion,
+    })),
+    conversationUuid,
+    generationUuid: generationUuid || undefined,
+    generatedProblemUuid: generatedProblemUuid || undefined,
+    generatedRelationsKey: generatedRelationsKey || undefined,
+    chatInput,
+  }), [
+    selectedProblem?.uuid,
+    selectedActions,
+    selectedCitations,
+    conversationUuid,
+    generationUuid,
+    generatedProblemUuid,
+    generatedRelationsKey,
+    chatInput,
+  ])
+
+  const hasDraftContent = hasExpressionDraftContent(currentDraftPayload, baselineDraftPayload)
+
+  const resetToBaseline = () => {
+    setSelectedProblem(
+      revising?.problem
+        ? {
+            uuid: revising.problem.uuid,
+            kind: revising.problem.kind,
+            title: revising.problem.title,
+            ruleText: revising.problem.ruleText ?? '',
+          }
+        : null,
+    )
+    setSelectedActions(revising?.evidenceActions ?? [])
+    setSelectedCitations(revising?.citations.map((c) => toSelectedCitation(c, currentUserUuid)) ?? [])
+    setConversationUuid(revising?.conversationUuid || undefined)
+    setGenerationUuid('')
+    setGeneratedProblemUuid('')
+    setGeneratedRelationsKey('')
+    setProblemRuleSatisfied(true)
+    setProblemRuleFeedback('')
+    setGraphPromptFeedback('')
+    setMessages(revising?.messages ?? [])
+    setDraftTitle(revising?.title ?? '')
+    setDraftMarkdown(revising?.markdown ?? '')
+    setDraftModel(revising?.model ?? '')
+    setChatInput('')
+    setPendingUserMessage('')
+    setErrorText('')
+  }
+
+  const cloudDraft = useExpressionCloudDraft({
+    scope: draftScope,
+    graphUuid: graph.uuid,
+    enabled: !expressionUuid || !revisingQuery.isLoading,
+    payload: currentDraftPayload,
+    hasContent: hasDraftContent,
+    onHydrated: (resolved, raw) => {
+      let dropped = 0
+      if (raw.problemUuid && !resolved.problem) dropped += 1
+      dropped += Math.max(0, raw.actionUuids.length - resolved.actions.length)
+      const mergedCitations = mergeResolvedDraftCitations(raw.citations, resolved.citations, currentUserUuid)
+      dropped += mergedCitations.droppedCount
+
+      setSelectedProblem(
+        resolved.problem
+          ? {
+              uuid: resolved.problem.uuid,
+              kind: resolved.problem.kind,
+              title: resolved.problem.title,
+              ruleText: resolved.problem.ruleText ?? '',
+            }
+          : null,
+      )
+      setSelectedActions(resolved.actions)
+      setSelectedCitations(mergedCitations.items)
+      if (resolved.conversationUuid) {
+        setConversationUuid(resolved.conversationUuid)
+        setMessages(resolved.messages)
+      }
+      if (resolved.generation) {
+        setGenerationUuid(resolved.generation.uuid)
+        setGeneratedProblemUuid(resolved.generation.problemUuid ?? '')
+        setGeneratedRelationsKey(raw.generatedRelationsKey ?? '')
+        setProblemRuleSatisfied(resolved.generation.problemRuleSatisfied)
+        setProblemRuleFeedback(resolved.generation.problemRuleFeedback ?? '')
+        setGraphPromptFeedback(resolved.generation.graphPromptFeedback ?? '')
+        setDraftTitle(resolved.generation.title)
+        setDraftMarkdown(resolved.generation.markdown)
+        setDraftModel(resolved.generation.model)
+      }
+      setChatInput(raw.chatInput)
+      if (dropped > 0) {
+        showToast({ message: `草稿中 ${dropped} 项已删除的关联内容已自动移除` })
+      }
+    },
+    onSchemaMismatch: () => {
+      showToast({ message: '因编辑功能升级，旧观点草稿已自动清空' })
+    },
+    onDiscardReset: resetToBaseline,
+  })
+
+  const handleRequestBack = async () => {
+    if (!hasDraftContent && !pendingUserMessage) {
       onBack()
       return
+    }
+    if (!pendingUserMessage && !cloudDraft.hasPendingSync && cloudDraft.status === 'saved') {
+      onBack()
+      return
+    }
+    if (!pendingUserMessage && cloudDraft.status === 'saving') {
+      const ok = await cloudDraft.flush()
+      if (ok) {
+        onBack()
+        return
+      }
     }
     setConfirmLeaveOpen(true)
   }
@@ -344,15 +483,26 @@ export function ExpressionComposer({
             {expressionUuid ? '修改观点' : '写观点'}
           </h1>
         </div>
-        <button
-          type="button"
-          disabled={!canPublish}
-          onClick={() => publishMutation.mutate()}
-          className="primary-button"
-        >
-          <Check size={15} />
-          {publishMutation.isPending ? '保存中…' : (expressionUuid ? '确认更新观点' : '发布这条观点')}
-        </button>
+        <div className="ml-auto flex flex-wrap items-center gap-3">
+          <LocalDraftControls
+            status={cloudDraft.status}
+            hasDraft={hasDraftContent}
+            savedAt={cloudDraft.savedAt}
+            restored={cloudDraft.restored}
+            disabled={generateMutation.isPending || publishMutation.isPending}
+            onDiscard={cloudDraft.discard}
+            onRetry={cloudDraft.retry}
+          />
+          <button
+            type="button"
+            disabled={!canPublish}
+            onClick={() => publishMutation.mutate()}
+            className="primary-button"
+          >
+            <Check size={15} />
+            {publishMutation.isPending ? '保存中…' : (expressionUuid ? '确认更新观点' : '发布这条观点')}
+          </button>
+        </div>
       </header>
 
       {/* 全宽单卡片四 Tab 工作台 */}

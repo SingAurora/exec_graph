@@ -52,6 +52,7 @@ func (r *Repository) FindProblemByUUID(ctx context.Context, graphUUID, problemUU
 	return app.ProblemPremise{
 		UUID:      row.UUID,
 		GraphUUID: row.GraphUUID,
+		Kind:      row.Kind,
 		Title:     row.Title,
 		RuleText:  row.RuleText,
 	}, nil
@@ -162,6 +163,21 @@ func (r *Repository) HasCitationPath(ctx context.Context, graphUUID, fromExprUUI
 		}
 	}
 	return false, nil
+}
+
+// LoadConversationMessages 校验归属后只读加载对话历史消息，供草稿恢复使用（不存在返回 NotFound）。
+func (r *Repository) LoadConversationMessages(ctx context.Context, graphUUID, ownerUUID, conversationUUID string) ([]app.StoredMessage, error) {
+	var conv model.ExpressionConversation
+	if err := r.db.WithContext(ctx).Where("uuid = ?", conversationUUID).First(&conv).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, fault.New(fault.NotFound, "推理对话不存在")
+		}
+		return nil, err
+	}
+	if conv.OwnerUUID != ownerUUID || conv.GraphUUID != graphUUID {
+		return nil, fault.New(fault.Forbidden, "无权访问该推理对话")
+	}
+	return r.loadMessages(ctx, conv.UUID, false)
 }
 
 // EnsureConversation 获取或新建作者在本图下的推理对话，并返回历史消息。

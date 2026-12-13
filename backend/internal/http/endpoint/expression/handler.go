@@ -168,3 +168,25 @@ func (h *Handler) GraphNetwork(c *gin.Context) {
 	}
 	common.Reply(c, out)
 }
+
+// DraftInfo 按草稿 UUID 指针批量还原写观点工作台所需的实时对话、生成草稿与有效关联。
+func (h *Handler) DraftInfo(c *gin.Context) {
+	actor, err := h.auth.Authorize(c.Request.Context(), common.SessionToken(c))
+	if err != nil {
+		common.Fail(c, err)
+		return
+	}
+	out, err := h.service.ResolveDraft(c.Request.Context(), actor.UserID, app.DraftResolveInput{
+		GraphUUID:        strings.TrimSpace(c.Query("graphUuid")),
+		ConversationUUID: strings.TrimSpace(c.Query("conversationUuid")),
+		GenerationUUID:   strings.TrimSpace(c.Query("generationUuid")),
+		ProblemUUID:      strings.TrimSpace(c.Query("problemUuid")),
+		ActionUUIDs:      c.QueryArray("actionUuid"),
+		CitationUUIDs:    c.QueryArray("citationUuid"),
+	})
+	if err != nil {
+		common.Fail(c, err)
+		return
+	}
+	common.Reply(c, out)
+}

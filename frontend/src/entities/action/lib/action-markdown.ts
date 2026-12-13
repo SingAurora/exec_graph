@@ -20,8 +20,13 @@ export type MarkdownFormatAction =
   | 'table'
   | 'divider'
 
+/** 个人行动云端草稿协议版本；破坏性字段变更时递增此版本号以自动清理旧草稿。 */
+export const ACTION_DRAFT_SCHEMA_VERSION = 1
+
 /** 行动创建与修改共用的云端草稿数据结构（images 仅保存本次新上传的草稿图片）。 */
 export type ActionComposerDraft = {
+  schemaVersion?: number
+  title?: string
   markdown: string
   images?: PostImage[]
 }
@@ -37,10 +42,12 @@ function isPostImageItem(value: unknown): value is PostImage {
   )
 }
 
-/** 校验恢复的行动草稿结构。 */
-export function isActionComposerDraft(value: unknown): value is ActionComposerDraft {
+/** 校验恢复的行动草稿结构；传入 expectedSchemaVersion 时严格校验协议版本。 */
+export function isActionComposerDraft(value: unknown, expectedSchemaVersion?: number): value is ActionComposerDraft {
   if (!value || typeof value !== 'object') return false
   const candidate = value as ActionComposerDraft
+  if (expectedSchemaVersion !== undefined && candidate.schemaVersion !== expectedSchemaVersion) return false
+  if (candidate.title !== undefined && typeof candidate.title !== 'string') return false
   if (typeof candidate.markdown !== 'string') return false
   if (candidate.images === undefined) return true
   return Array.isArray(candidate.images) && candidate.images.every(isPostImageItem)

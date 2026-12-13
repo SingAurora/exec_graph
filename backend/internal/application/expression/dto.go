@@ -203,8 +203,50 @@ type CitationPremise struct {
 type ProblemPremise struct {
 	UUID      string
 	GraphUUID string
+	Kind      string
 	Title     string
 	RuleText  string
+}
+
+// DraftResolveInput 封装草稿恢复所需校验的实时关联与会话指针。
+type DraftResolveInput struct {
+	GraphUUID        string
+	ConversationUUID string
+	GenerationUUID   string
+	ProblemUUID      string
+	ActionUUIDs      []string
+	CitationUUIDs    []string
+}
+
+// DraftGenerationView 展示草稿关联的最新一轮成功 AI 生成结果。
+type DraftGenerationView struct {
+	UUID                 string `json:"uuid"`
+	Model                string `json:"model"`
+	Title                string `json:"title"`
+	Markdown             string `json:"markdown"`
+	ProblemUUID          string `json:"problemUuid,omitempty"`
+	ProblemRuleSatisfied bool   `json:"problemRuleSatisfied"`
+	ProblemRuleFeedback  string `json:"problemRuleFeedback,omitempty"`
+	GraphPromptFeedback  string `json:"graphPromptFeedback,omitempty"`
+}
+
+// DraftCitationItemView 展示草稿引用的同图实时观点元数据。
+type DraftCitationItemView struct {
+	UUID       string `json:"uuid"`
+	AuthorUUID string `json:"authorUuid"`
+	AuthorName string `json:"authorName"`
+	Title      string `json:"title"`
+	Markdown   string `json:"markdown"`
+}
+
+// DraftResolvedView 返回草稿指针对应的实时有效数据，已删除或无权的条目自动省略。
+type DraftResolvedView struct {
+	ConversationUUID string                  `json:"conversationUuid,omitempty"`
+	Messages         []MessageView           `json:"messages"`
+	Generation       *DraftGenerationView    `json:"generation,omitempty"`
+	Problem          *ProblemTagSummary      `json:"problem,omitempty"`
+	Actions          []EvidenceActionView    `json:"actions"`
+	Citations        []DraftCitationItemView `json:"citations"`
 }
 
 // StoredMessage 是仓储中的对话消息。

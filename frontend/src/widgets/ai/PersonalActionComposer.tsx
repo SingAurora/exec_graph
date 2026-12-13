@@ -1,6 +1,7 @@
 import { useMemo, useState, type KeyboardEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { extractReferencedAssetUuids } from '../../entities/action/lib/action-markdown'
+import { ACTION_DRAFT_SCHEMA_VERSION, extractReferencedAssetUuids } from '../../entities/action/lib/action-markdown'
+import type { DraftScope } from '../../entities/draft/api/drafts'
 import {
   PERSONAL_ACTION_CONTENT_LIMIT,
   PERSONAL_ACTION_IMAGE_LIMIT,
@@ -66,6 +67,10 @@ function PersonalActionEditorForm({ editing, onBack, onSaved }: FormProps) {
     () => (editing?.images ?? []).map((img) => ({ assetUuid: img.assetUuid, url: img.url, alt: img.alt })),
     [editing?.images],
   )
+  const draftScope = useMemo<DraftScope | undefined>(
+    () => (isEdit ? undefined : { type: 'personal_action' }),
+    [isEdit],
+  )
 
   const handleTitleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key !== 'Enter') return
@@ -105,6 +110,16 @@ function PersonalActionEditorForm({ editing, onBack, onSaved }: FormProps) {
       backLabel={isEdit ? '返回行动详情' : '返回我的'}
       initialMarkdown={editing?.markdown ?? ''}
       initialImages={initialImages}
+      draftScope={draftScope}
+      draftSchemaVersion={ACTION_DRAFT_SCHEMA_VERSION}
+      draftTitle={isEdit ? undefined : title}
+      onDraftTitleChange={isEdit ? undefined : (nextTitle) => {
+        setTitle(nextTitle)
+        setTitleTouched(false)
+      }}
+      onDraftSchemaMismatch={() => {
+        showToast({ message: '因编辑功能升级，旧行动草稿已自动清空' })
+      }}
       defaultView="edit"
       allowSplit={false}
       compactToolbar

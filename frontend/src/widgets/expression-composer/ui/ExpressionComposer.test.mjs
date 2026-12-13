@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { expressionKeys } from '../../../entities/expression/api/expressions.ts'
 import { ToastProvider } from '../../../shared/ui/toast/Toast.tsx'
 import { TooltipProvider } from '../../../shared/ui/tooltip/Tooltip.tsx'
+import { LocalDraftControls } from '../../../shared/ui/LocalDraftControls.tsx'
 import { ExpressionComposer } from './ExpressionComposer.tsx'
 import { ExpressionComposerChatTab } from './ExpressionComposerChatTab.tsx'
 import { PublishReadinessIndicator, PublishReadinessList } from './PublishReadinessIndicator.tsx'
@@ -303,5 +304,35 @@ describe('ExpressionComposer standalone workbench', () => {
     expect(html).toContain('data-chat-sending="true"')
     expect(html).toContain('AI 思考中…')
     expect(html).toContain('title="AI 推理中…"')
+  })
+
+  test('LocalDraftControls renders quiet saved, restored, and retryable error states with clear button', () => {
+    const savedHtml = renderToStaticMarkup(createElement(LocalDraftControls, {
+      status: 'saved',
+      hasDraft: true,
+      savedAt: '2026-12-14T00:05:00+08:00',
+      onDiscard() {},
+    }))
+    expect(savedHtml).toContain('data-cloud-draft-status="saved"')
+    expect(savedHtml).toContain('草稿已保存')
+    expect(savedHtml).toContain('data-cloud-draft-clear')
+    expect(savedHtml).toContain('清空')
+
+    const restoredHtml = renderToStaticMarkup(createElement(LocalDraftControls, {
+      status: 'saved',
+      hasDraft: true,
+      restored: true,
+      onDiscard() {},
+    }))
+    expect(restoredHtml).toContain('已恢复上次草稿')
+
+    const errorHtml = renderToStaticMarkup(createElement(LocalDraftControls, {
+      status: 'error',
+      hasDraft: true,
+      onDiscard() {},
+      onRetry() {},
+    }))
+    expect(errorHtml).toContain('草稿保存失败')
+    expect(errorHtml).toContain('重试')
   })
 })

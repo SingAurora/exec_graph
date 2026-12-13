@@ -94,6 +94,14 @@ func (r *fakeExprRepo) EnsureConversation(_ context.Context, _, _, convUUID stri
 	return convUUID, r.msgs[convUUID], nil
 }
 
+func (r *fakeExprRepo) LoadConversationMessages(_ context.Context, _, _, convUUID string) ([]StoredMessage, error) {
+	msgs, ok := r.msgs[convUUID]
+	if !ok {
+		return nil, fault.New(fault.NotFound, "推理对话不存在")
+	}
+	return msgs, nil
+}
+
 func (r *fakeExprRepo) RecordGeneration(_ context.Context, p RecordGenerationParams) (StoredGeneration, []StoredMessage, error) {
 	seq := uint32(len(r.msgs[p.ConversationUUID]))
 	now := time.Now()
@@ -449,5 +457,65 @@ func TestExpressionDiscussionTurnAllowsEmptyDraft(t *testing.T) {
 	}
 	if _, err := svc.Create(context.Background(), alice, CreateInput{GenerationUUID: gen.GenerationUUID}); err == nil {
 		t.Fatalf("expected Create to reject discussion-only generation without markdown")
+	}
+}
+
+func TestResolveDraftFiltersDeletedAndRestoresLiveState(t *testing.T) {
+	repo := newFakeExprRepo()
+	ai := &fakeAI{
+		model:     "deepseek-flash",
+		replyJSON: `{"reply":"已按要求生成草稿。","title":"实测观点","markdown":"实测结论正文。","problemRuleSatisfied":true,"problemRuleFeedback":"具备实测变量。"}`,
+	}
+	svc := New(repo, ai)
+
+	graphID := id.New()
+	alice := id.New()
+	bob := id.New()
+	probID := id.New()
+	actKeep := id.New()
+	actDeleted := id.New()
+	citeKeep := id.New()
+	citeDeleted := id.New()
+
+	repo.graphs[graphID] = GraphMeta{UUID: graphID, Title: "番茄面复盘"}
+	repo.problems[probID] = ProblemPremise{UUID: probID, GraphUUID: graphID, Kind: "discuss", Title: "提香技巧", RuleText: "写清用量"}
+	repo.actions[actKeep] = ActionPremise{UUID: actKeep, AuthorUUID: alice, Title: "周二实测", Markdown: "放了半勺番茄膏", CreatedAt: time.Now()}
+	repo.exprs[citeKeep] = StoredExpression{UUID: citeKeep, GraphUUID: graphID, AuthorUUID: bob, Title: "他人观点", Markdown: "先炒蛋"}
+
+	gen, err := svc.Generate(context.Background(), alice, GenerateInput{
+		GraphUUID:   graphID,
+		ProblemUUID: probID,
+		ActionUUIDs: []string{actKeep},
+		Message:     "帮我生成观点",
+	})
+	if err != nil {
+		t.Fatalf("generate failed: %v", err)
+	}
+
+	resolved, err := svc.ResolveDraft(context.Background(), alice, DraftResolveInput{
+		GraphUUID:        graphID,
+		ConversationUUID: gen.ConversationUUID,
+		GenerationUUID:   gen.GenerationUUID,
+		ProblemUUID:      probID,
+		ActionUUIDs:      []string{actKeep, actDeleted},
+		CitationUUIDs:    []string{citeKeep, citeDeleted},
+	})
+	if err != nil {
+		t.Fatalf("ResolveDraft failed: %v", err)
+	}
+	if resolved.ConversationUUID != gen.ConversationUUID || len(resolved.Messages) != 2 {
+		t.Fatalf("expected conversation and 2 messages restored, got %+v", resolved)
+	}
+	if resolved.Generation == nil || resolved.Generation.UUID != gen.GenerationUUID || resolved.Generation.Title != "实测观点" {
+		t.Fatalf("expected generation restored, got %+v", resolved.Generation)
+	}
+	if resolved.Problem == nil || resolved.Problem.Kind != "discuss" || resolved.Problem.Title != "提香技巧" {
+		t.Fatalf("expected live problem restored, got %+v", resolved.Problem)
+	}
+	if len(resolved.Actions) != 1 || resolved.Actions[0].UUID != actKeep {
+		t.Fatalf("expected deleted action filtered out, got %+v", resolved.Actions)
+	}
+	if len(resolved.Citations) != 1 || resolved.Citations[0].UUID != citeKeep {
+		t.Fatalf("expected deleted citation filtered out, got %+v", resolved.Citations)
 	}
 }

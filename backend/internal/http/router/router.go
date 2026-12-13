@@ -66,6 +66,8 @@ func New(auth *identity.Handler, read *catalogue.Handler, drafts *draft.Handler,
 	group.GET("/expressions/getInfo", expressions.GetInfo)
 	group.GET("/expressions/getList", expressions.List)
 	group.GET("/expressions/graph/getInfo", expressions.GraphNetwork)
+	// 按写观点云端草稿指针实时还原对话历史、候选草稿与有效关联。
+	group.GET("/expressions/draft/getInfo", expressions.DraftInfo)
 	group.POST("/expressions/chat/generate", expressions.Generate)
 	group.POST("/expressions/create", expressions.Create)
 	group.POST("/expressions/update", expressions.Update)
