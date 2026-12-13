@@ -19,11 +19,15 @@ import type {
   ExpressionView,
 } from '../../../entities/expression/model/types'
 import type { Graph } from '../../../entities/graph/model/types'
+import { Dialog } from '../../../shared/ui/dialog/Dialog'
 import { ListSkeleton } from '../../../shared/ui/ListSkeleton'
 import { BackButton } from '../../../shared/ui/navigation/BackButton'
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from '../../../shared/ui/tabs/Tabs'
 import { useToast } from '../../../shared/ui/toast/useToast'
-import { getExpressionPublishBlockers } from '../lib/publishReadiness'
+import {
+  buildRelationsSnapshotKey,
+  getExpressionPublishBlockers,
+} from '../lib/publishReadiness'
 import { ExpressionActionPickerDialog } from './ExpressionActionPickerDialog'
 import {
   ExpressionCitationPickerDialog,
@@ -58,6 +62,7 @@ function toSelectedCitation(c: ExpressionCitationView, currentUserUuid: string):
     opinion: isSelf ? SELF_CITATION_FIXED_OPINION : c.opinion,
     sourceTitle: c.sourceTitle || '观点',
     sourceSummary: c.sourceMarkdownExcerpt ?? '',
+    sourceMarkdown: c.sourceMarkdownExcerpt ?? '',
     sourceAuthorName: c.sourceAuthor?.name ?? '',
     isSelf,
   }
@@ -89,6 +94,7 @@ export function ExpressionComposer({
     revising?.problem
       ? {
           uuid: revising.problem.uuid,
+          kind: revising.problem.kind,
           title: revising.problem.title,
           ruleText: revising.problem.ruleText ?? '',
         }
@@ -105,6 +111,7 @@ export function ExpressionComposer({
   )
   const [generationUuid, setGenerationUuid] = useState<string>('')
   const [generatedProblemUuid, setGeneratedProblemUuid] = useState<string>('')
+  const [generatedRelationsKey, setGeneratedRelationsKey] = useState<string>('')
   const [problemRuleSatisfied, setProblemRuleSatisfied] = useState<boolean>(true)
   const [problemRuleFeedback, setProblemRuleFeedback] = useState<string>('')
   const [graphPromptFeedback, setGraphPromptFeedback] = useState<string>('')
@@ -114,7 +121,9 @@ export function ExpressionComposer({
   const [draftModel, setDraftModel] = useState(() => revising?.model ?? '')
   const [chatInput, setChatInput] = useState('')
   const [pendingUserMessage, setPendingUserMessage] = useState('')
+  const [chatFocusSeq, setChatFocusSeq] = useState(0)
   const [errorText, setErrorText] = useState('')
+  const [confirmLeaveOpen, setConfirmLeaveOpen] = useState(false)
   const [problemPickerOpen, setProblemPickerOpen] = useState(false)
   const [actionPickerOpen, setActionPickerOpen] = useState(false)
   const [citationPickerOpen, setCitationPickerOpen] = useState(false)
@@ -126,6 +135,7 @@ export function ExpressionComposer({
       revising.problem
         ? {
             uuid: revising.problem.uuid,
+            kind: revising.problem.kind,
             title: revising.problem.title,
             ruleText: revising.problem.ruleText ?? '',
           }
@@ -149,7 +159,7 @@ export function ExpressionComposer({
   }
 
   const generateMutation = useMutation({
-    mutationFn: (message: string) => generateExpression({
+    mutationFn: ({ message }: { message: string; relationsKey: string }) => generateExpression({
       graphUuid: graph.uuid,
       expressionUuid: revising?.uuid,
       conversationUuid,
@@ -162,13 +172,14 @@ export function ExpressionComposer({
       problemUuid: selectedProblem?.uuid,
       message,
     }),
-    onSuccess: (res) => {
+    onSuccess: (res, variables) => {
       setPendingUserMessage('')
       setConversationUuid(res.conversationUuid)
       // 仅在用户主动要求且 AI 真正产出观点正文时刷新草稿与 generationUuid；纯讨论轮次保留既有草稿状态。
       if (res.markdown.trim()) {
         setGenerationUuid(res.generationUuid)
         setGeneratedProblemUuid(res.problemUuid ?? '')
+        setGeneratedRelationsKey(variables.relationsKey)
         setProblemRuleSatisfied(res.problemRuleSatisfied)
         setProblemRuleFeedback(res.problemRuleFeedback ?? '')
         setGraphPromptFeedback(res.graphPromptFeedback ?? '')
@@ -193,10 +204,10 @@ export function ExpressionComposer({
       setDraftModel(res.model)
       setErrorText('')
     },
-    onError: (err, sentMessage) => {
+    onError: (err, variables) => {
       const msg = err instanceof Error ? err.message : '固定 AI 推理失败，请重试'
       setPendingUserMessage('')
-      setChatInput((curr) => (curr.trim() ? curr : sentMessage))
+      setChatInput((curr) => (curr.trim() ? curr : variables.message))
       setErrorText(msg)
       showToast({ kind: 'error', message: msg })
     },
@@ -205,6 +216,9 @@ export function ExpressionComposer({
   const publishMutation = useMutation({
     mutationFn: async () => {
       if (!generationUuid) throw new Error('请先通过与 AI 对话生成新一版观点后再发布')
+      if (relationsStale) {
+        throw new Error('你在生成草稿后修改了关联内容，请先在 AI 对话中重新生成观点后再发布')
+      }
       if (unfilledCitationCount > 0) {
         throw new Error('还有引用观点尚未由 AI 补全态度与理由，请先在对话中说明你的看法')
       }
@@ -251,6 +265,22 @@ export function ExpressionComposer({
         ? 'passed'
         : 'failed'
 
+  const currentRelationsKey = buildRelationsSnapshotKey(
+    selectedProblem?.uuid,
+    selectedActions.map((a) => a.uuid),
+    selectedCitations.map((c) => c.sourceExpressionUuid),
+  )
+  const initialRelationsKey = revising
+    ? buildRelationsSnapshotKey(
+        revising.problem?.uuid,
+        revising.evidenceActions.map((a) => a.uuid),
+        revising.citations.map((c) => c.sourceExpressionUuid),
+      )
+    : buildRelationsSnapshotKey(null, [], [])
+  const relationsStale = Boolean(
+    generationUuid && generatedRelationsKey && currentRelationsKey !== generatedRelationsKey,
+  )
+
   const publishBlockers = getExpressionPublishBlockers({
     isRevising: Boolean(expressionUuid),
     hasGeneration: Boolean(generationUuid),
@@ -258,11 +288,33 @@ export function ExpressionComposer({
     draftTitleLength,
     draftMarkdownLength,
     unfilledCitationCount,
+    relationsStale,
     selectedProblemTitle: selectedProblem?.title,
     problemRuleStatus,
     problemRuleFeedback,
   })
   const canPublish = publishBlockers.length === 0 && !publishMutation.isPending
+
+  const hasUnsavedChanges = Boolean(
+    generationUuid
+      || pendingUserMessage
+      || trimmedChat
+      || currentRelationsKey !== initialRelationsKey
+      || messages.length > (revising?.messages.length ?? 0),
+  )
+
+  const handleRequestBack = () => {
+    if (!hasUnsavedChanges) {
+      onBack()
+      return
+    }
+    setConfirmLeaveOpen(true)
+  }
+
+  const handleSelectBlockerTab = (tab: 'chat' | 'relations') => {
+    setActiveTab(tab)
+    if (tab === 'chat') setChatFocusSeq((seq) => seq + 1)
+  }
 
   const handleSend = (event: React.FormEvent) => {
     event.preventDefault()
@@ -270,7 +322,7 @@ export function ExpressionComposer({
     setErrorText('')
     setPendingUserMessage(trimmedChat)
     setChatInput('')
-    generateMutation.mutate(trimmedChat)
+    generateMutation.mutate({ message: trimmedChat, relationsKey: currentRelationsKey })
   }
 
   if (expressionUuid && revisingQuery.isLoading) {
@@ -286,7 +338,7 @@ export function ExpressionComposer({
       <header className="flex min-h-[66px] shrink-0 flex-wrap items-center justify-between gap-3 border-b border-line">
         <div className="relative flex min-w-0 items-center">
           <div className="absolute right-full top-1/2 mr-2.5 flex -translate-y-1/2">
-            <BackButton label="返回引文图" onBack={onBack} />
+            <BackButton label="返回引文图" onBack={handleRequestBack} />
           </div>
           <h1 className="text-[22px] font-semibold tracking-tight text-ink">
             {expressionUuid ? '修改观点' : '写观点'}
@@ -325,18 +377,12 @@ export function ExpressionComposer({
                   {relationCount > 0 && (
                     <span className="text-xs font-normal tabular-nums opacity-75">{relationCount}</span>
                   )}
-                  {unfilledCitationCount > 0 && (
-                    <span className="size-1.5 rounded-full bg-signal" title="有引用观点待 AI 补全态度与理由" />
-                  )}
                 </span>
               </TabsTrigger>
               <TabsTrigger value="preview">
                 <span className="inline-flex items-center gap-1.5">
                   <Lightbulb size={15} />
                   观点
-                  {Boolean(generationUuid && draftMarkdown) && (
-                    <span className="size-1.5 rounded-full bg-signal" title="已生成新一版草稿" />
-                  )}
                 </span>
               </TabsTrigger>
               <TabsTrigger value="guide">
@@ -349,7 +395,7 @@ export function ExpressionComposer({
 
             <PublishReadinessIndicator
               blockers={publishBlockers}
-              onSelectTab={(tab) => setActiveTab(tab)}
+              onSelectTab={handleSelectBlockerTab}
             />
           </div>
 
@@ -368,6 +414,7 @@ export function ExpressionComposer({
               chatInput={chatInput}
               chatLength={chatLength}
               chatOverLimit={chatOverLimit}
+              focusInputSeq={chatFocusSeq}
               sending={generateMutation.isPending}
               errorText={errorText}
               onChatInputChange={setChatInput}
@@ -393,6 +440,8 @@ export function ExpressionComposer({
 
           <TabsContent value="preview" keepMounted className="min-h-0 flex-1">
             <ExpressionComposerPreviewTab
+              isRevising={Boolean(expressionUuid)}
+              isNewDraft={Boolean(generationUuid)}
               draftTitle={draftTitle}
               draftMarkdown={draftMarkdown}
               draftModel={draftModel}
@@ -440,6 +489,35 @@ export function ExpressionComposer({
         onOpenChange={setCitationPickerOpen}
         onConfirm={setSelectedCitations}
       />
+
+      <Dialog
+        open={confirmLeaveOpen}
+        onOpenChange={setConfirmLeaveOpen}
+        eyebrow={expressionUuid ? '放弃修改' : '离开写观点'}
+        title="当前内容尚未发布，确定离开吗？"
+        description="离开后当前未发布的草稿、对话进度与刚调整的关联将不会被保留。"
+        className="w-[min(calc(100%-32px),420px)]"
+      >
+        <div className="mt-5 flex justify-end gap-2">
+          <button
+            type="button"
+            className="quiet-button"
+            onClick={() => setConfirmLeaveOpen(false)}
+          >
+            继续编辑
+          </button>
+          <button
+            type="button"
+            className="primary-button bg-coral hover:bg-coral/90"
+            onClick={() => {
+              setConfirmLeaveOpen(false)
+              onBack()
+            }}
+          >
+            确认离开
+          </button>
+        </div>
+      </Dialog>
     </section>
   )
 }

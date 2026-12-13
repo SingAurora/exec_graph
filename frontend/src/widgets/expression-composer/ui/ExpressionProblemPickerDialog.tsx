@@ -2,7 +2,7 @@ import { Check, Search, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { readProblems } from '../../../entities/problem/api/problems'
-import type { ProblemView } from '../../../entities/problem/model/types'
+import type { ProblemKind, ProblemView } from '../../../entities/problem/model/types'
 import { ProblemKindBadge } from '../../../entities/problem/ui/ProblemKindBadge'
 import { getMarkdownSummary } from '../../../shared/lib/markdownSummary'
 import { Dialog } from '../../../shared/ui/dialog/Dialog'
@@ -10,6 +10,7 @@ import { ListSkeleton } from '../../../shared/ui/ListSkeleton'
 
 export type SelectedProblemItem = {
   uuid: string
+  kind?: ProblemKind
   title: string
   ruleText: string
 }
@@ -71,6 +72,7 @@ export function ExpressionProblemPickerDialog({
       if (curr?.uuid === prob.uuid) return null
       return {
         uuid: prob.uuid,
+        kind: prob.kind,
         title: prob.title,
         ruleText: prob.ruleText,
       }

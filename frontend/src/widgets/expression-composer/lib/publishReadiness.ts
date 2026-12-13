@@ -4,7 +4,7 @@ import {
 } from '../../../entities/expression/model/limits'
 import type { ProblemRuleStatus } from '../ui/ExpressionComposerChatTab'
 
-export type PublishBlockerKey = 'draft' | 'length' | 'citations' | 'problem'
+export type PublishBlockerKey = 'draft' | 'relations-stale' | 'length' | 'citations' | 'problem'
 export type ComposerBlockerTargetTab = 'chat' | 'relations'
 
 export type PublishBlocker = {
@@ -24,16 +24,30 @@ export type PublishReadinessInput = {
   draftTitleLength: number
   draftMarkdownLength: number
   unfilledCitationCount: number
+  relationsStale?: boolean
   selectedProblemTitle?: string
   problemRuleStatus: ProblemRuleStatus
   problemRuleFeedback?: string
 }
 
+/** 生成当前已选关联（问题 + 行动 + 引用）的稳定指纹，用于检测生成草稿后是否修改了关联内容。 */
+export function buildRelationsSnapshotKey(
+  problemUuid: string | null | undefined,
+  actionUuids: readonly string[],
+  citationUuids: readonly string[],
+): string {
+  const problem = (problemUuid ?? '').trim()
+  const actions = [...new Set(actionUuids)].sort().join(',')
+  const citations = [...new Set(citationUuids)].sort().join(',')
+  return `${problem}|${actions}|${citations}`
+}
+
 /** 一次性汇总当前所有未满足的发布前置条件，供 Tab 栏右侧悬浮提示清晰展示。 */
 export function getExpressionPublishBlockers(input: PublishReadinessInput): PublishBlocker[] {
   const blockers: PublishBlocker[] = []
+  const hasDraft = input.hasGeneration && Boolean(input.draftMarkdown.trim())
 
-  if (!input.hasGeneration || !input.draftMarkdown.trim()) {
+  if (!hasDraft) {
     blockers.push(input.isRevising
       ? {
           key: 'draft',
@@ -49,6 +63,16 @@ export function getExpressionPublishBlockers(input: PublishReadinessInput): Publ
           targetTab: 'chat',
           actionLabel: '去对话',
         })
+  } else if (input.relationsStale) {
+    blockers.push({
+      key: 'relations-stale',
+      label: '关联内容已变更，需重新生成观点',
+      detail: '你在生成草稿后调整了关联的问题、行动或引用，请在「AI 对话」中让 AI 重新生成一版观点。',
+      targetTab: 'chat',
+      actionLabel: '去对话',
+      secondaryTab: 'relations',
+      secondaryLabel: '看关联',
+    })
   }
 
   const titleOver = input.draftTitleLength > EXPRESSION_TITLE_LIMIT

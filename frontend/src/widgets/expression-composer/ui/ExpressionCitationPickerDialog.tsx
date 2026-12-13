@@ -13,6 +13,7 @@ import { ListSkeleton } from '../../../shared/ui/ListSkeleton'
 export type SelectedCitationItem = CitationInput & {
   sourceTitle: string
   sourceSummary: string
+  sourceMarkdown?: string
   sourceAuthorName: string
   isSelf: boolean
 }
@@ -93,6 +94,7 @@ export function ExpressionCitationPickerDialog({
           opinion: isSelf ? SELF_CITATION_FIXED_OPINION : '',
           sourceTitle: expr.title || summary.slice(0, 32) || '观点',
           sourceSummary: summary,
+          sourceMarkdown: expr.markdown,
           sourceAuthorName: expr.author?.name || expr.authorUuid,
           isSelf,
         },

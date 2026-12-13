@@ -7,6 +7,8 @@ import { GRAPH_PROMPT_FEATURE_ENABLED } from '../../../entities/graph/model/limi
 import { MarkdownContent } from '../../../shared/ui/MarkdownContent'
 
 type Props = {
+  isRevising?: boolean
+  isNewDraft?: boolean
   draftTitle: string
   draftMarkdown: string
   draftModel: string
@@ -18,8 +20,10 @@ type Props = {
   graphPromptFeedback?: string
 }
 
-/** 写观点工作台「观点」Tab：全宽文章样式预览最终将发布的标题与正文，并展示字数、模型与 AI 规则贴合说明。 */
+/** 写观点工作台「观点」Tab：全宽文章样式预览最终将发布的标题与正文，并展示版本态、字数、模型与规则核验说明。 */
 export function ExpressionComposerPreviewTab({
+  isRevising = false,
+  isNewDraft = false,
   draftTitle,
   draftMarkdown,
   draftModel,
@@ -38,7 +42,22 @@ export function ExpressionComposerPreviewTab({
       {draftMarkdown ? (
         <article className="mx-auto grid max-w-[720px] gap-4">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line/70 pb-3 text-[11px] tabular-nums text-muted">
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
+              {isRevising && !isNewDraft ? (
+                <span
+                  data-preview-draft-state="published"
+                  className="inline-flex items-center rounded-full border border-line bg-soft px-2 py-0.5 text-[11px] font-medium text-muted"
+                >
+                  当前已发布版本
+                </span>
+              ) : isNewDraft ? (
+                <span
+                  data-preview-draft-state="draft"
+                  className="inline-flex items-center rounded-full border border-signal/30 bg-signal-soft/70 px-2 py-0.5 text-[11px] font-medium text-signal"
+                >
+                  待发布新草稿
+                </span>
+              ) : null}
               <span className={draftTitleLength > EXPRESSION_TITLE_LIMIT ? 'font-medium text-coral' : undefined}>
                 标题 {draftTitleLength}/{EXPRESSION_TITLE_LIMIT}
               </span>

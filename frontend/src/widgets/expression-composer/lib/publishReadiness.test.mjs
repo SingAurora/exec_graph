@@ -3,7 +3,10 @@ import {
   EXPRESSION_MARKDOWN_LIMIT,
   EXPRESSION_TITLE_LIMIT,
 } from '../../../entities/expression/model/limits.ts'
-import { getExpressionPublishBlockers } from './publishReadiness.ts'
+import {
+  buildRelationsSnapshotKey,
+  getExpressionPublishBlockers,
+} from './publishReadiness.ts'
 
 describe('getExpressionPublishBlockers', () => {
   test('returns all unmet publish preconditions simultaneously instead of stopping at the first blocker', () => {
@@ -57,5 +60,26 @@ describe('getExpressionPublishBlockers', () => {
     })
 
     expect(blockers).toEqual([])
+  })
+
+  test('flags relations-stale when actions/citations/problem change after draft generation and normalizes snapshot order', () => {
+    expect(buildRelationsSnapshotKey('p1', ['a2', 'a1'], ['c2', 'c1']))
+      .toBe(buildRelationsSnapshotKey('p1', ['a1', 'a2', 'a1'], ['c1', 'c2']))
+    expect(buildRelationsSnapshotKey('p1', ['a1'], ['c1']))
+      .not.toBe(buildRelationsSnapshotKey('p1', ['a1', 'a2'], ['c1']))
+
+    const staleBlockers = getExpressionPublishBlockers({
+      isRevising: false,
+      hasGeneration: true,
+      draftMarkdown: '已生成的一版草稿。',
+      draftTitleLength: 10,
+      draftMarkdownLength: 9,
+      unfilledCitationCount: 0,
+      relationsStale: true,
+      problemRuleStatus: 'none',
+    })
+    expect(staleBlockers.map((item) => item.key)).toEqual(['relations-stale'])
+    expect(staleBlockers[0]?.label).toBe('关联内容已变更，需重新生成观点')
+    expect(staleBlockers[0]?.secondaryTab).toBe('relations')
   })
 })

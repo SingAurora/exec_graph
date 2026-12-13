@@ -1,11 +1,14 @@
-import { Footprints, Link2, Lock, Plus, Sparkles, Target, X } from 'lucide-react'
+import { ChevronDown, ChevronUp, Footprints, Link2, Lock, Plus, Sparkles, Target, X } from 'lucide-react'
+import { useState } from 'react'
 import { SELF_CITATION_FIXED_OPINION } from '../../../entities/expression/model/limits'
 import type {
   EvidenceActionView,
   ExpressionCitationStance,
 } from '../../../entities/expression/model/types'
+import { ProblemKindBadge } from '../../../entities/problem/ui/ProblemKindBadge'
 import { formatFullPublicationTime, formatPublicationTime } from '../../../shared/lib/date'
 import { getMarkdownSummary } from '../../../shared/lib/markdownSummary'
+import { MarkdownContent } from '../../../shared/ui/MarkdownContent'
 import type { SelectedCitationItem } from './ExpressionCitationPickerDialog'
 import type { SelectedProblemItem } from './ExpressionProblemPickerDialog'
 
@@ -39,6 +42,27 @@ export function ExpressionComposerRelationsTab({
   onOpenCitationPicker,
   onRemoveCitation,
 }: Props) {
+  const [expandedActionIds, setExpandedActionIds] = useState<Set<string>>(() => new Set())
+  const [expandedCitationIds, setExpandedCitationIds] = useState<Set<string>>(() => new Set())
+
+  const toggleExpandedAction = (uuid: string) => {
+    setExpandedActionIds((curr) => {
+      const next = new Set(curr)
+      if (next.has(uuid)) next.delete(uuid)
+      else next.add(uuid)
+      return next
+    })
+  }
+
+  const toggleExpandedCitation = (uuid: string) => {
+    setExpandedCitationIds((curr) => {
+      const next = new Set(curr)
+      if (next.has(uuid)) next.delete(uuid)
+      else next.add(uuid)
+      return next
+    })
+  }
+
   return (
     <div className="h-full overflow-y-auto overscroll-contain bg-paper px-6 py-6 thin-scroll" data-composer-relations>
       <div className="grid gap-8">
@@ -73,15 +97,18 @@ export function ExpressionComposerRelationsTab({
               data-selected-problem={selectedProblem.uuid}
               className="min-w-0 overflow-hidden rounded-xl border border-line/80 bg-surface"
             >
-              <div className="flex min-w-0 items-start gap-3 px-4 py-3">
+              <div className="flex min-w-0 items-start gap-3 px-4 py-3.5">
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium leading-6 text-ink">
-                    {selectedProblem.title}
-                  </p>
-                  {selectedProblem.ruleText.trim() && (
-                    <p className="mt-1 whitespace-pre-wrap break-words text-xs leading-5 text-muted">
-                      规则：{getMarkdownSummary(selectedProblem.ruleText) || selectedProblem.ruleText.trim()}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <ProblemKindBadge kind={selectedProblem.kind} />
+                    <p className="min-w-0 flex-1 text-sm font-medium leading-6 wrap-break-word text-ink">
+                      {selectedProblem.title}
                     </p>
+                  </div>
+                  {selectedProblem.ruleText.trim() && (
+                    <div className="mt-2.5 rounded-lg border border-line/70 bg-paper/80 px-3 py-2 text-xs text-copy" data-selected-problem-rule>
+                      <MarkdownContent markdown={selectedProblem.ruleText} showImageCaptions={false} />
+                    </div>
                   )}
                 </div>
                 <button
@@ -125,6 +152,8 @@ export function ExpressionComposerRelationsTab({
             <div className="flex min-w-0 flex-col gap-2.5">
               {selectedActions.map((act) => {
                 const summary = getMarkdownSummary(act.markdown)
+                const hasMarkdown = Boolean(act.markdown.trim())
+                const expanded = expandedActionIds.has(act.uuid)
                 return (
                   <div
                     key={act.uuid}
@@ -136,17 +165,34 @@ export function ExpressionComposerRelationsTab({
                         <span className="min-w-0 flex-1 truncate text-sm font-medium leading-6 text-ink">
                           {act.title || summary.slice(0, 32) || '行动记录'}
                         </span>
-                        <time
-                          className="shrink-0 pt-0.5 text-[11px] tabular-nums text-muted"
-                          dateTime={act.createdAt}
-                          title={formatFullPublicationTime(act.createdAt)}
-                        >
-                          {formatPublicationTime(act.createdAt)}
-                        </time>
+                        <div className="flex shrink-0 items-center gap-2.5 pt-0.5 text-[11px] text-muted">
+                          <time
+                            className="tabular-nums"
+                            dateTime={act.createdAt}
+                            title={formatFullPublicationTime(act.createdAt)}
+                          >
+                            {formatPublicationTime(act.createdAt)}
+                          </time>
+                          {hasMarkdown && (
+                            <button
+                              type="button"
+                              onClick={() => toggleExpandedAction(act.uuid)}
+                              className="inline-flex cursor-pointer items-center gap-0.5 border-0 bg-transparent p-0 text-[11px] text-muted transition hover:text-signal"
+                              data-action-expand-toggle={act.uuid}
+                            >
+                              {expanded ? '收起' : '原文'}
+                              {expanded ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+                            </button>
+                          )}
+                        </div>
                       </div>
-                      {summary && (
+                      {expanded && hasMarkdown ? (
+                        <div className="mt-2 rounded-lg border border-line/70 bg-paper/80 px-3 py-2 text-xs text-copy">
+                          <MarkdownContent markdown={act.markdown} showImageCaptions={false} />
+                        </div>
+                      ) : summary ? (
                         <p className="mt-1 line-clamp-2 text-xs leading-5 text-muted">{summary}</p>
-                      )}
+                      ) : null}
                     </div>
                     <button
                       type="button"
@@ -194,6 +240,8 @@ export function ExpressionComposerRelationsTab({
                 const aiFilled = !item.isSelf && Boolean(item.stance && opinionText)
                 const pendingAI = !item.isSelf && !aiFilled
                 const stanceInfo = item.stance ? stanceMeta[item.stance] : null
+                const fullSourceMarkdown = (item.sourceMarkdown || item.sourceSummary || '').trim()
+                const expanded = expandedCitationIds.has(item.sourceExpressionUuid)
                 return (
                   <div
                     key={item.sourceExpressionUuid}
@@ -209,18 +257,35 @@ export function ExpressionComposerRelationsTab({
                           <span className="min-w-0 flex-1 truncate text-sm font-medium leading-6 text-ink">
                             {item.sourceTitle || '观点'}
                           </span>
-                          {(item.isSelf || item.sourceAuthorName) && (
-                            <span className="inline-flex shrink-0 items-center gap-1.5 text-xs text-muted">
-                              {item.isSelf && (
-                                <span className="rounded bg-soft px-1.5 py-0.5 text-[10px] font-medium text-signal">本人</span>
-                              )}
-                              {item.sourceAuthorName}
-                            </span>
-                          )}
+                          <div className="flex shrink-0 items-center gap-2 text-xs text-muted">
+                            {(item.isSelf || item.sourceAuthorName) && (
+                              <span className="inline-flex items-center gap-1.5">
+                                {item.isSelf && (
+                                  <span className="rounded bg-soft px-1.5 py-0.5 text-[10px] font-medium text-signal">本人</span>
+                                )}
+                                {item.sourceAuthorName}
+                              </span>
+                            )}
+                            {fullSourceMarkdown && (
+                              <button
+                                type="button"
+                                onClick={() => toggleExpandedCitation(item.sourceExpressionUuid)}
+                                className="inline-flex cursor-pointer items-center gap-0.5 border-0 bg-transparent p-0 text-[11px] text-muted transition hover:text-signal"
+                                data-citation-expand-toggle={item.sourceExpressionUuid}
+                              >
+                                {expanded ? '收起' : '原文'}
+                                {expanded ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+                              </button>
+                            )}
+                          </div>
                         </div>
-                        {item.sourceSummary && (
+                        {expanded && fullSourceMarkdown ? (
+                          <div className="mt-2 rounded-lg border border-line/70 bg-paper/80 px-3 py-2 text-xs text-copy">
+                            <MarkdownContent markdown={fullSourceMarkdown} showImageCaptions={false} />
+                          </div>
+                        ) : item.sourceSummary ? (
                           <p className="mt-1 line-clamp-2 text-xs leading-5 text-muted">{item.sourceSummary}</p>
-                        )}
+                        ) : null}
                       </div>
                       <button
                         type="button"

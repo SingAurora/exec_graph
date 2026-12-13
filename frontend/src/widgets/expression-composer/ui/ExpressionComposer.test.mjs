@@ -132,8 +132,9 @@ describe('ExpressionComposer standalone workbench', () => {
       citationCount: 2,
       problem: {
         uuid: 'prob-1',
+        kind: 'define',
         title: '如何让番茄汤底稳定出沙',
-        ruleText: '必须提供两组不同火候对照记录。',
+        ruleText: '- 必须提供两组不同火候对照记录。\n- 写明锅具差异。',
       },
       version: 2,
       createdAt: '2026-12-01T09:00:00+08:00',
@@ -189,14 +190,19 @@ describe('ExpressionComposer standalone workbench', () => {
     expect(html).toContain('确认更新观点')
     expect(html).toContain('已关联：问题 1 · 行动 1 · 引用 2')
     expect(html).toContain('data-selected-problem="prob-1"')
+    expect(html).toContain('data-problem-kind="define"')
     expect(html).toContain('如何让番茄汤底稳定出沙')
+    expect(html).toContain('data-selected-problem-rule')
+    expect(html).toContain('<li>必须提供两组不同火候对照记录。</li>')
     expect(html).toContain('更换问题')
     // AI 聊天区不再展示冗长的「关联问题」顶部横幅，由 Tab 栏右侧悬浮发布条件统一承接
     expect(html).not.toContain('data-problem-rule-status=')
     expect(html).not.toContain('关联问题：如何让番茄汤底稳定出沙')
     expect(html).toContain('data-selected-action="act-1"')
+    expect(html).toContain('data-action-expand-toggle="act-1"')
     expect(html).toContain('中小火慢熬对照')
     expect(html).toContain('data-selected-citation="expr-other"')
+    expect(html).toContain('data-citation-expand-toggle="expr-other"')
     expect(html).toContain('data-ai-filled-citation="true"')
     expect(html).toContain('去皮番茄的汤底更顺滑')
     expect(html).toContain('实测一致，去皮确实明显更顺滑。')
@@ -210,8 +216,13 @@ describe('ExpressionComposer standalone workbench', () => {
     expect(html).toContain('data-chat-side="left"')
     expect(html).toContain('data-chat-bubble="false"')
     expect(html).toContain('deepseek-flash')
+    expect(html).toContain('data-preview-draft-state="published"')
+    expect(html).toContain('当前已发布版本')
     expect(html).toContain('已有观点标题')
     expect(html).toContain('已有观点正文。')
+    // 去掉「关联 / 观点」Tab 上冗余的常驻蓝点
+    expect(html).not.toContain('title="有引用观点待 AI 补全态度与理由"')
+    expect(html).not.toContain('title="已生成新一版草稿"')
   })
 
   test('prompts AI dialogue to fill pending citation attitude without rendering manual reason inputs', () => {

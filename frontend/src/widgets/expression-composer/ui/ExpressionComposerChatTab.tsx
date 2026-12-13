@@ -1,5 +1,5 @@
 import { ArrowRight, BookOpen, Link2, LoaderCircle, SendHorizontal, Sparkles } from 'lucide-react'
-import { useLayoutEffect, useRef, type FormEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, type FormEvent } from 'react'
 import { EXPRESSION_CHAT_MESSAGE_LIMIT } from '../../../entities/expression/model/limits'
 import type { ExpressionMessageView } from '../../../entities/expression/model/types'
 import { GRAPH_PROMPT_FEATURE_ENABLED } from '../../../entities/graph/model/limits'
@@ -22,6 +22,7 @@ type Props = {
   chatInput: string
   chatLength: number
   chatOverLimit: boolean
+  focusInputSeq?: number
   sending: boolean
   errorText: string
   onChatInputChange: (value: string) => void
@@ -45,6 +46,7 @@ export function ExpressionComposerChatTab({
   chatInput,
   chatLength,
   chatOverLimit,
+  focusInputSeq = 0,
   sending,
   errorText,
   onChatInputChange,
@@ -53,6 +55,8 @@ export function ExpressionComposerChatTab({
   onOpenPreview,
 }: Props) {
   const scrollRef = useRef<HTMLDivElement>(null)
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const focusRafRef = useRef<number | null>(null)
   const lastMsgId = messages.at(-1)?.uuid
 
   useLayoutEffect(() => {
@@ -60,6 +64,20 @@ export function ExpressionComposerChatTab({
     if (!el) return
     el.scrollTop = el.scrollHeight
   }, [lastMsgId, pendingUserMessage, sending])
+
+  useEffect(() => {
+    if (focusInputSeq <= 0) return
+    focusRafRef.current = requestAnimationFrame(() => {
+      focusRafRef.current = null
+      textareaRef.current?.focus()
+    })
+    return () => {
+      if (focusRafRef.current !== null) {
+        cancelAnimationFrame(focusRafRef.current)
+        focusRafRef.current = null
+      }
+    }
+  }, [focusInputSeq])
 
   const hasAnyRelation = Boolean(selectedProblem) || selectedActionCount > 0 || selectedCitationCount > 0
   const showEmptyState = messages.length === 0 && !pendingUserMessage && !sending
@@ -180,6 +198,7 @@ export function ExpressionComposerChatTab({
         <form onSubmit={onSend} className="flex flex-col gap-2">
           <div className="rounded-xl border border-line bg-paper px-3.5 py-2.5 transition-colors focus-within:border-signal">
             <textarea
+              ref={textareaRef}
               rows={2}
               value={chatInput}
               disabled={sending}
