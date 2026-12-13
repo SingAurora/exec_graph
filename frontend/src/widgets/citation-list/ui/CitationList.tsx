@@ -36,13 +36,8 @@ const stanceBadgeClass = {
   doubt: 'border-warning/30 text-warning',
   reject: 'border-coral/30 text-coral',
 } as const
-const stanceBorderClass = {
-  adopt: 'border-adopt/45',
-  doubt: 'border-warning/50',
-  reject: 'border-coral/50',
-} as const
 
-/** 引用栏目展示行为记录：首行突出“谁以何态度引用了谁”，第二行独立展示源表达标题，下方展示观点。 */
+/** 引用栏目展示行为记录：首行突出“谁以何态度引用了谁”，下方正文展示附带理由，再以浅底引用条展示被引用观点。 */
 export function CitationList({ references, users, active, infinite = true, searchQuery, filtered = false, showEnd, showNodeCodes = false, showTypeBadge = false, dividers = true, unreadTargetUuids, onExplore, onOpenSource, renderContext, renderTrailing }: Props) {
   const citations = useMemo(() => references.filter((reference) => reference.isCitation), [references])
   const usersById = useMemo(() => new Map(users.map((user) => [user.uuid, user])), [users])
@@ -92,8 +87,13 @@ export function CitationList({ references, users, active, infinite = true, searc
                   </div>
                   {renderTrailing && <div className="pointer-events-auto relative z-10 ml-auto shrink-0">{renderTrailing(reference)}</div>}
                 </div>
+                {opinion && (
+                  <p className="mt-2 line-clamp-2 whitespace-pre-wrap text-sm leading-[1.75] text-copy transition-colors group-hover:text-ink">
+                    {opinion}
+                  </p>
+                )}
                 {sourceText && (
-                  <div className="mt-1.5 flex min-w-0 items-center gap-1.5 text-sm leading-6">
+                  <div className="mt-2 flex min-w-0 items-center gap-1.5 rounded-lg border border-line/75 bg-soft/65 px-3 py-2 text-[13px] leading-5">
                     <Link2 size={13} className="shrink-0 text-muted" />
                     {onOpenSource ? (
                       <button
@@ -110,11 +110,6 @@ export function CitationList({ references, users, active, infinite = true, searc
                       </span>
                     )}
                   </div>
-                )}
-                {opinion && (
-                  <p className={`mt-2 line-clamp-2 whitespace-pre-wrap border-l-2 pl-3 text-sm leading-[1.75] text-copy transition-colors group-hover:text-ink ${reference.stance ? stanceBorderClass[reference.stance] : 'border-signal/40'}`}>
-                    {opinion}
-                  </p>
                 )}
                 <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs leading-5 text-muted">
                   {renderContext && <div className="pointer-events-auto relative z-10 inline-flex min-w-0 max-w-full items-center leading-5">{renderContext(reference)}</div>}

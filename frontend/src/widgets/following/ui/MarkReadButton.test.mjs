@@ -212,7 +212,7 @@ describe('MarkReadButton', () => {
     const adoptArticle = html.match(/<article[^>]*data-reference-id="node-source-untitled:node-target-adopt"[\s\S]*?<\/article>/)?.[0] ?? ''
     const rejectArticle = html.match(/<article[^>]*data-reference-id="node-source-titled:node-target-reject"[\s\S]*?<\/article>/)?.[0] ?? ''
 
-    // 质疑条目：第一行只含“作者乙 质疑 了 作者甲”，第二行独立展示源标题按钮，其下紧跟左竖线观点
+    // 质疑条目：第一行只含“作者乙 质疑 了 作者甲”，其下直接展示附带理由正文（不带左竖线），再以浅底引用条展示被引用观点
     expect(doubtArticle).not.toContain('>观点：')
     expect(doubtArticle).not.toContain('理由：')
     expect(doubtArticle).not.toContain('>的<')
@@ -222,19 +222,20 @@ describe('MarkReadButton', () => {
     const pStance = doubtArticle.indexOf('质疑')
     const pLe = doubtArticle.indexOf('>了<')
     const pAuthorSource = doubtArticle.indexOf('作者甲')
-    const pSourceTitle = doubtArticle.indexOf('先炖还是先炒')
     const pOpinion = doubtArticle.indexOf('我觉得先炒番茄出沙更容易挂汁')
+    const pSourceTitle = doubtArticle.indexOf('先炖还是先炒')
     const pGraph = doubtArticle.indexOf('番茄面复盘')
     const pTime = doubtArticle.indexOf('<time')
     expect(pAuthorTarget).toBeGreaterThan(-1)
     expect(pAuthorTarget).toBeLessThan(pStance)
     expect(pStance).toBeLessThan(pLe)
     expect(pLe).toBeLessThan(pAuthorSource)
-    expect(pAuthorSource).toBeLessThan(pSourceTitle)
-    expect(pSourceTitle).toBeLessThan(pOpinion)
-    expect(pOpinion).toBeLessThan(pGraph)
+    expect(pAuthorSource).toBeLessThan(pOpinion)
+    expect(pOpinion).toBeLessThan(pSourceTitle)
+    expect(pSourceTitle).toBeLessThan(pGraph)
     expect(pGraph).toBeLessThan(pTime)
-    expect(doubtArticle).toContain('border-warning/50')
+    expect(doubtArticle).not.toContain('border-l-2')
+    expect(doubtArticle).toContain('bg-soft/65')
     expect(doubtArticle).toContain('line-clamp-2')
     expect(doubtArticle).toContain('hover:text-signal')
     expect(doubtArticle).not.toContain('group-hover:text-signal')
@@ -247,7 +248,7 @@ describe('MarkReadButton', () => {
     expect(doubtArticle).toContain('title="标为已读"')
     expect(doubtArticle).not.toMatch(/<button\b[^>]*>(?:(?!<\/button>)[\s\S])*<button\b/)
 
-    // 认可条目（无观点、无标题）：无标题快照在可见正文只渲染一次，不渲染观点段落
+    // 认可条目（无观点、无标题）：无标题快照在浅底引用条只渲染一次，不渲染理由段落
     expect(adoptArticle).toContain('hover:text-signal')
     expect(adoptArticle).toContain('title="查看被引用观点：只放一点盐就够提鲜了"')
     expect(adoptArticle.match(/>只放一点盐就够提鲜了</g)).toHaveLength(1)
@@ -259,8 +260,9 @@ describe('MarkReadButton', () => {
     expect(adoptArticle).not.toContain('title="标为已读"')
     expect(adoptArticle).not.toMatch(/<button\b[^>]*>(?:(?!<\/button>)[\s\S])*<button\b/)
 
-    // 反对条目：左竖线为 coral
-    expect(rejectArticle).toContain('border-coral/50')
+    // 反对条目：徽章保留 coral，正文无左竖线
+    expect(rejectArticle).toContain('border-coral/30 text-coral')
+    expect(rejectArticle).not.toContain('border-l-2')
     expect(rejectArticle).toContain('不炒直接煮番茄皮还是会发硬')
   })
 
