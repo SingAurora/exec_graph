@@ -147,13 +147,14 @@ describe('ExpressionDetailBody tabs, trace panel, and left-right AI chat bubbles
     expect(html).not.toContain('<span>被引用</span>')
   })
 
-  test('ExpressionConversationPanel renders author bubbles on the right and AI replies on the left with top model pill', () => {
+  test('ExpressionConversationPanel renders author messages as right bubbles and AI replies full-width without bubbles', () => {
     const html = renderToStaticMarkup(createElement(ExpressionConversationPanel, {
       detail: baseDetail,
     }))
     expect(html).toContain('生成模型：gemini-2.5-pro')
-    expect(html).toContain('data-chat-side="right"')
-    expect(html).toContain('data-chat-side="left"')
+    expect(html).toContain('data-chat-side="right" data-chat-bubble="true"')
+    expect(html).toContain('data-chat-side="left" data-chat-bubble="false"')
+    expect(html).not.toContain('rounded-bl-sm')
     expect(html).toContain('请结合周末实测整理成一条清晰的火候观点。')
     expect(html).toContain('已结合实测记录提炼出核心火候结论。')
   })

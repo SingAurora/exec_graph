@@ -170,11 +170,11 @@ export function ExpressionTracePanel({
   )
 }
 
-/** 观点详情「AI 对话」Tab 内容：作者消息靠右、AI 回复靠左的左右气泡对话风格。 */
+/** 观点详情「AI 对话」Tab 内容：作者消息保留靠右气泡，AI 回复无气泡占满整行，便于舒适阅读长文与 Markdown。 */
 export function ExpressionConversationPanel({ detail }: ConversationPanelProps) {
   const authorName = detail.author?.name ?? '作者'
   return (
-    <div className="grid gap-4" data-expression-conversation-panel>
+    <div className="grid gap-5" data-expression-conversation-panel>
       {detail.model && (
         <div className="flex items-center justify-center">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-line/70 bg-soft/65 px-2.5 py-0.5 text-[11px] text-muted">
@@ -184,31 +184,47 @@ export function ExpressionConversationPanel({ detail }: ConversationPanelProps) 
         </div>
       )}
 
-      <div className="grid gap-3.5">
+      <div className="grid gap-5">
         {detail.messages.map((msg) => {
           const isUser = msg.speaker === 'user'
+          if (isUser) {
+            return (
+              <div
+                key={msg.uuid}
+                data-chat-side="right"
+                data-chat-bubble="true"
+                className="flex flex-col items-end gap-1"
+              >
+                <div className="flex flex-row-reverse items-center gap-1.5 px-1 text-[11px] text-muted">
+                  <span className="font-medium">{authorName}</span>
+                  <time className="tabular-nums opacity-80" dateTime={msg.createdAt} title={formatFullPublicationTime(msg.createdAt)}>
+                    {formatPublicationTime(msg.createdAt)}
+                  </time>
+                </div>
+                <div className="max-w-[82%] rounded-2xl rounded-br-sm border border-signal/20 bg-signal-soft/80 px-3.5 py-2.5 text-[13px] leading-6 text-ink">
+                  <MarkdownContent markdown={msg.body} />
+                </div>
+              </div>
+            )
+          }
+
           return (
             <div
               key={msg.uuid}
-              data-chat-side={isUser ? 'right' : 'left'}
-              className={`flex flex-col gap-1 ${isUser ? 'items-end' : 'items-start'}`}
+              data-chat-side="left"
+              data-chat-bubble="false"
+              className="grid w-full gap-1.5"
             >
-              <div className={`flex items-center gap-1.5 px-1 text-[11px] text-muted ${isUser ? 'flex-row-reverse' : ''}`}>
-                <span className="inline-flex items-center gap-1 font-medium">
-                  {!isUser && <Sparkles size={11} className="text-signal" />}
-                  {isUser ? authorName : 'AI'}
+              <div className="flex items-center gap-1.5 text-[11px] text-muted">
+                <span className="inline-flex items-center gap-1 font-medium text-copy">
+                  <Sparkles size={12} className="text-signal" />
+                  AI
                 </span>
                 <time className="tabular-nums opacity-80" dateTime={msg.createdAt} title={formatFullPublicationTime(msg.createdAt)}>
                   {formatPublicationTime(msg.createdAt)}
                 </time>
               </div>
-              <div
-                className={
-                  isUser
-                    ? 'max-w-[82%] rounded-2xl rounded-br-sm border border-signal/20 bg-signal-soft/80 px-3.5 py-2.5 text-[13px] leading-6 text-ink'
-                    : 'max-w-[88%] rounded-2xl rounded-bl-sm border border-line/80 bg-surface px-3.5 py-2.5 text-[13px] leading-6 text-ink'
-                }
-              >
+              <div className="min-w-0 w-full text-[14px] leading-[1.8] text-ink">
                 <MarkdownContent markdown={msg.body} />
               </div>
             </div>
