@@ -166,7 +166,8 @@ describe('GraphDetail split layout (fixed left graph + scrollable right tabs)', 
     expect(html).toContain('问题详情')
     expect(html).not.toContain('定位节点')
     expect(html).toContain('如何稳定炒出浓郁番茄底')
-    expect(html).toContain('回应此问题')
+    expect(html).toContain('title="编辑问题"')
+    expect(html).not.toContain('回应此问题')
     expect(html).not.toContain('role="tablist"')
   })
 

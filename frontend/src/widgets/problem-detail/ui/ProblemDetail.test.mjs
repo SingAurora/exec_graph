@@ -127,15 +127,14 @@ describe('graph problem workbench & routing', () => {
       actions,
       currentUserUuid: 'alice',
       onEditRule() {},
-      onOpenRespond() {},
       onOpenNode() {},
       onEditExpressionForProblem() {},
     }))
 
     expect(html).toContain('如何稳定做出溏心蛋？')
     expect(html).not.toContain('须引用当前最佳')
-    expect(html).toContain('编辑问题')
-    expect(html).toContain('回应此问题')
+    expect(html).toContain('title="编辑问题"')
+    expect(html).not.toContain('回应此问题')
     expect(html).toContain('<h3>实验要求</h3>')
     expect(html).toContain('<li>记录 <strong>时间与温度</strong>。</li>')
     expect(html).toContain('<li>提供<a href="https://example.com/experiment">对照样本</a>。</li>')
@@ -165,7 +164,6 @@ describe('graph problem workbench & routing', () => {
       answers: { items: [], total: 0, page: 1, pageSize: 30, hasMore: false },
       actions: [],
       currentUserUuid: 'bob',
-      onOpenRespond() {},
       onOpenNode() {},
       onEditExpressionForProblem() {},
     }))
@@ -252,7 +250,6 @@ describe('graph problem workbench & routing', () => {
       actions,
       currentUserUuid: '',
       submittingReview: false,
-      onOpenRespond() {},
       onEditRule() {},
       onOpenNode() {},
       onPageChange() {},

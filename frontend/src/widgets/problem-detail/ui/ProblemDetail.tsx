@@ -5,7 +5,6 @@ import {
   ChevronUp,
   ExternalLink,
   Pencil,
-  Send,
   Sparkles,
   Trophy,
 } from 'lucide-react'
@@ -31,12 +30,12 @@ import { ProblemKindBadge } from '../../../entities/problem/ui/ProblemKindBadge'
 import type { Graph } from '../../../entities/graph/model/types'
 import type { UserProfile } from '../../../entities/profile/model/types'
 import { CreateProblemDialog, type ProblemFormValues } from '../../../features/problem/ui/CreateProblemDialog'
-import { RespondProblemDialog } from '../../../features/problem/ui/RespondProblemDialog'
 import { FollowButton } from '../../../features/follow/ui/FollowButton'
 import { formatFullPublicationTime, formatPublicationTime } from '../../../shared/lib/date'
 import { Avatar } from '../../../shared/ui/Avatar'
 import { ListSkeleton } from '../../../shared/ui/ListSkeleton'
 import { MarkdownContent } from '../../../shared/ui/MarkdownContent'
+import { Tooltip } from '../../../shared/ui/tooltip/Tooltip'
 import type { ReactNode } from 'react'
 
 const stanceLabels: Record<'adopt' | 'doubt' | 'reject', string> = {
@@ -180,7 +179,6 @@ type ProblemDetailContentProps = {
   latestResult?: ProblemAnswerView
   onEditRule?: () => void
   followAction?: ReactNode
-  onOpenRespond: () => void
   onOpenNode: (nodeUuid: string, mode?: ActionDocumentMode) => void
   onEditExpressionForProblem: (node: ActionNode) => void
   onRetrySubmit?: () => void
@@ -199,13 +197,11 @@ export function ProblemDetailContent({
   latestResult,
   onEditRule,
   followAction,
-  onOpenRespond,
   onOpenNode,
   onEditExpressionForProblem,
   onRetrySubmit,
   onPageChange,
 }: ProblemDetailContentProps) {
-  const isAuthenticated = Boolean(currentUserUuid)
   const isProblemAuthor = Boolean(currentUserUuid && currentUserUuid === problem.authorUuid)
   const isDiscussProblem = normalizeProblemKind(problem.kind) === 'discuss'
   const rejectedAnswer = latestResult?.reviewStatus === 'rejected'
@@ -214,43 +210,37 @@ export function ProblemDetailContent({
   const rejectedNode = rejectedAnswer
     ? actions.find((item) => item.uuid === rejectedAnswer.nodeUuid)
     : undefined
-  const showHeaderActions = Boolean(followAction || (isProblemAuthor && onEditRule) || isAuthenticated)
+  const showHeaderActions = Boolean(followAction || (isProblemAuthor && onEditRule))
 
   return (
     <div className={embedded ? 'grid gap-4 pb-4' : 'mx-auto grid max-w-[860px] gap-6 pb-16 pt-2'}>
       {/* ── 问题头与演进规则 ── */}
       <section className={`rounded-xl border border-line bg-surface ${embedded ? 'p-4' : 'p-6'}`}>
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
-              <ProblemKindBadge kind={problem.kind} />
-              <span>发起人 {problem.author?.name ?? problem.authorUuid}</span>
-              <span>·</span>
-              <span>{problem.answerCount} 条有效回答</span>
-            </div>
-            <h1 className="mt-2.5 text-xl font-semibold leading-snug tracking-[-.02em] text-ink">
-              {problem.title}
-            </h1>
+        <h1 className="text-xl font-semibold leading-snug tracking-[-.02em] wrap-break-word text-ink">
+          {problem.title}
+        </h1>
+
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
+            <ProblemKindBadge kind={problem.kind} />
+            <span>发起人 {problem.author?.name ?? problem.authorUuid}</span>
+            <span>·</span>
+            <span>{problem.answerCount} 条有效回答</span>
           </div>
           {showHeaderActions && (
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex shrink-0 items-center gap-1.5">
               {followAction}
               {isProblemAuthor && onEditRule && (
-                <button type="button" className="quiet-button" onClick={onEditRule}>
-                  <Pencil size={14} />
-                  编辑问题
-                </button>
-              )}
-              {isAuthenticated && (
-                <button
-                  type="button"
-                  className="primary-button"
-                  disabled={submittingReview}
-                  onClick={onOpenRespond}
-                >
-                  <Send size={14} />
-                  回应此问题
-                </button>
+                <Tooltip content="编辑问题" side="bottom">
+                  <button
+                    type="button"
+                    title="编辑问题"
+                    onClick={onEditRule}
+                    className="inline-grid size-7 cursor-pointer place-items-center rounded-md border-0 bg-transparent text-muted transition hover:bg-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+                  >
+                    <Pencil size={15} />
+                  </button>
+                </Tooltip>
               )}
             </div>
           )}
@@ -407,15 +397,12 @@ export function ProblemDetail({
   throughUpdateUuid,
   onSetProblemFollow,
   onOpenNode,
-  onStartNewActionForProblem,
   onEditExpressionForProblem,
   onConsumeSubmitNode,
-  onRequireLogin,
 }: ProblemDetailProps) {
   const client = useQueryClient()
   const [page, setPage] = useState(1)
   const [editOpen, setEditOpen] = useState(false)
-  const [respondOpen, setRespondOpen] = useState(false)
   const [submitError, setSubmitError] = useState('')
   const [latestResult, setLatestResult] = useState<ProblemAnswerView>()
   const handledAutoSubmitRef = useRef<string>('')
@@ -482,7 +469,6 @@ export function ProblemDetail({
     onSuccess(result) {
       setSubmitError('')
       setLatestResult(result)
-      setRespondOpen(false)
       refreshProblem(result.graphUuid)
       onConsumeSubmitNode?.()
     },
@@ -538,13 +524,6 @@ export function ProblemDetail({
         followAction={currentUserUuid && onSetProblemFollow ? (
           <FollowButton kind="problem" name={problem.title} following={following} onChange={onSetProblemFollow} />
         ) : undefined}
-        onOpenRespond={() => {
-          if (!currentUserUuid) {
-            onRequireLogin?.()
-            return
-          }
-          setRespondOpen(true)
-        }}
         onOpenNode={onOpenNode}
         onEditExpressionForProblem={(node) => onEditExpressionForProblem(problem.uuid, node)}
         onRetrySubmit={submitNodeUuid ? () => submitMutation.mutate(submitNodeUuid) : undefined}
@@ -557,23 +536,6 @@ export function ProblemDetail({
           onClose={() => setEditOpen(false)}
           onSubmit={async (values) => {
             await updateMutation.mutateAsync(values)
-          }}
-        />
-      )}
-
-      {respondOpen && (
-        <RespondProblemDialog
-          problem={problem}
-          actions={actions}
-          currentUserUuid={currentUserUuid}
-          submitting={submitMutation.isPending}
-          onClose={() => setRespondOpen(false)}
-          onStartNewAction={(parentUuid) => {
-            setRespondOpen(false)
-            onStartNewActionForProblem(problem.uuid, parentUuid)
-          }}
-          onSubmitExistingNode={async (nodeUuid) => {
-            await submitMutation.mutateAsync(nodeUuid)
           }}
         />
       )}
