@@ -347,7 +347,6 @@ export function ExpressionComposer({
             <ExpressionComposerChatTab
               selectedProblem={selectedProblem}
               problemRuleStatus={problemRuleStatus}
-              problemRuleFeedback={problemRuleFeedback}
               graphPromptFeedback={graphPromptFeedback}
               messages={messages}
               draftModel={draftModel}

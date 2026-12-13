@@ -1,9 +1,8 @@
-import { AlertCircle, ArrowRight, BookOpen, CheckCircle2, Link2, LoaderCircle, SendHorizontal, Sparkles, Target } from 'lucide-react'
+import { ArrowRight, BookOpen, Link2, LoaderCircle, SendHorizontal, Sparkles } from 'lucide-react'
 import { useLayoutEffect, useRef, type FormEvent } from 'react'
 import { EXPRESSION_CHAT_MESSAGE_LIMIT } from '../../../entities/expression/model/limits'
 import type { ExpressionMessageView } from '../../../entities/expression/model/types'
 import { GRAPH_PROMPT_FEATURE_ENABLED } from '../../../entities/graph/model/limits'
-import { getMarkdownSummary } from '../../../shared/lib/markdownSummary'
 import { MarkdownContent } from '../../../shared/ui/MarkdownContent'
 import type { SelectedProblemItem } from './ExpressionProblemPickerDialog'
 
@@ -12,7 +11,6 @@ export type ProblemRuleStatus = 'none' | 'pending' | 'failed' | 'passed'
 type Props = {
   selectedProblem: SelectedProblemItem | null
   problemRuleStatus: ProblemRuleStatus
-  problemRuleFeedback: string
   graphPromptFeedback: string
   messages: ExpressionMessageView[]
   draftModel?: string
@@ -36,7 +34,6 @@ type Props = {
 export function ExpressionComposerChatTab({
   selectedProblem,
   problemRuleStatus,
-  problemRuleFeedback,
   graphPromptFeedback,
   messages,
   draftModel,
@@ -62,9 +59,8 @@ export function ExpressionComposerChatTab({
     const el = scrollRef.current
     if (!el) return
     el.scrollTop = el.scrollHeight
-  }, [lastMsgId, sending, problemRuleStatus])
+  }, [lastMsgId, sending])
 
-  const problemRuleSummary = selectedProblem?.ruleText ? getMarkdownSummary(selectedProblem.ruleText) : ''
   const hasAnyRelation = Boolean(selectedProblem) || selectedActionCount > 0 || selectedCitationCount > 0
   const inputPlaceholder = messages.length === 0
     ? (selectedProblem ? '围绕所选问题说说你的想法…' : '说说你的想法…')
@@ -73,57 +69,6 @@ export function ExpressionComposerChatTab({
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-paper" data-composer-chat>
       <div ref={scrollRef} className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-6 py-6 thin-scroll">
-        {selectedProblem && (
-          <div
-            data-problem-rule-status={problemRuleStatus}
-            className={`mb-5 shrink-0 rounded-xl border px-4 py-3 text-xs leading-6 ${
-              problemRuleStatus === 'passed'
-                ? 'border-adopt/35 bg-adopt/8 text-copy'
-                : problemRuleStatus === 'failed'
-                  ? 'border-coral/35 bg-coral/8 text-copy'
-                  : 'border-signal/25 bg-signal-soft/45 text-copy'
-            }`}
-          >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="inline-flex min-w-0 items-center gap-1.5 font-medium text-ink">
-                {problemRuleStatus === 'passed' ? (
-                  <CheckCircle2 size={14} className="shrink-0 text-adopt" />
-                ) : problemRuleStatus === 'failed' ? (
-                  <AlertCircle size={14} className="shrink-0 text-coral" />
-                ) : (
-                  <Target size={14} className="shrink-0 text-signal" />
-                )}
-                <span className="truncate">关联问题：{selectedProblem.title}</span>
-              </span>
-              <span
-                className={`shrink-0 text-[11px] font-medium ${
-                  problemRuleStatus === 'passed'
-                    ? 'text-adopt'
-                    : problemRuleStatus === 'failed'
-                      ? 'text-coral'
-                      : 'text-signal'
-                }`}
-              >
-                {problemRuleStatus === 'passed'
-                  ? '已满足问题规则，可发布'
-                  : problemRuleStatus === 'failed'
-                    ? '暂未满足问题规则'
-                    : '待核验问题规则'}
-              </span>
-            </div>
-            {problemRuleStatus === 'failed' || problemRuleStatus === 'passed' ? (
-              problemRuleFeedback && (
-                <p className="mt-1 text-xs leading-5 text-copy">{problemRuleFeedback}</p>
-              )
-            ) : (
-              <p className="mt-1 text-xs leading-5 text-muted">
-                {problemRuleSummary
-                  ? `规则要求：${problemRuleSummary}`
-                  : '需在下方 AI 对话中满足问题规则核验后，才可点击发布。'}
-              </p>
-            )}
-          </div>
-        )}
         {messages.length === 0 ? (
           <div className="grid min-h-[180px] flex-1 place-items-center text-center">
             <div className="grid max-w-[360px] justify-items-center gap-2">

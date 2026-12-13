@@ -190,8 +190,9 @@ describe('ExpressionComposer standalone workbench', () => {
     expect(html).toContain('data-selected-problem="prob-1"')
     expect(html).toContain('如何让番茄汤底稳定出沙')
     expect(html).toContain('更换问题')
-    expect(html).toContain('data-problem-rule-status="pending"')
-    expect(html).toContain('待核验问题规则')
+    // AI 聊天区不再展示冗长的「关联问题」顶部横幅，由 Tab 栏右侧悬浮发布条件统一承接
+    expect(html).not.toContain('data-problem-rule-status=')
+    expect(html).not.toContain('关联问题：如何让番茄汤底稳定出沙')
     expect(html).toContain('data-selected-action="act-1"')
     expect(html).toContain('中小火慢熬对照')
     expect(html).toContain('data-selected-citation="expr-other"')
