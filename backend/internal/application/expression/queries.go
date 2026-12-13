@@ -41,12 +41,12 @@ func (s *Service) GetInfo(ctx context.Context, expressionUUID string) (Expressio
 	}, nil
 }
 
-// ListByGraph 分页读取某张图下的表达列表，支持关键词与排序。
+// ListByGraph 分页读取某张图下的表达列表，支持关键词与排序，默认按被引用次数排序。
 func (s *Service) ListByGraph(ctx context.Context, graphUUID, keyword, sort string, page, pageSize int) (ExpressionPage, error) {
 	if !id.Valid(graphUUID) {
 		return ExpressionPage{}, fault.New(fault.Invalid, "图标识无效")
 	}
-	normSort, err := normalizeSort(sort, "latest")
+	normSort, err := normalizeSort(sort, "citations")
 	if err != nil {
 		return ExpressionPage{}, err
 	}

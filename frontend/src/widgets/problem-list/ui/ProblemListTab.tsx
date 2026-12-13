@@ -30,7 +30,7 @@ export function ProblemListTab({
   graphUuid,
   active,
   searchQuery = '',
-  sort = 'recent',
+  sort = 'answers',
   canCreate = true,
   createOpen,
   createButtonRef,

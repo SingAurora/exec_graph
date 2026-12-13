@@ -122,8 +122,8 @@ export function GraphDetail({
   const [focusRequest, setFocusRequest] = useState(0)
   const [locateRequest, setLocateRequest] = useState(0)
   const [tabSearch, setTabSearch] = useState(createGraphTabSearchState)
-  const [expressionSort, setExpressionSort] = useState<ExpressionSort>('latest')
-  const [problemSort, setProblemSort] = useState<ProblemFeedSort>('recent')
+  const [expressionSort, setExpressionSort] = useState<ExpressionSort>('citations')
+  const [problemSort, setProblemSort] = useState<ProblemFeedSort>('answers')
   const background = useAppearanceStore((state) => state.graphBackground)
   const showLegend = useAppearanceStore((state) => state.showActionGraphLegend)
 

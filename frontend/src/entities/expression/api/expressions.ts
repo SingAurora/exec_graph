@@ -13,7 +13,7 @@ import type {
 export const expressionKeys = {
   all: ['expressions'] as const,
   detail: (expressionUuid: string) => ['expressions', 'detail', expressionUuid] as const,
-  graphList: (graphUuid: string, keyword = '', sort: ExpressionSort = 'latest') =>
+  graphList: (graphUuid: string, keyword = '', sort: ExpressionSort = 'citations') =>
     ['expressions', 'graph', graphUuid, keyword.trim(), sort] as const,
   graphNetwork: (graphUuid: string) => ['expressions', 'network', graphUuid] as const,
   profileList: (userUuid: string, keyword = '', sort: ExpressionSort = 'latest') =>
@@ -36,7 +36,7 @@ export function readGraphExpressions(
     graphUuid,
     page: options?.page ?? 1,
     pageSize: options?.pageSize ?? 20,
-    sort: options?.sort ?? 'latest',
+    sort: options?.sort ?? 'citations',
   }
   const keyword = options?.keyword?.trim()
   if (keyword) query.keyword = keyword

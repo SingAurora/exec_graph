@@ -92,7 +92,7 @@ describe('GraphDetail split layout (fixed left graph + scrollable right tabs)', 
     expect(sortSelectPos).toBeGreaterThan(searchPos)
     // 观点 Tab 仅显示「写观点」，不将「发起问题」同时挤在右侧顶栏
     expect(html).not.toContain('title="在这张引文图下发起新问题"')
-    expect(html).toContain('最新发布')
+    expect(html).toContain('最多引用')
     expect(html).toContain('!h-10 !min-w-[104px]')
     expect(html).toContain('grid-cols-[minmax(320px,42%)_minmax(0,1fr)]')
     expect(html).toContain('overflow-y-auto overscroll-contain')
