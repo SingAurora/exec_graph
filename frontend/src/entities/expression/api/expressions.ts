@@ -89,7 +89,11 @@ export function readGraphCitationNetwork(graphUuid: string, signal?: AbortSignal
 
 /** 基于图规范、个人行动依据、他人引用与对话输入，调用平台固定 AI 推理生成候选表达。 */
 export function generateExpression(input: GenerateExpressionInput): Promise<GenerateExpressionResult> {
-  return postAPI<GenerateExpressionResult, GenerateExpressionInput>('/api/commands/expressions/chat/generate', input)
+  return postAPI<GenerateExpressionResult, GenerateExpressionInput>(
+    '/api/commands/expressions/chat/generate',
+    input,
+    { timeoutMs: 110_000 },
+  )
 }
 
 export function createExpression(generationUuid: string): Promise<ExpressionView> {

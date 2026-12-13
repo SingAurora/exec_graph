@@ -113,6 +113,7 @@ export function ExpressionComposer({
   const [draftMarkdown, setDraftMarkdown] = useState(() => revising?.markdown ?? '')
   const [draftModel, setDraftModel] = useState(() => revising?.model ?? '')
   const [chatInput, setChatInput] = useState('')
+  const [pendingUserMessage, setPendingUserMessage] = useState('')
   const [errorText, setErrorText] = useState('')
   const [problemPickerOpen, setProblemPickerOpen] = useState(false)
   const [actionPickerOpen, setActionPickerOpen] = useState(false)
@@ -148,7 +149,7 @@ export function ExpressionComposer({
   }
 
   const generateMutation = useMutation({
-    mutationFn: () => generateExpression({
+    mutationFn: (message: string) => generateExpression({
       graphUuid: graph.uuid,
       expressionUuid: revising?.uuid,
       conversationUuid,
@@ -159,9 +160,10 @@ export function ExpressionComposer({
         opinion,
       })),
       problemUuid: selectedProblem?.uuid,
-      message: chatInput.trim(),
+      message,
     }),
     onSuccess: (res) => {
+      setPendingUserMessage('')
       setConversationUuid(res.conversationUuid)
       setGenerationUuid(res.generationUuid)
       setGeneratedProblemUuid(res.problemUuid ?? '')
@@ -169,7 +171,7 @@ export function ExpressionComposer({
       setProblemRuleFeedback(res.problemRuleFeedback ?? '')
       setGraphPromptFeedback(res.graphPromptFeedback ?? '')
       // 将 AI 根据对话判定的引用态度与理由回填到已选引用清单（本人自引保持锁定）
-      const aiCiteMap = new Map(res.citations.map((c) => [c.sourceExpressionUuid, c]))
+      const aiCiteMap = new Map((res.citations ?? []).map((c) => [c.sourceExpressionUuid, c]))
       setSelectedCitations((curr) => curr.map((item) => {
         if (item.isSelf) {
           return { ...item, stance: 'adopt', opinion: SELF_CITATION_FIXED_OPINION }
@@ -182,15 +184,18 @@ export function ExpressionComposer({
           opinion: filled.opinion ?? item.opinion,
         }
       }))
-      setMessages(res.messages)
+      setMessages(res.messages ?? [])
       setDraftTitle(res.title)
       setDraftMarkdown(res.markdown)
       setDraftModel(res.model)
-      setChatInput('')
       setErrorText('')
     },
-    onError: (err) => {
-      setErrorText(err instanceof Error ? err.message : '固定 AI 推理失败，请重试')
+    onError: (err, sentMessage) => {
+      const msg = err instanceof Error ? err.message : '固定 AI 推理失败，请重试'
+      setPendingUserMessage('')
+      setChatInput((curr) => (curr.trim() ? curr : sentMessage))
+      setErrorText(msg)
+      showToast({ kind: 'error', message: msg })
     },
   })
 
@@ -260,7 +265,9 @@ export function ExpressionComposer({
     event.preventDefault()
     if (!trimmedChat || chatOverLimit || generateMutation.isPending) return
     setErrorText('')
-    generateMutation.mutate()
+    setPendingUserMessage(trimmedChat)
+    setChatInput('')
+    generateMutation.mutate(trimmedChat)
   }
 
   if (expressionUuid && revisingQuery.isLoading) {
@@ -349,6 +356,7 @@ export function ExpressionComposer({
               problemRuleStatus={problemRuleStatus}
               graphPromptFeedback={graphPromptFeedback}
               messages={messages}
+              pendingUserMessage={pendingUserMessage}
               draftModel={draftModel}
               draftTitle={draftTitle}
               draftReady={Boolean(generationUuid && draftMarkdown)}

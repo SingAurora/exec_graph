@@ -6,6 +6,7 @@ import { expressionKeys } from '../../../entities/expression/api/expressions.ts'
 import { ToastProvider } from '../../../shared/ui/toast/Toast.tsx'
 import { TooltipProvider } from '../../../shared/ui/tooltip/Tooltip.tsx'
 import { ExpressionComposer } from './ExpressionComposer.tsx'
+import { ExpressionComposerChatTab } from './ExpressionComposerChatTab.tsx'
 import { PublishReadinessIndicator, PublishReadinessList } from './PublishReadinessIndicator.tsx'
 
 const graph = {
@@ -262,5 +263,34 @@ describe('ExpressionComposer standalone workbench', () => {
     expect(html).toContain('data-citation-pending-ai="true"')
     expect(html).toContain('待在「AI 对话」中说明你的看法，由 AI 自动判定态度并填写理由')
     expect(html).not.toContain('<input type="text"')
+  })
+
+  test('renders optimistic user bubble and loading indicator immediately on first turn before AI replies', () => {
+    const html = renderToStaticMarkup(createElement(ExpressionComposerChatTab, {
+      selectedProblem: null,
+      problemRuleStatus: 'none',
+      graphPromptFeedback: '',
+      messages: [],
+      pendingUserMessage: '先炒蛋盛出再下番茄更稳',
+      draftReady: false,
+      selectedActionCount: 0,
+      selectedCitationCount: 0,
+      chatInput: '',
+      chatLength: 0,
+      chatOverLimit: false,
+      sending: true,
+      errorText: '',
+      onChatInputChange() {},
+      onSend() {},
+      onOpenRelations() {},
+      onOpenPreview() {},
+    }))
+
+    expect(html).not.toContain('说说你想表达的想法')
+    expect(html).toContain('data-chat-pending="true"')
+    expect(html).toContain('先炒蛋盛出再下番茄更稳')
+    expect(html).toContain('data-chat-sending="true"')
+    expect(html).toContain('正在推理整理观点…')
+    expect(html).toContain('title="AI 推理中…"')
   })
 })

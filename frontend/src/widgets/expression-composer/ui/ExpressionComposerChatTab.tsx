@@ -13,6 +13,7 @@ type Props = {
   problemRuleStatus: ProblemRuleStatus
   graphPromptFeedback: string
   messages: ExpressionMessageView[]
+  pendingUserMessage?: string
   draftModel?: string
   draftTitle?: string
   draftReady: boolean
@@ -35,6 +36,7 @@ export function ExpressionComposerChatTab({
   problemRuleStatus,
   graphPromptFeedback,
   messages,
+  pendingUserMessage = '',
   draftModel,
   draftTitle,
   draftReady,
@@ -57,17 +59,18 @@ export function ExpressionComposerChatTab({
     const el = scrollRef.current
     if (!el) return
     el.scrollTop = el.scrollHeight
-  }, [lastMsgId, sending])
+  }, [lastMsgId, pendingUserMessage, sending])
 
   const hasAnyRelation = Boolean(selectedProblem) || selectedActionCount > 0 || selectedCitationCount > 0
-  const inputPlaceholder = messages.length === 0
+  const showEmptyState = messages.length === 0 && !pendingUserMessage && !sending
+  const inputPlaceholder = messages.length === 0 && !pendingUserMessage
     ? (selectedProblem ? '围绕所选问题说说你的想法…' : '说说你的想法…')
     : (problemRuleStatus === 'failed' ? '按规则反馈补充内容…' : '继续对话调整观点…')
 
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-paper" data-composer-chat>
       <div ref={scrollRef} className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-6 py-6 thin-scroll">
-        {messages.length === 0 ? (
+        {showEmptyState ? (
           <div className="grid min-h-[180px] flex-1 place-items-center text-center">
             <div className="grid max-w-[360px] justify-items-center gap-2">
               <Sparkles size={22} className="text-muted/70" />
@@ -118,8 +121,22 @@ export function ExpressionComposerChatTab({
               )
             })}
 
+            {pendingUserMessage && (
+              <div
+                data-chat-side="right"
+                data-chat-bubble="true"
+                data-chat-pending="true"
+                className="flex flex-col items-end gap-1"
+              >
+                <span className="px-1 text-[11px] font-medium text-muted">你</span>
+                <div className="max-w-[80%] rounded-2xl rounded-br-sm border border-signal/20 bg-signal-soft/80 px-3.5 py-2.5 text-[13px] leading-6 text-ink">
+                  <MarkdownContent markdown={pendingUserMessage} />
+                </div>
+              </div>
+            )}
+
             {sending && (
-              <div className="flex items-center gap-2 text-xs text-muted">
+              <div className="flex items-center gap-2 text-xs text-muted" data-chat-sending="true">
                 <LoaderCircle size={14} className="animate-spin text-signal" />
                 正在推理整理观点…
               </div>
@@ -190,11 +207,11 @@ export function ExpressionComposerChatTab({
               </span>
               <button
                 type="submit"
-                title="发送给 AI"
+                title={sending ? 'AI 推理中…' : '发送给 AI'}
                 disabled={sending || !chatInput.trim() || chatOverLimit}
                 className="inline-grid size-8 shrink-0 cursor-pointer place-items-center rounded-md border-0 bg-transparent text-signal transition hover:bg-soft disabled:cursor-not-allowed disabled:text-muted disabled:hover:bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
               >
-                <SendHorizontal size={17} />
+                {sending ? <LoaderCircle size={16} className="animate-spin text-signal" /> : <SendHorizontal size={17} />}
               </button>
             </div>
           </div>
