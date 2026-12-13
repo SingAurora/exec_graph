@@ -28,7 +28,6 @@ import { TabsContent, TabsList, TabsRoot, TabsTrigger } from '../../shared/ui/ta
 import { ActionPostList } from '../action-posts/ui/ActionPostList'
 import { GraphList } from '../graphs/GraphList'
 import { PersonalActionList } from '../personal-action-list/ui/PersonalActionList'
-import { getRetainedTabScrollTop } from '../../shared/lib/tab-scroll'
 
 export type ActivityTab = 'home' | 'expressions' | 'problems' | 'actions' | 'graphs'
 export type ActivityDetailTab = Exclude<ActivityTab, 'home'>
@@ -136,42 +135,47 @@ export function ActivityFeed({ actions, allActions = actions, expressionItems, a
   const detailTab: ActivityDetailTab = tab !== 'home' ? tab : (lastDetailTab === 'graphs' && !graphItems ? 'expressions' : lastDetailTab)
   const primaryTab: ActivityPrimaryTab = home && tab === 'home' ? 'home' : 'content'
   const changeTab = useCallback((next: ActivityTab) => { if (controlledTab === undefined) setInternalTab(next); onTabChange?.(next) }, [controlledTab, onTabChange])
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const problemEndRef = useRef<HTMLParagraphElement>(null)
+  const scrollPositions = useRef<Partial<Record<ActivityTab, number>>>({})
+  const resetTabScroll = (targetTab: ActivityTab) => {
+    scrollPositions.current[targetTab] = 0
+    if (scrollRef.current) scrollRef.current.scrollTop = 0
+  }
   const submitSearch = (targetTab: SearchableDetailTab, keyword: string) => {
     const trimmed = keyword.trim()
+    resetTabScroll(targetTab)
     if (controlledQueries === undefined) {
       setInternalQueries((current) => ({ ...current, [targetTab]: trimmed }))
     }
     onSearchSubmit?.(targetTab, trimmed)
   }
   const changeExpressionSort = (next: ExpressionSort) => {
+    resetTabScroll('expressions')
     if (controlledExpressionSort === undefined) setInternalExpressionSort(next)
     onExpressionSortChange?.(next)
   }
   const changeProblemSort = (next: ProblemFeedSort) => {
+    resetTabScroll('problems')
     if (controlledProblemSort === undefined) setInternalProblemSort(next)
     onProblemSortChange?.(next)
   }
   const changeActionSort = (next: PersonalActionSort) => {
+    resetTabScroll('actions')
     if (controlledActionSort === undefined) setInternalActionSort(next)
     onActionSortChange?.(next)
   }
-  const contentRef = useRef<HTMLDivElement>(null)
-  const navigationRef = useRef<HTMLDivElement>(null)
-  const problemEndRef = useRef<HTMLParagraphElement>(null)
-  const pendingScroll = useRef<number | undefined>(undefined)
   useLayoutEffect(() => {
     if (!tabRequest) return
-    pendingScroll.current = undefined
     if (tabRequest.value !== 'home') setLastDetailTab(tabRequest.value)
     changeTab(tabRequest.value)
   }, [tabRequest, changeTab])
-  const scrollPositions = useRef<Partial<Record<ActivityTab, number>>>({})
   useLayoutEffect(() => {
-    if (!active || pendingScroll.current === undefined) return
-    const top = pendingScroll.current
-    pendingScroll.current = undefined
-    // Restore after the new panel is laid out, before the browser paints its changed height.
-    window.scrollTo({ top, behavior: 'instant' })
+    if (!active) return
+    const frame = requestAnimationFrame(() => {
+      if (scrollRef.current) scrollRef.current.scrollTop = scrollPositions.current[tab] ?? 0
+    })
+    return () => cancelAnimationFrame(frame)
   }, [tab, active])
   const expressionsLoadMore = onLoadMore?.expressions
   const expressionsHasMore = Boolean(hasMore?.expressions)
@@ -193,17 +197,9 @@ export function ActivityFeed({ actions, allActions = actions, expressionItems, a
       problemsLoadMore?.()
     },
   ), [active, tab, problemsHasMore, problemsLoadingMore, problemsLoadMore])
-  const navigationTop = () => {
-    const content = contentRef.current
-    const navigation = navigationRef.current
-    const margin = navigation ? parseFloat(window.getComputedStyle(navigation).marginTop) || 0 : 0
-    return content ? content.getBoundingClientRect().top + window.scrollY + margin : window.scrollY
-  }
   const switchTab = (value: ActivityTab) => {
     if (value === tab) return
-    const currentTop = window.scrollY
-    scrollPositions.current[tab] = currentTop
-    pendingScroll.current = getRetainedTabScrollTop(scrollPositions.current[value], currentTop, navigationTop())
+    if (scrollRef.current) scrollPositions.current[tab] = scrollRef.current.scrollTop
     if (value !== 'home') setLastDetailTab(value)
     changeTab(value)
   }
@@ -444,18 +440,27 @@ export function ActivityFeed({ actions, allActions = actions, expressionItems, a
   )
   if (!home) {
     return (
-      <div ref={contentRef} className="flow-root min-h-dvh [overflow-anchor:none]">
-        <div ref={navigationRef} className={`sticky top-0 z-20 bg-paper ${compactTabs ? '' : 'mt-[23px]'}`}>
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-clip [overflow-anchor:none] max-[800px]:h-auto max-[800px]:overflow-visible">
+        <div className={`shrink-0 bg-paper ${compactTabs ? '' : 'pt-[23px]'}`}>
           {detailNav}
         </div>
-        {detailPanels}
+        <div
+          ref={scrollRef}
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain list-scroll pb-16 max-[800px]:mr-0 max-[800px]:overflow-visible max-[800px]:pr-0"
+        >
+          {detailPanels}
+        </div>
       </div>
     )
   }
   return (
-    <div ref={contentRef} className="[overflow-anchor:none]">
-      <TabsRoot value={primaryTab} onValueChange={switchPrimaryTab} className="flow-root min-h-dvh">
-        <div ref={navigationRef} className={`sticky top-0 z-20 bg-paper ${compactTabs ? '' : 'mt-[23px]'}`}>
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-clip [overflow-anchor:none] max-[800px]:h-auto max-[800px]:overflow-visible">
+      <TabsRoot
+        value={primaryTab}
+        onValueChange={switchPrimaryTab}
+        className="flex min-h-0 flex-1 flex-col overflow-y-clip max-[800px]:overflow-visible"
+      >
+        <div className={`shrink-0 bg-paper ${compactTabs ? '' : 'pt-[23px]'} ${primaryTab === 'home' ? 'pb-1.5' : ''}`}>
           <div className="flex items-center justify-between gap-4">
             <TabsList showDivider={false} compact>
               <TabsTrigger value="home" compact={compactTabs}><span className="inline-flex items-center gap-1.5"><Home size={16} />主页</span></TabsTrigger>
@@ -465,8 +470,13 @@ export function ActivityFeed({ actions, allActions = actions, expressionItems, a
           </div>
           {primaryTab === 'content' && detailNav}
         </div>
-        <TabsContent value="home" keepMounted>{home(active && tab === 'home')}</TabsContent>
-        <TabsContent value="content" keepMounted>{detailPanels}</TabsContent>
+        <div
+          ref={scrollRef}
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain list-scroll pb-16 max-[800px]:mr-0 max-[800px]:overflow-visible max-[800px]:pr-0"
+        >
+          <TabsContent value="home" keepMounted>{home(active && tab === 'home')}</TabsContent>
+          <TabsContent value="content" keepMounted>{detailPanels}</TabsContent>
+        </div>
       </TabsRoot>
     </div>
   )

@@ -53,10 +53,12 @@ export function GuestApp({ remoteFeed = false }: GuestAppProps) {
   const isProblemRoute = route === 'problem' && Boolean(problemUuid)
   const isDiscoveryRoute = !isGraphRoute && !isProfileRoute && !isActionRoute && !isProblemRoute
 
+  const isListFullHeightRoute = isDiscoveryRoute || isProfileRoute
+
   return (
     <div className={'relative isolate mx-auto grid w-[min(1360px,calc(100%-72px))] grid-cols-[224px_minmax(0,1040px)] gap-[52px] max-[1000px]:w-[min(960px,calc(100%-48px))] max-[1000px]:grid-cols-[190px_minmax(0,1fr)] max-[1000px]:gap-[36px] ' + (isGraphRoute
       ? 'h-dvh min-h-[600px] overflow-y-clip max-[1000px]:h-auto max-[1000px]:min-h-screen max-[1000px]:overflow-visible'
-      : isDiscoveryRoute
+      : isListFullHeightRoute
         ? 'h-dvh min-h-[600px] overflow-y-clip max-[800px]:h-auto max-[800px]:min-h-screen max-[800px]:overflow-visible'
         : 'min-h-screen')}>
       <AppBackdrop />
@@ -92,7 +94,9 @@ export function GuestApp({ remoteFeed = false }: GuestAppProps) {
         ? 'flex h-full min-h-0 flex-col overflow-y-clip pt-[30px] pb-4 max-[1000px]:h-auto max-[1000px]:overflow-visible'
         : isDiscoveryRoute
           ? 'flex h-full min-h-0 flex-col overflow-y-clip pt-[18px] pb-0 max-[800px]:h-auto max-[800px]:overflow-visible max-[800px]:pb-20'
-          : 'pt-[30px] pb-20')} id="top">
+          : isProfileRoute
+            ? 'flex h-full min-h-0 flex-col overflow-y-clip pt-[30px] pb-0 max-[800px]:h-auto max-[800px]:overflow-visible max-[800px]:pb-20'
+            : 'pt-[30px] pb-20')} id="top">
         {isProfileRoute ? (
           <>
             <div className="absolute -left-[38px] top-[30px] z-10">

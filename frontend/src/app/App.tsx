@@ -387,7 +387,10 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
       }
       onLogout={onLogout}
     >
-      <div hidden={!personalAreaActive}>
+      <div
+        hidden={!personalAreaActive}
+        className={personalAreaActive ? 'flex min-h-0 flex-1 flex-col overflow-y-clip max-[800px]:overflow-visible' : undefined}
+      >
         <ProfilePage
           currentUserUuid={profile.uuid} followingIds={followingIds} active={personalAreaActive}
           onCreateGraph={createGraph} onSetUserFollow={setUserFollow}

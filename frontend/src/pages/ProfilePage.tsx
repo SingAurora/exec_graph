@@ -313,11 +313,18 @@ export function ProfilePage({ followingIds, ...props }: ProfilePageProps) {
   }, [props.currentUserUuid])
   return (
     <>
-      {[...visited].map(([userUuid, request]) => (
-        <div hidden={userUuid !== profileRoute.userUuid} key={userUuid}>
-          <ProfileSlot {...props} userUuid={userUuid} followingIds={followingIds} request={request} active={Boolean(props.active && userUuid === profileRoute.userUuid)} />
-        </div>
-      ))}
+      {[...visited].map(([userUuid, request]) => {
+        const isCurrent = userUuid === profileRoute.userUuid
+        return (
+          <div
+            hidden={!isCurrent}
+            key={userUuid}
+            className={isCurrent ? 'flex min-h-0 flex-1 flex-col overflow-y-clip max-[800px]:overflow-visible' : undefined}
+          >
+            <ProfileSlot {...props} userUuid={userUuid} followingIds={followingIds} request={request} active={Boolean(props.active && isCurrent)} />
+          </div>
+        )
+      })}
     </>
   )
 }

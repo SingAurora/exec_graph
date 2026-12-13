@@ -78,7 +78,7 @@ export function PublicProfile({ profile, currentUserUuid, following, users, grap
   const self = profile.uuid === currentUserUuid
   const avatar = <Avatar profile={profile} size="xlarge" shape="circle" />
   return (
-    <section>
+    <section className="flex min-h-0 flex-1 flex-col overflow-y-clip max-[800px]:h-auto max-[800px]:overflow-visible">
       <ActivityFeed
         actions={actions}
         expressionItems={expressionItems}
