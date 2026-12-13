@@ -6,7 +6,7 @@ import { ToastProvider } from '../../../shared/ui/toast/Toast.tsx'
 import { TooltipProvider } from '../../../shared/ui/tooltip/Tooltip.tsx'
 import { GraphHeader } from '../../../entities/graph/ui/GraphHeader.tsx'
 import { problemKeys } from '../../../entities/problem/api/problems.ts'
-import { ActionGraphLegend } from '../../../entities/action/ui/ActionGraphLegend.tsx'
+import { ActionGraphLegend, ActionGraphLegendHover } from '../../../entities/action/ui/ActionGraphLegend.tsx'
 import { ActionDetail } from '../../action-detail/ui/ActionDetail.tsx'
 import { GraphDetail } from './GraphDetail.tsx'
 import { GraphExploreModal } from './GraphExploreModal.tsx'
@@ -206,7 +206,6 @@ describe('GraphDetail split layout (fixed left graph + scrollable right tabs)', 
       users,
       highlightedPath: [],
       selectedId: 'node-1',
-      showLegend: true,
       background: { pattern: 'dots', density: 'subtle' },
       focusRequest: 0,
       locateRequest: 0,
@@ -350,9 +349,19 @@ describe('GraphDetail split layout (fixed left graph + scrollable right tabs)', 
     expect(continuedExpressionHtml).toContain('表态与说明')
 
     const legendHtml = renderToStaticMarkup(createElement(ActionGraphLegend))
-    expect(legendHtml).not.toContain('含观点')
     expect(legendHtml).toContain('引用观点')
-    expect(legendHtml).toContain('节点层级')
+    expect(legendHtml).toContain('认可')
+    expect(legendHtml).toContain('质疑')
+    expect(legendHtml).toContain('反对')
+    expect(legendHtml).toContain('已钉住链路')
+    expect(legendHtml).toContain('拖拽空白处平移')
+    expect(legendHtml).not.toContain('含观点')
+    expect(legendHtml).not.toContain('行动接续')
+    expect(legendHtml).not.toContain('节点层级')
+
+    const legendTriggerHtml = renderToStaticMarkup(createElement(ActionGraphLegendHover))
+    expect(legendTriggerHtml).toContain('data-graph-legend-trigger="true"')
+    expect(legendTriggerHtml).toContain('图例')
   })
 
   test('hides write, create problem, settings, and follow buttons in guest read-only mode', () => {

@@ -13,8 +13,6 @@ import { GraphAppearancePreview } from './GraphAppearancePreview'
 type GraphBackgroundSettingsProps = {
     preferences: GraphBackgroundPreferences
     onChange: (preferences: GraphBackgroundPreferences) => void
-    showLegend: boolean
-    onShowLegendChange: (show: boolean) => void
 }
 
 type StyleOption = {
@@ -49,8 +47,6 @@ const intensityOptions: IntensityOption[] = [
 export function GraphBackgroundSettings({
                                              preferences,
                                              onChange,
-                                             showLegend,
-                                             onShowLegendChange,
                                          }: GraphBackgroundSettingsProps) {
     const groupId = useId()
     // 纯色没有纹理配置，其余样式各自保存一套参数。
@@ -189,12 +185,8 @@ export function GraphBackgroundSettings({
                 )}
             </div>
 
-            {/* 右侧使用与真实行动图相同的背景组件和预览组件。 */}
-            <GraphAppearancePreview
-                preferences={preferences}
-                showLegend={showLegend}
-                onShowLegendChange={onShowLegendChange}
-            />
+            {/* 右侧使用与真实节点关系图相同的背景组件和预览组件。 */}
+            <GraphAppearancePreview preferences={preferences} />
         </div>
     )
 }

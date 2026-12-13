@@ -7,25 +7,20 @@ import {
 
 const themeKey = 'exact.appearance.theme'
 const graphBackgroundKey = 'exact.actionGraph.background.v1'
-const legendKey = 'execg.actionGraph.showLegend'
 
 export type Theme = 'light' | 'dark'
 
 type AppearanceState = {
     /** 当前主题，仅影响本机界面。 */
     theme: Theme
-    /** 行动节点图的背景样式和纹理参数。 */
+    /** 节点关系图的背景样式和纹理参数。 */
     graphBackground: GraphBackgroundPreferences
-    /** 是否在行动图上显示四部分图例。 */
-    showActionGraphLegend: boolean
     /** 设置指定主题并写入本机存储。 */
     setTheme: (theme: Theme) => void
     /** 在明暗主题之间切换，供侧栏快捷按钮使用。 */
     toggleTheme: () => void
     /** 更新背景偏好并写入本机存储。 */
     setGraphBackground: (preferences: GraphBackgroundPreferences) => void
-    /** 更新图例开关并写入本机存储。 */
-    setShowActionGraphLegend: (show: boolean) => void
 }
 
 /** 读取本机存储；隐私模式或测试环境不可用时返回 null。 */
@@ -57,10 +52,6 @@ function readGraphBackground(): GraphBackgroundPreferences {
     }
 }
 
-function readLegend(): boolean {
-    return readStorage(legendKey) === 'true'
-}
-
 /** 把主题应用到根节点；模块初始化时先应用一次，避免刷新时闪回浅色。 */
 function applyTheme(theme: Theme): void {
     if (typeof document === 'undefined') return
@@ -75,7 +66,6 @@ applyTheme(initialTheme)
 export const useAppearanceStore = create<AppearanceState>((set) => ({
     theme: initialTheme,
     graphBackground: readGraphBackground(),
-    showActionGraphLegend: readLegend(),
 
     setTheme: (theme) => {
         applyTheme(theme)
@@ -93,10 +83,5 @@ export const useAppearanceStore = create<AppearanceState>((set) => ({
     setGraphBackground: (graphBackground) => {
         writeStorage(graphBackgroundKey, JSON.stringify(graphBackground))
         set({ graphBackground })
-    },
-
-    setShowActionGraphLegend: (showActionGraphLegend) => {
-        writeStorage(legendKey, String(showActionGraphLegend))
-        set({ showActionGraphLegend })
     },
 }))

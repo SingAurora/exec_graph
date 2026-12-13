@@ -105,9 +105,9 @@ export function ExpressionStanceSection({ nodeUuid, viewer, isAuthor = false }: 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-sm font-semibold text-ink">表态与说明</h3>
         <div className="flex flex-wrap items-center gap-3 text-xs tabular-nums text-muted">
-          <span className="inline-flex items-center gap-1"><CitationStanceBadge stance="adopt" compact />认可 {counts.adopt}</span>
-          <span className="inline-flex items-center gap-1"><CitationStanceBadge stance="doubt" compact />质疑 {counts.doubt}</span>
-          <span className="inline-flex items-center gap-1"><CitationStanceBadge stance="reject" compact />反对 {counts.reject}</span>
+          <span className="inline-flex items-center gap-1"><CitationStanceBadge stance="adopt" />认可 {counts.adopt}</span>
+          <span className="inline-flex items-center gap-1"><CitationStanceBadge stance="doubt" />质疑 {counts.doubt}</span>
+          <span className="inline-flex items-center gap-1"><CitationStanceBadge stance="reject" />反对 {counts.reject}</span>
         </div>
       </div>
 
@@ -124,7 +124,7 @@ export function ExpressionStanceSection({ nodeUuid, viewer, isAuthor = false }: 
                   onClick={() => setStance(option.value)}
                   className="inline-flex items-center gap-1.5 rounded-md border border-line bg-surface px-2.5 py-1 text-xs font-medium text-muted transition hover:text-ink data-[active=true]:border-signal data-[active=true]:bg-signal-soft data-[active=true]:text-signal"
                 >
-                  <CitationStanceBadge stance={option.value} compact />
+                  <CitationStanceBadge stance={option.value} />
                   {option.label}
                 </button>
               ))}
@@ -180,7 +180,7 @@ export function ExpressionStanceSection({ nodeUuid, viewer, isAuthor = false }: 
             <div key={item.uuid} className="rounded-lg border border-line bg-paper/70 px-3 py-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                 <div className="flex min-w-0 items-center gap-2">
-                  <CitationStanceBadge stance={item.stance} compact />
+                  <CitationStanceBadge stance={item.stance} />
                   <ProfilePreview
                     profile={item.author}
                     userUuid={item.userUuid}

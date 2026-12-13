@@ -3,9 +3,8 @@ import cytoscape, { type Core } from 'cytoscape'
 import { GitBranch, LocateFixed, Minus, Pin, Plus, Scan, Waypoints, X } from 'lucide-react'
 import type { ActionNode } from '../../../entities/action/model/types'
 import { getActionContextIds, getActionParentUuids } from '../../../entities/action/lib/graph'
-import { ActionGraphLegend } from '../../../entities/action/ui/ActionGraphLegend'
+import { ActionGraphLegendHover } from '../../../entities/action/ui/ActionGraphLegend'
 import type { UserProfile } from '../../../entities/profile/model/types'
-import { HelpPopover } from '../../../shared/ui/help/HelpPopover'
 import { Avatar } from '../../../shared/ui/Avatar'
 import { GraphBackground } from '../../../shared/ui/graph-background/GraphBackground'
 import type { GraphBackgroundPreferences } from '../../../shared/ui/graph-background/model'
@@ -24,7 +23,6 @@ type Props = {
   users: UserProfile[]
   selectedId?: string
   selectedReferenceUuid?: string
-  showLegend: boolean
   background: GraphBackgroundPreferences
   active?: boolean
   focusRequest?: number
@@ -36,8 +34,8 @@ type Props = {
   onClearHighlight: () => void
 }
 
-/** Cytoscape 行动图：实虚线表示作者关系，标记表示认可、质疑或反对；React 管理选择和工具栏。 */
-export function ActionGraph({ actions, highlightedPath, users, selectedId, selectedReferenceUuid, showLegend, background, active = true, focusRequest = 0, locateRequest = 0, detailsVisible = true, extraControls, onSelect, onSelectReference, onClearHighlight }: Props) {
+/** Cytoscape 引文节点图：虚线与徽标表示观点引用立场；React 管理交互节点、工具栏与左下角悬浮图例。 */
+export function ActionGraph({ actions, highlightedPath, users, selectedId, selectedReferenceUuid, background, active = true, focusRequest = 0, locateRequest = 0, detailsVisible = true, extraControls, onSelect, onSelectReference, onClearHighlight }: Props) {
   const container = useRef<HTMLDivElement>(null)
   const targets = useRef<HTMLDivElement>(null)
   const graphRef = useRef<Core | null>(null)
@@ -190,7 +188,7 @@ export function ActionGraph({ actions, highlightedPath, users, selectedId, selec
 
   return (
     <aside className={`action-graph-panel ${detailsVisible ? '' : 'border-r-0'}`}>
-      <header className="action-graph-heading"><div><div className="flex items-center gap-1"><h3><Waypoints size={16} />节点关系</h3><HelpPopover name="graph-relationship" /></div></div>
+      <header className="action-graph-heading"><div><h3><Waypoints size={16} />节点关系</h3></div>
       </header>
       <div className="action-graph-toolbar">
       {highlightTip ? <div className="action-graph-highlight">
@@ -215,7 +213,6 @@ export function ActionGraph({ actions, highlightedPath, users, selectedId, selec
         {extraControls}
       </div>
       </div>
-      {showLegend && <div className="px-3.5 pb-2"><ActionGraphLegend /></div>}
       <div className="action-graph-viewport" tabIndex={0} onKeyDown={(event) => {
         if (event.target !== event.currentTarget) return
         const graph = graphRef.current
@@ -286,6 +283,7 @@ export function ActionGraph({ actions, highlightedPath, users, selectedId, selec
             )
           })}
         </div>
+        <ActionGraphLegendHover />
       </div>
       {hover && <GraphTooltip id={tooltipId} hover={hover} node={hoveredNode} reference={hoveredReference} users={userById} levels={layout.levels} />}
     </aside>

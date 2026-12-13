@@ -15,8 +15,6 @@ type AppearanceSettingsViewProps = {
     onThemeChange: (theme: Theme) => void
     graphBackground: GraphBackgroundPreferences
     onGraphBackgroundChange: (preferences: GraphBackgroundPreferences) => void
-    showActionGraphLegend: boolean
-    onShowActionGraphLegendChange: (show: boolean) => void
 }
 
 /** 外观设置的纯展示组件；真实页面由 AppearanceSettings 注入全局 store。 */
@@ -25,8 +23,6 @@ export function AppearanceSettingsView({
     onThemeChange,
     graphBackground,
     onGraphBackgroundChange,
-    showActionGraphLegend,
-    onShowActionGraphLegendChange,
 }: AppearanceSettingsViewProps) {
 
     return (
@@ -65,8 +61,6 @@ export function AppearanceSettingsView({
                 <GraphBackgroundSettings
                     preferences={graphBackground}
                     onChange={onGraphBackgroundChange}
-                    showLegend={showActionGraphLegend}
-                    onShowLegendChange={onShowActionGraphLegendChange}
                 />
             </section>
         </div>
@@ -80,8 +74,6 @@ export function AppearanceSettings() {
     const onThemeChange = useAppearanceStore((state) => state.setTheme)
     const graphBackground = useAppearanceStore((state) => state.graphBackground)
     const onGraphBackgroundChange = useAppearanceStore((state) => state.setGraphBackground)
-    const showActionGraphLegend = useAppearanceStore((state) => state.showActionGraphLegend)
-    const onShowActionGraphLegendChange = useAppearanceStore((state) => state.setShowActionGraphLegend)
 
     return (
         <AppearanceSettingsView
@@ -89,8 +81,6 @@ export function AppearanceSettings() {
             onThemeChange={onThemeChange}
             graphBackground={graphBackground}
             onGraphBackgroundChange={onGraphBackgroundChange}
-            showActionGraphLegend={showActionGraphLegend}
-            onShowActionGraphLegendChange={onShowActionGraphLegendChange}
         />
     )
 }

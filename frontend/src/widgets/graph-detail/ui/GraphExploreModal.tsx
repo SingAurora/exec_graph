@@ -19,7 +19,6 @@ type GraphExploreModalProps = {
   highlightedPath: ActionNode[]
   selectedId?: string
   selectedReferenceUuid?: string
-  showLegend: boolean
   background: GraphBackgroundPreferences
   focusRequest: number
   locateRequest: number
@@ -42,7 +41,6 @@ export function GraphExploreModal({
   highlightedPath,
   selectedId,
   selectedReferenceUuid,
-  showLegend,
   background,
   focusRequest,
   locateRequest,
@@ -98,7 +96,6 @@ export function GraphExploreModal({
                   users={users}
                   selectedId={selectedId}
                   selectedReferenceUuid={selectedReferenceUuid}
-                  showLegend={showLegend}
                   background={background}
                   active={open}
                   focusRequest={focusRequest}

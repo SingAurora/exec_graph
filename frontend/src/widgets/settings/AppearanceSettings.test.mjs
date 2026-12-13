@@ -9,8 +9,6 @@ const render = (overrides = {}) => renderToStaticMarkup(createElement(Appearance
   onThemeChange() {},
   graphBackground: createDefaultGraphBackground(),
   onGraphBackgroundChange() {},
-  showActionGraphLegend: false,
-  onShowActionGraphLegendChange() {},
   ...overrides,
 }))
 
@@ -29,23 +27,16 @@ describe('appearance preferences', () => {
     for (const label of ['暖纸绿', '墨水白', '石板蓝', '青雾绿']) expect(html).not.toContain(label)
   })
 
-  test('shows only relevant controls without losing the preview or legend switch for plain backgrounds', () => {
+  test('shows only relevant controls and preview without a separate legend switch', () => {
     for (const style of ['plain', 'dots', 'grid', 'crosses']) {
       const html = render({ graphBackground: { ...createDefaultGraphBackground(), style } })
       expect(html).toContain('>实时预览</figcaption>')
-      expect(html).toMatch(/<label[^>]*for="[^"]+">显示图例<\/label>/)
+      expect(html).not.toContain('显示图例')
       expect(html.includes('圆点大小')).toBe(style === 'dots')
       expect(html.includes('十字大小')).toBe(style === 'crosses')
       expect(html.includes('线条粗细')).toBe(style === 'grid' || style === 'crosses')
       expect(html.includes('纹理间距')).toBe(style !== 'plain')
     }
-  })
-
-  test('the preview shows the shared citation legend only when enabled', () => {
-    expect(render()).not.toContain('行动接续')
-    const html = render({ showActionGraphLegend: true })
-    for (const label of ['行动接续', '引用观点', '认可', '质疑', '反对', '节点层级']) expect(html).toContain(label)
-    expect(html).toContain('data-state="checked"')
   })
 
   test('reset is enabled for changed settings, including retained settings of an inactive background', () => {

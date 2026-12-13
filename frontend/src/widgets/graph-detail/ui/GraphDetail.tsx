@@ -125,7 +125,6 @@ export function GraphDetail({
   const [expressionSort, setExpressionSort] = useState<ExpressionSort>('citations')
   const [problemSort, setProblemSort] = useState<ProblemFeedSort>('answers')
   const background = useAppearanceStore((state) => state.graphBackground)
-  const showLegend = useAppearanceStore((state) => state.showActionGraphLegend)
 
   const expressionsQuery = useInfiniteQuery({
     queryKey: expressionKeys.graphList(graph.uuid, tabSearch.submitted.expressions, expressionSort),
@@ -381,7 +380,6 @@ export function GraphDetail({
               users={networkGraph.users}
               selectedId={readingExprUuid ?? undefined}
               selectedReferenceUuid={selectedReferenceUuid ?? undefined}
-              showLegend={showLegend}
               background={background}
               active={active}
               focusRequest={focusRequest}
