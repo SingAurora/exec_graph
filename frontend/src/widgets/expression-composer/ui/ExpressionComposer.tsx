@@ -354,7 +354,6 @@ export function ExpressionComposer({
               draftReady={Boolean(generationUuid && draftMarkdown)}
               selectedActionCount={selectedActions.length}
               selectedCitationCount={selectedCitations.length}
-              unfilledCitationCount={unfilledCitationCount}
               chatInput={chatInput}
               chatLength={chatLength}
               chatOverLimit={chatOverLimit}

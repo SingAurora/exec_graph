@@ -18,7 +18,6 @@ type Props = {
   draftReady: boolean
   selectedActionCount: number
   selectedCitationCount: number
-  unfilledCitationCount: number
   chatInput: string
   chatLength: number
   chatOverLimit: boolean
@@ -41,7 +40,6 @@ export function ExpressionComposerChatTab({
   draftReady,
   selectedActionCount,
   selectedCitationCount,
-  unfilledCitationCount,
   chatInput,
   chatLength,
   chatOverLimit,
@@ -163,22 +161,6 @@ export function ExpressionComposerChatTab({
       {/* 底部一体式输入区 */}
       <div className="shrink-0 border-t border-line bg-surface px-6 pb-4 pt-3">
         <form onSubmit={onSend} className="flex flex-col gap-2">
-          {unfilledCitationCount > 0 && (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-signal/25 bg-signal-soft/40 px-3 py-1.5 text-xs text-copy">
-              <span className="inline-flex items-center gap-1.5">
-                <Sparkles size={12} className="shrink-0 text-signal" />
-                有 {unfilledCitationCount} 条引用观点待 AI 补全态度与理由，请在对话中说明你的看法
-              </span>
-              <button
-                type="button"
-                onClick={onOpenRelations}
-                className="inline-flex shrink-0 cursor-pointer items-center gap-1 border-0 bg-transparent p-0 font-medium text-signal hover:underline"
-              >
-                查看关联
-                <ArrowRight size={12} />
-              </button>
-            </div>
-          )}
           <div className="rounded-xl border border-line bg-paper px-3.5 py-2.5 transition-colors focus-within:border-signal">
             <textarea
               rows={2}

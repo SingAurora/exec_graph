@@ -257,7 +257,8 @@ describe('ExpressionComposer standalone workbench', () => {
 
     expect(html).toContain('data-publish-readiness="blocked"')
     expect(html).toContain('不满足发布条件')
-    expect(html).toContain('有 1 条引用观点待 AI 补全态度与理由')
+    // AI 对话输入框上方不再堆叠引用待补全横幅，由 Tab 栏右侧悬浮发布条件统一提示
+    expect(html).not.toContain('有 1 条引用观点待 AI 补全态度与理由')
     expect(html).toContain('data-citation-pending-ai="true"')
     expect(html).toContain('待在「AI 对话」中说明你的看法，由 AI 自动判定态度并填写理由')
     expect(html).not.toContain('<input type="text"')
