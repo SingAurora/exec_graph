@@ -1,9 +1,9 @@
 import { currentVersion, versionUpdates } from './version-updates'
 
-/** 仅测试账号可见的版本记录，用来确认当前部署是否包含最新改动。 */
+/** 版本更新记录，展示当前版本号与各版本核心改动。 */
 export function VersionUpdates() {
   return (
-    <div className="mt-7 grid grid-cols-[minmax(130px,1fr)_minmax(0,460px)] items-start gap-8">
+    <div className="mt-7 grid grid-cols-[minmax(130px,1fr)_minmax(0,460px)] items-start gap-8 max-[720px]:grid-cols-1 max-[720px]:gap-5">
       <div>
         <h2 className="text-base font-semibold">版本更新</h2>
         <p className="mt-2 text-xs leading-5 text-muted">
