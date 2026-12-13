@@ -88,18 +88,18 @@ export function PersonalActionList({
                 </p>
                 <RecordThumbnails images={action.images} />
                 <footer className="mt-2.5 flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs leading-5 text-muted">
+                  <Tooltip content={`支撑 ${action.expressionCount} 条观点`}>
+                    <span
+                      className="pointer-events-auto relative z-10 inline-flex items-center gap-1 whitespace-nowrap tabular-nums"
+                      data-tooltip={`支撑 ${action.expressionCount} 条观点`}
+                    >
+                      <Lightbulb size={12} />
+                      {action.expressionCount}
+                    </span>
+                  </Tooltip>
                   <time className="pointer-events-auto relative z-10 cursor-text" dateTime={action.createdAt} title={formatFullPublicationTime(action.createdAt)}>
                     {formatPublicationTime(action.createdAt)}
                   </time>
-                  <Tooltip content={`被 ${action.expressionCount} 条观点用作依据`}>
-                    <span
-                      className="pointer-events-auto relative z-10 inline-flex items-center gap-1 whitespace-nowrap tabular-nums"
-                      data-tooltip={`被 ${action.expressionCount} 条观点用作依据`}
-                    >
-                      <Lightbulb size={12} />
-                      支撑 {action.expressionCount} 条观点
-                    </span>
-                  </Tooltip>
                 </footer>
               </div>
             </article>
