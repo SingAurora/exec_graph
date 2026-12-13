@@ -17,6 +17,7 @@ import { EmptyState } from '../../../shared/ui/empty-state/EmptyState'
 import { ListSkeleton } from '../../../shared/ui/ListSkeleton'
 import { MarkdownContent } from '../../../shared/ui/MarkdownContent'
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from '../../../shared/ui/tabs/Tabs'
+import { Tooltip } from '../../../shared/ui/tooltip/Tooltip'
 import { useToast } from '../../../shared/ui/toast/useToast'
 import { ExpressionConversationPanel, ExpressionTracePanel } from './ExpressionTraceSection'
 
@@ -124,30 +125,6 @@ export function ExpressionDetailBody({
   const contentBody = (
     <section className="min-w-0 text-[15px] leading-[1.85] text-ink">
       <MarkdownContent markdown={data.markdown} />
-      {isAuthor && (
-        <div className="mt-4 -ml-2 flex items-center justify-start gap-1">
-          {onRevise && (
-            <button
-              type="button"
-              onClick={() => onRevise(data)}
-              title="通过 AI 对话继续修改这条观点"
-              className="inline-flex cursor-pointer items-center gap-1 rounded-md border-0 bg-transparent px-2 py-1 text-xs text-muted transition-colors hover:bg-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
-            >
-              <Pencil size={13} />
-              编辑
-            </button>
-          )}
-          <button
-            type="button"
-            disabled={deleteMutation.isPending}
-            onClick={() => setConfirmDeleteOpen(true)}
-            className="inline-flex cursor-pointer items-center gap-1 rounded-md border-0 bg-transparent px-2 py-1 text-xs text-muted transition-colors hover:bg-coral/8 hover:text-coral focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
-          >
-            <Trash2 size={13} />
-            删除
-          </button>
-        </div>
-      )}
     </section>
   )
 
@@ -194,20 +171,50 @@ export function ExpressionDetailBody({
           )
         )}
 
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs leading-5 text-muted">
-          <ProfilePreview
-            profile={profileHint}
-            userUuid={data.authorUuid}
-            className="inline-flex items-center gap-2 rounded-sm text-ink transition-colors hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
-          >
-            <Avatar profile={profileHint} label={authorName.slice(0, 1)} size="compact" shape="circle" />
-            <span className="text-sm font-medium">{authorName}</span>
-          </ProfilePreview>
-          <time className="tabular-nums" dateTime={data.createdAt} title={formatFullPublicationTime(data.createdAt)}>
-            发布于 {formatPublicationTime(data.createdAt)}
-          </time>
-          {onOpenGraph && (
-            <GraphContextLink id={data.graphUuid} title={data.graphTitle} onOpen={(gid) => { onNavigateAway?.(); onOpenGraph(gid) }} />
+        <div className="flex flex-wrap items-center justify-between gap-3 text-xs leading-5 text-muted">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <ProfilePreview
+              profile={profileHint}
+              userUuid={data.authorUuid}
+              className="inline-flex items-center gap-2 rounded-sm text-ink transition-colors hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+            >
+              <Avatar profile={profileHint} label={authorName.slice(0, 1)} size="compact" shape="circle" />
+              <span className="text-sm font-medium">{authorName}</span>
+            </ProfilePreview>
+            <time className="tabular-nums" dateTime={data.createdAt} title={formatFullPublicationTime(data.createdAt)}>
+              发布于 {formatPublicationTime(data.createdAt)}
+            </time>
+            {onOpenGraph && (
+              <GraphContextLink id={data.graphUuid} title={data.graphTitle} onOpen={(gid) => { onNavigateAway?.(); onOpenGraph(gid) }} />
+            )}
+          </div>
+
+          {isAuthor && (
+            <div className="flex shrink-0 items-center gap-0.5">
+              {onRevise && (
+                <Tooltip content="编辑观点" side="bottom">
+                  <button
+                    type="button"
+                    title="编辑观点"
+                    onClick={() => onRevise(data)}
+                    className="inline-flex size-7 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-muted transition-colors hover:bg-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+                  >
+                    <Pencil size={14} />
+                  </button>
+                </Tooltip>
+              )}
+              <Tooltip content="删除观点" side="bottom">
+                <button
+                  type="button"
+                  title="删除观点"
+                  disabled={deleteMutation.isPending}
+                  onClick={() => setConfirmDeleteOpen(true)}
+                  className="inline-flex size-7 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-muted transition-colors hover:bg-coral/8 hover:text-coral focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+                >
+                  <Trash2 size={14} />
+                </button>
+              </Tooltip>
+            </div>
           )}
         </div>
       </header>
@@ -223,7 +230,7 @@ export function ExpressionDetailBody({
             {traceCount > 0 && (
               <TabsTrigger value="trace" compact>
                 <span className="inline-flex items-center gap-1.5">
-                  依据与引用
+                  关联
                   <span className="text-[11px] font-normal tabular-nums opacity-75">{traceCount}</span>
                 </span>
               </TabsTrigger>

@@ -4,6 +4,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { expressionKeys } from '../../../entities/expression/api/expressions.ts'
 import { ToastProvider } from '../../../shared/ui/toast/Toast.tsx'
+import { TooltipProvider } from '../../../shared/ui/tooltip/Tooltip.tsx'
 import { ExpressionDetailBody } from './ExpressionDetailBody.tsx'
 import { ExpressionConversationPanel, ExpressionTracePanel } from './ExpressionTraceSection.tsx'
 
@@ -71,21 +72,25 @@ function renderDetail(detailData, props = {}) {
     createElement(
       ToastProvider,
       null,
-      createElement(ExpressionDetailBody, {
-        expressionUuid: detailData.uuid,
-        currentUserUuid: 'user-1',
-        showTitle: true,
-        onOpenExpression() {},
-        onOpenProblem() {},
-        onRevise() {},
-        ...props,
-      }),
+      createElement(
+        TooltipProvider,
+        null,
+        createElement(ExpressionDetailBody, {
+          expressionUuid: detailData.uuid,
+          currentUserUuid: 'user-1',
+          showTitle: true,
+          onOpenExpression() {},
+          onOpenProblem() {},
+          onRevise() {},
+          ...props,
+        }),
+      ),
     ),
   ))
 }
 
 describe('ExpressionDetailBody tabs, trace panel, and left-right AI chat bubbles', () => {
-  test('renders 3 tabs (正文 / 依据与引用 / AI 对话) with bottom-left quiet edit/delete buttons on content tab', () => {
+  test('renders 3 tabs (正文 / 关联 / AI 对话) with icon-only edit/delete buttons in header metadata row', () => {
     const html = renderDetail(baseDetail)
 
     expect(html).toContain('先炒蛋再下番茄更稳')
@@ -93,16 +98,20 @@ describe('ExpressionDetailBody tabs, trace panel, and left-right AI chat bubbles
     expect(html).toContain('如何稳定炒出浓郁番茄底')
     expect(html).toContain('role="tablist"')
     expect(html).toContain('正文')
-    expect(html).toContain('依据与引用')
+    expect(html).toContain('关联')
+    expect(html).not.toContain('依据与引用')
     expect(html).toContain('AI 对话')
-    expect(html).toContain('编辑')
-    expect(html).toContain('删除')
+    expect(html).toContain('title="编辑观点"')
+    expect(html).toContain('title="删除观点"')
+    expect(html).not.toContain('>编辑<')
+    expect(html).not.toContain('>删除<')
     expect(html).not.toContain('继续对话修改')
     expect(html).not.toContain('模型：gemini-2.5-pro')
 
-    const bodyPos = html.indexOf('蛋先盛出再炒番茄出汁')
-    const editPos = html.indexOf('>编辑<')
-    expect(editPos).toBeGreaterThan(bodyPos)
+    const editPos = html.indexOf('title="编辑观点"')
+    const tablistPos = html.indexOf('role="tablist"')
+    expect(editPos).toBeGreaterThan(-1)
+    expect(editPos).toBeLessThan(tablistPos)
   })
 
   test('omits tab bar when both trace data and AI conversation are empty', () => {
