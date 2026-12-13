@@ -80,14 +80,29 @@ func (r *Repository) profiles(ctx context.Context, users []model.User) ([]app.Pr
 		return nil, err
 	}
 	days := map[string]map[string]bool{}
-	latest := map[string]time.Time{}
 	for _, a := range actions {
 		if days[a.AuthorUUID] == nil {
 			days[a.AuthorUUID] = map[string]bool{}
 		}
 		days[a.AuthorUUID][a.CreatedAt.In(timezone.China).Format("2006-01-02")] = true
-		if value, ok := latest[a.AuthorUUID]; !ok || a.CreatedAt.After(value) {
-			latest[a.AuthorUUID] = a.CreatedAt
+	}
+	var latestExprs []struct {
+		AuthorUUID string    `gorm:"column:author_uuid"`
+		LatestAt   time.Time `gorm:"column:latest_at"`
+	}
+	if err := r.db.WithContext(ctx).
+		Table("expressions AS e").
+		Joins("JOIN graphs g ON g.uuid = e.graph_uuid AND g.deleted_at IS NULL").
+		Where("e.deleted_at IS NULL AND e.author_uuid IN ?", ids).
+		Select("e.author_uuid, MAX(e.created_at) AS latest_at").
+		Group("e.author_uuid").
+		Scan(&latestExprs).Error; err != nil {
+		return nil, err
+	}
+	latest := make(map[string]time.Time, len(latestExprs))
+	for _, row := range latestExprs {
+		if !row.LatestAt.IsZero() {
+			latest[row.AuthorUUID] = row.LatestAt
 		}
 	}
 	var highlights []model.ProfileHighlight

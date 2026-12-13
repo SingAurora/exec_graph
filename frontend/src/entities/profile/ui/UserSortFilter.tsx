@@ -14,10 +14,10 @@ type Props = {
 
 const options = [
   { value: 'citations', label: '最多引用' },
-  { value: 'recent', label: '近期活跃' },
+  { value: 'recent', label: '最近活跃' },
 ]
 
-/** 发现页用户列表的排序下拉选择：支持最多引用或近期活跃排序。 */
+/** 发现页用户列表的排序下拉选择：支持最多引用或最近活跃排序。 */
 export function UserSortFilter({ value, onChange, size = 'standard' }: Props) {
   return (
     <span className="inline-flex shrink-0 items-center gap-1.5 text-xs text-muted">

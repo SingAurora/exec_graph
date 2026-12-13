@@ -46,6 +46,6 @@ describe('sortExpressions and sort dropdowns', () => {
     const renderUser = (value) => renderToStaticMarkup(createElement(UserSortFilter, { value, onChange() {} }))
     expect(renderUser('citations')).toContain('title="用户排序"')
     expect(renderUser('citations')).toContain('最多引用')
-    expect(renderUser('recent')).toContain('近期活跃')
+    expect(renderUser('recent')).toContain('最近活跃')
   })
 })

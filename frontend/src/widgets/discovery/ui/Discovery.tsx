@@ -47,7 +47,7 @@ type Props = {
   remoteFeed?: boolean
 }
 
-/** 发现页：主栏专注跨图表达与开放问题，右侧边栏默认展示近期活跃的图与近期活跃的用户。 */
+/** 发现页：主栏专注跨图观点与开放问题，右侧边栏默认展示参与最多的引文图与最多引用的用户。 */
 export function Discovery({
   actions,
   problems = [],
@@ -173,12 +173,13 @@ export function Discovery({
     return users
       .map((user) => {
         const authored = publicActions.filter((node) => node.authorUuid === user.uuid)
-        const recentTs = authored.reduce((max, node) => Math.max(max, Date.parse(node.createdAt) || 0), Date.parse(user.recentActionAt ?? '') || 0)
+        const authoredExpressions = authored.filter((node) => Boolean(node.expressionMarkdown?.trim()))
+        const recentTs = authoredExpressions.reduce((max, node) => Math.max(max, Date.parse(node.createdAt) || 0), Date.parse(user.recentActionAt ?? '') || 0)
         return {
           ...user,
           recentActionAt: recentTs ? new Date(recentTs).toISOString() : user.recentActionAt,
           citationCount: 0,
-          expressionCount: authored.filter((node) => Boolean(node.expressionMarkdown?.trim())).length,
+          expressionCount: authoredExpressions.length,
           actionCount: authored.length,
           topExpressions: [],
         }

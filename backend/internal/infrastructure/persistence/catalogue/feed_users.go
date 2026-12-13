@@ -59,7 +59,8 @@ func (r *Repository) FeedUsersPage(ctx context.Context, keyword, sort string, of
 
 	expressionSub := `SELECT
 		e.author_uuid AS user_uuid,
-		COUNT(DISTINCT e.uuid) AS expression_count
+		COUNT(DISTINCT e.uuid) AS expression_count,
+		MAX(e.created_at) AS recent_expression_at
 	FROM expressions e
 	JOIN graphs g ON g.uuid = e.graph_uuid AND g.deleted_at IS NULL
 	WHERE e.deleted_at IS NULL
@@ -67,8 +68,7 @@ func (r *Repository) FeedUsersPage(ctx context.Context, keyword, sort string, of
 
 	activitySub := `SELECT
 		a.author_uuid AS user_uuid,
-		COUNT(DISTINCT a.uuid) AS action_count,
-		MAX(a.created_at) AS recent_action_at
+		COUNT(DISTINCT a.uuid) AS action_count
 	FROM actions a
 	WHERE a.deleted_at IS NULL
 	GROUP BY a.author_uuid`
@@ -88,9 +88,9 @@ func (r *Repository) FeedUsersPage(ctx context.Context, keyword, sort string, of
 	}
 	switch sort {
 	case "recent":
-		query = query.Order("COALESCE(a.recent_action_at, u.created_at) DESC, COALESCE(c.citation_count, 0) DESC, COALESCE(e.expression_count, 0) DESC, u.uuid DESC")
+		query = query.Order("COALESCE(e.recent_expression_at, u.created_at) DESC, COALESCE(c.citation_count, 0) DESC, COALESCE(e.expression_count, 0) DESC, u.uuid DESC")
 	default:
-		query = query.Order("COALESCE(c.citation_count, 0) DESC, COALESCE(c.adopt_count, 0) DESC, COALESCE(e.expression_count, 0) DESC, COALESCE(a.recent_action_at, u.created_at) DESC, u.uuid DESC")
+		query = query.Order("COALESCE(c.citation_count, 0) DESC, COALESCE(c.adopt_count, 0) DESC, COALESCE(e.expression_count, 0) DESC, COALESCE(e.recent_expression_at, u.created_at) DESC, u.uuid DESC")
 	}
 
 	var statsRows []feedUserStatsRow
