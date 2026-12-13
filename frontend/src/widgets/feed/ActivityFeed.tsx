@@ -63,11 +63,6 @@ function compareProblemsLocally(a: ProblemView, b: ProblemView, sort: ProblemFee
     if (actDiff !== 0) return actDiff
     return b.uuid.localeCompare(a.uuid)
   }
-  if (sort === 'latest') {
-    const createdDiff = b.createdAt.localeCompare(a.createdAt)
-    if (createdDiff !== 0) return createdDiff
-    return b.uuid.localeCompare(a.uuid)
-  }
   const actDiff = b.lastActivityAt.localeCompare(a.lastActivityAt)
   if (actDiff !== 0) return actDiff
   return b.uuid.localeCompare(a.uuid)

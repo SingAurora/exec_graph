@@ -26,8 +26,8 @@ export type SubmitProblemAnswerInput = {
 }
 
 export const problemKeys = {
-  list: (graphUuid: string, page = 1, keyword = '', sort: ProblemFeedSort = 'recent') => ['problems', 'list', graphUuid, page, keyword.trim(), sort] as const,
-  feed: (keyword = '', sort: ProblemFeedSort = 'recent') => ['feed', 'problems', keyword.trim(), sort] as const,
+  list: (graphUuid: string, page = 1, keyword = '', sort: ProblemFeedSort = 'answers') => ['problems', 'list', graphUuid, page, keyword.trim(), sort] as const,
+  feed: (keyword = '', sort: ProblemFeedSort = 'answers') => ['feed', 'problems', keyword.trim(), sort] as const,
   detail: (problemUuid: string) => ['problems', 'detail', problemUuid] as const,
   answers: (problemUuid: string, page = 1) => ['problems', 'answers', problemUuid, page] as const,
 }

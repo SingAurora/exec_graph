@@ -1,5 +1,5 @@
 /** 发现页跨图问题列表的排序维度。 */
-export type ProblemFeedSort = 'recent' | 'answers' | 'latest'
+export type ProblemFeedSort = 'answers' | 'recent'
 
 export const PROBLEM_TITLE_LIMIT = 64
 export const PROBLEM_RULE_LIMIT = 2048

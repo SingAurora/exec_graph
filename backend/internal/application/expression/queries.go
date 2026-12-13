@@ -169,7 +169,7 @@ func normalizeSort(raw, fallback string) (string, error) {
 		return fallback, nil
 	}
 	switch s {
-	case "latest", "citations", "recent":
+	case "latest", "citations":
 		return s, nil
 	default:
 		return "", fault.New(fault.Invalid, "排序方式不合法")

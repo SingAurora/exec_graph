@@ -153,7 +153,7 @@ export function readProfileGraphs(
   return getAPI('/api/commands/profiles/graph/getList', query, { signal })
 }
 
-export type DiscoveryUserSort = 'citations' | 'recent' | 'latest'
+export type DiscoveryUserSort = 'citations' | 'recent'
 
 /** 发现页用户条目中展示的高被引代表表达。 */
 export type DiscoveryUserTopExpression = {

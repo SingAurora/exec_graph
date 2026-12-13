@@ -68,7 +68,7 @@ export function Discovery({
   const [expressionSort, setExpressionSort] = useState<ExpressionSort>('citations')
   const [problemQuery, setProblemQuery] = useState('')
   const [submittedProblemQuery, setSubmittedProblemQuery] = useState('')
-  const [problemSort, setProblemSort] = useState<ProblemFeedSort>('recent')
+  const [problemSort, setProblemSort] = useState<ProblemFeedSort>('answers')
   const exprEndRef = useRef<HTMLParagraphElement>(null)
 
   const {
@@ -106,7 +106,7 @@ export function Discovery({
     isFetchingNextPage: loadingMoreProblems,
     fetchNextPage: fetchMoreProblems,
   } = useInfiniteQuery({
-    queryKey: problemKeys.feed(remoteFeed ? submittedProblemQuery : '', remoteFeed ? problemSort : 'recent'),
+    queryKey: problemKeys.feed(remoteFeed ? submittedProblemQuery : '', remoteFeed ? problemSort : 'answers'),
     queryFn: ({ pageParam, signal }) => readDiscoveryProblems(pageParam, {
       keyword: submittedProblemQuery || undefined,
       sort: problemSort,
@@ -160,7 +160,6 @@ export function Discovery({
     enriched.sort((a, b) => {
       if (a.rank !== b.rank) return a.rank - b.rank
       if (problemSort === 'answers') return b.item.answerCount - a.item.answerCount || Date.parse(b.item.lastActivityAt) - Date.parse(a.item.lastActivityAt)
-      if (problemSort === 'latest') return Date.parse(b.item.createdAt) - Date.parse(a.item.createdAt)
       return Date.parse(b.item.lastActivityAt) - Date.parse(a.item.lastActivityAt)
     })
     return enriched.map((entry) => entry.item)

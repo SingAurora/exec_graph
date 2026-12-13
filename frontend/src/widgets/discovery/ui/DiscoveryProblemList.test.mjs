@@ -104,10 +104,9 @@ describe('DiscoveryProblemList', () => {
       value,
       onChange() {},
     }))
-    expect(renderSort('recent')).toContain('title="问题排序"')
-    expect(renderSort('recent')).toContain('最近演进')
-    expect(renderSort('answers')).toContain('回答最多')
-    expect(renderSort('latest')).toContain('最新发起')
+    expect(renderSort('answers')).toContain('title="问题排序"')
+    expect(renderSort('answers')).toContain('最多回答')
+    expect(renderSort('recent')).toContain('最新演进')
   })
 
   test('renders Discovery search and sort on a dedicated row with search on the left and sort on the right', () => {

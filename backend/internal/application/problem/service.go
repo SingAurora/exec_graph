@@ -69,9 +69,9 @@ func (s *Service) ListFeed(ctx context.Context, keyword, sort string, page, size
 func normalizeProblemSort(sort string) (string, error) {
 	sort = strings.TrimSpace(sort)
 	if sort == "" {
-		return FeedSortRecent, nil
+		return FeedSortAnswers, nil
 	}
-	if sort != FeedSortRecent && sort != FeedSortAnswers && sort != FeedSortLatest {
+	if sort != FeedSortAnswers && sort != FeedSortRecent {
 		return "", fault.New(fault.Invalid, "问题排序参数不合法")
 	}
 	return sort, nil

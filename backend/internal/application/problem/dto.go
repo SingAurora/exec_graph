@@ -16,12 +16,10 @@ const (
 	// ReviewStatusRejected 表示回答暂不满足问题文字规则。
 	ReviewStatusRejected = "rejected"
 
-	// FeedSortRecent 按最近演进时间排序。
-	FeedSortRecent = "recent"
 	// FeedSortAnswers 按有效回答数量排序。
 	FeedSortAnswers = "answers"
-	// FeedSortLatest 按最新发起时间排序。
-	FeedSortLatest = "latest"
+	// FeedSortRecent 按最新演进时间排序。
+	FeedSortRecent = "recent"
 )
 
 // CreateInput 发起一个行动图下的问题。

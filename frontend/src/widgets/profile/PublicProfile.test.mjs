@@ -272,7 +272,7 @@ describe('PublicProfile', () => {
     )
     expect(problemsHtml).toContain('placeholder="搜索问题标题或规则"')
     expect(problemsHtml).toContain('h-10 w-full px-3')
-    expect(problemsHtml).toContain('最近演进')
+    expect(problemsHtml).toContain('最新演进')
     expect(problemsHtml).toContain('还没有发起过问题')
   })
 
@@ -332,7 +332,7 @@ describe('PublicProfile', () => {
       ),
     )
     expect(html).toContain('找到 28 个问题')
-    expect(html).toContain('回答最多')
+    expect(html).toContain('最多回答')
     expect(html.indexOf('第二条（服务端排第一）')).toBeLessThan(html.indexOf('第一条（服务端排第二）'))
   })
 

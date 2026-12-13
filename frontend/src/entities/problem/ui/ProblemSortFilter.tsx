@@ -13,12 +13,11 @@ type Props = {
 }
 
 const options = [
-  { value: 'recent', label: '最近演进' },
-  { value: 'answers', label: '回答最多' },
-  { value: 'latest', label: '最新发起' },
+  { value: 'answers', label: '最多回答' },
+  { value: 'recent', label: '最新演进' },
 ]
 
-/** 发现页问题列表的排序选择：支持按最近演进、回答数量或最新发起筛选。 */
+/** 问题列表的排序选择：支持按最多回答或最新演进排序。 */
 export function ProblemSortFilter({ value, onChange, size = 'standard' }: Props) {
   return (
     <span className="inline-flex shrink-0 items-center gap-1.5 text-xs text-muted">

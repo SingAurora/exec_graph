@@ -72,8 +72,6 @@ export function RecentGraphsAside({ items, active = true, remote = false, onOpen
       ? items.filter(({ graph }) => graph.title.toLowerCase().includes(lower) || (graph.description ?? '').toLowerCase().includes(lower))
       : [...items]
     if (sort === 'participants') return filtered.sort((a, b) => b.participantCount - a.participantCount || Date.parse(b.lastActionAt ?? '') - Date.parse(a.lastActionAt ?? ''))
-    if (sort === 'created') return filtered.sort((a, b) => Date.parse(b.graph.createdAt ?? '') - Date.parse(a.graph.createdAt ?? ''))
-    if (sort === 'name') return filtered.sort((a, b) => a.graph.title.localeCompare(b.graph.title, 'zh-CN'))
     return filtered.sort((a, b) => Date.parse(b.lastActionAt ?? '') - Date.parse(a.lastActionAt ?? ''))
   }, [remote, useCustomPanel, panelQuery.data?.pages, recentQuery.data?.pages, items, submittedKeyword, sort])
 

@@ -1,6 +1,6 @@
 import { Select } from '../../../shared/ui/select/Select'
 
-export type GraphSort = 'participants' | 'activity' | 'created' | 'name'
+export type GraphSort = 'participants' | 'activity'
 
 const selectHeights = {
   standard: '!h-9',
@@ -16,11 +16,9 @@ type Props = {
 const options = [
   { value: 'participants', label: '参与最多' },
   { value: 'activity', label: '最近活跃' },
-  { value: 'created', label: '最新创建' },
-  { value: 'name', label: '按名称' },
 ]
 
-/** 发现页引文图列表的排序选择：支持按参与人数、最近活跃、最新创建或名称排序。 */
+/** 发现页引文图列表的排序选择：支持按参与人数或最近活跃排序。 */
 export function GraphSortFilter({ value, onChange, size = 'standard' }: Props) {
   return (
     <span className="inline-flex shrink-0 items-center gap-1.5 text-xs text-muted">

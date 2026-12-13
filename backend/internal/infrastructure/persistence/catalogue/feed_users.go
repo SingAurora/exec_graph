@@ -89,8 +89,6 @@ func (r *Repository) FeedUsersPage(ctx context.Context, keyword, sort string, of
 	switch sort {
 	case "recent":
 		query = query.Order("COALESCE(a.recent_action_at, u.created_at) DESC, COALESCE(c.citation_count, 0) DESC, COALESCE(e.expression_count, 0) DESC, u.uuid DESC")
-	case "latest":
-		query = query.Order("u.created_at DESC, u.uuid DESC")
 	default:
 		query = query.Order("COALESCE(c.citation_count, 0) DESC, COALESCE(c.adopt_count, 0) DESC, COALESCE(e.expression_count, 0) DESC, COALESCE(a.recent_action_at, u.created_at) DESC, u.uuid DESC")
 	}

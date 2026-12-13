@@ -178,10 +178,6 @@ func (r *Repository) GraphsPage(ctx context.Context, filter, keyword, order, use
 	switch order {
 	case "participants":
 		query = query.Order(participants + " DESC, " + activity + " DESC, graphs.uuid DESC")
-	case "created":
-		query = query.Order("graphs.created_at DESC, graphs.uuid DESC")
-	case "name":
-		query = query.Order("graphs.title ASC, graphs.uuid ASC")
 	default:
 		query = query.Order(activity + " DESC, graphs.uuid DESC")
 	}

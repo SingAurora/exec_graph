@@ -446,16 +446,18 @@ func TestServiceListFeedSortValidation(t *testing.T) {
 	ctx := context.Background()
 
 	if _, err := svc.ListFeed(ctx, "", "", 1, 20); err != nil {
-		t.Fatalf("empty sort should default to recent, got %v", err)
+		t.Fatalf("empty sort should default to answers, got %v", err)
 	}
-	for _, sort := range []string{FeedSortRecent, FeedSortAnswers, FeedSortLatest} {
+	for _, sort := range []string{FeedSortAnswers, FeedSortRecent} {
 		if _, err := svc.ListFeed(ctx, "番茄面", sort, 1, 20); err != nil {
 			t.Fatalf("expected valid sort %q to pass, got %v", sort, err)
 		}
 	}
-	_, err := svc.ListFeed(ctx, "", "invalid-sort", 1, 20)
-	var fe *fault.Error
-	if !errors.As(err, &fe) || fe.Code != fault.Invalid {
-		t.Fatalf("expected fault.Invalid for invalid sort, got %v", err)
+	for _, invalid := range []string{"latest", "invalid-sort"} {
+		_, err := svc.ListFeed(ctx, "", invalid, 1, 20)
+		var fe *fault.Error
+		if !errors.As(err, &fe) || fe.Code != fault.Invalid {
+			t.Fatalf("expected fault.Invalid for invalid sort %q, got %v", invalid, err)
+		}
 	}
 }

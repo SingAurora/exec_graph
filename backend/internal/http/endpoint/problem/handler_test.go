@@ -68,7 +68,7 @@ func TestHandlerPagedListEndpointsAcceptPageParams(t *testing.T) {
 		},
 		{
 			name:       "profile problems list with keyword, sort and page params",
-			url:        "/api/commands/profiles/problem/getList?userUuid=" + validID + "&keyword=番茄&sort=latest&page=1&pageSize=50",
+			url:        "/api/commands/profiles/problem/getList?userUuid=" + validID + "&keyword=番茄&sort=recent&page=1&pageSize=50",
 			wantStatus: http.StatusOK,
 			wantCode:   0,
 		},

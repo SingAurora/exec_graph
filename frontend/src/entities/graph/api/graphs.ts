@@ -20,7 +20,7 @@ export type GraphListParams = {
   pageSize: number
   filter: 'all' | 'owned' | 'joined'
   keyword: string
-  sort: 'participants' | 'activity' | 'created' | 'name'
+  sort: 'participants' | 'activity'
 }
 
 export type GraphPage = {

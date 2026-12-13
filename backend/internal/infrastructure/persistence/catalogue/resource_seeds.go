@@ -128,33 +128,6 @@ func (r *Repository) ProfileResourceNodeIDs(ctx context.Context, userUUID, resou
 			} else {
 				ordered = ordered.Order("COUNT(DISTINCT r.uuid) DESC, MAX(n.created_at) DESC, n.uuid DESC")
 			}
-		case "recent":
-			citationActSub := `SELECT source_node_uuid AS node_uuid, MAX(created_at) AS active_at
-				FROM action_references
-				WHERE kind = 'citation'
-				GROUP BY source_node_uuid`
-			commentActSub := `SELECT expression_node_uuid AS node_uuid, MAX(created_at) AS active_at
-				FROM expression_comments
-				WHERE deleted_at IS NULL
-				GROUP BY expression_node_uuid`
-			likeActSub := `SELECT expression_node_uuid AS node_uuid, MAX(created_at) AS active_at
-				FROM expression_likes
-				GROUP BY expression_node_uuid`
-			stanceActSub := `SELECT node_uuid, MAX(updated_at) AS active_at
-				FROM expression_stances
-				GROUP BY node_uuid`
-			ordered = ordered.
-				Joins("LEFT JOIN (" + citationActSub + ") r_act ON r_act.node_uuid = n.uuid").
-				Joins("LEFT JOIN (" + commentActSub + ") c_act ON c_act.node_uuid = n.uuid").
-				Joins("LEFT JOIN (" + likeActSub + ") l_act ON l_act.node_uuid = n.uuid").
-				Joins("LEFT JOIN (" + stanceActSub + ") st_act ON st_act.node_uuid = n.uuid")
-			activeExpr := "MAX(GREATEST(n.created_at, v.created_at, COALESCE(r_act.active_at, n.created_at), COALESCE(c_act.active_at, n.created_at), COALESCE(l_act.active_at, n.created_at), COALESCE(st_act.active_at, n.created_at))) DESC, MAX(n.created_at) DESC, n.uuid DESC"
-			if len(terms) > 0 {
-				firstLike := "%" + escapeLike(terms[0]) + "%"
-				ordered = ordered.Order(gorm.Expr("MAX(CASE WHEN n.expression_title LIKE ? THEN 0 ELSE 1 END) ASC, "+activeExpr, firstLike))
-			} else {
-				ordered = ordered.Order(activeExpr)
-			}
 		default:
 			if len(terms) > 0 {
 				firstLike := "%" + escapeLike(terms[0]) + "%"

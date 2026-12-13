@@ -92,7 +92,7 @@ func TestFeedForwardsSortAndOrdersItems(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if repo.gotFeedKind != "expressions" || repo.gotFeedKeyword != "番茄 出沙" || repo.gotFeedSort != "recent" {
+	if repo.gotFeedKind != "expressions" || repo.gotFeedKeyword != "番茄 出沙" || repo.gotFeedSort != "citations" {
 		t.Fatalf("unexpected repo args: kind=%q keyword=%q sort=%q", repo.gotFeedKind, repo.gotFeedKeyword, repo.gotFeedSort)
 	}
 	if len(out.Items) != 2 || out.Items[0].ID != "n-high" || out.Items[1].ID != "n-low" {
@@ -113,12 +113,14 @@ func TestFeedForwardsSortAndOrdersItems(t *testing.T) {
 		t.Fatalf("expected sort=latest, got %q", repo.gotFeedSort)
 	}
 
-	if _, err := svc.Feed(context.Background(), "expressions", "", "bogus", 1, 20); err == nil {
-		t.Fatal("expected fault.Invalid for invalid sort")
-	} else {
-		var appErr *fault.Error
-		if !errors.As(err, &appErr) || appErr.Code != fault.Invalid {
-			t.Fatalf("expected fault.Invalid, got %v", err)
+	for _, invalid := range []string{"recent", "bogus"} {
+		if _, err := svc.Feed(context.Background(), "expressions", "", invalid, 1, 20); err == nil {
+			t.Fatalf("expected fault.Invalid for invalid sort %q", invalid)
+		} else {
+			var appErr *fault.Error
+			if !errors.As(err, &appErr) || appErr.Code != fault.Invalid {
+				t.Fatalf("expected fault.Invalid for %q, got %v", invalid, err)
+			}
 		}
 	}
 }
@@ -156,11 +158,13 @@ func TestFeedUserPageValidatesSortAndTrimsKeyword(t *testing.T) {
 		t.Fatalf("unexpected output: sort=%q out=%+v", repo.gotUserSort, out)
 	}
 
-	if _, err := svc.FeedUserPage(context.Background(), "", "latest", 1, 20); err != nil {
-		t.Fatalf("unexpected error for latest sort: %v", err)
-	}
-	if repo.gotUserSort != "latest" {
-		t.Fatalf("expected sort=latest, got %q", repo.gotUserSort)
+	if _, err := svc.FeedUserPage(context.Background(), "", "latest", 1, 20); err == nil {
+		t.Fatal("expected fault.Invalid for removed latest sort")
+	} else {
+		var appErr *fault.Error
+		if !errors.As(err, &appErr) || appErr.Code != fault.Invalid {
+			t.Fatalf("expected fault.Invalid, got %v", err)
+		}
 	}
 }
 

@@ -208,8 +208,6 @@ func (r *Repository) queryExpressionPage(ctx context.Context, base *gorm.DB, key
 	switch sort {
 	case "citations":
 		query = query.Order("(SELECT COUNT(*) FROM expression_citations AS ec INNER JOIN expressions AS te ON te.uuid = ec.target_expression_uuid AND te.deleted_at IS NULL WHERE ec.source_expression_uuid = e.uuid) DESC, e.created_at DESC, e.id DESC")
-	case "recent":
-		query = query.Order("COALESCE((SELECT MAX(ec.created_at) FROM expression_citations AS ec INNER JOIN expressions AS te ON te.uuid = ec.target_expression_uuid AND te.deleted_at IS NULL WHERE ec.source_expression_uuid = e.uuid), e.updated_at, e.created_at) DESC, e.id DESC")
 	default:
 		query = query.Order("e.created_at DESC, e.id DESC")
 	}

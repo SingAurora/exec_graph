@@ -133,14 +133,12 @@ func applyProblemOrder(query *gorm.DB, prefix, sort string) *gorm.DB {
 	switch sort {
 	case app.FeedSortAnswers:
 		return query.Order(prefix + "answer_count DESC, " + prefix + "last_activity_at DESC, " + prefix + "id DESC")
-	case app.FeedSortLatest:
-		return query.Order(prefix + "created_at DESC, " + prefix + "id DESC")
 	default:
 		return query.Order(prefix + "last_activity_at DESC, " + prefix + "id DESC")
 	}
 }
 
-// ListFeed 跨公开行动图分页读取发现页问题列表，支持多词关键词检索和最近演进/回答数/最新发起排序。
+// ListFeed 跨公开引文图分页读取发现页问题列表，支持多词关键词检索和最多回答/最新演进排序。
 func (r *Repository) ListFeed(ctx context.Context, keyword, sort string, page, size int) (app.ProblemPage, error) {
 	db := r.db.WithContext(ctx)
 	base := db.Table("graph_problems AS p").
@@ -171,8 +169,6 @@ func (r *Repository) ListFeed(ctx context.Context, keyword, sort string, page, s
 	switch sort {
 	case app.FeedSortAnswers:
 		query = query.Order("p.answer_count DESC, p.last_activity_at DESC, p.id DESC")
-	case app.FeedSortLatest:
-		query = query.Order("p.created_at DESC, p.id DESC")
 	default:
 		query = query.Order("p.last_activity_at DESC, p.id DESC")
 	}
