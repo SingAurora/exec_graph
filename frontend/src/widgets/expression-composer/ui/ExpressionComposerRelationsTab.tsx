@@ -66,18 +66,18 @@ export function ExpressionComposerRelationsTab({
               暂未关联行动依据，点击右上角「选择行动」从个人行动库中挑选。
             </p>
           ) : (
-            <div className="grid gap-2.5">
+            <div className="flex min-w-0 flex-col gap-2.5">
               {selectedActions.map((act) => {
                 const summary = getMarkdownSummary(act.markdown)
                 return (
                   <div
                     key={act.uuid}
                     data-selected-action={act.uuid}
-                    className="flex items-start gap-3 rounded-xl border border-line/80 bg-surface px-4 py-3"
+                    className="flex min-w-0 items-start gap-3 overflow-hidden rounded-xl border border-line/80 bg-surface px-4 py-3"
                   >
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-start justify-between gap-3">
-                        <span className="min-w-0 truncate text-sm font-medium leading-6 text-ink">
+                      <div className="flex min-w-0 items-start justify-between gap-3">
+                        <span className="min-w-0 flex-1 truncate text-sm font-medium leading-6 text-ink">
                           {act.title || summary.slice(0, 32) || '行动记录'}
                         </span>
                         <time
@@ -132,18 +132,18 @@ export function ExpressionComposerRelationsTab({
               暂未引用观点，点击右上角「选择观点」从本引文图中挑选。
             </p>
           ) : (
-            <div className="grid gap-2.5">
+            <div className="flex min-w-0 flex-col gap-2.5">
               {selectedCitations.map((item) => (
                 <div
                   key={item.sourceExpressionUuid}
                   data-selected-citation={item.sourceExpressionUuid}
                   data-self-citation-locked={item.isSelf ? 'true' : undefined}
-                  className="rounded-xl border border-line/80 bg-surface"
+                  className="min-w-0 overflow-hidden rounded-xl border border-line/80 bg-surface"
                 >
-                  <div className="flex items-start gap-3 px-4 py-3">
+                  <div className="flex min-w-0 items-start gap-3 px-4 py-3">
                     <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="min-w-0 truncate text-sm font-medium leading-6 text-ink">
+                      <div className="flex min-w-0 items-center justify-between gap-2">
+                        <span className="min-w-0 flex-1 truncate text-sm font-medium leading-6 text-ink">
                           {item.sourceTitle || '观点'}
                         </span>
                         {(item.isSelf || item.sourceAuthorName) && (

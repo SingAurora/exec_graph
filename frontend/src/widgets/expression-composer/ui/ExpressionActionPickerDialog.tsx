@@ -75,9 +75,9 @@ export function ExpressionActionPickerDialog({
       onOpenChange={onOpenChange}
       title="选择行动依据"
       description="从个人行动库中搜索并勾选作为观点依据的行动记录。"
-      className="max-w-[600px]"
+      className="w-[min(calc(100%-32px),640px)]"
     >
-      <div className="mt-4 flex flex-col gap-3.5" data-action-picker-dialog>
+      <div className="mt-4 flex min-w-0 flex-col gap-3.5" data-action-picker-dialog>
         {/* 服务端搜索输入框 */}
         <div className="flex items-center gap-2 rounded-lg border border-line bg-paper px-3 py-2 transition-colors focus-within:border-signal">
           <Search size={15} className="shrink-0 text-muted" />
@@ -104,7 +104,7 @@ export function ExpressionActionPickerDialog({
         </div>
 
         {/* 候选列表区 */}
-        <div className="max-h-[min(50vh,380px)] min-h-[200px] overflow-y-auto overscroll-contain pr-1 thin-scroll">
+        <div className="max-h-[min(50vh,380px)] min-h-[200px] overflow-x-hidden overflow-y-auto overscroll-contain pr-1 thin-scroll">
           {query.isPending ? (
             <div className="py-2">
               <ListSkeleton rows={4} compact />
@@ -123,7 +123,7 @@ export function ExpressionActionPickerDialog({
               {debouncedKeyword ? `未找到与「${debouncedKeyword}」相关的行动记录` : '你的行动库暂无记录'}
             </div>
           ) : (
-            <div className="grid gap-2">
+            <div className="flex min-w-0 flex-col gap-2">
               {items.map((act) => {
                 const checked = selectedIds.has(act.uuid)
                 const summary = getMarkdownSummary(act.markdown)
@@ -138,14 +138,14 @@ export function ExpressionActionPickerDialog({
                       markdown: act.markdown,
                       createdAt: act.createdAt,
                     })}
-                    className={`flex w-full cursor-pointer items-start gap-3 rounded-xl border px-3.5 py-2.5 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal ${checked ? 'border-signal/50 bg-signal-soft/45' : 'border-line/80 bg-paper hover:border-signal/30'}`}
+                    className={`flex w-full min-w-0 cursor-pointer items-start gap-3 overflow-hidden rounded-xl border px-3.5 py-2.5 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal ${checked ? 'border-signal/50 bg-signal-soft/45' : 'border-line/80 bg-paper hover:border-signal/30'}`}
                   >
                     <span className={`mt-0.5 grid size-4 shrink-0 place-items-center rounded border transition-colors ${checked ? 'border-signal bg-signal text-white' : 'border-line bg-surface'}`}>
                       {checked && <Check size={11} strokeWidth={2.6} />}
                     </span>
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-start justify-between gap-2">
-                        <span className="min-w-0 truncate text-sm font-medium leading-5 text-ink">
+                      <div className="flex min-w-0 items-center justify-between gap-2">
+                        <span className="min-w-0 flex-1 truncate text-sm font-medium leading-5 text-ink">
                           {act.title || summary.slice(0, 32) || '行动记录'}
                         </span>
                         <time
@@ -157,7 +157,7 @@ export function ExpressionActionPickerDialog({
                         </time>
                       </div>
                       {summary && (
-                        <p className="mt-1 line-clamp-2 text-xs leading-5 text-muted">{summary}</p>
+                        <p className="mt-1 line-clamp-2 break-words text-xs leading-5 text-muted">{summary}</p>
                       )}
                     </div>
                   </button>
