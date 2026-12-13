@@ -325,6 +325,7 @@ export function GraphDetail({
 
   const isAuthenticated = Boolean(currentUserUuid)
   const inDetailMode = Boolean(readingExprUuid || selectedCitation || readingProblemUuid)
+  const backToListLabel = activeTab === 'problems' ? '返回问题列表' : activeTab === 'expressions' ? '返回观点列表' : '返回列表'
 
   return (
     <section className="flex h-full min-h-0 flex-col overflow-y-clip max-[1000px]:h-auto max-[1000px]:overflow-visible">
@@ -352,6 +353,19 @@ export function GraphDetail({
         <div className="flex min-h-[380px] flex-col overflow-hidden rounded-xl border border-line/80 bg-surface lg:min-h-0 [&>.action-graph-panel]:border-r-0">
           {networkQuery.isLoading ? (
             <div className="p-4"><ListSkeleton rows={4} compact /></div>
+          ) : networkQuery.isError ? (
+            <div className="grid flex-1 place-items-center p-6 text-center">
+              <EmptyState
+                compact
+                title="引文网络加载失败"
+                description={networkQuery.error instanceof Error ? networkQuery.error.message : '请检查网络后重试'}
+                action={(
+                  <button type="button" className="quiet-button mt-1 text-xs" onClick={() => { void networkQuery.refetch() }}>
+                    重新加载
+                  </button>
+                )}
+              />
+            </div>
           ) : networkGraph.actions.length === 0 ? (
             <div className="grid flex-1 place-items-center p-6 text-center">
               <EmptyState
@@ -397,87 +411,74 @@ export function GraphDetail({
         >
           {inDetailMode ? (
             <div className="flex min-h-0 flex-1 flex-col overflow-y-clip">
-              {readingExprUuid && (
-                <>
-                  <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line/70 pb-3">
-                    <button type="button" className="text-button text-xs" onClick={closeDetailToList}>
-                      <ArrowLeft size={14} />
-                      返回列表
-                    </button>
-                    <button
-                      type="button"
-                      className="text-button text-xs"
-                      title="在左侧节点图中居中定位这条观点"
-                      onClick={() => setLocateRequest((value) => value + 1)}
-                    >
-                      <LocateFixed size={14} />
-                      定位节点
-                    </button>
-                  </div>
-                  <div ref={rightScrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain list-scroll pt-4 pb-6 max-[960px]:mr-0 max-[960px]:pr-0">
-                    <ExpressionDetailBody
-                      key={readingExprUuid}
-                      expressionUuid={readingExprUuid}
-                      currentUserUuid={currentUserUuid}
-                      showTitle
-                      onAfterDelete={closeDetailToList}
-                      onOpenExpression={openExpressionDetail}
-                      onOpenProblem={openProblemDetail}
-                      onRevise={(detail) => {
-                        onComposeExpression?.(detail.uuid)
-                      }}
-                    />
-                  </div>
-                </>
-              )}
-              {selectedCitation && !readingExprUuid && (
-                <div ref={rightScrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain list-scroll pb-6 max-[960px]:mr-0 max-[960px]:pr-0">
+              <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line/70 pb-3" data-graph-detail-bar>
+                <button type="button" className="text-button text-xs" onClick={closeDetailToList}>
+                  <ArrowLeft size={14} />
+                  {backToListLabel}
+                </button>
+                {readingExprUuid && (
+                  <button
+                    type="button"
+                    className="text-button text-xs"
+                    title="在左侧节点图中居中定位这条观点"
+                    onClick={() => setLocateRequest((value) => value + 1)}
+                  >
+                    <LocateFixed size={14} />
+                    定位节点
+                  </button>
+                )}
+              </div>
+              <div ref={rightScrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain list-scroll pt-4 pb-6 max-[960px]:mr-0 max-[960px]:pr-0">
+                {readingExprUuid && (
+                  <ExpressionDetailBody
+                    key={readingExprUuid}
+                    expressionUuid={readingExprUuid}
+                    currentUserUuid={currentUserUuid}
+                    showTitle
+                    onAfterDelete={closeDetailToList}
+                    onOpenExpression={openExpressionDetail}
+                    onOpenProblem={openProblemDetail}
+                    onRevise={(detail) => {
+                      onComposeExpression?.(detail.uuid)
+                    }}
+                  />
+                )}
+                {selectedCitation && !readingExprUuid && (
                   <GraphCitationEdgePane
                     citation={selectedCitation}
-                    onBack={closeDetailToList}
                     onOpenExpression={openExpressionDetail}
                   />
-                </div>
-              )}
-              {readingProblemUuid && !readingExprUuid && !selectedCitation && (
-                <>
-                  <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line/70 pb-3">
-                    <button type="button" className="text-button text-xs" onClick={closeDetailToList}>
-                      <ArrowLeft size={14} />
-                      返回列表
-                    </button>
-                  </div>
-                  <div ref={rightScrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain list-scroll pt-4 pb-6 max-[960px]:mr-0 max-[960px]:pr-0">
-                    <ProblemDetail
-                      key={readingProblemUuid}
-                      embedded
-                      graph={graph}
-                      problemUuid={readingProblemUuid}
-                      submitNodeUuid={problemMeta?.submitNodeUuid}
-                      throughUpdateUuid={problemMeta?.throughUpdateUuid}
-                      actions={actions}
-                      users={users}
-                      currentUserUuid={currentUserUuid}
-                      following={followingProblemUuids.includes(readingProblemUuid)}
-                      onSetProblemFollow={onSetProblemFollow
-                        ? (next) => onSetProblemFollow(readingProblemUuid, next)
-                        : undefined}
-                      onOpenNode={(nodeUuid) => openExpressionDetail(nodeUuid)}
-                      onStartNewActionForProblem={(targetProblemUuid, parentUuid) => {
-                        onStartNewActionForProblem?.(targetProblemUuid, parentUuid)
-                      }}
-                      onEditExpressionForProblem={(targetProblemUuid, node) => {
-                        onEditExpressionForProblem?.(targetProblemUuid, node)
-                      }}
-                      onConsumeSubmitNode={() => {
-                        setProblemMeta((curr) => (curr ? { ...curr, submitNodeUuid: undefined } : null))
-                        onConsumeProblemSubmitNode?.(readingProblemUuid)
-                      }}
-                      onRequireLogin={onRequireLogin}
-                    />
-                  </div>
-                </>
-              )}
+                )}
+                {readingProblemUuid && !readingExprUuid && !selectedCitation && (
+                  <ProblemDetail
+                    key={readingProblemUuid}
+                    embedded
+                    graph={graph}
+                    problemUuid={readingProblemUuid}
+                    submitNodeUuid={problemMeta?.submitNodeUuid}
+                    throughUpdateUuid={problemMeta?.throughUpdateUuid}
+                    actions={actions}
+                    users={users}
+                    currentUserUuid={currentUserUuid}
+                    following={followingProblemUuids.includes(readingProblemUuid)}
+                    onSetProblemFollow={onSetProblemFollow
+                      ? (next) => onSetProblemFollow(readingProblemUuid, next)
+                      : undefined}
+                    onOpenNode={(nodeUuid) => openExpressionDetail(nodeUuid)}
+                    onStartNewActionForProblem={(targetProblemUuid, parentUuid) => {
+                      onStartNewActionForProblem?.(targetProblemUuid, parentUuid)
+                    }}
+                    onEditExpressionForProblem={(targetProblemUuid, node) => {
+                      onEditExpressionForProblem?.(targetProblemUuid, node)
+                    }}
+                    onConsumeSubmitNode={() => {
+                      setProblemMeta((curr) => (curr ? { ...curr, submitNodeUuid: undefined } : null))
+                      onConsumeProblemSubmitNode?.(readingProblemUuid)
+                    }}
+                    onRequireLogin={onRequireLogin}
+                  />
+                )}
+              </div>
             </div>
           ) : (
             <TabsRoot
@@ -502,28 +503,28 @@ export function GraphDetail({
                       )}
                     </TabsList>
                   </div>
-                  {isAuthenticated && (
-                    <div className="flex shrink-0 items-center gap-2">
-                      <button
-                        type="button"
-                        title="结合个人行动依据与本引文图他人引用，与固定 AI 对话生成新观点"
-                        onClick={openWriteExpression}
-                        className="pill-action-button"
-                      >
-                        <PenLine size={13} />
-                        写观点
-                      </button>
-                      <button
-                        ref={createProblemButtonRef}
-                        type="button"
-                        title="在这张引文图下发起新问题"
-                        onClick={openCreateProblem}
-                        className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1.5 text-xs font-medium text-ink transition hover:border-signal/45 hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
-                      >
-                        <Plus size={14} />
-                        发起问题
-                      </button>
-                    </div>
+                  {isAuthenticated && activeTab === 'expressions' && (
+                    <button
+                      type="button"
+                      title="结合个人行动依据与本引文图他人引用，与固定 AI 对话生成新观点"
+                      onClick={openWriteExpression}
+                      className="pill-action-button"
+                    >
+                      <PenLine size={13} />
+                      写观点
+                    </button>
+                  )}
+                  {isAuthenticated && activeTab === 'problems' && (
+                    <button
+                      ref={createProblemButtonRef}
+                      type="button"
+                      title="在这张引文图下发起新问题"
+                      onClick={openCreateProblem}
+                      className="pill-action-button"
+                    >
+                      <Plus size={14} />
+                      发起问题
+                    </button>
                   )}
                 </div>
 
@@ -567,11 +568,22 @@ export function GraphDetail({
 
               <div ref={rightScrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain list-scroll pb-6 max-[960px]:mr-0 max-[960px]:pr-0">
                 <TabsContent value="expressions" keepMounted>
-                  {tabSearch.submitted.expressions && !expressionsQuery.isLoading && (
+                  {tabSearch.submitted.expressions && !expressionsQuery.isLoading && !expressionsQuery.isError && (
                     <p className="pb-2 text-xs leading-5 text-muted">找到 {expressionTotal} 条观点</p>
                   )}
                   {expressionsQuery.isLoading ? (
                     <div className="pt-4"><ListSkeleton rows={3} /></div>
+                  ) : expressionsQuery.isError ? (
+                    <EmptyState
+                      compact
+                      title="观点列表加载失败"
+                      description={expressionsQuery.error instanceof Error ? expressionsQuery.error.message : '请检查网络后重试'}
+                      action={(
+                        <button type="button" className="quiet-button mt-1 text-xs" onClick={() => { void expressionsQuery.refetch() }}>
+                          重新加载
+                        </button>
+                      )}
+                    />
                   ) : expressionItems.length === 0 ? (
                     tabSearch.submitted.expressions ? (
                       <EmptyState compact title="没有找到匹配的观点" description="换个关键词试试" />

@@ -1,10 +1,9 @@
-import { ArrowLeft, Link2 } from 'lucide-react'
+import { Link2 } from 'lucide-react'
 import type { ExpressionCitationStance, ExpressionCitationView } from '../../../entities/expression/model/types'
 import { formatFullPublicationTime, formatPublicationTime } from '../../../shared/lib/date'
 
 type Props = {
   citation: ExpressionCitationView
-  onBack: () => void
   onOpenExpression: (expressionUuid: string) => void
 }
 
@@ -14,34 +13,29 @@ const stanceMeta: Record<ExpressionCitationStance, { label: string; cls: string 
   reject: { label: '反对', cls: 'border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300' },
 }
 
-/** 图详情右栏的引文边详情：展示双方表达、立场与具体观点，并可直达任一端表达全文。 */
-export function GraphCitationEdgePane({ citation, onBack, onOpenExpression }: Props) {
+/** 图详情右栏的引文边详情：展示双方观点、立场与引用理由，并可直达任一端观点全文。 */
+export function GraphCitationEdgePane({ citation, onOpenExpression }: Props) {
   const badge = stanceMeta[citation.stance] ?? stanceMeta.adopt
   return (
-    <div className="grid gap-5 py-1">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line/70 pb-3">
-        <button type="button" className="text-button text-xs" onClick={onBack}>
-          <ArrowLeft size={14} />
-          返回列表
-        </button>
-        <div className="flex items-center gap-2 text-xs text-muted">
+    <div className="grid gap-5">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
+        <div className="flex items-center gap-1.5">
+          <Link2 size={13} className="shrink-0" />
+          <span>
+            <strong className="font-medium text-ink">{citation.targetAuthor?.name || '作者'}</strong>
+            {' 引用了 '}
+            <strong className="font-medium text-ink">{citation.sourceAuthor?.name || '他人'}</strong>
+            {' 的观点'}
+          </span>
+        </div>
+        <div className="flex items-center gap-2">
           <span className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${badge.cls}`}>
             立场：{badge.label}
           </span>
-          <time dateTime={citation.createdAt} title={formatFullPublicationTime(citation.createdAt)}>
+          <time className="tabular-nums" dateTime={citation.createdAt} title={formatFullPublicationTime(citation.createdAt)}>
             {formatPublicationTime(citation.createdAt)}
           </time>
         </div>
-      </div>
-
-      <div className="flex items-center gap-1.5 text-xs text-muted">
-        <Link2 size={13} className="shrink-0" />
-        <span>
-          <strong className="font-medium text-ink">{citation.targetAuthor?.name || '作者'}</strong>
-          {' 引用了 '}
-          <strong className="font-medium text-ink">{citation.sourceAuthor?.name || '他人'}</strong>
-          {' 的观点'}
-        </span>
       </div>
 
       {citation.opinion && (
