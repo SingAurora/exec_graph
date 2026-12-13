@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronUp, Footprints, Link2, MessageSquareText, Sparkles, Target, Trash2 } from 'lucide-react'
+import { ArrowUpRight, Sparkles, Target, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -6,14 +6,17 @@ import {
   expressionKeys,
   readExpressionDetail,
 } from '../../../entities/expression/api/expressions'
-import type { ExpressionCitationStance, ExpressionDetailView } from '../../../entities/expression/model/types'
+import type { ExpressionDetailView } from '../../../entities/expression/model/types'
 import { GraphContextLink } from '../../../entities/graph/ui/GraphContextLink'
 import { ProfilePreview } from '../../../entities/profile/ui/ProfilePreview'
 import { formatFullPublicationTime, formatPublicationTime } from '../../../shared/lib/date'
 import { Avatar } from '../../../shared/ui/Avatar'
+import { Dialog } from '../../../shared/ui/dialog/Dialog'
+import { EmptyState } from '../../../shared/ui/empty-state/EmptyState'
 import { ListSkeleton } from '../../../shared/ui/ListSkeleton'
 import { MarkdownContent } from '../../../shared/ui/MarkdownContent'
 import { useToast } from '../../../shared/ui/toast/useToast'
+import { ExpressionTraceSection } from './ExpressionTraceSection'
 
 type Props = {
   expressionUuid: string
@@ -27,15 +30,7 @@ type Props = {
   onNavigateAway?: () => void
 }
 
-type ExtraTab = 'evidence' | 'citations' | 'conversation' | 'citedBy'
-
-const stanceStyle: Record<ExpressionCitationStance, { label: string; cls: string }> = {
-  adopt: { label: '认可', cls: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' },
-  doubt: { label: '质疑', cls: 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300' },
-  reject: { label: '反对', cls: 'border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300' },
-}
-
-/** 表达详情主体：首屏展示最终观点文本，依据行动、引用表达、被引用与 AI 推理对话收纳为次级按需展开区。 */
+/** 观点详情主体：聚焦阅读正文，将回应问题做成轻量语境条、行动/引用/AI 对话收纳为按需溯源区。 */
 export function ExpressionDetailBody({
   expressionUuid,
   currentUserUuid,
@@ -49,7 +44,7 @@ export function ExpressionDetailBody({
 }: Props) {
   const queryClient = useQueryClient()
   const { showToast } = useToast()
-  const [expandedTab, setExpandedTab] = useState<ExtraTab | null>(null)
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false)
 
   const detail = useQuery({
     queryKey: expressionKeys.detail(expressionUuid),
@@ -62,6 +57,7 @@ export function ExpressionDetailBody({
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: expressionKeys.all })
       void queryClient.invalidateQueries({ queryKey: ['profiles'] })
+      setConfirmDeleteOpen(false)
       showToast({ message: '观点已删除' })
       onAfterDelete?.()
     },
@@ -72,18 +68,28 @@ export function ExpressionDetailBody({
 
   if (detail.isLoading) {
     return (
-      <div className="pt-4"><ListSkeleton rows={4} /></div>
+      <div className="pt-2"><ListSkeleton rows={4} /></div>
     )
   }
 
   const data = detail.data
   if (detail.isError || !data) {
     return (
-      <p className="pt-4 text-sm text-coral">{detail.error instanceof Error ? detail.error.message : '无法加载观点详情'}</p>
+      <EmptyState
+        compact
+        title="无法加载观点详情"
+        description={detail.error instanceof Error ? detail.error.message : '请检查网络后重试'}
+        action={(
+          <button type="button" className="quiet-button mt-1 text-xs" onClick={() => { void detail.refetch() }}>
+            重新加载
+          </button>
+        )}
+      />
     )
   }
 
   const isAuthor = Boolean(currentUserUuid && data.authorUuid === currentUserUuid)
+  const authorName = data.author?.name ?? data.authorUuid
   const profileHint = data.author ? {
     uuid: data.author.uuid,
     name: data.author.name,
@@ -94,237 +100,132 @@ export function ExpressionDetailBody({
     activeDays: 0,
   } : undefined
 
-  const toggleTab = (next: ExtraTab) => {
-    setExpandedTab((curr) => (curr === next ? null : next))
-  }
-
   return (
-    <div className="grid gap-5">
-      {showTitle && (
-        <h2 className="text-xl font-semibold leading-[1.45] tracking-[-.02em] wrap-break-word text-ink">
-          {data.title || '观点全文'}
-        </h2>
-      )}
-
-      {/* 元信息栏 */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line/70 pb-3 text-xs text-muted">
-        <div className="flex flex-wrap items-center gap-3">
-          <ProfilePreview profile={profileHint} userUuid={data.authorUuid} className="inline-flex items-center gap-2 text-ink hover:text-signal">
-            <Avatar profile={profileHint} label={(data.author?.name ?? data.authorUuid).slice(0, 1)} size="compact" shape="circle" />
-            <strong className="text-sm font-medium">{data.author?.name ?? data.authorUuid}</strong>
-          </ProfilePreview>
-          <time dateTime={data.createdAt} title={formatFullPublicationTime(data.createdAt)}>
-            {formatPublicationTime(data.createdAt)}
-          </time>
-          {onOpenGraph && (
-            <GraphContextLink id={data.graphUuid} title={data.graphTitle} onOpen={(gid) => { onNavigateAway?.(); onOpenGraph(gid) }} />
-          )}
-          {data.model && <span className="rounded bg-soft px-1.5 py-0.5 text-[11px] text-muted">模型：{data.model}</span>}
-        </div>
-        {isAuthor && (
-          <div className="flex items-center gap-2">
-            {onRevise && (
-              <button
-                type="button"
-                onClick={() => onRevise(data)}
-                className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-signal/35 bg-signal-soft px-2.5 py-1 text-xs font-medium text-signal transition hover:bg-signal hover:text-white"
-              >
-                <Sparkles size={13} />
-                继续对话修改
-              </button>
-            )}
-            <button
-              type="button"
-              disabled={deleteMutation.isPending}
-              onClick={() => {
-                if (window.confirm('确认删除这条观点？')) deleteMutation.mutate(data.uuid)
-              }}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-line px-2 py-1 text-xs text-muted transition hover:border-coral/40 hover:text-coral"
-            >
-              <Trash2 size={12} />
-              删除
-            </button>
-          </div>
+    <article className="grid gap-6 pb-4">
+      <header className="grid gap-3.5 border-b border-line/70 pb-4">
+        {showTitle && (
+          <h1 className="text-[22px] font-semibold leading-[1.45] tracking-[-.02em] wrap-break-word text-ink">
+            {data.title || '无标题观点'}
+          </h1>
         )}
-      </div>
 
-      {data.problem && (
-        <div className="-mt-2 flex items-center text-xs">
-          {onOpenProblem ? (
+        {data.problem && (
+          onOpenProblem ? (
             <button
               type="button"
               onClick={() => onOpenProblem(data.problem!.uuid)}
-              className="inline-flex cursor-pointer items-center gap-1.5 border-0 bg-transparent p-0 font-medium text-signal hover:underline"
+              className="group flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg border border-line/75 bg-soft/55 px-3 py-2 text-left text-xs transition hover:border-signal/40 hover:bg-signal-soft/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
             >
-              <Target size={13} className="shrink-0" />
-              <span>{data.problem.title}</span>
+              <span className="flex min-w-0 items-center gap-1.5">
+                <Target size={13} className="shrink-0 text-signal" />
+                <span className="shrink-0 text-muted">回应问题 ·</span>
+                <span className="min-w-0 truncate font-medium text-ink transition-colors group-hover:text-signal">
+                  {data.problem.title}
+                </span>
+              </span>
+              <ArrowUpRight size={13} className="shrink-0 text-muted transition-colors group-hover:text-signal" />
             </button>
           ) : (
             <a
               href={`#graph?${new URLSearchParams({ graphUuid: data.graphUuid, problemUuid: data.problem.uuid }).toString()}`}
               onClick={onNavigateAway}
-              className="inline-flex items-center gap-1.5 font-medium text-signal hover:underline"
+              className="group flex w-full items-center justify-between gap-2 rounded-lg border border-line/75 bg-soft/55 px-3 py-2 text-left text-xs transition hover:border-signal/40 hover:bg-signal-soft/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
             >
-              <Target size={13} className="shrink-0" />
-              <span>{data.problem.title}</span>
+              <span className="flex min-w-0 items-center gap-1.5">
+                <Target size={13} className="shrink-0 text-signal" />
+                <span className="shrink-0 text-muted">回应问题 ·</span>
+                <span className="min-w-0 truncate font-medium text-ink transition-colors group-hover:text-signal">
+                  {data.problem.title}
+                </span>
+              </span>
+              <ArrowUpRight size={13} className="shrink-0 text-muted transition-colors group-hover:text-signal" />
             </a>
+          )
+        )}
+
+        <div className="flex flex-wrap items-center justify-between gap-3 text-xs leading-5 text-muted">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <ProfilePreview
+              profile={profileHint}
+              userUuid={data.authorUuid}
+              className="inline-flex items-center gap-2 rounded-sm text-ink transition-colors hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+            >
+              <Avatar profile={profileHint} label={authorName.slice(0, 1)} size="compact" shape="circle" />
+              <span className="text-sm font-medium">{authorName}</span>
+            </ProfilePreview>
+            <time className="tabular-nums" dateTime={data.createdAt} title={formatFullPublicationTime(data.createdAt)}>
+              发布于 {formatPublicationTime(data.createdAt)}
+            </time>
+            {onOpenGraph && (
+              <GraphContextLink id={data.graphUuid} title={data.graphTitle} onOpen={(gid) => { onNavigateAway?.(); onOpenGraph(gid) }} />
+            )}
+          </div>
+
+          {isAuthor && (
+            <div className="flex items-center gap-2">
+              {onRevise && (
+                <button
+                  type="button"
+                  onClick={() => onRevise(data)}
+                  className="quiet-button !h-8 !px-3 text-xs"
+                >
+                  <Sparkles size={13} className="text-signal" />
+                  继续对话修改
+                </button>
+              )}
+              <button
+                type="button"
+                disabled={deleteMutation.isPending}
+                onClick={() => setConfirmDeleteOpen(true)}
+                className="quiet-button !h-8 !px-3 text-xs text-muted hover:border-coral/40 hover:bg-coral/8 hover:text-coral"
+              >
+                <Trash2 size={13} />
+                删除
+              </button>
+            </div>
           )}
         </div>
-      )}
+      </header>
 
-      {/* 主体：最终生成的观点文本 */}
-      <div className="min-w-0 text-[15px] leading-[1.9] text-ink">
+      <section className="min-w-0 text-[15px] leading-[1.85] text-ink">
         <MarkdownContent markdown={data.markdown} />
-      </div>
+      </section>
 
-      {/* 次级按需展开区：依据行动 / 引用观点 / AI 推理对话 / 被谁引用 */}
-      <div className="border-t border-line pt-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => toggleTab('evidence')}
-            data-active={expandedTab === 'evidence'}
-            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition ${expandedTab === 'evidence' ? 'border-signal/40 bg-signal-soft text-signal' : 'border-line bg-paper text-muted hover:text-ink'}`}
-          >
-            <Footprints size={13} />
-            依据的行动 ({data.evidenceActions.length})
-            {expandedTab === 'evidence' ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
-          </button>
-          <button
-            type="button"
-            onClick={() => toggleTab('citations')}
-            data-active={expandedTab === 'citations'}
-            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition ${expandedTab === 'citations' ? 'border-signal/40 bg-signal-soft text-signal' : 'border-line bg-paper text-muted hover:text-ink'}`}
-          >
-            <Link2 size={13} />
-            引用的他人观点 ({data.citations.length})
-            {expandedTab === 'citations' ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
-          </button>
-          <button
-            type="button"
-            onClick={() => toggleTab('conversation')}
-            data-active={expandedTab === 'conversation'}
-            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition ${expandedTab === 'conversation' ? 'border-signal/40 bg-signal-soft text-signal' : 'border-line bg-paper text-muted hover:text-ink'}`}
-          >
-            <MessageSquareText size={13} />
-            AI 推理对话 ({data.messages.length})
-            {expandedTab === 'conversation' ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
-          </button>
-          <button
-            type="button"
-            onClick={() => toggleTab('citedBy')}
-            data-active={expandedTab === 'citedBy'}
-            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition ${expandedTab === 'citedBy' ? 'border-signal/40 bg-signal-soft text-signal' : 'border-line bg-paper text-muted hover:text-ink'}`}
-          >
-            <Link2 size={13} />
-            被谁引用 ({data.citedBy.length})
-            {expandedTab === 'citedBy' ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
-          </button>
-        </div>
+      <ExpressionTraceSection
+        detail={data}
+        onOpenExpression={onOpenExpression}
+        onNavigateAway={onNavigateAway}
+      />
 
-        {expandedTab === 'evidence' && (
-          <div className="mt-3 grid gap-2.5">
-            {data.evidenceActions.length === 0 ? (
-              <p className="rounded-lg bg-soft/60 px-3.5 py-3 text-xs text-muted">暂无可展示的个人行动依据（可能未选用或原行动已删除）。</p>
-            ) : (
-              data.evidenceActions.map((act) => (
-                <div key={act.uuid} className="rounded-lg border border-line/70 bg-paper p-3.5">
-                  <div className="flex items-center justify-between gap-2 text-xs text-muted">
-                    <a
-                      href={`#action?actionUuid=${encodeURIComponent(act.uuid)}`}
-                      onClick={onNavigateAway}
-                      className="text-sm font-medium text-ink transition hover:text-signal"
-                    >
-                      {act.title || '个人行动记录'}
-                    </a>
-                    <time dateTime={act.createdAt}>{formatPublicationTime(act.createdAt)}</time>
-                  </div>
-                  <div className="mt-2 text-xs leading-6 text-copy">
-                    <MarkdownContent markdown={act.markdown} />
-                  </div>
-                </div>
-              ))
-            )}
+      {confirmDeleteOpen && (
+        <Dialog
+          open={confirmDeleteOpen}
+          onOpenChange={setConfirmDeleteOpen}
+          eyebrow="删除观点"
+          title="确认删除这条观点？"
+          description="删除后该观点及其在引文图中的节点将被移除，此操作无法撤销。"
+          className="w-[min(100%-32px,420px)]"
+        >
+          <div className="mt-5 flex justify-end gap-2">
+            <button
+              type="button"
+              className="quiet-button"
+              disabled={deleteMutation.isPending}
+              onClick={() => setConfirmDeleteOpen(false)}
+            >
+              取消
+            </button>
+            <button
+              type="button"
+              className="primary-button bg-coral hover:bg-coral/90"
+              disabled={deleteMutation.isPending}
+              onClick={() => deleteMutation.mutate(data.uuid)}
+            >
+              {deleteMutation.isPending ? '删除中…' : '确认删除'}
+            </button>
           </div>
-        )}
-
-        {expandedTab === 'citations' && (
-          <div className="mt-3 grid gap-2.5">
-            {data.citations.length === 0 ? (
-              <p className="rounded-lg bg-soft/60 px-3.5 py-3 text-xs text-muted">本条未引用其他人的观点。</p>
-            ) : (
-              data.citations.map((cite) => {
-                const badge = stanceStyle[cite.stance] ?? stanceStyle.adopt
-                return (
-                  <div key={cite.uuid} className="rounded-lg border border-line/70 bg-paper p-3.5">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <button
-                        type="button"
-                        onClick={() => { setExpandedTab(null); onOpenExpression(cite.sourceExpressionUuid) }}
-                        className="cursor-pointer border-0 bg-transparent p-0 text-left text-sm font-medium text-ink hover:text-signal"
-                      >
-                        {cite.sourceTitle || '查看被引用的观点'}
-                      </button>
-                      <span className={`rounded-full border px-2 py-0.5 text-[11px] font-medium ${badge.cls}`}>{badge.label}</span>
-                    </div>
-                    <p className="mt-1 text-xs text-muted">作者：{cite.sourceAuthor?.name || '他人作者'}</p>
-                    {cite.opinion && <p className="mt-1.5 text-xs leading-5 text-ink">评语：{cite.opinion}</p>}
-                  </div>
-                )
-              })
-            )}
-          </div>
-        )}
-
-        {expandedTab === 'conversation' && (
-          <div className="mt-3 grid gap-2.5">
-            {data.messages.length === 0 ? (
-              <p className="rounded-lg bg-soft/60 px-3.5 py-3 text-xs text-muted">暂无公开的推理对话记录。</p>
-            ) : (
-              data.messages.map((msg) => (
-                <div
-                  key={msg.uuid}
-                  className={`rounded-lg border px-3.5 py-2.5 text-xs leading-6 ${msg.speaker === 'user' ? 'border-line bg-paper text-ink' : 'border-signal/25 bg-signal-soft/40 text-ink'}`}
-                >
-                  <div className="mb-1 flex items-center justify-between text-[11px] font-medium text-muted">
-                    <span>{msg.speaker === 'user' ? (data.author?.name ?? '作者') : `固定 AI (${data.model || '推理模型'})`}</span>
-                    <time dateTime={msg.createdAt}>{formatPublicationTime(msg.createdAt)}</time>
-                  </div>
-                  <MarkdownContent markdown={msg.body} />
-                </div>
-              ))
-            )}
-          </div>
-        )}
-
-        {expandedTab === 'citedBy' && (
-          <div className="mt-3 grid gap-2.5">
-            {data.citedBy.length === 0 ? (
-              <p className="rounded-lg bg-soft/60 px-3.5 py-3 text-xs text-muted">暂未被其他人的观点引用。</p>
-            ) : (
-              data.citedBy.map((cite) => {
-                const badge = stanceStyle[cite.stance] ?? stanceStyle.adopt
-                return (
-                  <div key={cite.uuid} className="rounded-lg border border-line/70 bg-paper p-3.5">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <button
-                        type="button"
-                        onClick={() => { setExpandedTab(null); onOpenExpression(cite.targetExpressionUuid) }}
-                        className="cursor-pointer border-0 bg-transparent p-0 text-left text-sm font-medium text-ink hover:text-signal"
-                      >
-                        {cite.targetTitle || '查看引用方观点'}
-                      </button>
-                      <span className={`rounded-full border px-2 py-0.5 text-[11px] font-medium ${badge.cls}`}>{badge.label}</span>
-                    </div>
-                    <p className="mt-1 text-xs text-muted">引用者：{cite.targetAuthor?.name || '他人作者'}</p>
-                    {cite.opinion && <p className="mt-1.5 text-xs leading-5 text-ink">评语：{cite.opinion}</p>}
-                  </div>
-                )
-              })
-            )}
-          </div>
-        )}
-      </div>
-    </div>
+        </Dialog>
+      )}
+    </article>
   )
 }
