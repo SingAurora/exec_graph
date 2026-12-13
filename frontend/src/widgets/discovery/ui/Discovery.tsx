@@ -1,6 +1,6 @@
 import { Lightbulb, Target } from 'lucide-react'
 import { useInfiniteQuery } from '@tanstack/react-query'
-import { type CSSProperties, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { getPublishedExpressions } from '../../../entities/action/lib/published'
 import type { ActionDocumentMode, ActionNode } from '../../../entities/action/model/types'
 import { sortExpressions } from '../../../entities/action/lib/sort-expressions'
@@ -196,36 +196,39 @@ export function Discovery({
     window.location.hash = 'problem?' + new URLSearchParams({ graphUuid, problemUuid }).toString()
   }
 
-  const headerRef = useRef<HTMLDivElement>(null)
-  const [headerHeight, setHeaderHeight] = useState(104)
-  useLayoutEffect(() => {
-    const element = headerRef.current
-    if (!element) return
-    const update = () => setHeaderHeight(element.getBoundingClientRect().height)
-    update()
-    if (typeof ResizeObserver === 'undefined') {
-      window.addEventListener('resize', update)
-      return () => window.removeEventListener('resize', update)
-    }
-    const observer = new ResizeObserver(update)
-    observer.observe(element)
-    window.addEventListener('resize', update)
-    return () => {
-      observer.disconnect()
-      window.removeEventListener('resize', update)
-    }
-  }, [tab, showAside, compactTop])
+  const listScrollRef = useRef<HTMLDivElement>(null)
+  const scrollPositions = useRef<Partial<Record<DiscoveryTab, number>>>({})
 
-  const activeTabLoading = tab === 'expressions' ? isLoading : problemsLoading
+  useLayoutEffect(() => {
+    if (!active) return
+    const frame = requestAnimationFrame(() => {
+      if (listScrollRef.current) listScrollRef.current.scrollTop = scrollPositions.current[tab] ?? 0
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [tab, active])
+
+  const switchTab = (next: DiscoveryTab) => {
+    if (next === tab) return
+    if (listScrollRef.current) scrollPositions.current[tab] = listScrollRef.current.scrollTop
+    setTab(next)
+  }
+
+  const resetActiveScroll = () => {
+    scrollPositions.current[tab] = 0
+    if (listScrollRef.current) listScrollRef.current.scrollTop = 0
+  }
 
   return (
-    <section style={{ '--discovery-sticky-top': `${headerHeight + 4}px` } as CSSProperties}>
-      <TabsRoot value={tab} onValueChange={(value) => setTab(value as DiscoveryTab)}>
+    <section className="flex min-h-0 flex-1 flex-col overflow-hidden max-[800px]:h-auto max-[800px]:overflow-visible">
+      <TabsRoot
+        value={tab}
+        onValueChange={(value) => switchTab(value as DiscoveryTab)}
+        className="flex min-h-0 flex-1 flex-col overflow-hidden max-[800px]:overflow-visible"
+      >
         <div
-          ref={headerRef}
           className={compactTop
-            ? 'sticky top-0 z-20 bg-paper pt-3 pb-3'
-            : 'sticky top-0 z-20 mt-[23px] bg-paper pb-3'}
+            ? 'shrink-0 bg-paper pt-3 pb-3'
+            : 'mt-[23px] shrink-0 bg-paper pb-3'}
         >
           <TabsList showDivider={false} compact>
             <TabsTrigger value="expressions"><span className="inline-flex items-center gap-1.5"><Lightbulb size={16} />观点</span></TabsTrigger>
@@ -236,72 +239,97 @@ export function Discovery({
               {tab === 'expressions' && (
                 <>
                   <div className="min-w-0 flex-1">
-                    <DiscoverySearch label="观点" placeholder="搜索观点标题或正文" value={query} size="wide" onChange={setQuery} onSubmit={() => setSubmittedQuery(query.trim())} onClear={() => { setQuery(''); setSubmittedQuery('') }} />
+                    <DiscoverySearch
+                      label="观点"
+                      placeholder="搜索观点标题或正文"
+                      value={query}
+                      size="wide"
+                      onChange={setQuery}
+                      onSubmit={() => { resetActiveScroll(); setSubmittedQuery(query.trim()) }}
+                      onClear={() => { resetActiveScroll(); setQuery(''); setSubmittedQuery('') }}
+                    />
                   </div>
-                  <ExpressionSortFilter value={expressionSort} onChange={setExpressionSort} size="wide" />
+                  <ExpressionSortFilter value={expressionSort} onChange={(next) => { resetActiveScroll(); setExpressionSort(next) }} size="wide" />
                 </>
               )}
               {tab === 'problems' && (
                 <>
                   <div className="min-w-0 flex-1">
-                    <DiscoverySearch label="问题" placeholder="搜索问题标题或规则" value={problemQuery} size="wide" onChange={setProblemQuery} onSubmit={() => setSubmittedProblemQuery(problemQuery.trim())} onClear={() => { setProblemQuery(''); setSubmittedProblemQuery('') }} />
+                    <DiscoverySearch
+                      label="问题"
+                      placeholder="搜索问题标题或规则"
+                      value={problemQuery}
+                      size="wide"
+                      onChange={setProblemQuery}
+                      onSubmit={() => { resetActiveScroll(); setSubmittedProblemQuery(problemQuery.trim()) }}
+                      onClear={() => { resetActiveScroll(); setProblemQuery(''); setSubmittedProblemQuery('') }}
+                    />
                   </div>
-                  <ProblemSortFilter value={problemSort} onChange={setProblemSort} size="wide" />
+                  <ProblemSortFilter value={problemSort} onChange={(next) => { resetActiveScroll(); setProblemSort(next) }} size="wide" />
                 </>
               )}
             </div>
           </div>
         </div>
-        {tab === 'expressions' && submittedQuery && !isLoading && <p className="mt-1 px-1 text-xs leading-5 text-muted">找到 {expressionTotal} 条观点</p>}
-        {tab === 'problems' && submittedProblemQuery && !problemsLoading && <p className="mt-1 px-1 text-xs leading-5 text-muted">找到 {problemTotal} 个问题</p>}
-        {tab === 'expressions' && remoteFeed && isLoading && <div className="pt-5"><ListSkeleton rows={3} /></div>}
-        {tab === 'expressions' && remoteFeed && error && <p className="mt-4 px-1 text-sm text-coral">{error.message}</p>}
-        {tab === 'problems' && remoteFeed && problemsLoading && <div className="pt-5"><ListSkeleton rows={3} /></div>}
-        {tab === 'problems' && remoteFeed && problemsError && <p className="mt-4 px-1 text-sm text-coral">{problemsError.message}</p>}
-        {(!remoteFeed || !activeTabLoading) && (
-          <div className={showAside ? 'mt-1 grid grid-cols-[minmax(0,1fr)_276px] items-start gap-7 max-[800px]:grid-cols-1' : 'mt-1 grid grid-cols-1'}>
-            <div className="min-w-0">
-              <TabsContent value="expressions" keepMounted>
-                {remoteFeed ? (
-                  remotePaperExpressions.length === 0 ? (
-                    submittedQuery ? (
-                      <EmptyState compact title="没有找到匹配的观点" description="换个关键词试试" />
-                    ) : (
-                      <EmptyState title="还没有公开的观点" />
-                    )
+        <div className={showAside
+          ? 'mt-1 grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_276px] grid-rows-[minmax(0,1fr)] gap-7 overflow-hidden max-[800px]:grid-cols-1 max-[800px]:grid-rows-none max-[800px]:overflow-visible'
+          : 'mt-1 grid min-h-0 flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)] overflow-hidden max-[800px]:grid-rows-none max-[800px]:overflow-visible'}
+        >
+          <div ref={listScrollRef} className="min-h-0 min-w-0 overflow-y-auto overscroll-contain max-[800px]:overflow-visible">
+            {tab === 'expressions' && submittedQuery && !isLoading && <p className="mt-1 px-1 text-xs leading-5 text-muted">找到 {expressionTotal} 条观点</p>}
+            {tab === 'problems' && submittedProblemQuery && !problemsLoading && <p className="mt-1 px-1 text-xs leading-5 text-muted">找到 {problemTotal} 个问题</p>}
+            <TabsContent value="expressions" keepMounted>
+              {remoteFeed && isLoading ? (
+                <div className="pt-5"><ListSkeleton rows={3} /></div>
+              ) : remoteFeed && error ? (
+                <p className="mt-4 px-1 text-sm text-coral">{error.message}</p>
+              ) : remoteFeed ? (
+                remotePaperExpressions.length === 0 ? (
+                  submittedQuery ? (
+                    <EmptyState compact title="没有找到匹配的观点" description="换个关键词试试" />
                   ) : (
-                    <div className="min-w-0">
-                      <section className="divide-y divide-line/60">
-                        {remotePaperExpressions.map((expr) => (
-                          <ExpressionListRow
-                            key={expr.uuid}
-                            expression={expr}
-                            searchQuery={submittedQuery}
-                            onOpen={(item) => {
-                              if (onOpenExpression) onOpenExpression(item.graphUuid, item.uuid)
-                              else onOpenNode({ graphUuid: item.graphUuid, uuid: item.uuid }, 'expression')
-                            }}
-                            onOpenGraph={onOpenGraph}
-                          />
-                        ))}
-                      </section>
-                      <ListEnd ref={exprEndRef} hasMore={Boolean(hasMoreExpressions)} className="py-7" />
-                    </div>
+                    <EmptyState title="还没有公开的观点" />
                   )
                 ) : (
-                  <ActionPostList key={`${submittedQuery}:${expressionSort}`} nodes={localExpressions} actions={publicActions} users={users} mode="expression" searchQuery={submittedQuery} infinite showEnd active={active && tab === 'expressions'} onExplore={onOpenNode} renderContext={context} />
-                )}
-              </TabsContent>
-              <TabsContent value="problems" keepMounted><DiscoveryProblemList problems={visibleProblems} searchQuery={submittedProblemQuery} active={active && tab === 'problems'} hasMore={remoteFeed ? Boolean(hasMoreProblems) : false} loadingMore={remoteFeed ? loadingMoreProblems : false} onLoadMore={remoteFeed ? () => { void fetchMoreProblems() } : undefined} onOpenProblem={handleOpenProblem} onOpenGraph={onOpenGraph} /></TabsContent>
-            </div>
-            {showAside && (
-              <aside className="sticky top-(--discovery-sticky-top) flex min-w-0 flex-col gap-4 pt-2 max-[800px]:static max-[800px]:pt-4">
-                <RecentGraphsAside items={graphActivities} active={active} remote={remoteFeed} onOpen={onOpenGraph} />
-                <RecentUsersAside items={localRecentUsers} active={active} remote={remoteFeed} />
-              </aside>
-            )}
+                  <div className="min-w-0">
+                    <section className="divide-y divide-line/60">
+                      {remotePaperExpressions.map((expr) => (
+                        <ExpressionListRow
+                          key={expr.uuid}
+                          expression={expr}
+                          searchQuery={submittedQuery}
+                          onOpen={(item) => {
+                            if (onOpenExpression) onOpenExpression(item.graphUuid, item.uuid)
+                            else onOpenNode({ graphUuid: item.graphUuid, uuid: item.uuid }, 'expression')
+                          }}
+                          onOpenGraph={onOpenGraph}
+                        />
+                      ))}
+                    </section>
+                    <ListEnd ref={exprEndRef} hasMore={Boolean(hasMoreExpressions)} className="py-7" />
+                  </div>
+                )
+              ) : (
+                <ActionPostList key={`${submittedQuery}:${expressionSort}`} nodes={localExpressions} actions={publicActions} users={users} mode="expression" searchQuery={submittedQuery} infinite showEnd active={active && tab === 'expressions'} onExplore={onOpenNode} renderContext={context} />
+              )}
+            </TabsContent>
+            <TabsContent value="problems" keepMounted>
+              {remoteFeed && problemsLoading ? (
+                <div className="pt-5"><ListSkeleton rows={3} /></div>
+              ) : remoteFeed && problemsError ? (
+                <p className="mt-4 px-1 text-sm text-coral">{problemsError.message}</p>
+              ) : (
+                <DiscoveryProblemList problems={visibleProblems} searchQuery={submittedProblemQuery} active={active && tab === 'problems'} hasMore={remoteFeed ? Boolean(hasMoreProblems) : false} loadingMore={remoteFeed ? loadingMoreProblems : false} onLoadMore={remoteFeed ? () => { void fetchMoreProblems() } : undefined} onOpenProblem={handleOpenProblem} onOpenGraph={onOpenGraph} />
+              )}
+            </TabsContent>
           </div>
-        )}
+          {showAside && (
+            <aside className="flex min-h-0 min-w-0 flex-col gap-4 overflow-y-auto overscroll-contain pt-2 pb-6 max-[800px]:overflow-visible max-[800px]:pt-4">
+              <RecentGraphsAside items={graphActivities} active={active} remote={remoteFeed} onOpen={onOpenGraph} />
+              <RecentUsersAside items={localRecentUsers} active={active} remote={remoteFeed} />
+            </aside>
+          )}
+        </div>
       </TabsRoot>
     </section>
   )

@@ -56,7 +56,9 @@ export function GuestApp({ remoteFeed = false }: GuestAppProps) {
   return (
     <div className={'relative isolate mx-auto grid w-[min(1360px,calc(100%-72px))] grid-cols-[224px_minmax(0,1040px)] gap-[52px] max-[1000px]:w-[min(960px,calc(100%-48px))] max-[1000px]:grid-cols-[190px_minmax(0,1fr)] max-[1000px]:gap-[36px] ' + (isGraphRoute
       ? 'h-dvh min-h-[600px] overflow-hidden max-[1000px]:h-auto max-[1000px]:min-h-screen max-[1000px]:overflow-visible'
-      : 'min-h-screen')}>
+      : isDiscoveryRoute
+        ? 'h-dvh min-h-[600px] overflow-hidden max-[800px]:h-auto max-[800px]:min-h-screen max-[800px]:overflow-visible'
+        : 'min-h-screen')}>
       <AppBackdrop />
       {/* ── 左侧固定栏：品牌、公开导航、轻量登录入口与站点备案 ── */}
       <aside className="sticky top-0 flex h-screen flex-col py-[30px] pb-6">
@@ -86,7 +88,11 @@ export function GuestApp({ remoteFeed = false }: GuestAppProps) {
         </div>
       </aside>
       {/* ── 主内容区 ── */}
-      <main className={'relative min-w-0 ' + (isGraphRoute ? 'flex h-full min-h-0 flex-col overflow-hidden pt-[30px] pb-4 max-[1000px]:h-auto max-[1000px]:overflow-visible' : isDiscoveryRoute ? 'pt-[18px] pb-20' : 'pt-[30px] pb-20')} id="top">
+      <main className={'relative min-w-0 ' + (isGraphRoute
+        ? 'flex h-full min-h-0 flex-col overflow-hidden pt-[30px] pb-4 max-[1000px]:h-auto max-[1000px]:overflow-visible'
+        : isDiscoveryRoute
+          ? 'flex h-full min-h-0 flex-col overflow-hidden pt-[18px] pb-0 max-[800px]:h-auto max-[800px]:overflow-visible max-[800px]:pb-20'
+          : 'pt-[30px] pb-20')} id="top">
         {isProfileRoute ? (
           <>
             <div className="absolute -left-[38px] top-[30px] z-10">

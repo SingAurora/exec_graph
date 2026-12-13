@@ -394,7 +394,10 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
           onOpenGraph={openGraph} onOpenNode={openNode} onOpenProblem={openProblem}
         />
       </div>
-      <div hidden={route !== 'home'}>
+      <div
+        hidden={route !== 'home'}
+        className={route === 'home' ? 'flex min-h-0 flex-1 flex-col overflow-hidden max-[800px]:overflow-visible' : undefined}
+      >
         <FeedPage
           actions={actions} graphs={graphs} users={users} active={route === 'home'} remoteFeed
           onOpenGraph={openGraph} onOpenNode={openNode} onOpenProblem={openProblem}
