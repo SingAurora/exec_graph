@@ -122,15 +122,14 @@ export function ProfileHighlights({ profile, self, actions, graphs, highlightIte
       lastTimeRef.current = now
       let moving = false
       for (const [uuid, state] of physicsRef.current.entries()) {
-        const active =
-          state.x.step(dt) ||
-          state.y.step(dt) ||
-          state.rot.step(dt) ||
-          state.scale.step(dt) ||
-          state.opacity.step(dt) ||
-          state.rx.step(dt) ||
-          state.ry.step(dt)
-        if (active) moving = true
+        const mx = state.x.step(dt)
+        const my = state.y.step(dt)
+        const mrot = state.rot.step(dt)
+        const mscale = state.scale.step(dt)
+        const mopacity = state.opacity.step(dt)
+        const mrx = state.rx.step(dt)
+        const mry = state.ry.step(dt)
+        if (mx || my || mrot || mscale || mopacity || mrx || mry) moving = true
         applyPhysicsToDom(uuid, state)
       }
       if (moving) {
@@ -244,7 +243,10 @@ export function ProfileHighlights({ profile, self, actions, graphs, highlightIte
   }, [hoveredIndex, stageWidth, syncTargets])
 
   useEffect(() => () => {
-    if (rafRef.current !== null) cancelAnimationFrame(rafRef.current)
+    if (rafRef.current !== null) {
+      cancelAnimationFrame(rafRef.current)
+      rafRef.current = null
+    }
   }, [])
 
   const handleCardMouseMove = (uuid: string, index: number, event: MouseEvent<HTMLLIElement>) => {
