@@ -1,14 +1,14 @@
 import type { StylesheetJson } from 'cytoscape'
 import type { GraphPalette } from './useGraphPalette'
 
-/** Keeps citation lines, hub emphasis, pinned chain context, list hover and active cursor visually independent. */
+/** Keeps citation lines, relative citation weight tiers, pinned chain context, list hover and active cursor visually independent. */
 export function createGraphStyles(palette: GraphPalette): StylesheetJson {
   return [
     {
       selector: 'node',
       style: {
-        width: 38,
-        height: 38,
+        width: 34,
+        height: 34,
         'background-color': palette.surface,
         'border-color': palette.blue,
         'border-width': 1.5,
@@ -16,15 +16,24 @@ export function createGraphStyles(palette: GraphPalette): StylesheetJson {
       },
     },
     {
-      selector: 'node.hub',
+      selector: 'node.tier-1',
       style: {
-        width: 44,
-        height: 44,
+        width: 40,
+        height: 40,
         'border-color': palette.blue,
-        'border-width': 2.25,
-        'underlay-color': palette.blue,
-        'underlay-opacity': 0.1,
-        'underlay-padding': 4,
+        'border-width': 2,
+      },
+    },
+    {
+      selector: 'node.tier-2',
+      style: {
+        width: 50,
+        height: 50,
+        'border-color': palette.signal,
+        'border-width': 2.5,
+        'underlay-color': palette.signal,
+        'underlay-opacity': 0.13,
+        'underlay-padding': 6,
         'underlay-shape': 'ellipse',
       },
     },

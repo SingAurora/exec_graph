@@ -18,6 +18,13 @@ export function ActionGraphLegend() {
           </span>
           已钉住链路
         </span>
+        <span className={itemClass}>
+          <span className="inline-flex items-center gap-0.5">
+            <i className="size-2 rounded-full border border-muted/70 bg-surface" />
+            <i className="size-3.5 rounded-full border-[1.5px] border-signal bg-signal-soft" />
+          </span>
+          节点越大被引用越多
+        </span>
       </div>
       <p className="border-t border-line/70 pt-2 text-[11px] leading-5 text-muted/85">
         拖拽空白处平移 · 滚轮缩放 · 点击节点或连线查看详情

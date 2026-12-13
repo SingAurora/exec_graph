@@ -9,20 +9,29 @@ cytoscape.use(dagre)
 
 /** 窄图时的最小画布宽度；分支增多时按实际节点间距横向舒展，避免拥挤。 */
 export const GRAPH_WIDTH = 340
-/** 被引用达到该次数的观点视为核心枢纽节点，在画布上给予轻微视觉强调。 */
-export const HUB_CITATION_THRESHOLD = 2
-const PADDING = 44
-const ROW_GAP = 62
-const NODE_SEP = 46
+const PADDING = 46
+const ROW_GAP = 64
+const NODE_SEP = 48
 
-/** 布局结果包含坐标、自适应尺寸、层级、被引用权重和引用关系，不混入悬浮或选中状态。 */
+/** 相对被引用层级：0=未被引用的普通节点，1=中等引用，2=全图相对高引用的核心枢纽节点。 */
+export type CitationTier = 0 | 1 | 2
+
+/** 按当前图内最高被引用次数计算相对分档，确保小图和大图都能自然拉出视觉层次。 */
+export function computeCitationTier(count: number, maxCited: number): CitationTier {
+  if (count <= 0 || maxCited <= 0) return 0
+  if (maxCited === 1) return 1
+  const highThreshold = Math.max(2, Math.ceil(maxCited * 0.6))
+  return count >= highThreshold ? 2 : 1
+}
+
+/** 布局结果包含坐标、自适应尺寸、层级、相对引用分档和引用关系，不混入悬浮或选中状态。 */
 export type ActionGraphLayout = {
   elements: ElementDefinition[]
   positions: Map<string, Position>
   levels: Map<string, number>
   references: ActionReference[]
   citedByCounts: Map<string, number>
-  hubIds: Set<string>
+  citationTiers: Map<string, CitationTier>
   width: number
   height: number
 }
@@ -32,26 +41,33 @@ export function createActionLayout(actions: ActionNode[], mainPath: ActionNode[]
   const references = getActionReferences(actions)
   const levels = getActionLevels(actions)
   const citedByCounts = new Map<string, number>()
-  const hubIds = new Set<string>()
+  const citationTiers = new Map<string, CitationTier>()
   if (!actions.length) {
-    return { elements: [], positions: new Map(), levels, references, citedByCounts, hubIds, width: GRAPH_WIDTH, height: 460 }
+    return { elements: [], positions: new Map(), levels, references, citedByCounts, citationTiers, width: GRAPH_WIDTH, height: 460 }
   }
 
   for (const reference of references) {
     citedByCounts.set(reference.source.uuid, (citedByCounts.get(reference.source.uuid) ?? 0) + 1)
   }
+  let maxCited = 0
   for (const node of actions) {
     const count = Math.max(node.citationCount ?? 0, citedByCounts.get(node.uuid) ?? 0)
     citedByCounts.set(node.uuid, count)
-    if (count >= HUB_CITATION_THRESHOLD) hubIds.add(node.uuid)
+    if (count > maxCited) maxCited = count
+  }
+  for (const node of actions) {
+    citationTiers.set(node.uuid, computeCitationTier(citedByCounts.get(node.uuid) ?? 0, maxCited))
   }
 
   const mainIds = new Set(mainPath.map((node) => node.uuid))
   const tip = mainPath.at(-1)
   const contextIds = tip ? getActionContextIds(actions, tip.uuid) : new Set<string>()
   const elements: ElementDefinition[] = [...actions].sort((a, b) => b.number - a.number).map((node) => {
-    const classes = [mainIds.has(node.uuid) ? 'main' : contextIds.has(node.uuid) ? 'context' : 'branch']
-    if (hubIds.has(node.uuid)) classes.push('hub')
+    const tier = citationTiers.get(node.uuid) ?? 0
+    const classes = [
+      mainIds.has(node.uuid) ? 'main' : contextIds.has(node.uuid) ? 'context' : 'branch',
+      `tier-${tier}`,
+    ]
     return {
       data: { id: node.uuid, code: node.code || String(node.number), number: String(node.number), level: String(levels.get(node.uuid)) },
       classes: classes.join(' '),
@@ -69,12 +85,16 @@ export function createActionLayout(actions: ActionNode[], mainPath: ActionNode[]
     })
   }
 
-  // headless 实例只计算坐标，不绑定 DOM；最终坐标交给可见画布使用，计算后立即销毁。
+  // headless 实例按三档真实节点直径计算坐标，确保核心大节点周边有充足呼吸空间。
   const graph = cytoscape({
     headless: true,
     styleEnabled: true,
     elements,
-    style: [{ selector: 'node', style: { width: 42, height: 42 } }],
+    style: [
+      { selector: 'node', style: { width: 36, height: 36 } },
+      { selector: 'node.tier-1', style: { width: 42, height: 42 } },
+      { selector: 'node.tier-2', style: { width: 52, height: 52 } },
+    ],
   })
   try {
     const options: dagre.DagreLayoutOptions = {
@@ -109,7 +129,7 @@ export function createActionLayout(actions: ActionNode[], mainPath: ActionNode[]
       levels,
       references,
       citedByCounts,
-      hubIds,
+      citationTiers,
       width,
       height: Math.max(460, ...[...positions.values()].map((p) => p.y + PADDING)),
     }

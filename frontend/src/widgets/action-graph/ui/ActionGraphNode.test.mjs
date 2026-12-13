@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { createActionLayout, GRAPH_WIDTH } from '../lib/layout.ts'
+import { computeCitationTier, createActionLayout, GRAPH_WIDTH } from '../lib/layout.ts'
 import { createGraphStyles } from './graphStyles.ts'
 import { ActionGraphNodeButton } from './ActionGraph.tsx'
 import { GraphTooltipCard } from './GraphTooltip.tsx'
@@ -41,10 +41,17 @@ describe('ActionGraph node avatar, layout, tooltip and styles', () => {
 
     const baseRule = bySelector.get('node')
     expect(baseRule).not.toHaveProperty('label')
-    expect(baseRule).toHaveProperty('width', 38)
-    expect(baseRule).toHaveProperty('height', 38)
+    expect(baseRule).toHaveProperty('width', 34)
+    expect(baseRule).toHaveProperty('height', 34)
 
-    expect(bySelector.get('node.hub')).toMatchObject({ width: 44, height: 44, 'border-width': 2.25 })
+    expect(bySelector.get('node.tier-1')).toMatchObject({ width: 40, height: 40, 'border-width': 2 })
+    expect(bySelector.get('node.tier-2')).toMatchObject({
+      width: 50,
+      height: 50,
+      'border-color': palette.signal,
+      'border-width': 2.5,
+      'underlay-color': palette.signal,
+    })
     expect(bySelector.get('edge')).toMatchObject({
       'line-style': 'dashed',
       'line-dash-pattern': [5, 4],
@@ -72,37 +79,77 @@ describe('ActionGraph node avatar, layout, tooltip and styles', () => {
     })
   })
 
-  test('createActionLayout expands canvas width for wide sibling branches and marks heavily cited hub nodes', () => {
+  test('computeCitationTier scales tiers relative to the graph maximum without showing numeric noise', () => {
+    expect(computeCitationTier(0, 0)).toBe(0)
+    expect(computeCitationTier(0, 5)).toBe(0)
+    expect(computeCitationTier(1, 1)).toBe(1)
+    // 小图最高 2 次时，2 次即为高引用核心档
+    expect(computeCitationTier(2, 2)).toBe(2)
+    expect(computeCitationTier(1, 2)).toBe(1)
+    // 大图最高 10 次时，60% 以上为高引用核心档，其余有引用归入中档
+    expect(computeCitationTier(6, 10)).toBe(2)
+    expect(computeCitationTier(5, 10)).toBe(1)
+    expect(computeCitationTier(1, 10)).toBe(1)
+  })
+
+  test('createActionLayout expands canvas width for wide sibling branches and assigns relative citation tiers', () => {
     const hub = { ...baseNode, uuid: 'n-hub', number: 1, code: '1' }
-    const branches = Array.from({ length: 6 }, (_, idx) => ({
+    const mid = {
       ...baseNode,
-      uuid: `n-${idx + 2}`,
-      number: idx + 2,
-      code: String(idx + 2),
+      uuid: 'n-mid',
+      number: 2,
+      code: '2',
       mergedParentUuids: ['n-hub'],
       citations: [{
         sourceUuid: 'n-hub',
         sourceVersion: 1,
         stance: 'adopt',
-        opinion: `支持点 ${idx + 1}`,
+        opinion: '补充论据',
         snapshot: '摘要',
         createdAt: '2026-12-08T12:00:00+08:00',
       }],
+    }
+    const branches = Array.from({ length: 5 }, (_, idx) => ({
+      ...baseNode,
+      uuid: `n-${idx + 3}`,
+      number: idx + 3,
+      code: String(idx + 3),
+      mergedParentUuids: idx === 0 ? ['n-hub', 'n-mid'] : ['n-hub'],
+      citations: [
+        {
+          sourceUuid: 'n-hub',
+          sourceVersion: 1,
+          stance: 'adopt',
+          opinion: `支持点 ${idx + 1}`,
+          snapshot: '摘要',
+          createdAt: '2026-12-09T12:00:00+08:00',
+        },
+        ...(idx === 0 ? [{
+          sourceUuid: 'n-mid',
+          sourceVersion: 1,
+          stance: 'doubt',
+          opinion: '对中档节点提出补充',
+          snapshot: '摘要',
+          createdAt: '2026-12-09T12:00:00+08:00',
+        }] : []),
+      ],
     }))
 
-    const layout = createActionLayout([hub, ...branches], [])
+    const layout = createActionLayout([hub, mid, ...branches], [])
     expect(layout.width).toBeGreaterThan(GRAPH_WIDTH)
-    expect(layout.hubIds.has('n-hub')).toBe(true)
     expect(layout.citedByCounts.get('n-hub')).toBe(6)
-    expect(layout.hubIds.has('n-2')).toBe(false)
+    expect(layout.citedByCounts.get('n-mid')).toBe(1)
+    expect(layout.citationTiers.get('n-hub')).toBe(2)
+    expect(layout.citationTiers.get('n-mid')).toBe(1)
+    expect(layout.citationTiers.get('n-4')).toBe(0)
   })
 
-  test('renders author avatar, hub/list-hover/pinned-chain attributes without duplicate native title tooltip', () => {
+  test('renders author avatar scaled by citationTier with list-hover and pinned-chain states', () => {
     const html = renderToStaticMarkup(createElement(ActionGraphNodeButton, {
       node: baseNode,
       author: { uuid: 'user-1', name: '乔', avatar: 'https://example.com/a.png', backgroundImage: '', bio: '', gender: 'unknown' },
       authorName: '乔',
-      isHub: true,
+      citationTier: 2,
       isHighlightTip: true,
       isListHovered: true,
       selected: true,
@@ -117,7 +164,7 @@ describe('ActionGraph node avatar, layout, tooltip and styles', () => {
 
     expect(html).toContain('<img ')
     expect(html).toContain('src="https://example.com/a.png"')
-    expect(html).toContain('data-hub="true"')
+    expect(html).toContain('data-citation-tier="2"')
     expect(html).toContain('data-list-hovered="true"')
     expect(html).toContain('data-highlight-tip="true"')
     expect(html).toContain('data-highlight-tip-badge="node-1"')
@@ -143,7 +190,7 @@ describe('ActionGraph node avatar, layout, tooltip and styles', () => {
     expect(html).not.toContain('<img ')
     expect(html).toContain('>林<')
     expect(html).toContain('data-outside="true"')
-    expect(html).not.toContain('data-hub=')
+    expect(html).toContain('data-citation-tier="0"')
   })
 
   test('GraphTooltipCard renders expression title and citation count for nodes, and stance + opinion + titles for edges', () => {

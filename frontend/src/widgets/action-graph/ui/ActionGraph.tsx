@@ -8,7 +8,7 @@ import type { UserProfile } from '../../../entities/profile/model/types'
 import { Avatar } from '../../../shared/ui/Avatar'
 import { GraphBackground } from '../../../shared/ui/graph-background/GraphBackground'
 import type { GraphBackgroundPreferences } from '../../../shared/ui/graph-background/model'
-import { createActionLayout } from '../lib/layout'
+import { createActionLayout, type CitationTier } from '../lib/layout'
 import { getDoubtEdgeMarkers, getEdgeHitPaths, getExceptionEdgeMarkers, getSatisfiedEdgeMarkers, type EdgeHitPath, type EdgeMarker } from '../lib/edgeGeometry'
 import { GRAPH_ZOOM } from '../lib/viewport'
 import { useGraphViewport } from '../model/useGraphViewport'
@@ -289,7 +289,7 @@ export function ActionGraph({ actions, highlightedPath, users, selectedId, selec
                 node={node}
                 author={author}
                 authorName={authorName}
-                isHub={layout.hubIds.has(node.uuid)}
+                citationTier={layout.citationTiers.get(node.uuid) ?? 0}
                 isHighlightTip={highlightTip?.uuid === node.uuid}
                 isListHovered={isListHovered}
                 selected={node.uuid === selectedId && !selectedReferenceUuid}
@@ -320,12 +320,18 @@ export function ActionGraph({ actions, highlightedPath, users, selectedId, selec
   )
 }
 
-/** 画布节点交互按钮：居中展示圆形作者头像（无头像时回退昵称首字），右下角按需标出钉住的链路锚点。 */
+const citationTierAvatarSize: Record<CitationTier, 'compact' | 'small' | 'medium'> = {
+  0: 'compact',
+  1: 'small',
+  2: 'medium',
+}
+
+/** 画布节点交互按钮：按相对被引用分档展示三档尺寸的圆形作者头像，右下角按需标出钉住的链路锚点。 */
 export function ActionGraphNodeButton({
   node,
   author,
   authorName,
-  isHub,
+  citationTier = 0,
   isHighlightTip,
   isListHovered,
   selected,
@@ -340,7 +346,7 @@ export function ActionGraphNodeButton({
   node: ActionNode
   author?: UserProfile
   authorName: string
-  isHub?: boolean
+  citationTier?: CitationTier
   isHighlightTip?: boolean
   isListHovered?: boolean
   selected?: boolean
@@ -358,7 +364,7 @@ export function ActionGraphNodeButton({
       style={{ left, top }}
       type="button"
       data-action-id={node.uuid}
-      data-hub={isHub ? 'true' : undefined}
+      data-citation-tier={citationTier}
       data-highlight-tip={isHighlightTip ? 'true' : undefined}
       data-list-hovered={isListHovered ? 'true' : undefined}
       data-selected={selected ? 'true' : undefined}
@@ -372,7 +378,7 @@ export function ActionGraphNodeButton({
       {locatePulseSeq > 0 && (
         <span key={locatePulseSeq} className="action-graph-locate-pulse" data-locate-pulse={node.uuid} />
       )}
-      <Avatar profile={author} label={authorName} size="small" shape="circle" />
+      <Avatar profile={author} label={authorName} size={citationTierAvatarSize[citationTier]} shape="circle" />
       {isHighlightTip && (
         <span
           className="pointer-events-none absolute -bottom-0.5 -right-0.5 inline-flex size-3.5 items-center justify-center rounded-full border border-line bg-surface text-ink shadow-[0_0_0_1px_var(--surface)]"
