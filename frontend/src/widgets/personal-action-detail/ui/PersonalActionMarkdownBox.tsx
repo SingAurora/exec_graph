@@ -33,7 +33,7 @@ import {
   type MarkdownFormatAction,
   type MarkdownFormatResult,
 } from '../../../entities/action/lib/action-markdown'
-import { ACTION_CONTENT_LIMIT, ACTION_IMAGE_LIMIT } from '../../../entities/action/model/limits'
+import { ACTION_CONTENT_LIMIT, ACTION_IMAGE_LIMIT, PERSONAL_ACTION_TITLE_LIMIT } from '../../../entities/action/model/limits'
 import type { PersonalActionImage, PersonalActionImageInput } from '../../../entities/personal-action/model/types'
 import { retainImages, uploadImage } from '../../../features/media-upload/api/media'
 import { compressImageFile, formatMegabytes, imageCompressionThreshold, imageUploadAccept, imageUploadLimits } from '../../../shared/lib/image'
@@ -496,7 +496,7 @@ export function PersonalActionMarkdownBox({
               id="personal-action-title-input"
               type="text"
               required
-              maxLength={120}
+              maxLength={PERSONAL_ACTION_TITLE_LIMIT}
               value={title}
               disabled={saving}
               onChange={(event) => onTitleChange(event.target.value)}

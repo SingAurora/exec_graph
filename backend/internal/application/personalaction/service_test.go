@@ -3,6 +3,7 @@ package personalaction
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -103,6 +104,18 @@ func TestPersonalActionLifecycle(t *testing.T) {
 		var fe *fault.Error
 		if !errors.As(err, &fe) || fe.Code != fault.Invalid {
 			t.Fatalf("expected invalid fault for empty title, got %v", err)
+		}
+	}
+
+	if _, err := svc.Create(context.Background(), author, CreateInput{
+		Title:    strings.Repeat("测", maxActionTitleRunes+1),
+		Markdown: "标题超出 64 字上限应拒绝",
+	}); err == nil {
+		t.Fatalf("expected invalid error when title exceeds 64 runes")
+	} else {
+		var fe *fault.Error
+		if !errors.As(err, &fe) || fe.Code != fault.Invalid {
+			t.Fatalf("expected invalid fault for oversized title, got %v", err)
 		}
 	}
 

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { PERSONAL_ACTION_TITLE_LIMIT } from '../../../entities/action/model/limits'
 import {
   createPersonalAction,
   personalActionKeys,
@@ -87,7 +88,7 @@ export function PersonalActionEditorDialog({ open, editing, onOpenChange, onSave
           <input
             type="text"
             required
-            maxLength={120}
+            maxLength={PERSONAL_ACTION_TITLE_LIMIT}
             value={title}
             onChange={(event) => setTitle(event.target.value)}
             placeholder="请输入行动标题"

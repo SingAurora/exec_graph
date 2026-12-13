@@ -52,6 +52,8 @@ const (
 	MaxPageSize = 50
 	// ExpressionMaxTitleRunes 限制论文式表达标题的 Unicode 码点数。
 	ExpressionMaxTitleRunes = 64
+	// PersonalActionTitleLimit 限制个人行动标题的 Unicode 码点数，与观点和问题标题保持一致。
+	PersonalActionTitleLimit = 64
 	// DependencyTimeout 限制启动探测和数据库连接等待。
 	DependencyTimeout = 5 * time.Second
 	// HTTPHeaderTimeout 限制请求头等待。

@@ -1,6 +1,7 @@
 import { useState, type KeyboardEvent } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { extractReferencedAssetUuids } from '../../entities/action/lib/action-markdown'
+import { PERSONAL_ACTION_TITLE_LIMIT } from '../../entities/action/model/limits'
 import {
   createPersonalAction,
   personalActionKeys,
@@ -10,8 +11,7 @@ import type { PostImage } from '../../shared/model/content'
 import { useToast } from '../../shared/ui/toast/useToast'
 import { ActionMarkdownEditor } from './ActionMarkdownEditor'
 
-const TITLE_MAX_LENGTH = 120
-const TITLE_COUNTER_THRESHOLD = 80
+const TITLE_COUNTER_THRESHOLD = 48
 
 type Props = {
   onBack: () => void
@@ -82,7 +82,7 @@ export function PersonalActionComposer({ onBack, onCreated }: Props) {
               id="personal-action-create-title"
               type="text"
               required
-              maxLength={TITLE_MAX_LENGTH}
+              maxLength={PERSONAL_ACTION_TITLE_LIMIT}
               value={title}
               onChange={(event) => setTitle(event.target.value)}
               onBlur={() => setTitleTouched(true)}
@@ -91,8 +91,8 @@ export function PersonalActionComposer({ onBack, onCreated }: Props) {
               className="min-w-0 flex-1 border-0 bg-transparent text-lg font-semibold leading-7 tracking-[-.015em] text-ink outline-none placeholder:font-normal placeholder:text-muted/60"
             />
             {titleLength >= TITLE_COUNTER_THRESHOLD && (
-              <span className={`shrink-0 text-[11px] tabular-nums ${titleLength >= TITLE_MAX_LENGTH ? 'font-medium text-coral' : 'text-muted'}`}>
-                {titleLength}/{TITLE_MAX_LENGTH}
+              <span className={`shrink-0 text-[11px] tabular-nums ${titleLength >= PERSONAL_ACTION_TITLE_LIMIT ? 'font-medium text-coral' : 'text-muted'}`}>
+                {titleLength}/{PERSONAL_ACTION_TITLE_LIMIT}
               </span>
             )}
           </div>
