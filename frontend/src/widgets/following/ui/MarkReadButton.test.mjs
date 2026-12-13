@@ -329,12 +329,12 @@ describe('MarkReadButton', () => {
       ),
     ))
     expect(followingHtml).not.toContain('overflow-y-auto overscroll-contain pr-2')
-    const scrollPos = followingHtml.indexOf('overflow-y-auto overscroll-contain')
     const readAllPos = followingHtml.indexOf('全部已读')
+    const scrollPos = followingHtml.indexOf('overflow-y-auto overscroll-contain')
     const panelPos = followingHtml.indexOf('outline-none data-[state=inactive]:hidden')
-    expect(scrollPos).toBeGreaterThan(-1)
-    expect(readAllPos).toBeGreaterThan(scrollPos)
-    expect(panelPos).toBeGreaterThan(readAllPos)
+    expect(readAllPos).toBeGreaterThan(-1)
+    expect(scrollPos).toBeGreaterThan(readAllPos)
+    expect(panelPos).toBeGreaterThan(scrollPos)
     const tabs = [...followingHtml.matchAll(/<button[^>]*data-orientation="horizontal"[^>]*>[\s\S]*?<\/button>/g)]
     expect(tabs.map(([markup]) => markup.replace(/<[^>]+>/g, '').replace(/\d+$/, ''))).toEqual(['观点', '问题', '引用', '用户', '引文图'])
   })

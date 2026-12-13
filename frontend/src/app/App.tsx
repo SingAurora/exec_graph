@@ -412,7 +412,10 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
           onPageChange={(page) => openGraphSearch(query.get('query') ?? '', page)}
         />
       )}
-      <div hidden={route !== 'following'}>
+      <div
+        hidden={route !== 'following'}
+        className={route === 'following' ? 'flex min-h-0 flex-1 flex-col overflow-hidden max-[800px]:overflow-visible' : undefined}
+      >
         <FollowingPage
           scope={profile.uuid} sources={sources} active={route === 'following'}
           onOpenGraph={openGraph} onOpenNode={openNode} onOpenReference={openReference}
