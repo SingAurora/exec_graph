@@ -95,7 +95,7 @@ export function AppShell({
         'graph-search': '搜索引文图'
     }
 
-    const isWorkbenchFullHeightView = activeView === 'graph' || activeView === 'expression-compose'
+    const isWorkbenchFullHeightView = activeView === 'graph' || activeView === 'expression-compose' || activeView === 'action-create'
     const isListFullHeightView = activeView === 'my' || activeView === 'profile' || activeView === 'home' || activeView === 'following' || activeView === 'settings'
 
     return (

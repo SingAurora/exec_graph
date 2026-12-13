@@ -141,6 +141,7 @@ export type ActionMarkdownEditorProps = {
   defaultView?: ActionEditorView
   allowSplit?: boolean
   compactToolbar?: boolean
+  fillHeight?: boolean
   placeholder: string
   submitLabel: string
   submittingLabel?: string
@@ -164,6 +165,7 @@ export function ActionMarkdownEditor({
   defaultView = 'edit',
   allowSplit = true,
   compactToolbar = false,
+  fillHeight = false,
   placeholder,
   submitLabel,
   submittingLabel = '提交中…',
@@ -472,9 +474,9 @@ export function ActionMarkdownEditor({
   const activeViewOptions = allowSplit ? viewOptions : viewOptions.filter((option) => !option.splitOnly)
 
   return (
-    <section className="w-full pb-12">
-      <form className="grid gap-4" onSubmit={submit}>
-        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
+    <section className={fillHeight ? 'flex min-h-0 w-full flex-1 flex-col pb-2 max-[1000px]:block max-[1000px]:pb-12' : 'w-full pb-12'}>
+      <form className={fillHeight ? 'flex min-h-0 flex-1 flex-col gap-4 max-[1000px]:grid' : 'grid gap-4'} onSubmit={submit}>
+        <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
           <div className="flex min-w-0 flex-wrap items-center gap-3">
             <button className="quiet-button" type="button" onClick={onBack}>
               <ArrowLeft size={15} />
@@ -505,10 +507,10 @@ export function ActionMarkdownEditor({
           onDragOver={handleDragOver}
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}
-          className="overflow-hidden rounded-xl border border-line bg-surface transition-colors focus-within:border-signal/45 data-[dragging=true]:border-dashed data-[dragging=true]:border-signal"
+          className={`overflow-hidden rounded-xl border border-line bg-surface transition-colors focus-within:border-signal/45 data-[dragging=true]:border-dashed data-[dragging=true]:border-signal ${fillHeight ? 'flex min-h-0 flex-1 flex-col' : ''}`}
         >
           {documentHeader}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-paper/70 px-3 py-2">
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line bg-paper/70 px-3 py-2">
             <div className="flex flex-wrap items-center gap-0.5">
               {activeBeforeImageGroups.map((group, groupIndex) => (
                 <Fragment key={group[0].action}>
@@ -576,14 +578,21 @@ export function ActionMarkdownEditor({
             </div>
           </div>
 
-          <div className={view === 'split' ? 'grid grid-cols-2 divide-x divide-line max-[860px]:grid-cols-1 max-[860px]:divide-x-0' : ''}>
+          <div className={view === 'split'
+            ? `grid grid-cols-2 divide-x divide-line max-[860px]:grid-cols-1 max-[860px]:divide-x-0 ${fillHeight ? 'min-h-0 flex-1' : ''}`
+            : fillHeight
+              ? 'flex min-h-0 flex-1 flex-col'
+              : ''}
+          >
             {view !== 'preview' && (
-              <div className="bg-surface">
+              <div className={fillHeight ? 'flex min-h-0 flex-1 flex-col bg-surface' : 'bg-surface'}>
                 <label className="sr-only" htmlFor="node-action">{title}</label>
                 <textarea
                   ref={textareaRef}
                   id="node-action"
-                  className="block h-[56dvh] min-h-[420px] max-h-[680px] w-full resize-none overflow-y-auto border-0 bg-transparent px-4 py-3.5 text-sm leading-7 text-ink outline-none"
+                  className={fillHeight
+                    ? 'block min-h-[320px] w-full flex-1 resize-none overflow-y-auto border-0 bg-transparent px-4 py-3.5 text-sm leading-7 text-ink outline-none max-[1000px]:h-[56dvh] max-[1000px]:min-h-[420px]'
+                    : 'block h-[56dvh] min-h-[420px] max-h-[680px] w-full resize-none overflow-y-auto border-0 bg-transparent px-4 py-3.5 text-sm leading-7 text-ink outline-none'}
                   value={markdown}
                   disabled={!draft.ready || publishing}
                   onChange={(event) => commitDraft(event.target.value)}
@@ -594,7 +603,7 @@ export function ActionMarkdownEditor({
               </div>
             )}
             {view !== 'edit' && (
-              <div className={`h-[56dvh] min-h-[420px] max-h-[680px] overflow-y-auto overscroll-contain bg-paper/60 px-5 py-4 ${view === 'split' ? 'max-[860px]:hidden' : ''}`}>
+              <div className={`${fillHeight ? 'min-h-[320px] flex-1 max-[1000px]:h-[56dvh] max-[1000px]:min-h-[420px]' : 'h-[56dvh] min-h-[420px] max-h-[680px]'} overflow-y-auto overscroll-contain bg-paper/60 px-5 py-4 ${view === 'split' ? 'max-[860px]:hidden' : ''}`}>
                 {markdown.trim() ? (
                   <MarkdownContent markdown={markdown} images={previewImages} localImageUrls={localImageUrls} privateMedia />
                 ) : (
@@ -603,7 +612,7 @@ export function ActionMarkdownEditor({
               </div>
             )}
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line bg-paper/60 px-4 py-2 text-[11px] text-muted">
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-line bg-paper/60 px-4 py-2 text-[11px] text-muted">
             {uploading ? (
               <span className="inline-flex items-center gap-1.5 font-medium text-signal">
                 <Loader2 size={12} className="animate-spin" />

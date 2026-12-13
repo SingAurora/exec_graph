@@ -68,13 +68,14 @@ export function PersonalActionComposer({ onBack, onCreated }: Props) {
       defaultView="edit"
       allowSplit={false}
       compactToolbar
+      fillHeight
       placeholder="写下这次行动的过程、观察与结果…"
       submitLabel="发布行动"
       submittingLabel="发布中…"
       submitDisabled={!trimmedTitle}
       onBack={onBack}
       documentHeader={(
-        <div className="border-b border-line bg-surface px-4 py-3.5">
+        <div className="shrink-0 border-b border-line bg-surface px-4 py-3.5">
           <div className="flex items-center gap-3">
             <label className="sr-only" htmlFor="personal-action-create-title">行动标题</label>
             <input

@@ -312,6 +312,8 @@ describe('direct node composer & markdown workbench', () => {
     expect(cardPos).toBeGreaterThan(-1)
     expect(titleInputPos).toBeGreaterThan(cardPos)
     expect(textareaPos).toBeGreaterThan(titleInputPos)
+    expect(html).toContain('flex min-h-0 flex-1 flex-col')
+    expect(html).not.toContain('max-h-[680px]')
   })
 
   test('inline upload placeholders survive concurrent edits, swap in place without disrupting cursor, and clean up on failure', () => {
