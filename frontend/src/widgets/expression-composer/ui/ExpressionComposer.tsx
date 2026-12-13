@@ -1,5 +1,5 @@
 import { BookOpen, Check, Lightbulb, Link2, Sparkles } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Popover } from 'radix-ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -7,7 +7,6 @@ import {
   expressionKeys,
   generateExpression,
   readExpressionDetail,
-  readGraphExpressions,
   updateExpression,
 } from '../../../entities/expression/api/expressions'
 import {
@@ -17,16 +16,21 @@ import {
 } from '../../../entities/expression/model/limits'
 import type {
   CitationInput,
+  EvidenceActionView,
+  ExpressionCitationView,
   ExpressionMessageView,
   ExpressionView,
 } from '../../../entities/expression/model/types'
-import { readProfilePersonalActions } from '../../../entities/personal-action/api/personal-actions'
 import type { Graph } from '../../../entities/graph/model/types'
-import { PersonalActionEditorDialog } from '../../../features/personal-action/ui/PersonalActionEditorDialog'
 import { ListSkeleton } from '../../../shared/ui/ListSkeleton'
 import { BackButton } from '../../../shared/ui/navigation/BackButton'
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from '../../../shared/ui/tabs/Tabs'
 import { useToast } from '../../../shared/ui/toast/useToast'
+import { ExpressionActionPickerDialog } from './ExpressionActionPickerDialog'
+import {
+  ExpressionCitationPickerDialog,
+  type SelectedCitationItem,
+} from './ExpressionCitationPickerDialog'
 import { ExpressionComposerChatTab } from './ExpressionComposerChatTab'
 import { ExpressionComposerPreviewTab } from './ExpressionComposerPreviewTab'
 import { ExpressionComposerRelationsTab } from './ExpressionComposerRelationsTab'
@@ -42,7 +46,18 @@ type Props = {
   onPublished: (expr: ExpressionView) => void
 }
 
-/** 独立整页「写观点 / 修改观点」工作台：回归全宽单卡片 3 Tab 布局（AI 对话 / 关联 / 观点）。 */
+function toSelectedCitation(c: ExpressionCitationView): SelectedCitationItem {
+  return {
+    sourceExpressionUuid: c.sourceExpressionUuid,
+    stance: c.stance,
+    opinion: c.opinion,
+    sourceTitle: c.sourceTitle || '观点',
+    sourceSummary: c.sourceMarkdownExcerpt ?? '',
+    sourceAuthorName: c.sourceAuthor?.name ?? '',
+  }
+}
+
+/** 独立整页「写观点 / 修改观点」工作台：全宽单卡片 3 Tab 布局（AI 对话 / 关联 / 观点）。 */
 export function ExpressionComposer({
   graph,
   currentUserUuid,
@@ -53,6 +68,7 @@ export function ExpressionComposer({
 }: Props) {
   const queryClient = useQueryClient()
   const { showToast } = useToast()
+
   const revisingQuery = useQuery({
     queryKey: expressionKeys.detail(expressionUuid ?? ''),
     queryFn: ({ signal }) => readExpressionDetail(expressionUuid!, signal),
@@ -63,15 +79,11 @@ export function ExpressionComposer({
   const hydratedRef = useRef<string | undefined>(revising?.uuid)
 
   const [activeTab, setActiveTab] = useState<ComposerTab>(initialTab)
-  const [selectedActionUuids, setSelectedActionUuids] = useState<string[]>(
-    () => revising?.evidenceActions.map((a) => a.uuid) ?? [],
+  const [selectedActions, setSelectedActions] = useState<EvidenceActionView[]>(
+    () => revising?.evidenceActions ?? [],
   )
-  const [selectedCitations, setSelectedCitations] = useState<CitationInput[]>(
-    () => revising?.citations.map((c) => ({
-      sourceExpressionUuid: c.sourceExpressionUuid,
-      stance: c.stance,
-      opinion: c.opinion,
-    })) ?? [],
+  const [selectedCitations, setSelectedCitations] = useState<SelectedCitationItem[]>(
+    () => revising?.citations.map(toSelectedCitation) ?? [],
   )
   const [conversationUuid, setConversationUuid] = useState<string | undefined>(
     () => revising?.conversationUuid || undefined,
@@ -83,19 +95,14 @@ export function ExpressionComposer({
   const [draftModel, setDraftModel] = useState(() => revising?.model ?? '')
   const [chatInput, setChatInput] = useState('')
   const [errorText, setErrorText] = useState('')
-  const [quickActionOpen, setQuickActionOpen] = useState(false)
+  const [actionPickerOpen, setActionPickerOpen] = useState(false)
+  const [citationPickerOpen, setCitationPickerOpen] = useState(false)
 
   useEffect(() => {
     if (!revising || hydratedRef.current === revising.uuid) return
     hydratedRef.current = revising.uuid
-    setSelectedActionUuids(revising.evidenceActions.map((a) => a.uuid))
-    setSelectedCitations(
-      revising.citations.map((c) => ({
-        sourceExpressionUuid: c.sourceExpressionUuid,
-        stance: c.stance,
-        opinion: c.opinion,
-      })),
-    )
+    setSelectedActions(revising.evidenceActions)
+    setSelectedCitations(revising.citations.map(toSelectedCitation))
     setConversationUuid(revising.conversationUuid || undefined)
     setMessages(revising.messages)
     setDraftTitle(revising.title)
@@ -103,35 +110,12 @@ export function ExpressionComposer({
     setDraftModel(revising.model)
   }, [revising])
 
-  const myActionsQuery = useQuery({
-    queryKey: ['personal-actions', 'composer-candidates', currentUserUuid] as const,
-    queryFn: ({ signal }) => readProfilePersonalActions(currentUserUuid, { page: 1, pageSize: 50, signal }),
-    enabled: Boolean(currentUserUuid),
-  })
-
-  const graphExprsQuery = useQuery({
-    queryKey: ['expressions', 'composer-candidates', graph.uuid] as const,
-    queryFn: ({ signal }) => readGraphExpressions(graph.uuid, { page: 1, pageSize: 50, sort: 'citations', signal }),
-    enabled: Boolean(graph.uuid),
-  })
-
-  // 暂不考虑引用自己的观点，只展示本引文图内他人的观点供选择。
-  const citableOthers = useMemo(
-    () => (graphExprsQuery.data?.items ?? []).filter((e) => e.authorUuid !== currentUserUuid && e.uuid !== revising?.uuid),
-    [graphExprsQuery.data?.items, currentUserUuid, revising?.uuid],
-  )
-
-  const toggleAction = (uuid: string) => {
-    setSelectedActionUuids((curr) => (curr.includes(uuid) ? curr.filter((id) => id !== uuid) : [...curr, uuid]))
+  const removeAction = (uuid: string) => {
+    setSelectedActions((curr) => curr.filter((a) => a.uuid !== uuid))
   }
 
-  const toggleCitation = (sourceUuid: string) => {
-    setSelectedCitations((curr) => {
-      if (curr.some((c) => c.sourceExpressionUuid === sourceUuid)) {
-        return curr.filter((c) => c.sourceExpressionUuid !== sourceUuid)
-      }
-      return [...curr, { sourceExpressionUuid: sourceUuid, stance: 'adopt', opinion: '' }]
-    })
+  const removeCitation = (sourceUuid: string) => {
+    setSelectedCitations((curr) => curr.filter((c) => c.sourceExpressionUuid !== sourceUuid))
   }
 
   const updateCitation = (sourceUuid: string, patch: Partial<CitationInput>) => {
@@ -143,8 +127,12 @@ export function ExpressionComposer({
       graphUuid: graph.uuid,
       expressionUuid: revising?.uuid,
       conversationUuid,
-      actionUuids: selectedActionUuids,
-      citations: selectedCitations,
+      actionUuids: selectedActions.map((a) => a.uuid),
+      citations: selectedCitations.map(({ sourceExpressionUuid, stance, opinion }) => ({
+        sourceExpressionUuid,
+        stance,
+        opinion,
+      })),
       message: chatInput.trim(),
     }),
     onSuccess: (res) => {
@@ -192,7 +180,7 @@ export function ExpressionComposer({
   const draftTitleLength = [...draftTitle.trim()].length
   const draftMarkdownLength = [...draftMarkdown.trim()].length
   const draftOverLimit = draftTitleLength > EXPRESSION_TITLE_LIMIT || draftMarkdownLength > EXPRESSION_MARKDOWN_LIMIT
-  const relationCount = selectedActionUuids.length + selectedCitations.length
+  const relationCount = selectedActions.length + selectedCitations.length
 
   const statusMeta = generateMutation.isPending
     ? { text: '正在推理…', dot: 'bg-signal' }
@@ -318,7 +306,7 @@ export function ExpressionComposer({
               draftModel={draftModel}
               draftTitle={draftTitle}
               draftReady={Boolean(generationUuid && draftMarkdown)}
-              selectedActionCount={selectedActionUuids.length}
+              selectedActionCount={selectedActions.length}
               selectedCitationCount={selectedCitations.length}
               chatInput={chatInput}
               chatLength={chatLength}
@@ -334,13 +322,12 @@ export function ExpressionComposer({
 
           <TabsContent value="relations" keepMounted className="min-h-0 flex-1">
             <ExpressionComposerRelationsTab
-              myActions={myActionsQuery.data?.items ?? []}
-              citableOthers={citableOthers}
-              selectedActionUuids={selectedActionUuids}
+              selectedActions={selectedActions}
               selectedCitations={selectedCitations}
-              onToggleAction={toggleAction}
-              onOpenQuickAction={() => setQuickActionOpen(true)}
-              onToggleCitation={toggleCitation}
+              onOpenActionPicker={() => setActionPickerOpen(true)}
+              onRemoveAction={removeAction}
+              onOpenCitationPicker={() => setCitationPickerOpen(true)}
+              onRemoveCitation={removeCitation}
               onUpdateCitation={updateCitation}
             />
           </TabsContent>
@@ -358,12 +345,22 @@ export function ExpressionComposer({
         </TabsRoot>
       </div>
 
-      <PersonalActionEditorDialog
-        open={quickActionOpen}
-        onOpenChange={setQuickActionOpen}
-        onSaved={(created) => {
-          setSelectedActionUuids((curr) => (curr.includes(created.uuid) ? curr : [created.uuid, ...curr]))
-        }}
+      <ExpressionActionPickerDialog
+        open={actionPickerOpen}
+        currentUserUuid={currentUserUuid}
+        selectedActions={selectedActions}
+        onOpenChange={setActionPickerOpen}
+        onConfirm={setSelectedActions}
+      />
+
+      <ExpressionCitationPickerDialog
+        open={citationPickerOpen}
+        graphUuid={graph.uuid}
+        currentUserUuid={currentUserUuid}
+        excludeExpressionUuid={revising?.uuid}
+        selectedCitations={selectedCitations}
+        onOpenChange={setCitationPickerOpen}
+        onConfirm={setSelectedCitations}
       />
     </section>
   )

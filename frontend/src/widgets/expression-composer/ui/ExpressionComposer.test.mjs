@@ -37,61 +37,8 @@ function renderComposer(client, props) {
 }
 
 describe('ExpressionComposer standalone workbench', () => {
-  test('renders full-width 3-tab card with merged relations tab (excluding self from citations)', () => {
+  test('renders full-width 3-tab card with picker triggers instead of dumping all candidates', () => {
     const client = new QueryClient()
-    client.setQueryData(['personal-actions', 'composer-candidates', 'user-1'], {
-      items: [{
-        uuid: 'act-1',
-        authorUuid: 'user-1',
-        title: '中小火慢熬对照',
-        markdown: '中小火熬 12 分钟更容易出沙。',
-        images: [],
-        expressionCount: 0,
-        version: 1,
-        createdAt: '2026-12-01T08:00:00+08:00',
-        updatedAt: '2026-12-01T08:00:00+08:00',
-      }],
-      page: 1,
-      pageSize: 50,
-      total: 1,
-      hasMore: false,
-    })
-    client.setQueryData(['expressions', 'composer-candidates', 'graph-1'], {
-      items: [
-        {
-          uuid: 'expr-self',
-          graphUuid: 'graph-1',
-          authorUuid: 'user-1',
-          author: { uuid: 'user-1', name: '乔', avatar: '' },
-          title: '我自己的旧观点',
-          markdown: '本人观点不应出现在他人引用列表。',
-          model: 'deepseek-flash',
-          evidenceCount: 1,
-          citationCount: 0,
-          version: 1,
-          createdAt: '2026-12-01T09:00:00+08:00',
-          updatedAt: '2026-12-01T09:00:00+08:00',
-        },
-        {
-          uuid: 'expr-other',
-          graphUuid: 'graph-1',
-          authorUuid: 'user-2',
-          author: { uuid: 'user-2', name: '林', avatar: '' },
-          title: '去皮番茄的汤底更顺滑',
-          markdown: '提前去皮能显著减少番茄皮发硬。',
-          model: 'deepseek-flash',
-          evidenceCount: 1,
-          citationCount: 2,
-          version: 1,
-          createdAt: '2026-12-01T09:30:00+08:00',
-          updatedAt: '2026-12-01T09:30:00+08:00',
-        },
-      ],
-      page: 1,
-      pageSize: 50,
-      total: 2,
-      hasMore: false,
-    })
 
     const html = renderComposer(client, {
       graph,
@@ -113,14 +60,16 @@ describe('ExpressionComposer standalone workbench', () => {
     expect(html).toContain('data-composer-chat')
     expect(html).toContain('data-composer-relations')
     expect(html).toContain('data-composer-preview')
-    expect(html).toContain('中小火慢熬对照')
-    expect(html).toContain('去皮番茄的汤底更顺滑')
-    expect(html).not.toContain('我自己的旧观点')
+    expect(html).toContain('选择行动')
+    expect(html).toContain('选择观点')
+    expect(html).toContain('暂未关联行动依据')
+    expect(html).toContain('暂未引用他人观点')
+    expect(html).not.toContain('快捷记行动')
     expect(html).toContain('尚未生成观点预览')
     expect(html).not.toContain('role="dialog"')
   })
 
-  test('renders revising mode with Antigravity chat layout and hydrated preview', () => {
+  test('renders revising mode with hydrated selected relations, Antigravity chat, and preview', () => {
     const client = new QueryClient()
     client.setQueryData(expressionKeys.detail('expr-1'), {
       uuid: 'expr-1',
@@ -132,28 +81,35 @@ describe('ExpressionComposer standalone workbench', () => {
       model: 'deepseek-flash',
       conversationUuid: 'conv-1',
       evidenceCount: 1,
-      citationCount: 0,
+      citationCount: 1,
       version: 2,
       createdAt: '2026-12-01T09:00:00+08:00',
       updatedAt: '2026-12-01T09:00:00+08:00',
       evidenceActions: [
         {
           uuid: 'act-1',
-          authorUuid: 'user-1',
           title: '中小火慢熬对照',
-          markdown: '实操记录',
-          images: [],
-          expressionCount: 1,
-          version: 1,
+          markdown: '中小火熬 12 分钟更容易出沙。',
           createdAt: '2026-12-01T08:00:00+08:00',
-          updatedAt: '2026-12-01T08:00:00+08:00',
         },
       ],
-      citations: [],
+      citations: [
+        {
+          uuid: 'cit-1',
+          sourceExpressionUuid: 'expr-other',
+          sourceTitle: '去皮番茄的汤底更顺滑',
+          sourceMarkdownExcerpt: '提前去皮能显著减少番茄皮发硬。',
+          sourceAuthor: { uuid: 'user-2', name: '林', avatar: '' },
+          targetExpressionUuid: 'expr-1',
+          stance: 'adopt',
+          opinion: '实测一致，去皮确实明显更顺滑。',
+          createdAt: '2026-12-01T09:00:00+08:00',
+        },
+      ],
       citedBy: [],
       messages: [
-        { uuid: 'm1', speaker: 'user', body: '请帮我收束一下火候与出沙的关系。', createdAt: '2026-12-01T09:00:00+08:00' },
-        { uuid: 'm2', speaker: 'assistant', body: '已按中小火控温逻辑整理出初稿。', createdAt: '2026-12-01T09:00:05+08:00' },
+        { uuid: 'm1', sequenceNumber: 1, speaker: 'user', body: '请帮我收束一下火候与出沙的关系。', createdAt: '2026-12-01T09:00:00+08:00' },
+        { uuid: 'm2', sequenceNumber: 2, speaker: 'ai', body: '已按中小火控温逻辑整理出初稿。', createdAt: '2026-12-01T09:00:05+08:00' },
       ],
     })
 
@@ -167,7 +123,12 @@ describe('ExpressionComposer standalone workbench', () => {
 
     expect(html).toContain('修改观点')
     expect(html).toContain('确认更新观点')
-    expect(html).toContain('已关联：行动 1 · 引用 0')
+    expect(html).toContain('已关联：行动 1 · 引用 1')
+    expect(html).toContain('data-selected-action="act-1"')
+    expect(html).toContain('中小火慢熬对照')
+    expect(html).toContain('data-selected-citation="expr-other"')
+    expect(html).toContain('去皮番茄的汤底更顺滑')
+    expect(html).toContain('实测一致，去皮确实明显更顺滑。')
     expect(html).toContain('data-chat-side="right"')
     expect(html).toContain('data-chat-bubble="true"')
     expect(html).toContain('data-chat-side="left"')

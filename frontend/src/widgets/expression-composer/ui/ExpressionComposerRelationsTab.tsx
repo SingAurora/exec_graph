@@ -1,22 +1,21 @@
-import { Check, Footprints, Link2, Plus } from 'lucide-react'
+import { Footprints, Link2, Plus, X } from 'lucide-react'
 import { EXPRESSION_CITATION_OPINION_LIMIT } from '../../../entities/expression/model/limits'
 import type {
   CitationInput,
+  EvidenceActionView,
   ExpressionCitationStance,
-  ExpressionView,
 } from '../../../entities/expression/model/types'
-import type { PersonalActionView } from '../../../entities/personal-action/model/types'
 import { formatFullPublicationTime, formatPublicationTime } from '../../../shared/lib/date'
 import { getMarkdownSummary } from '../../../shared/lib/markdownSummary'
+import type { SelectedCitationItem } from './ExpressionCitationPickerDialog'
 
 type Props = {
-  myActions: PersonalActionView[]
-  citableOthers: ExpressionView[]
-  selectedActionUuids: string[]
-  selectedCitations: CitationInput[]
-  onToggleAction: (uuid: string) => void
-  onOpenQuickAction: () => void
-  onToggleCitation: (sourceUuid: string) => void
+  selectedActions: EvidenceActionView[]
+  selectedCitations: SelectedCitationItem[]
+  onOpenActionPicker: () => void
+  onRemoveAction: (uuid: string) => void
+  onOpenCitationPicker: () => void
+  onRemoveCitation: (sourceUuid: string) => void
   onUpdateCitation: (sourceUuid: string, patch: Partial<CitationInput>) => void
 }
 
@@ -26,21 +25,20 @@ const stanceOptions: Array<{ value: ExpressionCitationStance; label: string; act
   { value: 'reject', label: '反对', activeCls: 'border-coral/50 bg-coral/12 text-coral' },
 ]
 
-/** 写观点工作台「关联」Tab：全宽舒展地选择个人行动依据与本引文图他人观点引用。 */
+/** 写观点工作台「关联」Tab：仅展示已关联的行动依据与引用观点，按需通过弹窗搜索添加。 */
 export function ExpressionComposerRelationsTab({
-  myActions,
-  citableOthers,
-  selectedActionUuids,
+  selectedActions,
   selectedCitations,
-  onToggleAction,
-  onOpenQuickAction,
-  onToggleCitation,
+  onOpenActionPicker,
+  onRemoveAction,
+  onOpenCitationPicker,
+  onRemoveCitation,
   onUpdateCitation,
 }: Props) {
   return (
     <div className="h-full overflow-y-auto overscroll-contain bg-paper px-6 py-6 thin-scroll" data-composer-relations>
       <div className="grid gap-8">
-        {/* 1. 行动依据 */}
+        {/* 1. 已选行动依据 */}
         <section className="grid gap-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
@@ -48,38 +46,32 @@ export function ExpressionComposerRelationsTab({
                 <Footprints size={15} className="text-signal" />
                 行动依据
               </h2>
-              <span className="text-xs tabular-nums text-muted">已选 {selectedActionUuids.length}</span>
+              <span className="text-xs tabular-nums text-muted">已选 {selectedActions.length}</span>
             </div>
             <button
               type="button"
-              onClick={onOpenQuickAction}
+              onClick={onOpenActionPicker}
               className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-line bg-surface px-2.5 py-1 text-xs font-medium text-copy transition hover:border-signal/40 hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
             >
               <Plus size={13} />
-              快捷记行动
+              选择行动
             </button>
           </div>
 
-          {myActions.length === 0 ? (
+          {selectedActions.length === 0 ? (
             <p className="rounded-xl border border-dashed border-line bg-surface/50 px-4 py-6 text-center text-xs leading-6 text-muted">
-              你的行动库暂无记录，可点击右上角「快捷记行动」补充一条，或直接引用他人观点。
+              暂未关联行动依据，点击右上角「选择行动」从个人行动库中挑选。
             </p>
           ) : (
             <div className="grid gap-2.5">
-              {myActions.map((act) => {
-                const checked = selectedActionUuids.includes(act.uuid)
+              {selectedActions.map((act) => {
                 const summary = getMarkdownSummary(act.markdown)
                 return (
-                  <button
+                  <div
                     key={act.uuid}
-                    type="button"
-                    data-checked={checked}
-                    onClick={() => onToggleAction(act.uuid)}
-                    className={`flex w-full cursor-pointer items-start gap-3 rounded-xl border px-4 py-3 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal ${checked ? 'border-signal/50 bg-signal-soft/45' : 'border-line/80 bg-surface hover:border-signal/30'}`}
+                    data-selected-action={act.uuid}
+                    className="flex items-start gap-3 rounded-xl border border-line/80 bg-surface px-4 py-3"
                   >
-                    <span className={`mt-0.5 grid size-4 shrink-0 place-items-center rounded border transition-colors ${checked ? 'border-signal bg-signal text-white' : 'border-line bg-paper'}`}>
-                      {checked && <Check size={11} strokeWidth={2.6} />}
-                    </span>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-start justify-between gap-3">
                         <span className="min-w-0 truncate text-sm font-medium leading-6 text-ink">
@@ -97,90 +89,103 @@ export function ExpressionComposerRelationsTab({
                         <p className="mt-1 line-clamp-2 text-xs leading-5 text-muted">{summary}</p>
                       )}
                     </div>
-                  </button>
+                    <button
+                      type="button"
+                      title="移除这条行动依据"
+                      onClick={() => onRemoveAction(act.uuid)}
+                      className="mt-0.5 grid size-6 shrink-0 cursor-pointer place-items-center rounded-md border-0 bg-transparent text-muted transition hover:bg-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+                    >
+                      <X size={14} />
+                    </button>
+                  </div>
                 )
               })}
             </div>
           )}
         </section>
 
-        {/* 2. 引用本引文图他人观点（禁止自引） */}
+        {/* 2. 已选引用观点 */}
         <section className="grid gap-3 border-t border-line/70 pt-7">
-          <div className="flex items-center gap-2">
-            <h2 className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink">
-              <Link2 size={15} className="text-signal" />
-              引用观点
-            </h2>
-            <span className="text-xs tabular-nums text-muted">已选 {selectedCitations.length}</span>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <h2 className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink">
+                <Link2 size={15} className="text-signal" />
+                引用观点
+              </h2>
+              <span className="text-xs tabular-nums text-muted">已选 {selectedCitations.length}</span>
+            </div>
+            <button
+              type="button"
+              onClick={onOpenCitationPicker}
+              className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-line bg-surface px-2.5 py-1 text-xs font-medium text-copy transition hover:border-signal/40 hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+            >
+              <Plus size={13} />
+              选择观点
+            </button>
           </div>
 
-          {citableOthers.length === 0 ? (
+          {selectedCitations.length === 0 ? (
             <p className="rounded-xl border border-dashed border-line bg-surface/50 px-4 py-6 text-center text-xs leading-6 text-muted">
-              当前引文图暂无其他作者的观点可供引用。
+              暂未引用他人观点，点击右上角「选择观点」从本引文图中挑选。
             </p>
           ) : (
             <div className="grid gap-2.5">
-              {citableOthers.map((other) => {
-                const picked = selectedCitations.find((c) => c.sourceExpressionUuid === other.uuid)
-                const summary = getMarkdownSummary(other.markdown)
-                return (
-                  <div
-                    key={other.uuid}
-                    data-checked={Boolean(picked)}
-                    className={`rounded-xl border transition ${picked ? 'border-signal/50 bg-signal-soft/35' : 'border-line/80 bg-surface hover:border-signal/30'}`}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => onToggleCitation(other.uuid)}
-                      className="flex w-full cursor-pointer items-start gap-3 px-4 py-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
-                    >
-                      <span className={`mt-0.5 grid size-4 shrink-0 place-items-center rounded border transition-colors ${picked ? 'border-signal bg-signal text-white' : 'border-line bg-paper'}`}>
-                        {picked && <Check size={11} strokeWidth={2.6} />}
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="min-w-0 truncate text-sm font-medium leading-6 text-ink">
-                            {other.title || summary.slice(0, 32) || '观点'}
-                          </span>
-                          <span className="shrink-0 text-xs text-muted">
-                            {other.author?.name || other.authorUuid}
-                          </span>
-                        </div>
-                        {summary && (
-                          <p className="mt-1 line-clamp-2 text-xs leading-5 text-muted">{summary}</p>
+              {selectedCitations.map((item) => (
+                <div
+                  key={item.sourceExpressionUuid}
+                  data-selected-citation={item.sourceExpressionUuid}
+                  className="rounded-xl border border-line/80 bg-surface"
+                >
+                  <div className="flex items-start gap-3 px-4 py-3">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="min-w-0 truncate text-sm font-medium leading-6 text-ink">
+                          {item.sourceTitle || '观点'}
+                        </span>
+                        {item.sourceAuthorName && (
+                          <span className="shrink-0 text-xs text-muted">{item.sourceAuthorName}</span>
                         )}
                       </div>
+                      {item.sourceSummary && (
+                        <p className="mt-1 line-clamp-2 text-xs leading-5 text-muted">{item.sourceSummary}</p>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      title="移除这条引用"
+                      onClick={() => onRemoveCitation(item.sourceExpressionUuid)}
+                      className="mt-0.5 grid size-6 shrink-0 cursor-pointer place-items-center rounded-md border-0 bg-transparent text-muted transition hover:bg-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+                    >
+                      <X size={14} />
                     </button>
-
-                    {picked && (
-                      <div className="border-t border-line/60 px-4 py-3 pl-11">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <div className="flex shrink-0 items-center gap-1.5">
-                            {stanceOptions.map((opt) => (
-                              <button
-                                key={opt.value}
-                                type="button"
-                                onClick={() => onUpdateCitation(other.uuid, { stance: opt.value })}
-                                className={`cursor-pointer rounded-full border px-2.5 py-0.5 text-xs font-medium transition ${picked.stance === opt.value ? opt.activeCls : 'border-line bg-surface text-muted hover:text-ink'}`}
-                              >
-                                {opt.label}
-                              </button>
-                            ))}
-                          </div>
-                          <input
-                            type="text"
-                            maxLength={EXPRESSION_CITATION_OPINION_LIMIT}
-                            value={picked.opinion ?? ''}
-                            onChange={(e) => onUpdateCitation(other.uuid, { opinion: e.target.value })}
-                            placeholder="补充引用理由（选填，最多 256 字）"
-                            className="h-8 min-w-[200px] flex-1 rounded-lg border border-line bg-surface px-3 text-xs text-ink outline-none transition focus:border-signal"
-                          />
-                        </div>
-                      </div>
-                    )}
                   </div>
-                )
-              })}
+
+                  <div className="border-t border-line/60 px-4 py-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        {stanceOptions.map((opt) => (
+                          <button
+                            key={opt.value}
+                            type="button"
+                            onClick={() => onUpdateCitation(item.sourceExpressionUuid, { stance: opt.value })}
+                            className={`cursor-pointer rounded-full border px-2.5 py-0.5 text-xs font-medium transition ${item.stance === opt.value ? opt.activeCls : 'border-line bg-paper text-muted hover:text-ink'}`}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
+                      <input
+                        type="text"
+                        maxLength={EXPRESSION_CITATION_OPINION_LIMIT}
+                        value={item.opinion ?? ''}
+                        onChange={(e) => onUpdateCitation(item.sourceExpressionUuid, { opinion: e.target.value })}
+                        placeholder="补充引用理由（选填，最多 256 字）"
+                        className="h-8 min-w-[200px] flex-1 rounded-lg border border-line bg-paper px-3 text-xs text-ink outline-none transition focus:border-signal"
+                      />
+                    </div>
+                  </div>
+                </div>
+              ))}
             </div>
           )}
         </section>
