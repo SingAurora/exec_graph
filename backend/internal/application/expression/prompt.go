@@ -13,25 +13,36 @@ import (
 
 const defaultVenuePrompt = "围绕真实行动依据和所引用的观点展开严谨推演，先厘清前提与边界，再给出清晰可核验的结论；禁止编造未提供的行动事实。"
 
+type aiCitationOutput struct {
+	SourceExpressionUUID string `json:"sourceExpressionUuid"`
+	Stance               string `json:"stance"`
+	Opinion              string `json:"opinion"`
+}
+
 type aiJSONOutput struct {
-	Reply                string `json:"reply"`
-	Title                string `json:"title"`
-	Markdown             string `json:"markdown"`
-	ProblemRuleSatisfied *bool  `json:"problemRuleSatisfied,omitempty"`
-	ProblemRuleFeedback  string `json:"problemRuleFeedback,omitempty"`
+	Reply                string             `json:"reply"`
+	Title                string             `json:"title"`
+	Markdown             string             `json:"markdown"`
+	Citations            []aiCitationOutput `json:"citations,omitempty"`
+	ProblemRuleSatisfied *bool              `json:"problemRuleSatisfied,omitempty"`
+	ProblemRuleFeedback  string             `json:"problemRuleFeedback,omitempty"`
+	GraphPromptFeedback  string             `json:"graphPromptFeedback,omitempty"`
 }
 
 type parsedAIOutput struct {
 	Reply                string
 	Title                string
 	Markdown             string
+	Citations            []CitationInput
 	ProblemRuleSatisfied bool
 	ProblemRuleFeedback  string
+	GraphPromptFeedback  string
 }
 
-// buildPromptMessages 基于前提（图规范 + 个人行动依据 + 观点引用 + 可选问题规则）与对话历史组装固定 AI 输入。
+// buildPromptMessages 基于前提（图提示词 + 个人行动依据 + 观点引用 + 可选问题规则）与对话历史组装固定 AI 输入。
 func buildPromptMessages(
 	graph GraphMeta,
+	authorUUID string,
 	actions []ActionPremise,
 	citations []CitationPremise,
 	problem *ProblemPremise,
@@ -39,17 +50,27 @@ func buildPromptMessages(
 	history []StoredMessage,
 	userMessage string,
 ) []appgen.Message {
-	venuePrompt := strings.TrimSpace(graph.ExpressionPrompt)
+	rawGraphPrompt := strings.TrimSpace(graph.ExpressionPrompt)
+	hasCustomGraphPrompt := rawGraphPrompt != ""
+	venuePrompt := rawGraphPrompt
 	if venuePrompt == "" {
 		venuePrompt = defaultVenuePrompt
 	}
+	hasOtherCitations := false
+	for _, cit := range citations {
+		if cit.AuthorUUID != authorUUID {
+			hasOtherCitations = true
+			break
+		}
+	}
+
 	var sys strings.Builder
 	sys.WriteString("你是 Exec Graph 平台的固定推理助手，负责帮助作者在严格证据约束下，形成清晰、有说服力的最终观点。\n")
-	sys.WriteString("你必须严格遵守以下前提：\n")
-	sys.WriteString("1. 所属引文图的观点规范：\n")
+	sys.WriteString("你必须严格遵守以下约定与前提：\n")
+	sys.WriteString("1. 所属引文图的提示词（参考导向，用于贴合本图风格与关注点）：\n")
 	sys.WriteString("引文图标题：")
 	sys.WriteString(graph.Title)
-	sys.WriteString("\n观点规范：")
+	sys.WriteString("\n图提示词：")
 	sys.WriteString(venuePrompt)
 	sys.WriteString("\n\n2. 作者选用的个人行动依据（客观事实，不可虚构）：\n")
 	if len(actions) == 0 {
@@ -68,21 +89,29 @@ func buildPromptMessages(
 		sys.WriteString("（本轮未引用其他观点。）\n")
 	} else {
 		for i, cit := range citations {
-			sys.WriteString(fmt.Sprintf("- [引用 %d] 作者：%s｜立场：%s", i+1, cit.AuthorName, stanceLabel(cit.Stance)))
+			isSelf := cit.AuthorUUID == authorUUID
+			sys.WriteString(fmt.Sprintf("- [引用 %d] sourceExpressionUuid=%s｜作者：%s", i+1, cit.UUID, cit.AuthorName))
+			if isSelf {
+				sys.WriteString("（本人既有观点，态度已固定为「认可」，理由固定为「" + constants.SelfCitationFixedOpinion + "」）")
+			} else if strings.TrimSpace(cit.Opinion) != "" {
+				sys.WriteString(fmt.Sprintf("｜当前已回填态度：%s｜当前理由：%s", stanceLabel(cit.Stance), strings.TrimSpace(cit.Opinion)))
+			} else {
+				sys.WriteString("｜状态：待根据作者对话判定态度（adopt/doubt/reject）并提炼理由")
+			}
 			if cit.Title != "" {
 				sys.WriteString("｜标题：" + cit.Title)
 			}
-			if strings.TrimSpace(cit.Opinion) != "" {
-				sys.WriteString("\n  作者评语：" + strings.TrimSpace(cit.Opinion))
-			}
 			sys.WriteString("\n  原文：\n" + strings.TrimSpace(cit.Markdown) + "\n")
+		}
+		if hasOtherCitations {
+			sys.WriteString("引用态度回填约定：他人的文章属于主观观点，每条他人引用都必须基于作者在对话中表达的主观看法判定 stance（只能是 adopt 认可 / doubt 质疑 / reject 反对）并提炼不超过 256 字的理由 opinion，回填到输出 JSON 的 citations 数组中。若作者尚未在对话中清晰说明对某条他人引文的态度和理由，切勿替作者编造，将该条 opinion 留空并在 reply 中引导作者说明态度与理由。\n")
 		}
 	}
 	if problem != nil {
 		sys.WriteString("\n4. 作者选定回应的本引文图问题与规则（必须严格核验）：\n")
 		sys.WriteString("问题标题：" + strings.TrimSpace(problem.Title) + "\n")
 		sys.WriteString("问题规则：\n" + strings.TrimSpace(problem.RuleText) + "\n")
-		sys.WriteString("核验要求：请逐条检查作者本轮提供的行动依据、引用观点与生成的最终观点正文，是否严格满足上述问题规则。只有完全满足规则时才将 problemRuleSatisfied 设为 true；若有任何未满足之处，必须设为 false，并在 problemRuleFeedback 与 reply 中明确指出缺少什么、如何修改才能满足规则，禁止为迎合用户而虚构未提供的事实。\n")
+		sys.WriteString("核验要求：请逐条检查作者本轮提供的行动依据、引用观点与生成的最终观点正文，是否严格满足上述问题规则。只有完全满足规则时才将 problemRuleSatisfied 设为 true，并在 problemRuleFeedback 中写明「为什么满足问题规则」；若有任何未满足之处，必须设为 false，并在 problemRuleFeedback 与 reply 中明确指出缺口及补充方向，禁止为迎合用户而虚构未提供的事实。\n")
 	}
 	if existing != nil {
 		sys.WriteString("\n当前已发布版本（作者正在通过继续对话进行修改迭代）：\n")
@@ -91,20 +120,26 @@ func buildPromptMessages(
 		}
 		sys.WriteString("原正文：\n" + strings.TrimSpace(existing.Markdown) + "\n")
 	}
+
 	sys.WriteString("\n输出要求：只返回一个合法 JSON 对象，字段如下：\n")
-	if problem != nil {
-		sys.WriteString(fmt.Sprintf(
-			`{"reply":"给作者的简短推理说明或按问题规则补充修改的建议","title":"精炼的观点标题（不超过 %d 字）","markdown":"最终对外展示的完整观点正文（Markdown，逻辑清晰、贴合前提与作者主张，不超过 %d 字）","problemRuleSatisfied":true或false,"problemRuleFeedback":"简明扼要的问题规则核验结论（不超过 200 字，未满足时必须指出缺口）"}`,
-			constants.ExpressionMaxTitleRunes,
-			constants.ExpressionMaxMarkdownRunes,
-		))
-	} else {
-		sys.WriteString(fmt.Sprintf(
-			`{"reply":"给作者的简短推理说明或修改反馈","title":"精炼的观点标题（不超过 %d 字）","markdown":"最终对外展示的完整观点正文（Markdown，逻辑清晰、贴合前提与作者主张，不超过 %d 字）"}`,
-			constants.ExpressionMaxTitleRunes,
-			constants.ExpressionMaxMarkdownRunes,
-		))
+	fields := []string{
+		`"reply":"给作者的简短推理说明、修改反馈，或对未表态引文/未满足规则的追问"`,
+		fmt.Sprintf(`"title":"精炼的观点标题（不超过 %d 字）"`, constants.ExpressionMaxTitleRunes),
+		fmt.Sprintf(`"markdown":"最终对外展示的完整观点正文（Markdown，逻辑清晰、贴合前提与作者主张，不超过 %d 字）"`, constants.ExpressionMaxMarkdownRunes),
 	}
+	if hasOtherCitations {
+		fields = append(fields, `"citations":[{"sourceExpressionUuid":"对应被引用观点的UUID","stance":"adopt或doubt或reject","opinion":"基于作者对话提炼的主观理由（不超过256字，未表态时留空）"}]`)
+	}
+	if problem != nil {
+		fields = append(fields,
+			`"problemRuleSatisfied":true或false`,
+			`"problemRuleFeedback":"清晰说明为什么满足问题规则，或未满足时具体缺少什么（不超过200字）"`,
+		)
+	}
+	if hasCustomGraphPrompt {
+		fields = append(fields, `"graphPromptFeedback":"简明说明本轮观点为什么/如何满足本引文图提示词的要求（不超过200字）"`)
+	}
+	sys.WriteString("{" + strings.Join(fields, ",") + "}")
 
 	msgs := make([]appgen.Message, 0, len(history)+2)
 	msgs = append(msgs, appgen.Message{Role: "system", Content: sys.String()})
@@ -119,7 +154,7 @@ func buildPromptMessages(
 	return msgs
 }
 
-func parseAIOutput(raw string, hasProblem bool) (parsedAIOutput, error) {
+func parseAIOutput(raw string, hasProblem, hasCustomGraphPrompt bool) (parsedAIOutput, error) {
 	cleaned := strings.TrimSpace(raw)
 	cleaned = strings.TrimPrefix(cleaned, "```json")
 	cleaned = strings.TrimPrefix(cleaned, "```")
@@ -140,6 +175,22 @@ func parseAIOutput(raw string, hasProblem bool) (parsedAIOutput, error) {
 	if res.Reply == "" {
 		res.Reply = "已结合所选行动依据与引用更新最终观点，你可以继续对话调整。"
 	}
+	for _, c := range out.Citations {
+		src := strings.TrimSpace(c.SourceExpressionUUID)
+		stance := strings.TrimSpace(c.Stance)
+		opinion := trimRunes(strings.TrimSpace(c.Opinion), constants.ExpressionStanceOpinionLimit)
+		if src == "" || opinion == "" {
+			continue
+		}
+		if stance != "adopt" && stance != "doubt" && stance != "reject" {
+			continue
+		}
+		res.Citations = append(res.Citations, CitationInput{
+			SourceExpressionUUID: src,
+			Stance:               stance,
+			Opinion:              opinion,
+		})
+	}
 	if hasProblem {
 		res.ProblemRuleSatisfied = out.ProblemRuleSatisfied != nil && *out.ProblemRuleSatisfied
 		res.ProblemRuleFeedback = trimRunes(strings.TrimSpace(out.ProblemRuleFeedback), 500)
@@ -153,6 +204,9 @@ func parseAIOutput(raw string, hasProblem bool) (parsedAIOutput, error) {
 	} else {
 		res.ProblemRuleSatisfied = true
 		res.ProblemRuleFeedback = ""
+	}
+	if hasCustomGraphPrompt {
+		res.GraphPromptFeedback = trimRunes(strings.TrimSpace(out.GraphPromptFeedback), 500)
 	}
 	return res, nil
 }

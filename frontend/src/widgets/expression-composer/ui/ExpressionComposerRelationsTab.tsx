@@ -1,10 +1,6 @@
-import { Footprints, Link2, Lock, Plus, Target, X } from 'lucide-react'
-import {
-  EXPRESSION_CITATION_OPINION_LIMIT,
-  SELF_CITATION_FIXED_OPINION,
-} from '../../../entities/expression/model/limits'
+import { Footprints, Link2, Lock, Plus, Sparkles, Target, X } from 'lucide-react'
+import { SELF_CITATION_FIXED_OPINION } from '../../../entities/expression/model/limits'
 import type {
-  CitationInput,
   EvidenceActionView,
   ExpressionCitationStance,
 } from '../../../entities/expression/model/types'
@@ -23,16 +19,15 @@ type Props = {
   onRemoveAction: (uuid: string) => void
   onOpenCitationPicker: () => void
   onRemoveCitation: (sourceUuid: string) => void
-  onUpdateCitation: (sourceUuid: string, patch: Partial<CitationInput>) => void
 }
 
-const stanceOptions: Array<{ value: ExpressionCitationStance; label: string; activeCls: string }> = [
-  { value: 'adopt', label: '认可', activeCls: 'border-adopt/50 bg-adopt/12 text-adopt' },
-  { value: 'doubt', label: '质疑', activeCls: 'border-warning/50 bg-warning/12 text-warning' },
-  { value: 'reject', label: '反对', activeCls: 'border-coral/50 bg-coral/12 text-coral' },
-]
+const stanceMeta: Record<ExpressionCitationStance, { label: string; badgeCls: string }> = {
+  adopt: { label: '认可', badgeCls: 'border-adopt/50 bg-adopt/12 text-adopt' },
+  doubt: { label: '质疑', badgeCls: 'border-warning/50 bg-warning/12 text-warning' },
+  reject: { label: '反对', badgeCls: 'border-coral/50 bg-coral/12 text-coral' },
+}
 
-/** 写观点工作台「关联」Tab：展示已关联的问题（最多 1 个）、行动依据与引用观点，按需通过弹窗搜索添加。 */
+/** 写观点工作台「关联」Tab：展示已关联的问题（最多 1 个）、行动依据与引用观点；引文态度与理由只由 AI 依对话回填。 */
 export function ExpressionComposerRelationsTab({
   selectedProblem,
   selectedActions,
@@ -43,7 +38,6 @@ export function ExpressionComposerRelationsTab({
   onRemoveAction,
   onOpenCitationPicker,
   onRemoveCitation,
-  onUpdateCitation,
 }: Props) {
   return (
     <div className="h-full overflow-y-auto overscroll-contain bg-paper px-6 py-6 thin-scroll" data-composer-relations>
@@ -169,7 +163,7 @@ export function ExpressionComposerRelationsTab({
           )}
         </section>
 
-        {/* 2. 已选引用观点 */}
+        {/* 3. 已选引用观点（态度与理由仅由 AI 依对话回填，本人观点固定为认可） */}
         <section className="grid gap-3 border-t border-line/70 pt-7">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
@@ -191,21 +185,22 @@ export function ExpressionComposerRelationsTab({
 
           {selectedCitations.length === 0 ? (
             <p className="rounded-xl border border-dashed border-line bg-surface/50 px-4 py-6 text-center text-xs leading-6 text-muted">
-              暂未引用观点，点击右上角「选择观点」从本引文图中挑选。
+              暂未引用观点，点击右上角「选择观点」从本引文图中挑选；他人观点的态度与理由将由 AI 根据你的对话自动判定回填。
             </p>
           ) : (
             <div className="flex min-w-0 flex-col gap-2.5">
               {selectedCitations.map((item) => {
                 const opinionText = (item.opinion ?? '').trim()
-                const opinionLength = [...opinionText].length
-                const missingOpinion = !item.isSelf && opinionLength === 0
-                const stanceLabel = stanceOptions.find((opt) => opt.value === item.stance)?.label ?? '引用'
+                const aiFilled = !item.isSelf && Boolean(item.stance && opinionText)
+                const pendingAI = !item.isSelf && !aiFilled
+                const stanceInfo = item.stance ? stanceMeta[item.stance] : null
                 return (
                   <div
                     key={item.sourceExpressionUuid}
                     data-selected-citation={item.sourceExpressionUuid}
                     data-self-citation-locked={item.isSelf ? 'true' : undefined}
-                    data-opinion-missing={missingOpinion ? 'true' : undefined}
+                    data-citation-pending-ai={pendingAI ? 'true' : undefined}
+                    data-ai-filled-citation={aiFilled ? 'true' : undefined}
                     className="min-w-0 overflow-hidden rounded-xl border border-line/80 bg-surface"
                   >
                     <div className="flex min-w-0 items-start gap-3 px-4 py-3">
@@ -243,43 +238,25 @@ export function ExpressionComposerRelationsTab({
                           <span className="inline-flex shrink-0 items-center rounded-full border border-adopt/50 bg-adopt/12 px-2.5 py-0.5 text-xs font-medium text-adopt">
                             认可
                           </span>
-                          <span className="inline-flex h-8 min-w-[200px] flex-1 items-center gap-1.5 rounded-lg border border-line/70 bg-soft/60 px-3 text-xs text-muted select-none">
+                          <span className="inline-flex min-h-8 min-w-[200px] flex-1 items-center gap-1.5 rounded-lg border border-line/70 bg-soft/60 px-3 py-1.5 text-xs text-muted select-none">
                             <Lock size={12} className="shrink-0 opacity-75" />
-                            <span className="truncate">{SELF_CITATION_FIXED_OPINION}</span>
+                            <span className="break-words">{SELF_CITATION_FIXED_OPINION}</span>
                           </span>
                         </div>
+                      ) : aiFilled && stanceInfo ? (
+                        <div className="flex flex-wrap items-start gap-2">
+                          <span className={`mt-1 inline-flex shrink-0 items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${stanceInfo.badgeCls}`}>
+                            {stanceInfo.label}
+                          </span>
+                          <div className="flex min-h-8 min-w-[200px] flex-1 items-start gap-1.5 rounded-lg border border-line/70 bg-paper px-3 py-1.5 text-xs leading-5 text-copy">
+                            <Sparkles size={12} className="mt-1 shrink-0 text-signal" />
+                            <span className="min-w-0 flex-1 break-words">{opinionText}</span>
+                          </div>
+                        </div>
                       ) : (
-                        <div className="grid gap-1.5">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <div className="flex shrink-0 items-center gap-1.5">
-                              {stanceOptions.map((opt) => (
-                                <button
-                                  key={opt.value}
-                                  type="button"
-                                  onClick={() => onUpdateCitation(item.sourceExpressionUuid, { stance: opt.value })}
-                                  className={`cursor-pointer rounded-full border px-2.5 py-0.5 text-xs font-medium transition ${item.stance === opt.value ? opt.activeCls : 'border-line bg-paper text-muted hover:text-ink'}`}
-                                >
-                                  {opt.label}
-                                </button>
-                              ))}
-                            </div>
-                            <input
-                              type="text"
-                              maxLength={EXPRESSION_CITATION_OPINION_LIMIT}
-                              value={item.opinion ?? ''}
-                              onChange={(e) => onUpdateCitation(item.sourceExpressionUuid, { opinion: e.target.value })}
-                              placeholder={`请填写${stanceLabel}理由（必填，最多 ${EXPRESSION_CITATION_OPINION_LIMIT} 字）`}
-                              className={`h-8 min-w-[200px] flex-1 rounded-lg border bg-paper px-3 text-xs text-ink outline-none transition focus:border-signal ${missingOpinion ? 'border-warning/70' : 'border-line'}`}
-                            />
-                          </div>
-                          <div className="flex items-center justify-between gap-2 text-[11px]">
-                            <span className={missingOpinion ? 'text-warning' : 'text-muted'}>
-                              {missingOpinion ? `请说明你${stanceLabel}该观点的理由` : ''}
-                            </span>
-                            <span className="tabular-nums text-muted">
-                              {opinionLength}/{EXPRESSION_CITATION_OPINION_LIMIT}
-                            </span>
-                          </div>
+                        <div className="flex items-center gap-2 rounded-lg border border-dashed border-signal/35 bg-signal-soft/30 px-3 py-2 text-xs text-copy">
+                          <Sparkles size={13} className="shrink-0 text-signal" />
+                          <span>待在「AI 对话」中说明你的看法，由 AI 自动判定态度并填写理由</span>
                         </div>
                       )}
                     </div>

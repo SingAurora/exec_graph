@@ -1,6 +1,5 @@
 import { BookOpen, Check, Lightbulb, Link2, Sparkles } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { Popover } from 'radix-ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   createExpression,
@@ -16,7 +15,6 @@ import {
   SELF_CITATION_FIXED_OPINION,
 } from '../../../entities/expression/model/limits'
 import type {
-  CitationInput,
   EvidenceActionView,
   ExpressionCitationView,
   ExpressionMessageView,
@@ -33,6 +31,7 @@ import {
   type SelectedCitationItem,
 } from './ExpressionCitationPickerDialog'
 import { ExpressionComposerChatTab, type ProblemRuleStatus } from './ExpressionComposerChatTab'
+import { ExpressionComposerGuideTab } from './ExpressionComposerGuideTab'
 import { ExpressionComposerPreviewTab } from './ExpressionComposerPreviewTab'
 import { ExpressionComposerRelationsTab } from './ExpressionComposerRelationsTab'
 import {
@@ -40,7 +39,7 @@ import {
   type SelectedProblemItem,
 } from './ExpressionProblemPickerDialog'
 
-export type ComposerTab = 'chat' | 'relations' | 'preview'
+export type ComposerTab = 'chat' | 'relations' | 'preview' | 'guide'
 
 type Props = {
   graph: Graph
@@ -64,7 +63,7 @@ function toSelectedCitation(c: ExpressionCitationView, currentUserUuid: string):
   }
 }
 
-/** 独立整页「写观点 / 修改观点」工作台：全宽单卡片 3 Tab 布局（AI 对话 / 关联 / 观点）。 */
+/** 独立整页「写观点 / 修改观点」工作台：全宽单卡片 4 Tab 布局（AI 对话 / 关联 / 观点 / 观点规范）。 */
 export function ExpressionComposer({
   graph,
   currentUserUuid,
@@ -108,6 +107,7 @@ export function ExpressionComposer({
   const [generatedProblemUuid, setGeneratedProblemUuid] = useState<string>('')
   const [problemRuleSatisfied, setProblemRuleSatisfied] = useState<boolean>(true)
   const [problemRuleFeedback, setProblemRuleFeedback] = useState<string>('')
+  const [graphPromptFeedback, setGraphPromptFeedback] = useState<string>('')
   const [messages, setMessages] = useState<ExpressionMessageView[]>(() => revising?.messages ?? [])
   const [draftTitle, setDraftTitle] = useState(() => revising?.title ?? '')
   const [draftMarkdown, setDraftMarkdown] = useState(() => revising?.markdown ?? '')
@@ -147,13 +147,6 @@ export function ExpressionComposer({
     setSelectedCitations((curr) => curr.filter((c) => c.sourceExpressionUuid !== sourceUuid))
   }
 
-  const updateCitation = (sourceUuid: string, patch: Partial<CitationInput>) => {
-    setSelectedCitations((curr) => curr.map((c) => {
-      if (c.sourceExpressionUuid !== sourceUuid || c.isSelf) return c
-      return { ...c, ...patch }
-    }))
-  }
-
   const generateMutation = useMutation({
     mutationFn: () => generateExpression({
       graphUuid: graph.uuid,
@@ -174,6 +167,21 @@ export function ExpressionComposer({
       setGeneratedProblemUuid(res.problemUuid ?? '')
       setProblemRuleSatisfied(res.problemRuleSatisfied)
       setProblemRuleFeedback(res.problemRuleFeedback ?? '')
+      setGraphPromptFeedback(res.graphPromptFeedback ?? '')
+      // 将 AI 根据对话判定的引用态度与理由回填到已选引用清单（本人自引保持锁定）
+      const aiCiteMap = new Map(res.citations.map((c) => [c.sourceExpressionUuid, c]))
+      setSelectedCitations((curr) => curr.map((item) => {
+        if (item.isSelf) {
+          return { ...item, stance: 'adopt', opinion: SELF_CITATION_FIXED_OPINION }
+        }
+        const filled = aiCiteMap.get(item.sourceExpressionUuid)
+        if (!filled) return item
+        return {
+          ...item,
+          stance: filled.stance ?? item.stance,
+          opinion: filled.opinion ?? item.opinion,
+        }
+      }))
       setMessages(res.messages)
       setDraftTitle(res.title)
       setDraftMarkdown(res.markdown)
@@ -189,6 +197,9 @@ export function ExpressionComposer({
   const publishMutation = useMutation({
     mutationFn: async () => {
       if (!generationUuid) throw new Error('请先通过与 AI 对话生成新一版观点后再发布')
+      if (unfilledCitationCount > 0) {
+        throw new Error('还有引用观点尚未由 AI 补全态度与理由，请先在对话中说明你的看法')
+      }
       if (selectedProblem && (generatedProblemUuid !== selectedProblem.uuid || !problemRuleSatisfied)) {
         throw new Error('请先在 AI 对话中满足所选问题的规则后再发布')
       }
@@ -221,7 +232,9 @@ export function ExpressionComposer({
   const draftMarkdownLength = [...draftMarkdown.trim()].length
   const draftOverLimit = draftTitleLength > EXPRESSION_TITLE_LIMIT || draftMarkdownLength > EXPRESSION_MARKDOWN_LIMIT
   const relationCount = (selectedProblem ? 1 : 0) + selectedActions.length + selectedCitations.length
-  const missingCitationOpinionCount = selectedCitations.filter((c) => !c.isSelf && !(c.opinion ?? '').trim()).length
+  const unfilledCitationCount = selectedCitations.filter(
+    (c) => !c.isSelf && (!c.stance || !(c.opinion ?? '').trim()),
+  ).length
 
   const problemRuleStatus: ProblemRuleStatus = !selectedProblem
     ? 'none'
@@ -231,13 +244,18 @@ export function ExpressionComposer({
         ? 'passed'
         : 'failed'
   const problemRuleBlocked = Boolean(selectedProblem) && problemRuleStatus !== 'passed'
+  const publishBlockedReason = unfilledCitationCount > 0
+    ? `还有 ${unfilledCitationCount} 条引用观点待 AI 补全态度与理由，请先在对话中说明你的看法`
+    : problemRuleBlocked
+      ? '请先在 AI 对话中满足所选问题的规则后再发布'
+      : undefined
 
   const statusMeta = generateMutation.isPending
     ? { text: '正在推理…', dot: 'bg-signal' }
     : publishMutation.isPending
       ? { text: '保存中…', dot: 'bg-signal' }
-      : missingCitationOpinionCount > 0
-        ? { text: '待补引用理由', dot: 'bg-warning' }
+      : unfilledCitationCount > 0
+        ? { text: '待 AI 补全引用态度', dot: 'bg-signal' }
         : problemRuleStatus === 'failed'
           ? { text: '未满足问题规则', dot: 'bg-coral' }
           : problemRuleStatus === 'pending' && generationUuid
@@ -253,10 +271,6 @@ export function ExpressionComposer({
   const handleSend = (event: React.FormEvent) => {
     event.preventDefault()
     if (!trimmedChat || chatOverLimit || generateMutation.isPending) return
-    if (missingCitationOpinionCount > 0) {
-      setErrorText(`还有 ${missingCitationOpinionCount} 条引用观点未填写理由，请先在「关联」中补充`)
-      return
-    }
     setErrorText('')
     generateMutation.mutate()
   }
@@ -282,8 +296,8 @@ export function ExpressionComposer({
         </div>
         <button
           type="button"
-          title={problemRuleBlocked ? '请先在 AI 对话中满足所选问题的规则后再发布' : undefined}
-          disabled={!generationUuid || draftOverLimit || problemRuleBlocked || publishMutation.isPending}
+          title={publishBlockedReason}
+          disabled={!generationUuid || draftOverLimit || Boolean(publishBlockedReason) || publishMutation.isPending}
           onClick={() => publishMutation.mutate()}
           className="primary-button"
         >
@@ -292,7 +306,7 @@ export function ExpressionComposer({
         </button>
       </header>
 
-      {/* 全宽单卡片三 Tab 工作台 */}
+      {/* 全宽单卡片四 Tab 工作台 */}
       <div className="mt-4 flex min-h-[480px] flex-1 flex-col overflow-hidden rounded-xl border border-line bg-surface">
         <TabsRoot
           value={activeTab}
@@ -314,8 +328,8 @@ export function ExpressionComposer({
                   {relationCount > 0 && (
                     <span className="text-xs font-normal tabular-nums opacity-75">{relationCount}</span>
                   )}
-                  {missingCitationOpinionCount > 0 && (
-                    <span className="size-1.5 rounded-full bg-warning" title="有引用观点尚未填写理由" />
+                  {unfilledCitationCount > 0 && (
+                    <span className="size-1.5 rounded-full bg-signal" title="有引用观点待 AI 补全态度与理由" />
                   )}
                 </span>
               </TabsTrigger>
@@ -328,39 +342,18 @@ export function ExpressionComposer({
                   )}
                 </span>
               </TabsTrigger>
+              <TabsTrigger value="guide">
+                <span className="inline-flex items-center gap-1.5">
+                  <BookOpen size={15} />
+                  观点规范
+                </span>
+              </TabsTrigger>
             </TabsList>
 
-            <div className="flex shrink-0 items-center gap-3 py-1.5">
-              <Popover.Root>
-                <Popover.Trigger asChild>
-                  <button
-                    type="button"
-                    className="inline-flex cursor-pointer items-center gap-1 rounded-md border-0 bg-transparent px-2 py-1 text-xs text-muted transition-colors hover:bg-soft hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
-                  >
-                    <BookOpen size={13} />
-                    观点规范
-                  </button>
-                </Popover.Trigger>
-                <Popover.Portal>
-                  <Popover.Content
-                    sideOffset={8}
-                    collisionPadding={12}
-                    align="end"
-                    className="z-[90] w-[320px] max-w-[calc(100vw-24px)] rounded-xl border border-line bg-surface p-4 text-xs leading-6 text-copy shadow-app outline-none"
-                  >
-                    <p className="mb-1.5 font-semibold text-ink">本引文图观点规范</p>
-                    <p className="whitespace-pre-wrap">
-                      {graph.expressionPrompt?.trim() || '遵循真实行动依据与他人引文边界，清晰推导并给出可核验结论。'}
-                    </p>
-                  </Popover.Content>
-                </Popover.Portal>
-              </Popover.Root>
-
-              <span className="inline-flex items-center gap-1.5 text-[11px] text-muted">
-                <span className={`size-1.5 shrink-0 rounded-full ${statusMeta.dot}`} />
-                {statusMeta.text}
-              </span>
-            </div>
+            <span className="inline-flex shrink-0 items-center gap-1.5 py-1.5 text-[11px] text-muted">
+              <span className={`size-1.5 shrink-0 rounded-full ${statusMeta.dot}`} />
+              {statusMeta.text}
+            </span>
           </div>
 
           <TabsContent value="chat" keepMounted className="flex min-h-0 flex-1 flex-col">
@@ -368,13 +361,14 @@ export function ExpressionComposer({
               selectedProblem={selectedProblem}
               problemRuleStatus={problemRuleStatus}
               problemRuleFeedback={problemRuleFeedback}
+              graphPromptFeedback={graphPromptFeedback}
               messages={messages}
               draftModel={draftModel}
               draftTitle={draftTitle}
               draftReady={Boolean(generationUuid && draftMarkdown)}
               selectedActionCount={selectedActions.length}
               selectedCitationCount={selectedCitations.length}
-              missingCitationOpinionCount={missingCitationOpinionCount}
+              unfilledCitationCount={unfilledCitationCount}
               chatInput={chatInput}
               chatLength={chatLength}
               chatOverLimit={chatOverLimit}
@@ -398,7 +392,6 @@ export function ExpressionComposer({
               onRemoveAction={removeAction}
               onOpenCitationPicker={() => setCitationPickerOpen(true)}
               onRemoveCitation={removeCitation}
-              onUpdateCitation={updateCitation}
             />
           </TabsContent>
 
@@ -409,6 +402,18 @@ export function ExpressionComposer({
               draftModel={draftModel}
               draftTitleLength={draftTitleLength}
               draftMarkdownLength={draftMarkdownLength}
+              problemTitle={selectedProblem?.title}
+              problemRuleSatisfied={problemRuleStatus === 'passed'}
+              problemRuleFeedback={problemRuleStatus === 'passed' || problemRuleStatus === 'failed' ? problemRuleFeedback : ''}
+              graphPromptFeedback={graphPromptFeedback}
+            />
+          </TabsContent>
+
+          <TabsContent value="guide" keepMounted className="min-h-0 flex-1">
+            <ExpressionComposerGuideTab
+              graphTitle={graph.title}
+              expressionPrompt={graph.expressionPrompt}
+              graphPromptFeedback={graphPromptFeedback}
             />
           </TabsContent>
         </TabsRoot>

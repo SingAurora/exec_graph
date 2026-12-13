@@ -36,6 +36,7 @@ type GenerateResult struct {
 	ProblemUUID          string          `json:"problemUuid,omitempty"`
 	ProblemRuleSatisfied bool            `json:"problemRuleSatisfied"`
 	ProblemRuleFeedback  string          `json:"problemRuleFeedback,omitempty"`
+	GraphPromptFeedback  string          `json:"graphPromptFeedback,omitempty"`
 }
 
 // CreateInput 确认某次 AI 生成结果并发布新表达。
@@ -228,6 +229,7 @@ type StoredGeneration struct {
 	ProblemUUID          *string
 	ProblemRuleSatisfied bool
 	ProblemRuleFeedback  string
+	GraphPromptFeedback  string
 	Model                string
 	GeneratedTitle       string
 	GeneratedMarkdown    string

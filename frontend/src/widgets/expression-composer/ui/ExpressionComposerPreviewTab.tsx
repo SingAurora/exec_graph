@@ -1,4 +1,4 @@
-import { Lightbulb } from 'lucide-react'
+import { BookOpen, CheckCircle2, Lightbulb } from 'lucide-react'
 import {
   EXPRESSION_MARKDOWN_LIMIT,
   EXPRESSION_TITLE_LIMIT,
@@ -11,16 +11,26 @@ type Props = {
   draftModel: string
   draftTitleLength: number
   draftMarkdownLength: number
+  problemTitle?: string
+  problemRuleSatisfied?: boolean
+  problemRuleFeedback?: string
+  graphPromptFeedback?: string
 }
 
-/** 写观点工作台「观点」Tab：全宽文章样式预览最终将发布的标题与正文，并展示字数与模型信息。 */
+/** 写观点工作台「观点」Tab：全宽文章样式预览最终将发布的标题与正文，并展示字数、模型与 AI 规则贴合说明。 */
 export function ExpressionComposerPreviewTab({
   draftTitle,
   draftMarkdown,
   draftModel,
   draftTitleLength,
   draftMarkdownLength,
+  problemTitle,
+  problemRuleSatisfied,
+  problemRuleFeedback,
+  graphPromptFeedback,
 }: Props) {
+  const showFeedbackBox = Boolean(problemRuleFeedback || graphPromptFeedback)
+
   return (
     <div className="h-full overflow-y-auto overscroll-contain bg-paper px-6 py-6 thin-scroll" data-composer-preview>
       {draftMarkdown ? (
@@ -36,6 +46,35 @@ export function ExpressionComposerPreviewTab({
             </div>
             {draftModel && <span>生成模型：{draftModel}</span>}
           </div>
+
+          {showFeedbackBox && (
+            <div className="grid gap-2 rounded-xl border border-line/75 bg-surface px-4 py-3 text-xs leading-6">
+              {problemRuleFeedback && (
+                <div className="flex items-start gap-2">
+                  <CheckCircle2
+                    size={14}
+                    className={`mt-1 shrink-0 ${problemRuleSatisfied ? 'text-adopt' : 'text-coral'}`}
+                  />
+                  <p className="min-w-0 flex-1 text-copy">
+                    <span className="font-medium text-ink">
+                      {problemTitle ? `问题「${problemTitle}」规则核验：` : '问题规则核验：'}
+                    </span>
+                    {problemRuleFeedback}
+                  </p>
+                </div>
+              )}
+              {graphPromptFeedback && (
+                <div className="flex items-start gap-2">
+                  <BookOpen size={14} className="mt-1 shrink-0 text-signal" />
+                  <p className="min-w-0 flex-1 text-copy">
+                    <span className="font-medium text-ink">本图提示词贴合说明：</span>
+                    {graphPromptFeedback}
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
+
           {draftTitle && (
             <h2 className="text-[22px] font-semibold leading-[1.45] tracking-[-.02em] text-ink">
               {draftTitle}

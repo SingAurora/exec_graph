@@ -21,7 +21,7 @@ export type EvidenceActionView = {
 
 export type CitationInput = {
   sourceExpressionUuid: string
-  stance: ExpressionCitationStance
+  stance?: ExpressionCitationStance
   opinion?: string
 }
 
@@ -123,4 +123,5 @@ export type GenerateExpressionResult = {
   problemUuid?: string
   problemRuleSatisfied: boolean
   problemRuleFeedback?: string
+  graphPromptFeedback?: string
 }

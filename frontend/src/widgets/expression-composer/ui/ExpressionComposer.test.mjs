@@ -37,7 +37,7 @@ function renderComposer(client, props) {
 }
 
 describe('ExpressionComposer standalone workbench', () => {
-  test('renders full-width 3-tab card with picker triggers instead of dumping all candidates', () => {
+  test('renders full-width 4-tab card including standalone guide tab and picker triggers', () => {
     const client = new QueryClient()
 
     const html = renderComposer(client, {
@@ -49,12 +49,15 @@ describe('ExpressionComposer standalone workbench', () => {
 
     expect(html).toContain('返回引文图')
     expect(html).toContain('写观点')
-    expect(html).not.toContain(graph.title)
     expect(html).toContain('发布这条观点')
     expect(html).toContain('role="tablist"')
     expect(html).toContain('AI 对话')
     expect(html).toContain('关联')
     expect(html).toContain('观点规范')
+    expect(html).toContain('data-composer-guide')
+    expect(html).toContain('本引文图提示词')
+    expect(html).toContain('围绕真实实操变量与引用边界进行推导。')
+    expect(html).toContain('AI 已经知道这些约定')
     expect(html).toContain('已关联：问题 0 · 行动 0 · 引用 0')
     expect(html).toContain('说说你想表达的想法')
     expect(html).toContain('placeholder="说说你的想法…"')
@@ -74,7 +77,7 @@ describe('ExpressionComposer standalone workbench', () => {
     expect(html).not.toContain('role="dialog"')
   })
 
-  test('renders revising mode with hydrated selected relations, Antigravity chat, and preview', () => {
+  test('renders revising mode with AI-filled read-only citations, locked self-citation, and problem rule banner', () => {
     const client = new QueryClient()
     client.setQueryData(expressionKeys.detail('expr-1'), {
       uuid: 'expr-1',
@@ -86,7 +89,7 @@ describe('ExpressionComposer standalone workbench', () => {
       model: 'deepseek-flash',
       conversationUuid: 'conv-1',
       evidenceCount: 1,
-      citationCount: 1,
+      citationCount: 2,
       problem: {
         uuid: 'prob-1',
         title: '如何让番茄汤底稳定出沙',
@@ -153,12 +156,14 @@ describe('ExpressionComposer standalone workbench', () => {
     expect(html).toContain('data-selected-action="act-1"')
     expect(html).toContain('中小火慢熬对照')
     expect(html).toContain('data-selected-citation="expr-other"')
+    expect(html).toContain('data-ai-filled-citation="true"')
     expect(html).toContain('去皮番茄的汤底更顺滑')
     expect(html).toContain('实测一致，去皮确实明显更顺滑。')
     expect(html).toContain('data-selected-citation="expr-self-prev"')
     expect(html).toContain('data-self-citation-locked="true"')
     expect(html).toContain('延续本人既有观点')
     expect(html).not.toContain('会被强制替换为固定文案')
+    expect(html).not.toContain('<input type="text"')
     expect(html).toContain('data-chat-side="right"')
     expect(html).toContain('data-chat-bubble="true"')
     expect(html).toContain('data-chat-side="left"')
@@ -168,10 +173,10 @@ describe('ExpressionComposer standalone workbench', () => {
     expect(html).toContain('已有观点正文。')
   })
 
-  test('warns and blocks sending when a cited other-author expression is missing its required opinion', () => {
+  test('prompts AI dialogue to fill pending citation attitude without rendering manual reason inputs', () => {
     const client = new QueryClient()
-    client.setQueryData(expressionKeys.detail('expr-missing-opinion'), {
-      uuid: 'expr-missing-opinion',
+    client.setQueryData(expressionKeys.detail('expr-pending-cite'), {
+      uuid: 'expr-pending-cite',
       graphUuid: 'graph-1',
       graphTitle: graph.title,
       authorUuid: 'user-1',
@@ -192,7 +197,7 @@ describe('ExpressionComposer standalone workbench', () => {
           sourceTitle: '他人观点',
           sourceMarkdownExcerpt: '摘要',
           sourceAuthor: { uuid: 'user-2', name: '林', avatar: '' },
-          targetExpressionUuid: 'expr-missing-opinion',
+          targetExpressionUuid: 'expr-pending-cite',
           stance: 'doubt',
           opinion: '',
           createdAt: '2026-12-01T09:00:00+08:00',
@@ -205,15 +210,15 @@ describe('ExpressionComposer standalone workbench', () => {
     const html = renderComposer(client, {
       graph,
       currentUserUuid: 'user-1',
-      expressionUuid: 'expr-missing-opinion',
+      expressionUuid: 'expr-pending-cite',
       onBack() {},
       onPublished() {},
     })
 
-    expect(html).toContain('待补引用理由')
-    expect(html).toContain('有 1 条引用观点尚未填写理由')
-    expect(html).toContain('去填写理由')
-    expect(html).toContain('data-opinion-missing="true"')
-    expect(html).toContain('请填写质疑理由（必填，最多 256 字）')
+    expect(html).toContain('待 AI 补全引用态度')
+    expect(html).toContain('有 1 条引用观点待 AI 补全态度与理由')
+    expect(html).toContain('data-citation-pending-ai="true"')
+    expect(html).toContain('待在「AI 对话」中说明你的看法，由 AI 自动判定态度并填写理由')
+    expect(html).not.toContain('<input type="text"')
   })
 })

@@ -116,6 +116,7 @@ func (r *fakeExprRepo) RecordGeneration(_ context.Context, p RecordGenerationPar
 		ProblemUUID:          p.ProblemUUID,
 		ProblemRuleSatisfied: p.ProblemRuleSatisfied,
 		ProblemRuleFeedback:  p.ProblemRuleFeedback,
+		GraphPromptFeedback:  p.GraphPromptFeedback,
 		Model:                p.Model,
 		GeneratedTitle:       p.GeneratedTitle,
 		GeneratedMarkdown:    p.GeneratedMarkdown,
@@ -249,35 +250,45 @@ func TestExpressionGenerateCreateUpdateAndSelfCitation(t *testing.T) {
 		t.Fatalf("expected AI prompt to receive fixed self-citation opinion")
 	}
 
-	// 引用他人观点时无论认可/质疑/反对都必须提供理由
-	for _, stance := range []string{"adopt", "doubt", "reject"} {
-		if _, err := svc.Generate(context.Background(), alice, GenerateInput{
-			GraphUUID: graphID,
-			Citations: []CitationInput{{
-				SourceExpressionUUID: bobExprID,
-				Stance:               stance,
-				Opinion:              "   ",
-			}},
-			Message: "不填理由直接引用他人观点",
-		}); err == nil {
-			t.Fatalf("expected citing other expression with stance=%s and empty opinion to fail", stance)
-		} else {
-			var fe *fault.Error
-			if !errors.As(err, &fe) || fe.Code != fault.Invalid {
-				t.Fatalf("expected invalid fault for empty citation opinion, got %v", err)
-			}
+	// 引用他人观点时，允许前端仅传 sourceExpressionUuid 进入 AI 对话；若 AI 尚未补全态度和理由，发布阶段必须拦截
+	unfilledGen, err := svc.Generate(context.Background(), alice, GenerateInput{
+		GraphUUID: graphID,
+		Citations: []CitationInput{{
+			SourceExpressionUUID: bobExprID,
+		}},
+		Message: "先聊聊我的初步想法，还没说明对他的看法",
+	})
+	if err != nil {
+		t.Fatalf("generate with unfilled citation should succeed so AI can guide user, got %v", err)
+	}
+	if len(unfilledGen.Citations) != 1 || unfilledGen.Citations[0].Opinion != "" {
+		t.Fatalf("expected citation opinion to remain empty when AI did not fill it, got %+v", unfilledGen.Citations)
+	}
+	if _, err := svc.Create(context.Background(), alice, CreateInput{GenerationUUID: unfilledGen.GenerationUUID}); err == nil {
+		t.Fatalf("expected Create to reject unfilled citation opinion")
+	} else {
+		var fe *fault.Error
+		if !errors.As(err, &fe) || fe.Code != fault.Conflict {
+			t.Fatalf("expected conflict fault for unfilled citation opinion, got %v", err)
 		}
 	}
 
-	// 正常三前提生成 + 发布
+	// AI 依据对话回填他人引用态度与理由 + 图提示词贴合说明后，允许正式发布
+	ai.replyJSON = `{"reply":"已按你的反驳意见回填引用态度，并整理好观点。","title":"热身延长 5 分钟可稳定前程心率","markdown":"结合实测数据，将动态热身从 3 分钟延长至 8 分钟后，前两公里心率波动下降明显。","citations":[{"sourceExpressionUuid":"` + bobExprID + `","stance":"doubt","opinion":"单纯慢跑起速心率仍会陡升，热身时长才是关键变量"}],"graphPromptFeedback":"正文中给出了 3 分钟与 8 分钟热身时长及 145 心率定量变量，符合本图提示词要求。"}`
 	gen, err := svc.Generate(context.Background(), alice, GenerateInput{
 		GraphUUID:   graphID,
 		ActionUUIDs: []string{actID},
-		Citations:   []CitationInput{{SourceExpressionUUID: bobExprID, Stance: "doubt", Opinion: "单纯慢跑起速心率仍会陡升"}},
+		Citations:   []CitationInput{{SourceExpressionUUID: bobExprID}},
 		Message:     "帮我反驳单纯压配速的说法，强调热身时长变量",
 	})
 	if err != nil {
 		t.Fatalf("generate failed: %v", err)
+	}
+	if len(gen.Citations) != 1 || gen.Citations[0].Stance != "doubt" || !strings.Contains(gen.Citations[0].Opinion, "热身时长") {
+		t.Fatalf("expected AI to auto-fill citation stance and opinion, got %+v", gen.Citations)
+	}
+	if !strings.Contains(gen.GraphPromptFeedback, "心率定量变量") {
+		t.Fatalf("expected graphPromptFeedback to be populated, got %q", gen.GraphPromptFeedback)
 	}
 	if !strings.Contains(ai.lastMessages[0].Content, "必须给出具体配速或心率变量") ||
 		!strings.Contains(ai.lastMessages[0].Content, "周二晨跑 5 公里") ||
@@ -387,7 +398,7 @@ func TestExpressionProblemRuleGate(t *testing.T) {
 }
 
 func TestExpressionTitleAndMarkdownLimits(t *testing.T) {
-	parsed, err := parseAIOutput(`{"reply":"ok","title":"`+strings.Repeat("标", 80)+`","markdown":"`+strings.Repeat("文", 9000)+`"}`, false)
+	parsed, err := parseAIOutput(`{"reply":"ok","title":"`+strings.Repeat("标", 80)+`","markdown":"`+strings.Repeat("文", 9000)+`"}`, false, false)
 	if err != nil {
 		t.Fatalf("parseAIOutput failed: %v", err)
 	}

@@ -99,6 +99,7 @@ type ExpressionGeneration struct {
 	ProblemUUID          *string    `gorm:"column:problem_uuid;type:char(36) CHARACTER SET ascii COLLATE ascii_bin;index:ix_expression_generations_problem,priority:1"`
 	ProblemRuleSatisfied bool       `gorm:"column:problem_rule_satisfied;type:tinyint(1);not null;default:0"`
 	ProblemRuleFeedback  string     `gorm:"column:problem_rule_feedback;type:varchar(512);not null;default:''"`
+	GraphPromptFeedback  string     `gorm:"column:graph_prompt_feedback;type:varchar(512);not null;default:''"`
 	Model                string     `gorm:"column:model;type:varchar(100) CHARACTER SET ascii COLLATE ascii_bin;not null"`
 	GeneratedTitle       string     `gorm:"column:generated_title;type:varchar(64);not null;default:''"`
 	GeneratedMarkdown    string     `gorm:"column:generated_markdown;type:mediumtext;not null"`

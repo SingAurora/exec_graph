@@ -66,6 +66,7 @@ type RecordGenerationParams struct {
 	ProblemUUID          *string
 	ProblemRuleSatisfied bool
 	ProblemRuleFeedback  string
+	GraphPromptFeedback  string
 	Model                string
 	GeneratedTitle       string
 	GeneratedMarkdown    string
@@ -133,7 +134,7 @@ func (s *Service) Generate(ctx context.Context, userUUID string, input GenerateI
 	if err != nil {
 		return GenerateResult{}, err
 	}
-	cites, citePremises, err := s.validateCitations(ctx, input.GraphUUID, userUUID, existing, input.Citations)
+	cites, citePremises, err := s.validateCitations(ctx, input.GraphUUID, userUUID, existing, input.Citations, false)
 	if err != nil {
 		return GenerateResult{}, err
 	}
@@ -162,15 +163,17 @@ func (s *Service) Generate(ctx context.Context, userUUID string, input GenerateI
 	if err != nil {
 		return GenerateResult{}, err
 	}
-	promptMessages := buildPromptMessages(graph, actions, citePremises, problemPremise, existing, history, msg)
+	hasCustomGraphPrompt := strings.TrimSpace(graph.ExpressionPrompt) != ""
+	promptMessages := buildPromptMessages(graph, userUUID, actions, citePremises, problemPremise, existing, history, msg)
 	completion, err := s.ai.Complete(ctx, promptMessages)
 	if err != nil {
 		return GenerateResult{}, err
 	}
-	parsed, err := parseAIOutput(completion.Content, problemPremise != nil)
+	parsed, err := parseAIOutput(completion.Content, problemPremise != nil, hasCustomGraphPrompt)
 	if err != nil {
 		return GenerateResult{}, err
 	}
+	cites = mergeAICitations(cites, citePremises, userUUID, parsed.Citations)
 	gen, updatedMessages, err := s.repo.RecordGeneration(ctx, RecordGenerationParams{
 		ConversationUUID:     convUUID,
 		GraphUUID:            input.GraphUUID,
@@ -185,6 +188,7 @@ func (s *Service) Generate(ctx context.Context, userUUID string, input GenerateI
 		ProblemUUID:          problemPtr,
 		ProblemRuleSatisfied: parsed.ProblemRuleSatisfied,
 		ProblemRuleFeedback:  parsed.ProblemRuleFeedback,
+		GraphPromptFeedback:  parsed.GraphPromptFeedback,
 		Model:                s.ai.Model(),
 		GeneratedTitle:       parsed.Title,
 		GeneratedMarkdown:    parsed.Markdown,
@@ -211,6 +215,7 @@ func (s *Service) Generate(ctx context.Context, userUUID string, input GenerateI
 		ProblemUUID:          outProblemID,
 		ProblemRuleSatisfied: parsed.ProblemRuleSatisfied,
 		ProblemRuleFeedback:  parsed.ProblemRuleFeedback,
+		GraphPromptFeedback:  parsed.GraphPromptFeedback,
 	}, nil
 }
 
@@ -249,7 +254,7 @@ func (s *Service) Create(ctx context.Context, userUUID string, input CreateInput
 			return ExpressionView{}, err
 		}
 	}
-	cleanCites, _, err := s.validateCitations(ctx, gen.GraphUUID, userUUID, nil, gen.Citations)
+	cleanCites, _, err := s.validateCitations(ctx, gen.GraphUUID, userUUID, nil, gen.Citations, true)
 	if err != nil {
 		return ExpressionView{}, err
 	}
@@ -303,7 +308,7 @@ func (s *Service) Update(ctx context.Context, userUUID string, input UpdateInput
 			return ExpressionView{}, err
 		}
 	}
-	cleanCites, _, err := s.validateCitations(ctx, existing.GraphUUID, userUUID, &existing, gen.Citations)
+	cleanCites, _, err := s.validateCitations(ctx, existing.GraphUUID, userUUID, &existing, gen.Citations, true)
 	if err != nil {
 		return ExpressionView{}, err
 	}
@@ -362,7 +367,7 @@ func (s *Service) validateActions(ctx context.Context, authorUUID string, raw []
 	return ids, found, nil
 }
 
-func (s *Service) validateCitations(ctx context.Context, graphUUID, authorUUID string, existing *StoredExpression, raw []CitationInput) ([]CitationInput, []CitationPremise, error) {
+func (s *Service) validateCitations(ctx context.Context, graphUUID, authorUUID string, existing *StoredExpression, raw []CitationInput, requireFilled bool) ([]CitationInput, []CitationPremise, error) {
 	if len(raw) == 0 {
 		return []CitationInput{}, nil, nil
 	}
@@ -381,10 +386,7 @@ func (s *Service) validateCitations(ctx context.Context, graphUUID, authorUUID s
 			continue
 		}
 		stance := strings.TrimSpace(item.Stance)
-		if stance == "" {
-			stance = "adopt"
-		}
-		if stance != "adopt" && stance != "doubt" && stance != "reject" {
+		if stance != "" && stance != "adopt" && stance != "doubt" && stance != "reject" {
 			return nil, nil, fault.New(fault.Invalid, "引用立场只能是 adopt、doubt 或 reject")
 		}
 		opinion := strings.TrimSpace(item.Opinion)
@@ -415,8 +417,8 @@ func (s *Service) validateCitations(ctx context.Context, graphUUID, authorUUID s
 		if src.AuthorUUID == authorUUID {
 			clean[i].Stance = "adopt"
 			clean[i].Opinion = constants.SelfCitationFixedOpinion
-		} else if clean[i].Opinion == "" {
-			return nil, nil, fault.New(fault.Invalid, "引用他人观点时必须填写理由")
+		} else if requireFilled && (clean[i].Stance == "" || clean[i].Opinion == "") {
+			return nil, nil, fault.New(fault.Conflict, "还有引用观点尚未由 AI 补全态度与理由，请先在 AI 对话中说明你的看法后再发布")
 		}
 		if existing != nil {
 			hasCycle, err := s.repo.HasCitationPath(ctx, graphUUID, existing.UUID, src.UUID)
@@ -432,6 +434,35 @@ func (s *Service) validateCitations(ctx context.Context, graphUUID, authorUUID s
 		premises = append(premises, src)
 	}
 	return clean, premises, nil
+}
+
+// mergeAICitations 将 AI 依对话判定的他人引文态度与理由回填到本轮引用列表；本人自引始终锁定为认可与固定理由。
+func mergeAICitations(base []CitationInput, premises []CitationPremise, authorUUID string, aiCites []CitationInput) []CitationInput {
+	if len(base) == 0 {
+		return base
+	}
+	authorBySource := make(map[string]string, len(premises))
+	for _, p := range premises {
+		authorBySource[p.UUID] = p.AuthorUUID
+	}
+	aiBySource := make(map[string]CitationInput, len(aiCites))
+	for _, c := range aiCites {
+		aiBySource[c.SourceExpressionUUID] = c
+	}
+	out := make([]CitationInput, len(base))
+	copy(out, base)
+	for i := range out {
+		if authorBySource[out[i].SourceExpressionUUID] == authorUUID {
+			out[i].Stance = "adopt"
+			out[i].Opinion = constants.SelfCitationFixedOpinion
+			continue
+		}
+		if filled, ok := aiBySource[out[i].SourceExpressionUUID]; ok {
+			out[i].Stance = filled.Stance
+			out[i].Opinion = filled.Opinion
+		}
+	}
+	return out
 }
 
 func toExpressionView(item StoredExpression) ExpressionView {
