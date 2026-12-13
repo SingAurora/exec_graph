@@ -149,9 +149,9 @@ export function PublicProfile({ profile, currentUserUuid, following, users, grap
         actionCreateAction={self && personalActions ? (
           <a
             href="#action-create"
-            className="primary-button h-9 py-0"
+            className="pill-action-button"
           >
-            <Plus size={16} />
+            <Plus size={14} />
             记录行动
           </a>
         ) : undefined}

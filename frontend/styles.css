@@ -124,6 +124,8 @@
   /* 对话右上角的复制只保留图标，不加外框，避免打断状态文字的轻量层级。 */
   .copy-icon-button { @apply inline-grid size-6 shrink-0 place-items-center rounded border-0 bg-transparent text-muted transition hover:text-signal; }
   .primary-button { @apply inline-flex min-h-9 items-center justify-center gap-1.5 rounded-md border-0 bg-signal px-3.5 py-2 text-[13px] font-semibold text-on-signal transition hover:bg-signal-dark; }
+  /* 列表工具栏右侧的轻量主操作胶囊（如记录行动、新建引文图、写观点），与左侧胶囊子 Tab 高度对齐。 */
+  .pill-action-button { @apply inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full border-0 bg-signal px-3 py-1.5 text-xs font-medium leading-4 text-on-signal transition hover:bg-signal-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal; }
   .quiet-button { @apply inline-flex min-h-8 items-center justify-center gap-1.5 rounded-md border border-line bg-transparent px-3 py-1.5 text-[13px] font-medium text-muted transition hover:border-signal hover:text-signal; }
   .text-button { @apply inline-flex min-h-8 items-center gap-1.5 border-0 bg-transparent px-0 py-1.5 text-[13px] font-medium text-muted hover:text-signal; }
   /* 图名片信息层上的操作：半透明玻璃按钮，避免强调色大块压住背景图。 */

@@ -508,7 +508,7 @@ export function GraphDetail({
                         type="button"
                         title="结合个人行动依据与本引文图他人引用，与固定 AI 对话生成新观点"
                         onClick={openWriteExpression}
-                        className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-signal px-3 py-1.5 text-xs font-medium text-white transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+                        className="pill-action-button"
                       >
                         <PenLine size={13} />
                         写观点

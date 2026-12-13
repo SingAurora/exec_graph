@@ -402,6 +402,7 @@ describe('PublicProfile', () => {
       ),
     )
     expect(ownerEmptyHtml).toContain('新建引文图')
+    expect(ownerEmptyHtml).toContain('pill-action-button')
     expect(ownerEmptyHtml).toContain('你还没有创建过引文图')
     expect(ownerEmptyHtml).not.toContain('管理行动图')
     const graphsTabPos = ownerEmptyHtml.indexOf('data-profile-subtab="graphs"')
