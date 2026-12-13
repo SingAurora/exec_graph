@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { ActionPostList } from '../../action-posts/ui/ActionPostList.tsx'
+import { ExpressionPostList } from '../../expression-list/ui/ExpressionPostList.tsx'
 import { CitationList } from '../../citation-list/ui/CitationList.tsx'
 import { GraphAvatar } from '../../../entities/graph/ui/GraphAvatar.tsx'
 import { GraphContextLink } from '../../../entities/graph/ui/GraphContextLink.tsx'
@@ -34,7 +34,7 @@ describe('MarkReadButton', () => {
     expect(html).not.toContain('aria-')
   })
 
-  test('renders only for unread items in ActionPostList without nesting buttons', () => {
+  test('renders only for unread items in ExpressionPostList without nesting buttons', () => {
     const unreadNode = makeNode('node-unread', 1)
     const readNode = makeNode('node-read', 2)
     const nodes = [unreadNode, readNode]
@@ -48,7 +48,7 @@ describe('MarkReadButton', () => {
     }]
     const unreadSet = new Set(['node-unread'])
 
-    const html = renderToStaticMarkup(createElement(ActionPostList, {
+    const html = renderToStaticMarkup(createElement(ExpressionPostList, {
       nodes,
       actions: nodes,
       users,
@@ -90,7 +90,7 @@ describe('MarkReadButton', () => {
     }]
     const unreadSet = new Set(['node-unread'])
 
-    const html = renderToStaticMarkup(createElement(ActionPostList, {
+    const html = renderToStaticMarkup(createElement(ExpressionPostList, {
       nodes,
       actions: nodes,
       users,
@@ -347,14 +347,14 @@ describe('MarkReadButton', () => {
     expect(tabs.map(([markup]) => markup.replace(/<[^>]+>/g, '').replace(/\d+$/, ''))).toEqual(['观点', '引用', '问题', '用户', '引文图'])
   })
 
-  test('hides footer metrics in ActionPostList and leaves citation search text unhighlighted', () => {
+  test('hides footer metrics in ExpressionPostList and leaves citation search text unhighlighted', () => {
     const sourceNode = { ...makeNode('node-source', 1), authorUuid: 'user-1', expressionTitle: '源表达标题', expressionMarkdown: '这里藏着出沙秘诀', citationCount: 4 }
     const targetNode = { ...makeNode('node-target', 2), authorUuid: 'user-2', citationCount: 1 }
     const users = [
       { uuid: 'user-1', name: '作者甲', avatar: '', backgroundImage: '', bio: '', gender: 'unknown' },
       { uuid: 'user-2', name: '作者乙', avatar: '', backgroundImage: '', bio: '', gender: 'unknown' },
     ]
-    const defaultPostHtml = renderToStaticMarkup(createElement(ActionPostList, {
+    const defaultPostHtml = renderToStaticMarkup(createElement(ExpressionPostList, {
       nodes: [targetNode],
       actions: [sourceNode, targetNode],
       users,
@@ -370,7 +370,7 @@ describe('MarkReadButton', () => {
     expect(defaultPostHtml).not.toContain('个赞')
     expect(defaultPostHtml).not.toContain('条评论')
 
-    const postHtml = renderToStaticMarkup(createElement(ActionPostList, {
+    const postHtml = renderToStaticMarkup(createElement(ExpressionPostList, {
       nodes: [targetNode],
       actions: [sourceNode, targetNode],
       users,

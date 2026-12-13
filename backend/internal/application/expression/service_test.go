@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	appgen "github.com/singaurora/exec-graph/backend/internal/application/generation"
+	appai "github.com/singaurora/exec-graph/backend/internal/application/ai"
 	"github.com/singaurora/exec-graph/backend/internal/shared/constants"
 	"github.com/singaurora/exec-graph/backend/internal/shared/fault"
 	"github.com/singaurora/exec-graph/backend/internal/shared/id"
@@ -15,14 +15,14 @@ import (
 
 type fakeAI struct {
 	model        string
-	lastMessages []appgen.Message
+	lastMessages []appai.Message
 	replyJSON    string
 }
 
 func (f *fakeAI) Model() string { return f.model }
-func (f *fakeAI) Complete(_ context.Context, messages []appgen.Message) (appgen.Completion, error) {
+func (f *fakeAI) Complete(_ context.Context, messages []appai.Message) (appai.Completion, error) {
 	f.lastMessages = messages
-	return appgen.Completion{Content: f.replyJSON, InputTokens: 120, OutputTokens: 80}, nil
+	return appai.Completion{Content: f.replyJSON, InputTokens: 120, OutputTokens: 80}, nil
 }
 
 type fakeExprRepo struct {

@@ -282,7 +282,6 @@ export type ProblemDetailProps = {
   onSetProblemFollow?: (following: boolean) => boolean | Promise<boolean>
   onOpenNode: (nodeUuid: string, mode?: ActionDocumentMode) => void
   onHoverNode?: (nodeUuid: string | null) => void
-  onStartNewActionForProblem: (problemUuid: string, parentUuid?: string) => void
   onEditExpressionForProblem: (problemUuid: string, node: ActionNode) => void
   onConsumeSubmitNode?: () => void
   onRequireLogin?: () => void

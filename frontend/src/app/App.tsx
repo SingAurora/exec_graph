@@ -9,12 +9,9 @@ import { isAppView, isAuthView } from '../shared/lib/navigation'
 import { ListSkeleton } from '../shared/ui/ListSkeleton'
 import { useImageAssets } from '../features/media-upload/model/useImageAssets'
 import { useAppNavigation } from './model/useAppNavigation'
-import { actionWorkspaceHash, readActionWorkspaceRoute } from './model/action-workspace-route'
 import type { FollowedSources } from '../entities/following/model/types'
 import type { AccountProfile } from '../entities/profile/api/profiles'
 import type { UserProfile } from '../entities/profile/model/types'
-import type { CreateActionInput, UpdateActionInput } from '../features/action/api/commands'
-import type { GenerationView } from '../features/action-generation/api/generation'
 import { FollowingPage } from '../pages/FollowingPage'
 import type { ActionDocumentMode, ActionNode } from '../entities/action/model/types'
 import type { CreateGraphInput } from '../features/graph/model/types'
@@ -28,14 +25,12 @@ import { PersonalActionPage } from '../pages/PersonalActionPage'
 import { PersonalActionCreatePage } from '../pages/PersonalActionCreatePage'
 import { ExpressionComposePage } from '../pages/ExpressionComposePage'
 import { AuthScreen } from '../widgets/auth/AuthScreen'
-import { GraphDetailsAside } from '../widgets/graph-details/ui/GraphDetailsAside'
+import { GraphDetailsAside } from '../widgets/graph-detail/ui/GraphDetailsAside'
 import { GuestApp } from './GuestApp'
-import { WorkspaceOutlet } from './ui/WorkspaceOutlet'
 import { useAuthStore } from '../features/auth/model/auth-store'
 import { NotFoundScreen } from './NotFoundScreen'
 import { AppShell } from '../widgets/layout/AppShell'
 import { SettingsPanel } from '../widgets/settings/SettingsPanel'
-import { ActionArchivePage } from '../pages/ActionArchivePage'
 
 const emptyProfileStats: ProfileStats = { actions: 0, expressions: 0, citations: 0 }
 const emptySources: FollowedSources = { userUuids: [], graphUuids: [], problemUuids: [], users: [] }
@@ -154,29 +149,15 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
   // useState 保存客户端交互状态；业务资料由传入的 Query 数据提供。
   const followingIds = sources.userUuids, followingGraphUuids = sources.graphUuids
   // ── 当前图、节点和工作区 ──
-  // 离开图进入编辑器或形成过程时，仍保留最近一张图，供返回后恢复阅读。
+  // 离开图进入写作页时，仍保留最近一张图，供返回后恢复阅读。
   const [lastGraphUuid, setLastGraphUuid] = useState(query.get('graphUuid') ?? '')
-  const workspaceRoute = route === 'publish' ? readActionWorkspaceRoute(query) : undefined
-  const workspaceMode = workspaceRoute?.mode ?? 'action'
-  const workspaceGraphUuid = workspaceRoute?.graphUuid
-  const workspaceProblemUuid = workspaceRoute?.problemUuid
-  const workspaceParentUuid = workspaceRoute?.mode === 'action' ? workspaceRoute.parentUuid : undefined
-  const workspaceActionUuid = workspaceRoute?.mode === 'expression' || workspaceRoute?.mode === 'action-edit'
-    ? workspaceRoute.nodeUuid
-    : undefined
-  const [archiveActionId, setArchiveActionId] = useState<string>()
   const problemUuid = route === 'problem' ? (query.get('problemUuid') ?? '') : ''
   const submitNodeUuid = route === 'problem' ? (query.get('submitNodeUuid') || undefined) : undefined
   const composeExpressionUuid = route === 'expression-compose' ? (query.get('expressionUuid') || undefined) : undefined
   const selectedGraphUuid = (route === 'graph' || route === 'problem' || route === 'expression-compose') ? query.get('graphUuid') ?? lastGraphUuid : lastGraphUuid
-  const graphContextUuid = route === 'publish' ? workspaceGraphUuid ?? '' : selectedGraphUuid
-  const graphEnabled = route === 'graph' || route === 'publish' || route === 'problem' || route === 'expression-compose' || route === 'action-archive'
-  const { graph: selectedGraph, graphs, actions, users, loading: graphLoading } = useGraphContext(profile.uuid, graphContextUuid, graphEnabled, route === 'graph')
+  const graphEnabled = route === 'graph' || route === 'problem' || route === 'expression-compose'
+  const { graph: selectedGraph, graphs, actions, users, loading: graphLoading } = useGraphContext(profile.uuid, selectedGraphUuid, graphEnabled, route === 'graph')
   const selectedGraphActions = useMemo(() => actions.filter((action) => action.graphUuid === selectedGraphUuid), [actions, selectedGraphUuid])
-  const workspaceParent = actions.find((node) => node.uuid === workspaceParentUuid && node.graphUuid === workspaceGraphUuid)
-  const expressionAction = actions.find((node) => node.uuid === workspaceActionUuid && node.graphUuid === workspaceGraphUuid)
-  const workspaceGraph = graphs.find((graph) => graph.uuid === workspaceGraphUuid)
-  const archiveAction = actions.find((action) => action.uuid === archiveActionId)
   // ── 深链接定位 ──
   // 列表的深链接转成图内定位请求；每次 hashchange 的 revision 让定位请求保持唯一。
   const externalFocus = useMemo(() => {
@@ -228,51 +209,12 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
     navigate('graph?graphUuid=' + encodeURIComponent(node.graphUuid) + '&nodeUuid=' + encodeURIComponent(node.uuid) + '&document=' + mode)
   }
 
-  const startAction = (graphUuid: string, parent?: ActionNode, targetProblemUuid?: string) => {
-    const nodes = actions.filter((node) => node.graphUuid === graphUuid)
-    if (!graphs.some((graph) => graph.uuid === graphUuid) || (parent && !nodes.some((node) => node.uuid === parent.uuid))) {
-      return
-    }
-    setLastGraphUuid(graphUuid)
-    navigate(actionWorkspaceHash({ mode: 'action', graphUuid, parentUuid: parent?.uuid, problemUuid: targetProblemUuid }))
-  }
   const createGraph = async (input: CreateGraphInput) => {
     const graph = await commands.graphCreate.mutateAsync(input)
     openGraph(graph.uuid)
   }
-  const startActionEdit = (node: ActionNode) => {
-    if (!actions.some((item) => item.uuid === node.uuid) || node.authorUuid !== profile.uuid) {
-      return
-    }
-    setLastGraphUuid(node.graphUuid)
-    navigate(actionWorkspaceHash({ mode: 'action-edit', graphUuid: node.graphUuid, nodeUuid: node.uuid }))
-  }
-  const startExpression = (node: ActionNode, targetProblemUuid?: string) => {
-    if (!actions.some((item) => item.uuid === node.uuid) || node.authorUuid !== profile.uuid) {
-      return
-    }
-    setLastGraphUuid(node.graphUuid)
-    navigate(actionWorkspaceHash({ mode: 'expression', graphUuid: node.graphUuid, nodeUuid: node.uuid, problemUuid: targetProblemUuid }))
-  }
   // ── 写操作 ──
   // mutateAsync 等待服务确认后才返回成功；expectedVersion 防止覆盖已被别人修改的版本。
-  const confirmExpression = async (input: NonNullable<GenerationView['updateExpression']>) => {
-    if (!workspaceActionUuid || !workspaceGraphUuid) {
-      return false
-    }
-    const node = actions.find((item) => item.uuid === workspaceActionUuid)
-    if (!node) {
-      return false
-    }
-    if (input.nodeUuid !== node.uuid) return false
-    await commands.expressionUpdate.mutateAsync(input)
-    if (workspaceProblemUuid) {
-      openProblem(workspaceGraphUuid, workspaceProblemUuid, node.uuid)
-    } else {
-      openGraph(workspaceGraphUuid)
-    }
-    return true
-  }
   const updateGraph = async (graphUuid: string, patch: Pick<Graph, 'title' | 'description' | 'descriptionMarkdown' | 'avatar' | 'backgroundImage' | 'expressionPrompt'>) => {
     const graph = graphs.find((item) => item.uuid === graphUuid)
     if (!graph) {
@@ -289,37 +231,7 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
     }
     await commands.graphDelete.mutateAsync({ graphUuid: graphUuid, expectedVersion: graph.version, expectedNodeCount })
     setLastGraphUuid('')
-    setArchiveActionId(undefined)
     navigate('my?tab=graphs')
-    return true
-  }
-  const confirmAction = async (input: CreateActionInput) => {
-    if (!workspaceGraph || (workspaceParentUuid && !workspaceParent)) {
-      return false
-    }
-    if (input.graphUuid !== workspaceGraph.uuid || input.parentUuid !== workspaceParent?.uuid) return false
-    const action = await commands.actionCreate.mutateAsync(input)
-    if (workspaceProblemUuid) {
-      setLastGraphUuid(action.graphUuid)
-      navigate(actionWorkspaceHash({
-        mode: 'expression',
-        graphUuid: action.graphUuid,
-        nodeUuid: action.uuid,
-        problemUuid: workspaceProblemUuid,
-      }))
-    } else {
-      openNode({ ...action, graphUuid: action.graphUuid }, 'objective')
-    }
-    return true
-  }
-  const confirmActionEdit = async (input: UpdateActionInput) => {
-    if (!workspaceActionUuid || !workspaceGraphUuid) {
-      return false
-    }
-    const node = actions.find((item) => item.uuid === workspaceActionUuid)
-    if (!node || input.nodeUuid !== node.uuid) return false
-    const updated = await commands.actionUpdate.mutateAsync(input)
-    openNode({ ...updated, graphUuid: updated.graphUuid }, 'objective')
     return true
   }
   const setUserFollow = async (id: string, following: boolean) => {
@@ -427,16 +339,7 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
             key={selectedGraph.uuid} active={route === 'graph'} graph={selectedGraph}
             externalFocus={externalFocus} currentUserUuid={profile.uuid} users={users}
             actions={selectedGraphActions}
-            onCreateAction={startAction}
-            onDeleteNode={async (node) => { await commands.actionDelete.mutateAsync({ nodeUuid: node.uuid, expectedVersion: node.version ?? 0 }) }}
-            onContinueAction={(node) => startAction(selectedGraph.uuid, node)}
-            onOpenActionArchive={(node) => {
-              setLastGraphUuid(node.graphUuid)
-              setArchiveActionId(node.uuid)
-              navigate('action-archive')
-            }}
-            onUpdateGraph={updateGraph} onEditAction={startActionEdit} onEditExpression={startExpression}
-            onClearExpression={async (node) => { await commands.expressionClear.mutateAsync({ nodeUuid: node.uuid, expectedVersion: node.version ?? 0 }) }}
+            onUpdateGraph={updateGraph}
             onDeleteGraph={deleteGraph}
             following={followingGraphUuids.includes(selectedGraph.uuid)} onSetGraphFollow={setGraphFollow}
             followingProblemUuids={sources.problemUuids}
@@ -444,12 +347,8 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
               await commands.followUpdate.mutateAsync({ kind: 'problem', targetUuid: targetProblemUuid, following })
               return true
             }}
-            onStartNewActionForProblem={(targetProblemUuid, parentUuid) => {
-              const parent = parentUuid ? selectedGraphActions.find((item) => item.uuid === parentUuid) : undefined
-              startAction(selectedGraph.uuid, parent, targetProblemUuid)
-            }}
-            onEditExpressionForProblem={(targetProblemUuid, node) => {
-              startExpression(node, targetProblemUuid)
+            onEditExpressionForProblem={(_targetProblemUuid, node) => {
+              openExpressionCompose(selectedGraph.uuid, node.uuid)
             }}
             onConsumeProblemSubmitNode={(targetProblemUuid) => {
               if (query.get('submitNodeUuid')) {
@@ -506,13 +405,8 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
             onOpenNode={(nodeUuid, mode = 'expression') => {
               if (selectedGraphUuid) openNode({ graphUuid: selectedGraphUuid, uuid: nodeUuid }, mode)
             }}
-            onStartNewActionForProblem={(targetProblemUuid, parentUuid) => {
-              if (!selectedGraphUuid) return
-              const parentNode = parentUuid ? selectedGraphActions.find((item) => item.uuid === parentUuid) : undefined
-              startAction(selectedGraphUuid, parentNode, targetProblemUuid)
-            }}
-            onEditExpressionForProblem={(targetProblemUuid, node) => {
-              startExpression(node, targetProblemUuid)
+            onEditExpressionForProblem={(_targetProblemUuid, node) => {
+              openExpressionCompose(node.graphUuid || selectedGraphUuid, node.uuid)
             }}
             onConsumeSubmitNode={() => {
               if (selectedGraphUuid && problemUuid && submitNodeUuid) {
@@ -565,42 +459,6 @@ function AppContent({ profile, sources, profileStats, onLogout }: {
           <div className="empty-state">
             <p>请选择具体的行动记录查看详情</p>
             <a className="quiet-button" href="#my">返回我的</a>
-          </div>
-        )
-      )}
-      {route === 'publish' && (
-        graphLoading ? <div className="pt-6"><ListSkeleton rows={4} /></div> : <WorkspaceOutlet
-          mode={workspaceMode}
-          graph={workspaceGraph}
-          parent={workspaceParent}
-          parentUuid={workspaceParentUuid}
-          problemUuid={workspaceProblemUuid}
-          node={expressionAction}
-          actions={actions}
-          profile={profile}
-          users={users}
-          onBack={(targetGraphUuid, targetProblemUuid) => (
-            targetProblemUuid ? openProblem(targetGraphUuid, targetProblemUuid) : openGraph(targetGraphUuid)
-          )}
-          onConfirmAction={confirmAction}
-          onConfirmActionEdit={confirmActionEdit}
-          onConfirmExpression={confirmExpression}
-        />
-      )}
-      {route === 'action-archive' && (
-        graphLoading ? <div className="pt-6"><ListSkeleton rows={4} /></div> : archiveAction && selectedGraph ? (
-          <ActionArchivePage
-            graph={selectedGraph} node={archiveAction} actions={selectedGraphActions} users={users}
-            onBack={() => openGraph(selectedGraph.uuid)}
-            onSelectSource={(id) => {
-              setArchiveActionId(id)
-              window.scrollTo(0, 0)
-            }}
-          />
-        ) : (
-          <div className="empty-state">
-            <p>请从行动节点查看形成过程</p>
-            <a className="quiet-button" href="#home">浏览发现</a>
           </div>
         )
       )}

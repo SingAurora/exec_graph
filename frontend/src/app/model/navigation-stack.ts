@@ -1,5 +1,5 @@
 const PRIMARY_VIEWS = new Set(['home', 'following', 'my', 'settings'])
-const TRANSIENT_SUB_VIEWS = new Set(['publish', 'action-create', 'action-edit', 'expression-compose', 'action-archive'])
+const TRANSIENT_SUB_VIEWS = new Set(['action-create', 'action-edit', 'expression-compose'])
 const MAX_STACK_DEPTH = 20
 const MAX_LABEL_TITLE_RUNES = 16
 

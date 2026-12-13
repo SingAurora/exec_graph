@@ -5,7 +5,7 @@ import { Brand } from '../shared/ui/Brand'
 import { BackButton } from '../shared/ui/navigation/BackButton'
 import { SiteFooter } from '../shared/ui/SiteFooter'
 import { Discovery } from '../widgets/discovery/ui/Discovery'
-import { GraphDetailsAside } from '../widgets/graph-details/ui/GraphDetailsAside'
+import { GraphDetailsAside } from '../widgets/graph-detail/ui/GraphDetailsAside'
 import { GraphPage } from '../pages/GraphPage'
 import { ProblemPage } from '../pages/ProblemPage'
 import { PersonalActionPage } from '../pages/PersonalActionPage'
@@ -137,7 +137,6 @@ export function GuestApp({ remoteFeed = false }: GuestAppProps) {
               onOpenNode={(uuid, mode = 'expression') => {
                 if (graphUuid) openNode({ graphUuid, uuid }, mode)
               }}
-              onStartNewActionForProblem={() => login()}
               onEditExpressionForProblem={() => login()}
               onRequireLogin={login}
             />
@@ -154,14 +153,7 @@ export function GuestApp({ remoteFeed = false }: GuestAppProps) {
               currentUserUuid=""
               users={users}
               actions={selectedActions}
-              onCreateAction={login}
-              onContinueAction={login}
-              onOpenActionArchive={login}
               onUpdateGraph={() => undefined}
-              onEditAction={login}
-              onEditExpression={login}
-              onClearExpression={async () => { login() }}
-              onDeleteNode={async () => { login() }}
               onDeleteGraph={() => { login(); return false }}
               following={false}
               onSetGraphFollow={() => { login(); return false }}

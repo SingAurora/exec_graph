@@ -26,7 +26,7 @@ import { ListEnd } from '../../shared/ui/ListEnd'
 import { ListSkeleton } from '../../shared/ui/ListSkeleton'
 import { SearchInput } from '../../shared/ui/SearchInput'
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from '../../shared/ui/tabs/Tabs'
-import { ActionPostList } from '../action-posts/ui/ActionPostList'
+import { ExpressionPostList } from '../expression-list/ui/ExpressionPostList'
 import { GraphList } from '../graphs/GraphList'
 import { PersonalActionList } from '../personal-action-list/ui/PersonalActionList'
 
@@ -382,7 +382,7 @@ export function ActivityFeed({ actions, allActions = actions, expressionItems, a
             </div>
           )
         ) : (
-          <ActionPostList
+          <ExpressionPostList
             nodes={visibleExpressions}
             actions={allActions}
             users={users}
@@ -442,7 +442,7 @@ export function ActivityFeed({ actions, allActions = actions, expressionItems, a
             onLoadMore={onLoadMore?.actions}
           />
         ) : (
-          <ActionPostList
+          <ExpressionPostList
             nodes={visibleFacts}
             actions={allActions}
             users={users}

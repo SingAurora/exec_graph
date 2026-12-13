@@ -71,36 +71,6 @@ func (h *Handler) Graph(c *gin.Context) {
 	common.Reply(c, out)
 }
 
-// Actions 返回单图确认上下文。
-func (h *Handler) Actions(c *gin.Context) {
-	uuid, err := common.Query(c, "graphUuid")
-	if err != nil {
-		common.Fail(c, err)
-		return
-	}
-	out, err := h.service.Actions(c.Request.Context(), uuid)
-	if err != nil {
-		common.Fail(c, err)
-		return
-	}
-	common.Reply(c, out)
-}
-
-// Action 返回单个行动详情。
-func (h *Handler) Action(c *gin.Context) {
-	uuid, err := common.Query(c, "nodeUuid")
-	if err != nil {
-		common.Fail(c, err)
-		return
-	}
-	out, err := h.service.Action(c.Request.Context(), uuid)
-	if err != nil {
-		common.Fail(c, err)
-		return
-	}
-	common.Reply(c, out)
-}
-
 // Ready 只有真实依赖可用时才返回就绪。
 func (h *Handler) Ready(c *gin.Context) {
 	if err := h.ready(c.Request.Context()); err != nil {
@@ -157,20 +127,6 @@ func (h *Handler) FollowingSourceList(c *gin.Context) {
 	common.Reply(c, out)
 }
 
-func (h *Handler) feed(c *gin.Context, kind string) {
-	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
-	limit, _ := strconv.Atoi(c.DefaultQuery("pageSize", "20"))
-	out, err := h.service.Feed(c.Request.Context(), kind, c.Query("keyword"), c.DefaultQuery("sort", "citations"), page, limit)
-	if err != nil {
-		common.Fail(c, err)
-		return
-	}
-	common.Reply(c, out)
-}
-
-// FeedExpressionList 读取首页表达流。
-func (h *Handler) FeedExpressionList(c *gin.Context) { h.feed(c, "expressions") }
-
 // FeedUserList 读取发现页用户列表，支持昵称/简介关键词筛选及被引用数/最近活跃排序。
 func (h *Handler) FeedUserList(c *gin.Context) {
 	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
@@ -183,31 +139,8 @@ func (h *Handler) FeedUserList(c *gin.Context) {
 	common.Reply(c, out)
 }
 
-// ProfileHighlightList 读取用户精选表达列表。
-func (h *Handler) ProfileHighlightList(c *gin.Context) {
-	uuid, err := common.Query(c, "userUuid")
-	if err != nil {
-		common.Fail(c, err)
-		return
-	}
-	out, err := h.service.ProfileHighlightList(c.Request.Context(), uuid)
-	if err != nil {
-		common.Fail(c, err)
-		return
-	}
-	common.Reply(c, out)
-}
-
-// ProfileExpressionList 读取用户表达列表。
-func (h *Handler) ProfileExpressionList(c *gin.Context) { h.profileResource(c, "expression") }
-
-// ProfileActionList 读取用户行动列表。
-func (h *Handler) ProfileActionList(c *gin.Context) { h.profileResource(c, "action") }
-
 // ProfileGraphList 读取用户图列表。
-func (h *Handler) ProfileGraphList(c *gin.Context) { h.profileResource(c, "graph") }
-
-func (h *Handler) profileResource(c *gin.Context, resource string) {
+func (h *Handler) ProfileGraphList(c *gin.Context) {
 	uuid := c.Query("userUuid")
 	if uuid == "" {
 		common.Fail(c, fault.New(fault.Invalid, "查询参数不合法"))
@@ -215,36 +148,7 @@ func (h *Handler) profileResource(c *gin.Context, resource string) {
 	}
 	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
 	size, _ := strconv.Atoi(c.DefaultQuery("pageSize", "20"))
-	if resource == "graph" {
-		out, err := h.service.ProfileGraphPage(c.Request.Context(), uuid, c.Query("keyword"), c.Query("sort"), page, size)
-		if err != nil {
-			common.Fail(c, err)
-			return
-		}
-		common.Reply(c, out)
-		return
-	}
-	out, err := h.service.ProfileActionPage(c.Request.Context(), uuid, resource, c.Query("keyword"), c.Query("sort"), page, size)
-	if err != nil {
-		common.Fail(c, err)
-		return
-	}
-	common.Reply(c, out)
-}
-
-// FollowingExpressionList 读取关注表达列表。
-func (h *Handler) FollowingExpressionList(c *gin.Context) { h.followingResource(c, "expression") }
-
-// FollowingCitationList 读取关注用户新建的引用。
-func (h *Handler) FollowingCitationList(c *gin.Context) {
-	session, err := h.identity.Session(c.Request.Context(), auth.Token(c))
-	if err != nil {
-		common.Fail(c, err)
-		return
-	}
-	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
-	size, _ := strconv.Atoi(c.DefaultQuery("pageSize", "20"))
-	out, err := h.service.FollowingCitationPage(c.Request.Context(), session.User.ID, page, size)
+	out, err := h.service.ProfileGraphPage(c.Request.Context(), uuid, c.Query("keyword"), c.Query("sort"), page, size)
 	if err != nil {
 		common.Fail(c, err)
 		return
@@ -276,13 +180,6 @@ func (h *Handler) followingResource(c *gin.Context, resource string) {
 		common.Reply(c, out)
 	case "user":
 		out, err := h.service.FollowingUserPage(c.Request.Context(), session.User.ID, page, size)
-		if err != nil {
-			common.Fail(c, err)
-			return
-		}
-		common.Reply(c, out)
-	default:
-		out, err := h.service.FollowingActionPage(c.Request.Context(), session.User.ID, resource, page, size)
 		if err != nil {
 			common.Fail(c, err)
 			return

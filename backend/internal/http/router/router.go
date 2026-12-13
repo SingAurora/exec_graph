@@ -4,12 +4,10 @@ package router
 import (
 	"github.com/gin-gonic/gin"
 	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/account"
-	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/action"
 	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/catalogue"
 	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/draft"
 	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/expression"
 	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/following"
-	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/generation"
 	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/graph"
 	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/identity"
 	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/media"
@@ -17,14 +15,13 @@ import (
 	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/personalaction"
 	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/problem"
 	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/profile"
-	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/stance"
 	"github.com/singaurora/exec-graph/backend/internal/http/middleware"
 	"io/fs"
 	"log/slog"
 )
 
 // New 注册当前阶段已实现的接口，不为未实现业务返回伪成功。
-func New(auth *identity.Handler, read *catalogue.Handler, drafts *draft.Handler, graphs *graph.Handler, actions *action.Handler, personalActions *personalaction.Handler, expressions *expression.Handler, stances *stance.Handler, problems *problem.Handler, profiles *profile.Handler, follows *following.Handler, images *media.Handler, ai *generation.Handler, accounts *account.Handler, notifications *notification.Handler, origins []string, logger *slog.Logger, frontend fs.FS) *gin.Engine {
+func New(auth *identity.Handler, read *catalogue.Handler, drafts *draft.Handler, graphs *graph.Handler, personalActions *personalaction.Handler, expressions *expression.Handler, problems *problem.Handler, profiles *profile.Handler, follows *following.Handler, images *media.Handler, accounts *account.Handler, notifications *notification.Handler, origins []string, logger *slog.Logger, frontend fs.FS) *gin.Engine {
 	gin.SetMode(gin.ReleaseMode)
 	engine := gin.New()
 	_ = engine.SetTrustedProxies(nil)
@@ -112,30 +109,14 @@ func New(auth *identity.Handler, read *catalogue.Handler, drafts *draft.Handler,
 	group.POST("/media/upload", images.Upload)
 	// 将当前账号草稿使用的图片续期七天。
 	group.POST("/media/retain", images.Retain)
-	// 从真实引用背景和本人连续对话生成行动或表达草稿。
-	group.POST("/ai/generate", ai.Generate)
-	// 在当前对话中继续生成或修订草稿。
-	group.POST("/ai/chat", ai.Chat)
-	// 只对当前行动草稿放置图片，不改写正文。
-	group.POST("/ai/place-images", ai.PlaceImages)
 	// 读取图设置展示的默认提示词。
-	group.GET("/ai/prompt-defaults", ai.DefaultPrompts)
-	// 读取本人发起的生成状态、草稿和确认参数。
-	group.GET("/ai/generation", ai.Get)
+	group.GET("/ai/prompt-defaults", graphs.DefaultPrompts)
 	// 创建空图，使用提交键保证重复请求只创建一次。
 	group.POST("/graphs/create", graphs.Create)
 	// 创建者及贡献前三位用户修改图资料。
 	group.POST("/graphs/update", graphs.Update)
 	// 重新检查参与者、资料版本及行动数量后逻辑删除图。
 	group.POST("/graphs/delete", graphs.Delete)
-	// 直接清空作者自己发布的表达，同步清理发出引用、轻表态和主页精选，不影响行动与他人引用快照。
-	group.POST("/expressions/clear", actions.ClearExpression)
-	// 读取指定表达下方任意人的轻表态列表及分态计数。
-	group.GET("/expressions/stance/getList", stances.List)
-	// 发表或修改当前登录用户对指定表达的认可、质疑或反对表态及说明。
-	group.POST("/expressions/stance/set", stances.Set)
-	// 撤回当前登录用户对指定表达的表态。
-	group.POST("/expressions/stance/delete", stances.Delete)
 	// 图下问题与演进规则。
 	// 分页读取行动图下的问题列表。
 	group.GET("/problems/getList", problems.List)

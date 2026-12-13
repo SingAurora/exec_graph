@@ -6,7 +6,7 @@ import { GraphSearchForm } from '../../../features/search-graph/ui/GraphSearchFo
 import type { UserProfile } from '../../../entities/profile/model/types'
 import { Pagination } from '../../../shared/ui/Pagination'
 import { EmptyState, ListEmptyState } from '../../../shared/ui/empty-state/EmptyState'
-import { ActionPostList } from '../../action-posts/ui/ActionPostList'
+import { ExpressionPostList } from '../../expression-list/ui/ExpressionPostList'
 import { UserSearchResults } from './UserSearchResults'
 
 type Props = {
@@ -77,7 +77,7 @@ export function GraphSearchPanel({ scope, graphUuid, active, actions, users, fil
         <p ref={resultsRef} tabIndex={-1} className="mt-5 text-xs leading-5 text-muted outline-none">找到 {count} {scope === 'users' ? '位参与用户' : `条${labels[scope]}`}</p>
         {!count ? <ListEmptyState />
           : scope === 'users' ? <UserSearchResults users={participants.slice(startIndex, startIndex + pageSize)} graphUuid={graphUuid} actionCounts={actionCounts} query={submitted.keyword} showEnd={currentPage === pageCount} />
-            : <ActionPostList nodes={documents.slice(startIndex, startIndex + pageSize)} actions={actions} users={users} mode={mode} onExplore={onExplore} searchQuery={submitted.keyword} showEnd={currentPage === pageCount} />}
+            : <ExpressionPostList nodes={documents.slice(startIndex, startIndex + pageSize)} actions={actions} users={users} mode={mode} onExplore={onExplore} searchQuery={submitted.keyword} showEnd={currentPage === pageCount} />}
         {pageCount > 1 && <Pagination currentPage={currentPage} pageCount={pageCount} onChange={changePage} />}
       </>}
     </div>

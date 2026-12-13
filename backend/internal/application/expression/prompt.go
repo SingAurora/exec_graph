@@ -6,7 +6,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	appgen "github.com/singaurora/exec-graph/backend/internal/application/generation"
+	appai "github.com/singaurora/exec-graph/backend/internal/application/ai"
 	"github.com/singaurora/exec-graph/backend/internal/shared/constants"
 	"github.com/singaurora/exec-graph/backend/internal/shared/fault"
 )
@@ -49,7 +49,7 @@ func buildPromptMessages(
 	existing *StoredExpression,
 	history []StoredMessage,
 	userMessage string,
-) []appgen.Message {
+) []appai.Message {
 	rawGraphPrompt := strings.TrimSpace(graph.ExpressionPrompt)
 	hasCustomGraphPrompt := rawGraphPrompt != ""
 	venuePrompt := rawGraphPrompt
@@ -145,16 +145,16 @@ func buildPromptMessages(
 	}
 	sys.WriteString("{" + strings.Join(fields, ",") + "}")
 
-	msgs := make([]appgen.Message, 0, len(history)+2)
-	msgs = append(msgs, appgen.Message{Role: "system", Content: sys.String()})
+	msgs := make([]appai.Message, 0, len(history)+2)
+	msgs = append(msgs, appai.Message{Role: "system", Content: sys.String()})
 	for _, m := range history {
 		role := "user"
 		if m.Speaker == "ai" {
 			role = "assistant"
 		}
-		msgs = append(msgs, appgen.Message{Role: role, Content: m.Body})
+		msgs = append(msgs, appai.Message{Role: role, Content: m.Body})
 	}
-	msgs = append(msgs, appgen.Message{Role: "user", Content: userMessage})
+	msgs = append(msgs, appai.Message{Role: "user", Content: userMessage})
 	return msgs
 }
 

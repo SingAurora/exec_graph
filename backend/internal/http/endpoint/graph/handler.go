@@ -4,6 +4,7 @@ package graph
 import (
 	"context"
 	"github.com/gin-gonic/gin"
+	appai "github.com/singaurora/exec-graph/backend/internal/application/ai"
 	app "github.com/singaurora/exec-graph/backend/internal/application/graph"
 	"github.com/singaurora/exec-graph/backend/internal/application/identity"
 	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/common"
@@ -29,4 +30,9 @@ func (h *Handler) Delete(c *gin.Context) {
 	common.Mutation(c, h.auth, func(ctx context.Context, actor identity.Actor, input app.DeleteGraphInput) (*struct{}, error) {
 		return nil, h.service.Delete(ctx, actor, input)
 	})
+}
+
+// DefaultPrompts 只读返回图设置展示的默认提示词。
+func (h *Handler) DefaultPrompts(c *gin.Context) {
+	common.Reply(c, appai.DefaultPrompts())
 }

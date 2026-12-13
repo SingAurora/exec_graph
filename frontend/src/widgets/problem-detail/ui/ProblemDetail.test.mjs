@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { actionWorkspaceHash, readActionWorkspaceRoute } from '../../../app/model/action-workspace-route.ts'
 import { CreateProblemForm } from '../../../features/problem/ui/CreateProblemDialog.tsx'
 import { RespondProblemBody } from '../../../features/problem/ui/RespondProblemDialog.tsx'
 import { ProblemAnswerCard } from './ProblemAnswerCard.tsx'
@@ -284,34 +283,6 @@ describe('graph problem workbench & routing', () => {
     expect(respondHtml).toContain('新建行动并生成观点')
     expect(respondHtml).toContain('选择本引文图已有观点（1）')
     expect(respondHtml).toContain('下一步：填写行动')
-  })
-
-  test('actionWorkspaceHash preserves optional problemUuid across action and expression modes', () => {
-    const actionHash = actionWorkspaceHash({
-      mode: 'action',
-      graphUuid: 'graph-1',
-      parentUuid: 'node-2',
-      problemUuid: 'prob-1',
-    })
-    expect(readActionWorkspaceRoute(new globalThis.URLSearchParams(actionHash.split('?')[1]))).toEqual({
-      mode: 'action',
-      graphUuid: 'graph-1',
-      parentUuid: 'node-2',
-      problemUuid: 'prob-1',
-    })
-
-    const expressionHash = actionWorkspaceHash({
-      mode: 'expression',
-      graphUuid: 'graph-1',
-      nodeUuid: 'node-3',
-      problemUuid: 'prob-1',
-    })
-    expect(readActionWorkspaceRoute(new globalThis.URLSearchParams(expressionHash.split('?')[1]))).toEqual({
-      mode: 'expression',
-      graphUuid: 'graph-1',
-      nodeUuid: 'node-3',
-      problemUuid: 'prob-1',
-    })
   })
 
   test('hides respond, follow, and rule edit actions in guest read-only mode', () => {

@@ -13,8 +13,8 @@ import (
 	appnotification "github.com/singaurora/exec-graph/backend/internal/application/notification"
 	appproblem "github.com/singaurora/exec-graph/backend/internal/application/problem"
 	"github.com/singaurora/exec-graph/backend/internal/bootstrap/config"
-	"github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/catalogue"
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/database"
+	expressionpersist "github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/expression"
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/following"
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/model"
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/notification"
@@ -53,7 +53,7 @@ func TestFollowedProblemUpdates(t *testing.T) {
 	})
 	requireOK(db.AutoMigrate(&model.User{}, &model.UserCredential{}, &model.Graph{}, &model.GraphFollow{}, &model.UserFollow{},
 		&model.GraphProblem{}, &model.ProblemAnswer{}, &model.ProblemFollow{}, &model.Notification{}, &model.IdempotencyRecord{},
-		&model.ActionNode{}, &model.ActionReference{}, &model.DocumentVersion{}, &model.DocumentState{}))
+		&model.Expression{}, &model.ExpressionCitation{}, &model.ExpressionAction{}))
 
 	ctx := context.Background()
 	createActor := func(name string) identity.Actor {
@@ -73,7 +73,7 @@ func TestFollowedProblemUpdates(t *testing.T) {
 	problems := appproblem.New(problem.New(db), reviewer)
 	follows := appfollowing.New(following.New(db))
 	notifications := appnotification.New(notification.New(db))
-	feed := catalogue.New(db)
+	feed := expressionpersist.New(db)
 	set := func(actor identity.Actor, kind, target string, active bool) {
 		t.Helper()
 		source, err := follows.Set(ctx, actor, appfollowing.SetFollowingInput{Kind: kind, TargetID: target, Following: &active})
@@ -84,25 +84,29 @@ func TestFollowedProblemUpdates(t *testing.T) {
 	}
 	expressions := func(actor identity.Actor, expected ...string) {
 		t.Helper()
-		nodes, total, err := feed.FollowingResourceNodeIDs(ctx, actor.UserID, "expression", 0, 20)
+		rows, total, err := feed.ListFollowingExpressions(ctx, actor.UserID, 0, 20)
 		requireOK(err)
-		if total != len(expected) || (total != 0 && !reflect.DeepEqual(nodes, expected)) {
+		nodes := make([]string, 0, len(rows))
+		for _, row := range rows {
+			nodes = append(nodes, row.UUID)
+		}
+		if int(total) != len(expected) || (total != 0 && !reflect.DeepEqual(nodes, expected)) {
 			t.Fatalf("表达流结果 %v（%d），预期 %v", nodes, total, expected)
 		}
 	}
-	createExpression := func(number uint32) string {
+	createExpression := func(_ uint32) string {
 		t.Helper()
-		code, err := id.NewNodeCode()
-		requireOK(err)
-		node := model.ActionNode{UUID: id.New(), Code: code, GraphUUID: graph.UUID, NodeNumber: number, AuthorUUID: author.UserID,
-			Title: "行动", ExpressionTitle: "表达", ObjectiveMarkdown: "测试行动", NodeLevel: 1}
-		requireOK(db.Create(&node).Error)
-		version := model.DocumentVersion{UUID: id.New(), GraphUUID: graph.UUID, NodeUUID: node.UUID, Kind: "expression", RevisionNumber: 1,
-			Mode: "update", ChangeKind: "initial", Markdown: "测试表达", ActorUUID: author.UserID}
-		requireOK(db.Create(&version).Error)
-		requireOK(db.Create(&model.DocumentState{GraphUUID: graph.UUID, NodeUUID: node.UUID, Kind: "expression", Mode: "update",
-			LocalVersionUUID: &version.UUID, EffectiveVersionUUID: &version.UUID}).Error)
-		return node.UUID
+		exprID := id.New()
+		expr := model.Expression{
+			UUID:       exprID,
+			GraphUUID:  graph.UUID,
+			AuthorUUID: author.UserID,
+			Title:      "表达",
+			Markdown:   "测试表达",
+			Version:    1,
+		}
+		requireOK(db.Create(&expr).Error)
+		return exprID
 	}
 	submit := func(node string) {
 		t.Helper()

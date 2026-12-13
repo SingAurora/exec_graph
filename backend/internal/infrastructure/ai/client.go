@@ -11,7 +11,7 @@ import (
 	"net/url"
 	"strings"
 
-	app "github.com/singaurora/exec-graph/backend/internal/application/generation"
+	app "github.com/singaurora/exec-graph/backend/internal/application/ai"
 	"github.com/singaurora/exec-graph/backend/internal/bootstrap/config"
 	"github.com/singaurora/exec-graph/backend/internal/shared/constants"
 	"github.com/singaurora/exec-graph/backend/internal/shared/fault"

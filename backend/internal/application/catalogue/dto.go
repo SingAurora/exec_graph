@@ -1,4 +1,4 @@
-// Package catalogue 提供当前前端的过渡目录和完整行动上下文读取。
+// Package catalogue 提供图目录、用户资料、统计与关注聚合读取。
 package catalogue
 
 import "time"
@@ -58,80 +58,6 @@ type GraphView struct {
 	Version             uint32     `json:"version"`
 	CreatedAt           time.Time  `json:"createdAt"`
 	UpdatedAt           time.Time  `json:"updatedAt"`
-}
-
-// Image 是附图展示结构。
-type Image struct {
-	AssetID *string `json:"assetUuid,omitempty"`
-	URL     string  `json:"url"`
-	Alt     string  `json:"alt"`
-}
-
-// Message 是已确认形成过程中的一条消息；AI 消息带实际生成模型名。
-type Message struct {
-	ID       string `json:"id"`
-	Speaker  string `json:"speaker"`
-	Body     string `json:"body"`
-	AuthorID string `json:"authorUuid,omitempty"`
-	Model    string `json:"model,omitempty"`
-}
-
-// Revision 只描述发布后的明确文档操作，不代表协作权限。
-type Revision struct {
-	AuthorID  string    `json:"authorUuid"`
-	CreatedAt time.Time `json:"createdAt"`
-	Kind      string    `json:"kind"`
-}
-
-// CitationView 是 Paper 对被引用表达的态度、观点和原文快照。
-type CitationView struct {
-	SourceID                  string    `json:"sourceUuid"`
-	SourceVersion             uint32    `json:"sourceVersion"`
-	SourceExpressionVersionID string    `json:"sourceExpressionVersionUuid"`
-	Stance                    string    `json:"stance"`
-	Opinion                   *string   `json:"opinion,omitempty"`
-	Snapshot                  string    `json:"snapshot"`
-	CreatedAt                 time.Time `json:"createdAt"`
-}
-
-// ContextSnapshot 描述本行动的真实引用背景。
-type ContextSnapshot struct {
-	DirectNodeIDs    []string `json:"directNodeUuids"`
-	HistoryNodeCount uint32   `json:"historyNodeCount"`
-	Guide            string   `json:"guide,omitempty"`
-}
-
-// ActionProblemTag 表示表达已通过评审并关联的图下问题摘要，供表达列表展示与跳转。
-type ActionProblemTag struct {
-	UUID  string `json:"uuid"`
-	Title string `json:"title"`
-}
-
-// ActionView 与前端 ActionContextNode 对应，nil 文档表示继承，空字符串表示清空。
-type ActionView struct {
-	ID                     string            `json:"uuid"`
-	GraphID                string            `json:"graphUuid"`
-	Number                 uint32            `json:"number"`
-	Code                   string            `json:"code"`
-	ParentID               string            `json:"parentUuid,omitempty"`
-	MergedParentIDs        []string          `json:"mergedParentUuids,omitempty"`
-	AuthorID               string            `json:"authorUuid"`
-	Author                 *ProfileView      `json:"author,omitempty"`
-	Title                  string            `json:"-"`
-	ExpressionTitle        string            `json:"expressionTitle,omitempty"`
-	CitationCount          int64             `json:"citationCount"`
-	Markdown               string            `json:"markdown"`
-	ObjectiveMarkdown      string            `json:"objectiveMarkdown"`
-	ExpressionMarkdown     *string           `json:"expressionMarkdown,omitempty"`
-	ExpressionSupplement   *Revision         `json:"expressionSupplement,omitempty"`
-	Citations              []CitationView    `json:"citations"`
-	ContextSnapshot        *ContextSnapshot  `json:"contextSnapshot,omitempty"`
-	Images                 []Image           `json:"images"`
-	Conversation           []Message         `json:"conversation"`
-	ExpressionConversation []Message         `json:"expressionConversation,omitempty"`
-	Problem                *ActionProblemTag `json:"problem,omitempty"`
-	Version                uint32            `json:"version"`
-	CreatedAt              time.Time         `json:"createdAt"`
 }
 
 // ProfileStatsView 是个人资料卡与主页需要的统计信息。

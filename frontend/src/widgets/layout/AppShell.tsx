@@ -76,8 +76,8 @@ export function AppShell({
                          }: AppShellProps) {
     const theme = useAppearanceStore((state) => state.theme)
     const toggleTheme = useAppearanceStore((state) => state.toggleTheme)
-    // 让图搜索归到“发现”，图详情/问题/行动详情/记录行动/编辑行动/写观点/发布/形成过程归到“我的”。
-    const globalView = activeView === 'graph-search' ? 'home' : ['publish', 'graph', 'problem', 'action', 'action-create', 'action-edit', 'expression-compose', 'action-archive'].includes(activeView) ? 'my' : activeView
+    // 让图搜索归到“发现”，图详情/问题/行动详情/记录行动/编辑行动/写观点归到“我的”。
+    const globalView = activeView === 'graph-search' ? 'home' : ['graph', 'problem', 'action', 'action-create', 'action-edit', 'expression-compose'].includes(activeView) ? 'my' : activeView
     // 每个 AppView 都必须有标题，新增路由时由 TypeScript 提醒补齐。
     const pageTitle: Record<AppView, string> = {
         my: '我的',
@@ -90,8 +90,6 @@ export function AppShell({
         'action-create': '记录行动',
         'action-edit': '编辑行动',
         'expression-compose': '写观点',
-        publish: '记录行动',
-        'action-archive': '形成过程',
         profile: '主页',
         'graph-search': '搜索引文图'
     }
@@ -143,7 +141,7 @@ export function AppShell({
                     ? 'flex h-full min-h-0 flex-col overflow-y-clip pb-0 max-[800px]:h-auto max-[800px]:overflow-visible max-[800px]:pb-20'
                     : 'pb-20')} id="top">
                 {activeView === 'graph' && backAction && <GraphBackButton action={backAction}/>}
-                {activeView !== 'graph' && activeView !== 'publish' && activeView !== 'action-create' && activeView !== 'action-edit' && activeView !== 'expression-compose' &&
+                {activeView !== 'graph' && activeView !== 'action-create' && activeView !== 'action-edit' && activeView !== 'expression-compose' &&
                     <PageHeader title={pageTitle[activeView]} backAction={backAction}/>}
                 {/* 当前业务页面由 App 决定；这里只负责把它放进主内容区。 */}
                 {children}

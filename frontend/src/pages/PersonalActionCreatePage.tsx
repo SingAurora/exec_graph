@@ -1,5 +1,5 @@
 import type { PersonalActionView } from '../entities/personal-action/model/types'
-import { PersonalActionComposer } from '../widgets/ai/PersonalActionComposer'
+import { PersonalActionComposer } from '../widgets/personal-action-composer/ui/PersonalActionComposer'
 
 type Props = {
   /** 传入行动 UUID 时作为编辑行动页，否则作为记录行动页。 */

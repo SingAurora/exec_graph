@@ -24,7 +24,7 @@ import { EmptyState } from '../../../shared/ui/empty-state/EmptyState'
 import { ListEnd } from '../../../shared/ui/ListEnd'
 import { ListSkeleton } from '../../../shared/ui/ListSkeleton'
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from '../../../shared/ui/tabs/Tabs'
-import { ActionPostList } from '../../action-posts/ui/ActionPostList'
+import { ExpressionPostList } from '../../expression-list/ui/ExpressionPostList'
 import { DiscoveryProblemList } from './DiscoveryProblemList'
 import { RecentGraphsAside } from './RecentGraphsAside'
 import { RecentUsersAside } from './RecentUsersAside'
@@ -315,7 +315,7 @@ export function Discovery({
                   </div>
                 )
               ) : (
-                <ActionPostList key={`${submittedQuery}:${expressionSort}`} nodes={localExpressions} actions={publicActions} users={users} mode="expression" searchQuery={submittedQuery} infinite showEnd active={active && tab === 'expressions'} onExplore={onOpenNode} renderContext={context} />
+                <ExpressionPostList key={`${submittedQuery}:${expressionSort}`} nodes={localExpressions} actions={publicActions} users={users} mode="expression" searchQuery={submittedQuery} infinite showEnd active={active && tab === 'expressions'} onExplore={onOpenNode} renderContext={context} />
               )}
             </TabsContent>
             <TabsContent value="problems" keepMounted>

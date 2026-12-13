@@ -4,7 +4,7 @@ package bootstrap
 import (
 	"context"
 	appaccount "github.com/singaurora/exec-graph/backend/internal/application/account"
-	appgeneration "github.com/singaurora/exec-graph/backend/internal/application/generation"
+	appai "github.com/singaurora/exec-graph/backend/internal/application/ai"
 	appmedia "github.com/singaurora/exec-graph/backend/internal/application/media"
 	"github.com/singaurora/exec-graph/backend/internal/bootstrap/config"
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/ai"
@@ -23,9 +23,9 @@ type Dependencies struct {
 	DB         *gorm.DB
 	Sessions   *session.Store
 	Objects    appmedia.Objects
-	AI         appgeneration.Provider
-	DraftAI    appgeneration.Provider
-	AnalysisAI appgeneration.Provider
+	AI         appai.Provider
+	DraftAI    appai.Provider
+	AnalysisAI appai.Provider
 	Mail       appaccount.Sender
 	Frontend   fs.FS
 }

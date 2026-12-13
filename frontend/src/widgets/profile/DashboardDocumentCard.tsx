@@ -6,7 +6,7 @@ import { formatFullPublicationTime, formatPublicationTime } from '../../shared/l
 import { getMarkdownSummary } from '../../shared/lib/markdownSummary'
 import { getNodeCode } from '../../entities/action/lib/node-code'
 import { RecordThumbnails } from '../../shared/ui/RecordThumbnails'
-import { ActionPostList } from '../action-posts/ui/ActionPostList'
+import { ExpressionPostList } from '../expression-list/ui/ExpressionPostList'
 
 /** Shows actions by title and expressions by body, using each document's actual image source. */
 export function DashboardDocumentCard({ node, actions, users, graph, mode, compact = false, onOpenNode, onOpenGraph }: {
@@ -15,7 +15,7 @@ export function DashboardDocumentCard({ node, actions, users, graph, mode, compa
   compact?: boolean
 }) {
   if (mode === 'expression') return (
-    <ActionPostList nodes={[node]} actions={actions} users={users} mode="expression" dividers={false} onExplore={onOpenNode}
+    <ExpressionPostList nodes={[node]} actions={actions} users={users} mode="expression" dividers={false} onExplore={onOpenNode}
       renderContext={() => <GraphContextLink id={node.graphUuid} title={graph?.title} onOpen={onOpenGraph} />} />
   )
   const markdown = node.objectiveMarkdown ?? node.markdown

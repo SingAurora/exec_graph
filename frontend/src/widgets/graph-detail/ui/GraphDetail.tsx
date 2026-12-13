@@ -2,7 +2,7 @@ import { Lightbulb, Maximize2, Minimize2, PenLine, Plus, Settings2, Target, X } 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { getActionParentUuids } from '../../../entities/action/lib/graph'
-import type { ActionDocumentMode, ActionNode, BranchMode } from '../../../entities/action/model/types'
+import type { ActionDocumentMode, ActionNode } from '../../../entities/action/model/types'
 import { ExpressionSortFilter, type ExpressionSort } from '../../../entities/action/ui/ExpressionSortFilter'
 import {
   expressionKeys,
@@ -53,20 +53,12 @@ export type GraphDetailProps = {
   currentUserUuid: string
   users: UserProfile[]
   actions: ActionNode[]
-  onCreateAction: (graphUuid: string) => void
-  onContinueAction: (node: ActionNode, mode: BranchMode) => void
-  onOpenActionArchive: (node: ActionNode) => void
   onUpdateGraph: (graphUuid: string, patch: Pick<Graph, 'title' | 'description' | 'descriptionMarkdown' | 'avatar' | 'backgroundImage' | 'expressionPrompt'>) => void | Promise<void>
-  onEditAction?: (node: ActionNode) => void
-  onEditExpression: (node: ActionNode) => void
-  onClearExpression?: (node: ActionNode) => Promise<void>
-  onDeleteNode: (node: ActionNode) => Promise<void>
   onDeleteGraph: (graphUuid: string, expectedNodeCount: number) => boolean | Promise<boolean>
   following: boolean
   onSetGraphFollow: (graphUuid: string, following: boolean) => boolean | Promise<boolean>
   followingProblemUuids?: string[]
   onSetProblemFollow?: (problemUuid: string, following: boolean) => boolean | Promise<boolean>
-  onStartNewActionForProblem?: (problemUuid: string, parentUuid?: string) => void
   onEditExpressionForProblem?: (problemUuid: string, node: ActionNode) => void
   onConsumeProblemSubmitNode?: (problemUuid: string) => void
   onComposeExpression?: (revisingExpressionUuid?: string) => void
@@ -90,7 +82,6 @@ export function GraphDetail({
   onSetGraphFollow,
   followingProblemUuids = [],
   onSetProblemFollow,
-  onStartNewActionForProblem,
   onEditExpressionForProblem,
   onConsumeProblemSubmitNode,
   onComposeExpression,
@@ -483,9 +474,6 @@ export function GraphDetail({
                       : undefined}
                     onOpenNode={(nodeUuid) => openExpressionDetail(nodeUuid)}
                     onHoverNode={setHoveredProblemNodeUuid}
-                    onStartNewActionForProblem={(targetProblemUuid, parentUuid) => {
-                      onStartNewActionForProblem?.(targetProblemUuid, parentUuid)
-                    }}
                     onEditExpressionForProblem={(targetProblemUuid, node) => {
                       onEditExpressionForProblem?.(targetProblemUuid, node)
                     }}

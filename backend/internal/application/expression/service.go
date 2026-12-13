@@ -7,7 +7,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	appgen "github.com/singaurora/exec-graph/backend/internal/application/generation"
+	appai "github.com/singaurora/exec-graph/backend/internal/application/ai"
 	"github.com/singaurora/exec-graph/backend/internal/shared/constants"
 	"github.com/singaurora/exec-graph/backend/internal/shared/fault"
 	"github.com/singaurora/exec-graph/backend/internal/shared/id"
@@ -24,7 +24,7 @@ const (
 // AIProvider 是平台固定 AI 模型的推理接口，直接复用 infrastructure/ai.Client。
 type AIProvider interface {
 	Model() string
-	Complete(ctx context.Context, messages []appgen.Message) (appgen.Completion, error)
+	Complete(ctx context.Context, messages []appai.Message) (appai.Completion, error)
 }
 
 // Repository 定义表达与 AI 推理对话的数据访问契约。
