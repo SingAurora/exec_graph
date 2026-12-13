@@ -7,11 +7,11 @@ export type ProblemKind = 'define' | 'discuss'
 export const PROBLEM_KIND_META: Record<ProblemKind, { label: string; description: string }> = {
   define: {
     label: '定义型',
-    description: '满足规则后由 AI 推理对比，更优时刷新当前最佳',
+    description: '追求更优解，按规则推理出当前最佳',
   },
   discuss: {
     label: '交流型',
-    description: '符合规则的最新回答直接刷新为当前最佳，适合持续接力交流',
+    description: '适合持续交流，符合规则的最新回答即当前最佳',
   },
 }
 

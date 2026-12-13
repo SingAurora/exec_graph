@@ -32,8 +32,6 @@ export function CreateProblemForm({ problem, onClose, onSubmit }: Omit<CreatePro
   const [kind, setKind] = useState<ProblemKind>(() => normalizeProblemKind(problem?.kind))
   const [title, setTitle] = useState(problem?.title ?? '')
   const [ruleText, setRuleText] = useState(problem?.ruleText ?? '')
-  const [importingRule, setImportingRule] = useState(false)
-  const [importError, setImportError] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
@@ -41,23 +39,7 @@ export function CreateProblemForm({ problem, onClose, onSubmit }: Omit<CreatePro
   const ruleError = validateProblemRuleText(ruleText)
   const titleLength = [...title.trim()].length
   const ruleLength = [...ruleText.trim()].length
-  const canSubmit = Boolean(title.trim() && ruleText.trim() && !titleError && !ruleError && !saving && !importingRule)
-
-  const importRule = async (file: File) => {
-    setImportingRule(true)
-    setImportError('')
-    try {
-      if (!/\.(md|markdown)$/i.test(file.name)) throw new Error('请选择 .md 或 .markdown 文件')
-      const markdown = (await file.text()).trim()
-      const invalid = validateProblemRuleText(markdown)
-      if (!markdown || invalid) throw new Error(invalid || 'Markdown 文件没有内容')
-      setRuleText(markdown)
-    } catch (failure) {
-      setImportError(failure instanceof Error ? failure.message : '无法读取 Markdown 文件')
-    } finally {
-      setImportingRule(false)
-    }
-  }
+  const canSubmit = Boolean(title.trim() && ruleText.trim() && !titleError && !ruleError && !saving)
 
   const handleSubmit = async () => {
     if (!canSubmit) return
@@ -78,7 +60,7 @@ export function CreateProblemForm({ problem, onClose, onSubmit }: Omit<CreatePro
 
   return (
     <form
-      className="mt-5 grid gap-3.5"
+      className="mt-5 grid gap-4"
       noValidate
       onSubmit={(event) => {
         event.preventDefault()
@@ -129,57 +111,39 @@ export function CreateProblemForm({ problem, onClose, onSubmit }: Omit<CreatePro
             autoFocus
             value={title}
             onChange={(event) => setTitle(event.target.value)}
-            placeholder="例如：如何稳定做出拉丝不发硬的溏心蛋？"
+            placeholder={kind === 'discuss' ? '写明你想和大家交流的问题' : '写明你想界定或求解的问题'}
           />
           {titleError && <span className="text-xs text-coral">{titleError}</span>}
         </div>
 
         <div className="grid gap-1.5">
           <div className="flex items-center justify-between text-sm font-medium">
-            <label htmlFor="problem-rule-text">
-              回应与评优标准 <span className="text-xs font-normal text-muted">支持 Markdown</span>
-            </label>
+            <label htmlFor="problem-rule-text">问题规则</label>
             <span className={`text-xs tabular-nums ${ruleError ? 'text-coral' : 'text-muted'}`}>
               {ruleLength}/{PROBLEM_RULE_LIMIT}
             </span>
           </div>
           <textarea
             id="problem-rule-text"
-            className="form-input min-h-28 resize-y leading-6"
-            rows={4}
+            className="form-input min-h-32 resize-y leading-6"
+            rows={5}
             required
-            readOnly={importingRule}
             value={ruleText}
             onChange={(event) => setRuleText(event.target.value)}
             placeholder={
               kind === 'discuss'
-                ? '写明有效交流需满足的行动或讨论前提，挡住无关灌水。'
-                : '写明有效回答需要满足什么条件、是否需要引用已有观点，以及怎样判断回答更好。'
+                ? '写明参与交流需要具备哪些真实行动或经验前提，阻止空口灌水…'
+                : '写明回答必须基于哪些真实行动，以及按什么标准判断哪条答案更优…'
             }
           />
-          <label className="grid gap-1 text-xs text-muted">
-            导入 Markdown 文件（替换当前规则）
-            <input
-              type="file"
-              accept=".md,.markdown,text/markdown"
-              disabled={importingRule}
-              onChange={(event) => {
-                const file = event.currentTarget.files?.[0]
-                event.currentTarget.value = ''
-                if (file) void importRule(file)
-              }}
-            />
-          </label>
-          <p className="text-xs leading-5 text-muted">可用 Markdown 插入图片链接。AI 评审时会跳过图片。</p>
-          {importError && <span className="text-xs text-coral">{importError}</span>}
           {ruleError && <span className="text-xs text-coral">{ruleError}</span>}
         </div>
 
         {error && <p className="text-xs text-coral">{error}</p>}
-        <div className="mt-2 flex justify-end gap-2">
+        <div className="mt-1 flex justify-end gap-2">
           <button className="quiet-button" type="button" onClick={onClose}>取消</button>
           <button className="primary-button" type="submit" disabled={!canSubmit}>
-            {saving ? '提交中…' : isEdit ? '保存规则' : '发起问题'}
+            {saving ? '提交中…' : isEdit ? '保存修改' : '发起问题'}
           </button>
         </div>
       </fieldset>
@@ -187,15 +151,15 @@ export function CreateProblemForm({ problem, onClose, onSubmit }: Omit<CreatePro
   )
 }
 
-/** 发起或编辑行动图下问题的弹窗。 */
+/** 发起或编辑引文图下问题的弹窗。 */
 export function CreateProblemDialog({ problem, returnFocusRef, onClose, onSubmit }: CreateProblemDialogProps) {
   const isEdit = Boolean(problem)
   return (
     <Dialog
       open
-      title={isEdit ? '编辑问题规则' : '发起问题'}
-      description="用 Markdown 写明规则。AI 会按这份规则评审本引文图内提交的回答。"
-      className="max-h-[min(86dvh,720px)] w-[min(calc(100%-32px),560px)] overflow-y-auto rounded-lg p-[26px]"
+      title={isEdit ? '编辑问题' : '发起问题'}
+      description="选择问题类型并写明标题与规则，AI 会按规则核验本引文图内提交的回答。"
+      className="max-h-[min(86dvh,720px)] w-[min(calc(100%-32px),600px)] overflow-y-auto rounded-lg p-[26px]"
       returnFocusRef={returnFocusRef}
       onOpenChange={(open) => {
         if (!open) onClose()

@@ -238,7 +238,7 @@ export function ProblemDetailContent({
               {isProblemAuthor && onEditRule && (
                 <button type="button" className="quiet-button" onClick={onEditRule}>
                   <Pencil size={14} />
-                  编辑规则
+                  编辑问题
                 </button>
               )}
               {isAuthenticated && (

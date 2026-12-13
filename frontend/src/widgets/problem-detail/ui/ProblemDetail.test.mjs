@@ -134,7 +134,7 @@ describe('graph problem workbench & routing', () => {
 
     expect(html).toContain('如何稳定做出溏心蛋？')
     expect(html).not.toContain('须引用当前最佳')
-    expect(html).toContain('编辑规则')
+    expect(html).toContain('编辑问题')
     expect(html).toContain('回应此问题')
     expect(html).toContain('<h3>实验要求</h3>')
     expect(html).toContain('<li>记录 <strong>时间与温度</strong>。</li>')
@@ -172,10 +172,10 @@ describe('graph problem workbench & routing', () => {
 
     expect(html).toContain('暂无最佳回答')
     expect(html).toContain('第 1 条通过问题规则校验的回答将自动成为第 1 代最佳')
-    expect(html).not.toContain('编辑规则')
+    expect(html).not.toContain('编辑问题')
   })
 
-  test('CreateProblemForm and RespondProblemBody show Markdown rules and submit responses for AI review', () => {
+  test('CreateProblemForm and RespondProblemBody show kind selector, concise rule form, and response modes', () => {
     const createHtml = renderToStaticMarkup(createElement(CreateProblemForm, {
       onClose() {},
       onSubmit() {},
@@ -186,9 +186,11 @@ describe('graph problem workbench & routing', () => {
     expect(createHtml).toContain('data-problem-kind-option="discuss"')
     expect(createHtml).toContain('定义型')
     expect(createHtml).toContain('交流型')
-    expect(createHtml).toContain('导入 Markdown 文件')
-    expect(createHtml).not.toContain('引用演进规则')
-    expect(createHtml).toContain('回应与评优标准 <span class="text-xs font-normal text-muted">支持 Markdown</span>')
+    expect(createHtml).toContain('问题规则')
+    expect(createHtml).toContain('placeholder="写明你想界定或求解的问题"')
+    expect(createHtml).not.toContain('导入 Markdown 文件')
+    expect(createHtml).not.toContain('跳过图片')
+    expect(createHtml).not.toContain('支持 Markdown')
     expect(createHtml).not.toContain('背景说明')
 
     const editHtml = renderToStaticMarkup(createElement(CreateProblemForm, {
@@ -196,6 +198,8 @@ describe('graph problem workbench & routing', () => {
       onClose() {},
       onSubmit() {},
     }))
+    expect(editHtml).toContain('保存修改')
+    expect(editHtml).toContain('placeholder="写明你想和大家交流的问题"')
     expect(editHtml).toContain('data-problem-kind-option="discuss" data-active="true"')
     expect(editHtml).toMatch(/<textarea id="problem-rule-text"[^>]*>[\s\S]*?### 实验要求[\s\S]*?- 记录 \*\*时间与温度\*\*。[\s\S]*?<\/textarea>/)
 
@@ -256,7 +260,7 @@ describe('graph problem workbench & routing', () => {
 
     expect(guestHtml).toContain(sampleProblem.title)
     expect(guestHtml).not.toContain('回应此问题')
-    expect(guestHtml).not.toContain('编辑规则')
+    expect(guestHtml).not.toContain('编辑问题')
     expect(guestHtml).not.toContain('关注问题')
   })
 })
