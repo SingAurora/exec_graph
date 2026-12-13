@@ -168,6 +168,30 @@ export function ExpressionDetailBody({
 
       <section className="min-w-0 text-[15px] leading-[1.85] text-ink">
         <MarkdownContent markdown={data.markdown} />
+        {isAuthor && (
+          <div className="mt-4 -ml-2 flex items-center justify-start gap-1">
+            {onRevise && (
+              <button
+                type="button"
+                onClick={() => onRevise(data)}
+                title="通过 AI 对话继续修改这条观点"
+                className="inline-flex cursor-pointer items-center gap-1 rounded-md border-0 bg-transparent px-2 py-1 text-xs text-muted transition-colors hover:bg-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+              >
+                <Pencil size={13} />
+                编辑
+              </button>
+            )}
+            <button
+              type="button"
+              disabled={deleteMutation.isPending}
+              onClick={() => setConfirmDeleteOpen(true)}
+              className="inline-flex cursor-pointer items-center gap-1 rounded-md border-0 bg-transparent px-2 py-1 text-xs text-muted transition-colors hover:bg-coral/8 hover:text-coral focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+            >
+              <Trash2 size={13} />
+              删除
+            </button>
+          </div>
+        )}
       </section>
 
       <ExpressionTraceSection
@@ -175,31 +199,6 @@ export function ExpressionDetailBody({
         onOpenExpression={onOpenExpression}
         onNavigateAway={onNavigateAway}
       />
-
-      {isAuthor && (
-        <footer className="flex items-center justify-end gap-1 border-t border-line/60 pt-3">
-          {onRevise && (
-            <button
-              type="button"
-              onClick={() => onRevise(data)}
-              title="通过 AI 对话继续修改这条观点"
-              className="inline-flex cursor-pointer items-center gap-1 rounded-md border-0 bg-transparent px-2.5 py-1.5 text-xs text-muted transition-colors hover:bg-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
-            >
-              <Pencil size={13} />
-              编辑
-            </button>
-          )}
-          <button
-            type="button"
-            disabled={deleteMutation.isPending}
-            onClick={() => setConfirmDeleteOpen(true)}
-            className="inline-flex cursor-pointer items-center gap-1 rounded-md border-0 bg-transparent px-2.5 py-1.5 text-xs text-muted transition-colors hover:bg-coral/8 hover:text-coral focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
-          >
-            <Trash2 size={13} />
-            删除
-          </button>
-        </footer>
-      )}
 
       {confirmDeleteOpen && (
         <Dialog

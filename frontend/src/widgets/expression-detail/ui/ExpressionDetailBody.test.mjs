@@ -85,12 +85,12 @@ describe('ExpressionDetailBody and ExpressionTraceSection', () => {
     expect(html).toContain('删除')
     expect(html).not.toContain('继续对话修改')
     expect(html).not.toContain('模型：gemini-2.5-pro')
-    // 编辑与删除按钮位于正文与溯源区之后，保持低干扰
+    // 编辑与删除按钮位于正文左下角、溯源区之前，保持低干扰
     const bodyPos = html.indexOf('蛋先盛出再炒番茄出汁')
-    const tracePos = html.indexOf('data-expression-trace')
     const editPos = html.indexOf('>编辑<')
-    expect(editPos).toBeGreaterThan(tracePos)
-    expect(tracePos).toBeGreaterThan(bodyPos)
+    const tracePos = html.indexOf('data-expression-trace')
+    expect(editPos).toBeGreaterThan(bodyPos)
+    expect(tracePos).toBeGreaterThan(editPos)
     // 数量 > 0 的溯源项可见，0 条的「被引用」隐藏
     expect(html).toContain('行动依据')
     expect(html).toContain('引用观点')
