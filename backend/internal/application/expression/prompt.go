@@ -75,7 +75,11 @@ func buildPromptMessages(
 		sys.WriteString("原正文：\n" + strings.TrimSpace(existing.Markdown) + "\n")
 	}
 	sys.WriteString("\n输出要求：只返回一个合法 JSON 对象，字段如下：\n")
-	sys.WriteString(`{"reply":"给作者的简短推理说明或修改反馈","title":"精炼的观点标题（不超过 64 字）","markdown":"最终对外展示的完整观点正文（Markdown，逻辑清晰、贴合前提与作者主张）"}`)
+	sys.WriteString(fmt.Sprintf(
+		`{"reply":"给作者的简短推理说明或修改反馈","title":"精炼的观点标题（不超过 %d 字）","markdown":"最终对外展示的完整观点正文（Markdown，逻辑清晰、贴合前提与作者主张，不超过 %d 字）"}`,
+		constants.ExpressionMaxTitleRunes,
+		constants.ExpressionMaxMarkdownRunes,
+	))
 
 	msgs := make([]appgen.Message, 0, len(history)+2)
 	msgs = append(msgs, appgen.Message{Role: "system", Content: sys.String()})
@@ -102,7 +106,7 @@ func parseAIOutput(raw string) (aiJSONOutput, error) {
 	}
 	out.Reply = strings.TrimSpace(out.Reply)
 	out.Title = trimRunes(strings.TrimSpace(out.Title), constants.ExpressionMaxTitleRunes)
-	out.Markdown = strings.TrimSpace(out.Markdown)
+	out.Markdown = trimRunes(strings.TrimSpace(out.Markdown), constants.ExpressionMaxMarkdownRunes)
 	if out.Markdown == "" {
 		return aiJSONOutput{}, fault.New(fault.Unavailable, "平台 AI 未生成有效观点正文，请补充说明后重试")
 	}

@@ -301,6 +301,8 @@ describe('direct node composer & markdown workbench', () => {
     expect(html).not.toContain('个人行动库')
     expect(html).toContain('placeholder="请输入行动标题"')
     expect(html).toContain('maxLength="64"')
+    expect(html).toContain('0/8192')
+    expect(html).toContain('最多 9 张')
     expect(html).not.toContain('例如：')
     expect(html).not.toContain('行动标题（必填')
     expect(html).toContain('placeholder="写下这次行动的过程、观察与结果…"')

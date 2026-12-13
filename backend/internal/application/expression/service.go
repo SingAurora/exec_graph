@@ -2,6 +2,7 @@ package expression
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -16,7 +17,7 @@ import (
 const (
 	maxEvidenceActions  = 20
 	maxExpressionCites  = 20
-	maxChatMessageRunes = 4000
+	maxChatMessageRunes = constants.ExpressionChatMessageLimit
 	defaultExprPageSize = 20
 )
 
@@ -203,6 +204,12 @@ func (s *Service) Create(ctx context.Context, userUUID string, input CreateInput
 	if gen.Status != "succeeded" || strings.TrimSpace(gen.GeneratedMarkdown) == "" {
 		return ExpressionView{}, fault.New(fault.Conflict, "当前生成尚未完成或不可发布")
 	}
+	if utf8.RuneCountInString(strings.TrimSpace(gen.GeneratedTitle)) > constants.ExpressionMaxTitleRunes {
+		return ExpressionView{}, fault.New(fault.Invalid, fmt.Sprintf("观点标题不能超过 %d 字", constants.ExpressionMaxTitleRunes))
+	}
+	if utf8.RuneCountInString(strings.TrimSpace(gen.GeneratedMarkdown)) > constants.ExpressionMaxMarkdownRunes {
+		return ExpressionView{}, fault.New(fault.Invalid, fmt.Sprintf("观点正文不能超过 %d 字", constants.ExpressionMaxMarkdownRunes))
+	}
 	if gen.ExpressionUUID != nil && *gen.ExpressionUUID != "" {
 		return ExpressionView{}, fault.New(fault.Invalid, "该生成记录用于修改已有观点，请调用更新接口")
 	}
@@ -233,6 +240,12 @@ func (s *Service) Update(ctx context.Context, userUUID string, input UpdateInput
 	}
 	if gen.Status != "succeeded" || strings.TrimSpace(gen.GeneratedMarkdown) == "" {
 		return ExpressionView{}, fault.New(fault.Conflict, "当前生成尚未完成或不可保存")
+	}
+	if utf8.RuneCountInString(strings.TrimSpace(gen.GeneratedTitle)) > constants.ExpressionMaxTitleRunes {
+		return ExpressionView{}, fault.New(fault.Invalid, fmt.Sprintf("观点标题不能超过 %d 字", constants.ExpressionMaxTitleRunes))
+	}
+	if utf8.RuneCountInString(strings.TrimSpace(gen.GeneratedMarkdown)) > constants.ExpressionMaxMarkdownRunes {
+		return ExpressionView{}, fault.New(fault.Invalid, fmt.Sprintf("观点正文不能超过 %d 字", constants.ExpressionMaxMarkdownRunes))
 	}
 	existing, err := s.repo.FindExpressionByUUID(ctx, input.ExpressionUUID)
 	if err != nil {

@@ -9,6 +9,11 @@ import {
   readGraphExpressions,
   updateExpression,
 } from '../../../entities/expression/api/expressions'
+import {
+  EXPRESSION_CHAT_MESSAGE_LIMIT,
+  EXPRESSION_MARKDOWN_LIMIT,
+  EXPRESSION_TITLE_LIMIT,
+} from '../../../entities/expression/model/limits'
 import type {
   CitationInput,
   ExpressionMessageView,
@@ -165,9 +170,16 @@ export function ExpressionComposer({
     },
   })
 
+  const trimmedChat = chatInput.trim()
+  const chatLength = [...trimmedChat].length
+  const chatOverLimit = chatLength > EXPRESSION_CHAT_MESSAGE_LIMIT
+  const draftTitleLength = [...draftTitle.trim()].length
+  const draftMarkdownLength = [...draftMarkdown.trim()].length
+  const draftOverLimit = draftTitleLength > EXPRESSION_TITLE_LIMIT || draftMarkdownLength > EXPRESSION_MARKDOWN_LIMIT
+
   const handleSend = (event: React.FormEvent) => {
     event.preventDefault()
-    if (!chatInput.trim() || generateMutation.isPending) return
+    if (!trimmedChat || chatOverLimit || generateMutation.isPending) return
     setErrorText('')
     generateMutation.mutate()
   }
@@ -197,7 +209,7 @@ export function ExpressionComposer({
         </div>
         <button
           type="button"
-          disabled={!generationUuid || publishMutation.isPending}
+          disabled={!generationUuid || draftOverLimit || publishMutation.isPending}
           onClick={() => publishMutation.mutate()}
           className="primary-button"
         >
@@ -253,7 +265,7 @@ export function ExpressionComposer({
               onKeyDown={(e) => {
                 if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
                   e.preventDefault()
-                  if (chatInput.trim() && !generateMutation.isPending) {
+                  if (trimmedChat && !chatOverLimit && !generateMutation.isPending) {
                     setErrorText('')
                     generateMutation.mutate()
                   }
@@ -264,13 +276,18 @@ export function ExpressionComposer({
             />
             <button
               type="submit"
-              disabled={generateMutation.isPending || !chatInput.trim()}
+              disabled={generateMutation.isPending || !trimmedChat || chatOverLimit}
               className="primary-button h-10 shrink-0"
             >
               <Send size={14} />
               {generateMutation.isPending ? '推理中…' : '推理生成'}
             </button>
           </form>
+          {chatOverLimit && (
+            <p className="shrink-0 text-xs text-coral">
+              单次输入不能超过 {EXPRESSION_CHAT_MESSAGE_LIMIT} 字（当前 {chatLength} 字）
+            </p>
+          )}
           {errorText && <p className="shrink-0 text-xs text-coral">{errorText}</p>}
         </div>
 
@@ -281,7 +298,14 @@ export function ExpressionComposer({
               <Sparkles size={14} className="text-signal" />
               最终对外展示的观点文本
             </span>
-            {draftModel && <span className="text-[11px] text-muted">{draftModel}</span>}
+            <div className="flex items-center gap-2.5 text-[11px] tabular-nums">
+              {draftMarkdownLength > 0 && (
+                <span className={draftMarkdownLength > EXPRESSION_MARKDOWN_LIMIT ? 'font-medium text-coral' : 'text-muted'}>
+                  {draftMarkdownLength}/{EXPRESSION_MARKDOWN_LIMIT}
+                </span>
+              )}
+              {draftModel && <span className="text-muted">{draftModel}</span>}
+            </div>
           </div>
           <div className="mt-4 min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1">
             {draftMarkdown ? (

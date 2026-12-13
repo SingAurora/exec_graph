@@ -119,6 +119,18 @@ func TestPersonalActionLifecycle(t *testing.T) {
 		}
 	}
 
+	if _, err := svc.Create(context.Background(), author, CreateInput{
+		Title:    "超长正文校验",
+		Markdown: strings.Repeat("正", maxActionMarkdownRunes+1),
+	}); err == nil {
+		t.Fatalf("expected invalid error when markdown exceeds %d runes", maxActionMarkdownRunes)
+	} else {
+		var fe *fault.Error
+		if !errors.As(err, &fe) || fe.Code != fault.Invalid {
+			t.Fatalf("expected invalid fault for oversized markdown, got %v", err)
+		}
+	}
+
 	created, err := svc.Create(context.Background(), author, CreateInput{
 		Title:    "周二晨跑 5 公里实测",
 		Markdown: "配速 5:40，前 2 公里心率偏高，热身延长 5 分钟后改善明显。",

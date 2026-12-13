@@ -2,6 +2,7 @@ package personalaction
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -15,8 +16,8 @@ import (
 
 const (
 	maxActionTitleRunes    = constants.PersonalActionTitleLimit
-	maxActionMarkdownRunes = 20000
-	maxActionImages        = 9
+	maxActionMarkdownRunes = constants.PersonalActionMarkdownLimit
+	maxActionImages        = constants.PersonalActionImageLimit
 	defaultActionPageSize  = 20
 
 	// SortLatest 按最新记录时间排序。
@@ -175,14 +176,14 @@ func validateContent(rawTitle, rawMarkdown string, rawImages []ImageInput) (stri
 		return "", "", nil, fault.New(fault.Invalid, "行动标题格式不合法")
 	}
 	if utf8.RuneCountInString(title) > maxActionTitleRunes {
-		return "", "", nil, fault.New(fault.Invalid, "行动标题不能超过 64 字")
+		return "", "", nil, fault.New(fault.Invalid, fmt.Sprintf("行动标题不能超过 %d 字", maxActionTitleRunes))
 	}
 	markdown := strings.TrimSpace(rawMarkdown)
 	if markdown == "" || utf8.RuneCountInString(markdown) > maxActionMarkdownRunes {
-		return "", "", nil, fault.New(fault.Invalid, "行动正文不能为空且不超过 20000 字")
+		return "", "", nil, fault.New(fault.Invalid, fmt.Sprintf("行动正文不能为空且不超过 %d 字", maxActionMarkdownRunes))
 	}
 	if len(rawImages) > maxActionImages {
-		return "", "", nil, fault.New(fault.Invalid, "单条行动最多附带 9 张图片")
+		return "", "", nil, fault.New(fault.Invalid, fmt.Sprintf("单条行动最多附带 %d 张图片", maxActionImages))
 	}
 	images := make([]ImageInput, 0, len(rawImages))
 	for _, img := range rawImages {

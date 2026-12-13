@@ -271,3 +271,16 @@ func TestExpressionGenerateCreateUpdateAndNoSelfCitation(t *testing.T) {
 		t.Fatalf("update failed: %+v, %v", updated, err)
 	}
 }
+
+func TestExpressionTitleAndMarkdownLimits(t *testing.T) {
+	parsed, err := parseAIOutput(`{"reply":"ok","title":"` + strings.Repeat("标", 80) + `","markdown":"` + strings.Repeat("文", 9000) + `"}`)
+	if err != nil {
+		t.Fatalf("parseAIOutput failed: %v", err)
+	}
+	if len([]rune(parsed.Title)) != 64 {
+		t.Fatalf("expected title trimmed to 64 runes, got %d", len([]rune(parsed.Title)))
+	}
+	if len([]rune(parsed.Markdown)) != 8192 {
+		t.Fatalf("expected markdown trimmed to 8192 runes, got %d", len([]rune(parsed.Markdown)))
+	}
+}

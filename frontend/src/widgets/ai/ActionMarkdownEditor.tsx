@@ -143,6 +143,8 @@ export type ActionMarkdownEditorProps = {
   allowSplit?: boolean
   compactToolbar?: boolean
   fillHeight?: boolean
+  contentLimit?: number
+  imageLimit?: number
   placeholder: string
   submitLabel: string
   submittingLabel?: string
@@ -169,6 +171,8 @@ export function ActionMarkdownEditor({
   allowSplit = true,
   compactToolbar = false,
   fillHeight = false,
+  contentLimit = ACTION_CONTENT_LIMIT,
+  imageLimit = ACTION_IMAGE_LIMIT,
   placeholder,
   submitLabel,
   submittingLabel = '提交中…',
@@ -218,9 +222,9 @@ export function ActionMarkdownEditor({
   )
   const trimmed = markdown.trim()
   const count = [...trimmed].length
-  const overLimit = count > ACTION_CONTENT_LIMIT
+  const overLimit = count > contentLimit
   const uploadingPlaceholderCount = useMemo(() => countUploadingImagePlaceholders(markdown), [markdown])
-  const imageOverLimit = referencedAssetUuids.length > ACTION_IMAGE_LIMIT
+  const imageOverLimit = referencedAssetUuids.length > imageLimit
   const changed = trimmed !== initialMarkdown.trim() || externalChanged
   const valid = draft.ready && trimmed.length > 0 && !overLimit && !imageOverLimit && !uploading && uploadingPlaceholderCount === 0 && (!requireChange || changed) && !submitDisabled
 
@@ -282,9 +286,9 @@ export function ActionMarkdownEditor({
     }
     const currentReferenced = extractReferencedAssetUuids(latestDraftRef.current.markdown)
     const activePlaceholders = countUploadingImagePlaceholders(latestDraftRef.current.markdown)
-    const remainingSlots = ACTION_IMAGE_LIMIT - currentReferenced.length - activePlaceholders
+    const remainingSlots = imageLimit - currentReferenced.length - activePlaceholders
     if (remainingSlots <= 0) {
-      setImageError(`行动配图最多支持 ${ACTION_IMAGE_LIMIT} 张`)
+      setImageError(`行动配图最多支持 ${imageLimit} 张`)
       return
     }
     const queue = imageFiles.slice(0, remainingSlots)
@@ -306,7 +310,7 @@ export function ActionMarkdownEditor({
     }
 
     if (validQueue.length === 0) {
-      if (truncatedByLimit) errors.push(`已达 ${ACTION_IMAGE_LIMIT} 张配图上限，超出部分未上传`)
+      if (truncatedByLimit) errors.push(`已达 ${imageLimit} 张配图上限，超出部分未上传`)
       if (errors.length > 0) setImageError(errors.join('；'))
       return
     }
@@ -379,7 +383,7 @@ export function ActionMarkdownEditor({
         }
       }
       if (truncatedByLimit) {
-        errors.push(`已达 ${ACTION_IMAGE_LIMIT} 张配图上限，超出部分未上传`)
+        errors.push(`已达 ${imageLimit} 张配图上限，超出部分未上传`)
       }
       if (errors.length > 0) {
         setImageError(errors.join('；'))
@@ -525,8 +529,8 @@ export function ActionMarkdownEditor({
               {renderFormatGroup(activeCodeGroup)}
               <button
                 type="button"
-                title={uploading ? '正在上传图片…' : `上传图片（支持粘贴截图或拖拽，最多 ${ACTION_IMAGE_LIMIT} 张）`}
-                disabled={view === 'preview' || !draft.ready || publishing || uploading || referencedAssetUuids.length >= ACTION_IMAGE_LIMIT}
+                title={uploading ? '正在上传图片…' : `上传图片（支持粘贴截图或拖拽，最多 ${imageLimit} 张）`}
+                disabled={view === 'preview' || !draft.ready || publishing || uploading || referencedAssetUuids.length >= imageLimit}
                 onClick={() => imageInputRef.current?.click()}
                 className="inline-grid size-7 place-items-center rounded border-0 bg-transparent text-muted transition hover:bg-soft hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
               >
@@ -571,12 +575,12 @@ export function ActionMarkdownEditor({
                       {uploadProgress && uploadProgress.total > 1 ? `上传中 ${uploadProgress.current}/${uploadProgress.total}` : '上传中…'}
                     </>
                   ) : (
-                    `图 ${referencedAssetUuids.length}/${ACTION_IMAGE_LIMIT}`
+                    `图 ${referencedAssetUuids.length}/${imageLimit}`
                   )}
                 </span>
               )}
               <span className={`text-[11px] tabular-nums ${overLimit ? 'font-medium text-coral' : 'text-muted'}`}>
-                {count}/{ACTION_CONTENT_LIMIT}
+                {count}/{contentLimit}
               </span>
             </div>
           </div>
@@ -624,19 +628,19 @@ export function ActionMarkdownEditor({
                   : '正在上传图片…，可继续编辑正文，完成后自动替换占位'}
               </span>
             ) : (
-              <span>{dragging ? '松开鼠标即可上传图片并插入正文' : `支持粘贴截图或拖拽上传图片（最多 ${ACTION_IMAGE_LIMIT} 张）`}</span>
+              <span>{dragging ? '松开鼠标即可上传图片并插入正文' : `支持粘贴截图或拖拽上传图片（最多 ${imageLimit} 张）`}</span>
             )}
           </div>
         </div>
 
         {overLimit && (
           <p className="text-xs text-coral">
-            已超出 {ACTION_CONTENT_LIMIT} 字上限（超出 {count - ACTION_CONTENT_LIMIT} 字），请精简后再提交
+            已超出 {contentLimit} 字上限（超出 {count - contentLimit} 字），请精简后再提交
           </p>
         )}
         {imageOverLimit && (
           <p className="text-xs text-coral">
-            行动配图最多支持 {ACTION_IMAGE_LIMIT} 张（当前引用 {referencedAssetUuids.length} 张），请移除多余图片后再提交
+            行动配图最多支持 {imageLimit} 张（当前引用 {referencedAssetUuids.length} 张），请移除多余图片后再提交
           </p>
         )}
         {imageError && <p className="text-xs text-coral">{imageError}</p>}

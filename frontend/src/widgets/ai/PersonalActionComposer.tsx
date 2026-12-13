@@ -1,7 +1,11 @@
 import { useMemo, useState, type KeyboardEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { extractReferencedAssetUuids } from '../../entities/action/lib/action-markdown'
-import { PERSONAL_ACTION_TITLE_LIMIT } from '../../entities/action/model/limits'
+import {
+  PERSONAL_ACTION_CONTENT_LIMIT,
+  PERSONAL_ACTION_IMAGE_LIMIT,
+  PERSONAL_ACTION_TITLE_LIMIT,
+} from '../../entities/action/model/limits'
 import {
   createPersonalAction,
   personalActionKeys,
@@ -105,6 +109,8 @@ function PersonalActionEditorForm({ editing, onBack, onSaved }: FormProps) {
       allowSplit={false}
       compactToolbar
       fillHeight
+      contentLimit={PERSONAL_ACTION_CONTENT_LIMIT}
+      imageLimit={PERSONAL_ACTION_IMAGE_LIMIT}
       requireChange={isEdit}
       externalChanged={titleChanged}
       placeholder="写下这次行动的过程、观察与结果…"

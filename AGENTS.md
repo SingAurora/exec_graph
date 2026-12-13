@@ -17,13 +17,13 @@
 
 面向用户的文案、代码目录与数据库表必须对齐，避免新旧两代概念混用：
 
-| 产品概念 | 中文文案 | 图标（Lucide） | 标题上限 | 权威后端目录 & 数据表 | 权威前端目录 |
+| 产品概念 | 中文文案 | 图标（Lucide） | 标题/正文上限 | 权威后端目录 & 数据表 | 权威前端目录 |
 | :--- | :--- | :--- | :---: | :--- | :--- |
-| 引文图 | 引文图 | `Waypoints` | 32 字 | `application/graph` / `graphs` | `entities/graph`, `widgets/graph-detail` |
-| 问题 | 问题 | `Target` | 64 字 | `application/problem` / `graph_problems` | `entities/problem`, `widgets/problem-detail` |
-| 观点 | 观点 | `Lightbulb` | 64 字 | `application/expression` / `expressions` | `entities/expression`, `widgets/expression-composer` |
-| 行动 | 行动 | `Footprints` | 64 字 | `application/personalaction` / `actions` | `entities/personal-action`, `widgets/personal-action-*` |
-| 引用/活跃 | 引用 / 最近活跃 | `Link2` / `Clock` | — | `expression_citations` / `catalogue` | `widgets/citation-list`, `widgets/profile` |
+| 引文图 | 引文图 | `Waypoints` | 32 字 / 简介 512 字 | `application/graph` / `graphs` | `entities/graph`, `widgets/graph-detail` |
+| 问题 | 问题 | `Target` | 64 字 / 规则 2048 字 | `application/problem` / `graph_problems` | `entities/problem`, `widgets/problem-detail` |
+| 观点 | 观点 | `Lightbulb` | 64 字 / 正文 8192 字 | `application/expression` / `expressions` | `entities/expression`, `widgets/expression-composer` |
+| 行动 | 行动 | `Footprints` | 64 字 / 正文 8192 字 / 9 图 | `application/personalaction` / `actions` | `entities/personal-action`, `widgets/personal-action-*` |
+| 引用/活跃 | 引用 / 最近活跃 | `Link2` / `Clock` | 引用理由 256 字 | `expression_citations` / `catalogue` | `widgets/citation-list`, `widgets/profile` |
 
 - **遗留隔离原则**：早期节点树相关代码（后端 `application/action`、`action_nodes`、`agreement`；前端 `widgets/action-posts`、`widgets/agreement-groups`、`entities/action/model/legacy-types.ts`）属于待清理遗留区。新功能禁止继续向遗留目录或无关目录（如把普通编辑器堆进 `widgets/ai`）新增文件；触达同类功能时优先向权威领域目录迁移。
 

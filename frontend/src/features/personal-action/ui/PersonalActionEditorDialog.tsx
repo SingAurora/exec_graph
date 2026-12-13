@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { PERSONAL_ACTION_TITLE_LIMIT } from '../../../entities/action/model/limits'
+import { PERSONAL_ACTION_CONTENT_LIMIT, PERSONAL_ACTION_TITLE_LIMIT } from '../../../entities/action/model/limits'
 import {
   createPersonalAction,
   personalActionKeys,
@@ -65,8 +65,16 @@ export function PersonalActionEditorDialog({ open, editing, onOpenChange, onSave
       setErrorText('请填写行动标题')
       return
     }
+    if ([...title.trim()].length > PERSONAL_ACTION_TITLE_LIMIT) {
+      setErrorText(`行动标题不能超过 ${PERSONAL_ACTION_TITLE_LIMIT} 字`)
+      return
+    }
     if (!markdown.trim()) {
       setErrorText('请填写行动过程或实测记录')
+      return
+    }
+    if ([...markdown.trim()].length > PERSONAL_ACTION_CONTENT_LIMIT) {
+      setErrorText(`行动正文不能超过 ${PERSONAL_ACTION_CONTENT_LIMIT} 字`)
       return
     }
     setErrorText('')

@@ -52,8 +52,16 @@ const (
 	MaxPageSize = 50
 	// ExpressionMaxTitleRunes 限制论文式表达标题的 Unicode 码点数。
 	ExpressionMaxTitleRunes = 64
+	// ExpressionMaxMarkdownRunes 限制论文式表达正文 Markdown 的 Unicode 码点数。
+	ExpressionMaxMarkdownRunes = 8192
+	// ExpressionChatMessageLimit 限制写观点 AI 对话单条用户输入的 Unicode 码点数。
+	ExpressionChatMessageLimit = 4000
 	// PersonalActionTitleLimit 限制个人行动标题的 Unicode 码点数，与观点和问题标题保持一致。
 	PersonalActionTitleLimit = 64
+	// PersonalActionMarkdownLimit 限制个人行动正文 Markdown 的 Unicode 码点数。
+	PersonalActionMarkdownLimit = 8192
+	// PersonalActionImageLimit 限制单条个人行动附带图片数量。
+	PersonalActionImageLimit = 9
 	// DependencyTimeout 限制启动探测和数据库连接等待。
 	DependencyTimeout = 5 * time.Second
 	// HTTPHeaderTimeout 限制请求头等待。
