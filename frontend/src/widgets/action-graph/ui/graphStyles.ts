@@ -33,13 +33,14 @@ export function createGraphStyles(palette: GraphPalette): StylesheetJson {
     {
       selector: 'edge',
       style: {
-        width: 1.6,
+        width: 1.8,
         'line-style': 'dashed',
         'line-dash-pattern': [5, 4],
         'line-color': palette.blue,
         'target-arrow-color': palette.blue,
         'target-arrow-shape': 'triangle',
-        'arrow-scale': 0.65,
+        'arrow-scale': 1.25,
+        'target-distance-from-node': 2,
         'curve-style': 'bezier',
         'control-point-step-size': 48,
         'overlay-opacity': 0,
@@ -50,10 +51,10 @@ export function createGraphStyles(palette: GraphPalette): StylesheetJson {
     { selector: 'edge.incorporated', style: { 'curve-style': 'unbundled-bezier', 'control-point-distances': [45], 'control-point-weights': [0.5] } },
     { selector: 'node.outside', style: { opacity: 0.36 } },
     { selector: 'edge.outside', style: { opacity: 0.22 } },
-    { selector: 'edge.related', style: { width: 2.6, 'line-color': palette.signal, 'target-arrow-color': palette.signal, opacity: 1 } },
+    { selector: 'edge.related', style: { width: 2.6, 'line-color': palette.signal, 'target-arrow-color': palette.signal, 'arrow-scale': 1.3, opacity: 1 } },
     { selector: 'node.source', style: { 'border-width': 2.5, 'border-color': palette.blue, opacity: 1 } },
     { selector: 'node.downstream', style: { 'border-width': 2.25, 'border-color': palette.signal, opacity: 1 } },
-    { selector: 'edge.inspected', style: { width: 3, opacity: 1 } },
+    { selector: 'edge.inspected', style: { width: 3, 'arrow-scale': 1.35, opacity: 1 } },
     {
       selector: 'node.list-hovered',
       style: {
@@ -66,7 +67,7 @@ export function createGraphStyles(palette: GraphPalette): StylesheetJson {
         opacity: 1,
       },
     },
-    { selector: 'edge.active', style: { width: 4, 'line-color': palette.signal, 'target-arrow-color': palette.signal, opacity: 1, 'arrow-scale': 0.85 } },
+    { selector: 'edge.active', style: { width: 3.6, 'line-color': palette.signal, 'target-arrow-color': palette.signal, opacity: 1, 'arrow-scale': 1.4 } },
     {
       selector: 'node.active',
       style: {

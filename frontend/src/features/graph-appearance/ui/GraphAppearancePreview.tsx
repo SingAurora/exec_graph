@@ -12,7 +12,7 @@ export function GraphAppearancePreview({ preferences }: { preferences: GraphBack
         <div className="relative h-60 overflow-hidden">
           <GraphBackground preferences={preferences} />
           <svg className="relative size-full" viewBox="0 0 300 240">
-            <defs><marker id={`${id}-arrow`} markerWidth="5" markerHeight="5" refX="4" refY="2.5" orient="auto"><path d="M0 0 L5 2.5 L0 5 Z" fill="var(--graph-blue)" /></marker></defs>
+            <defs><marker id={`${id}-arrow`} markerWidth="7" markerHeight="7" refX="5.5" refY="3.5" orient="auto"><path d="M0 0 L7 3.5 L0 7 Z" fill="var(--graph-blue)" /></marker></defs>
             <path d="M100 180 V134" fill="none" stroke="var(--graph-blue)" strokeWidth="1.6" strokeDasharray="5 4" markerEnd={`url(#${id}-arrow)`} />
             <path d="M100 102 V56" fill="none" stroke="var(--graph-blue)" strokeWidth="1.6" strokeDasharray="5 4" markerEnd={`url(#${id}-arrow)`} />
             <path d="M112 192 C112 164 210 174 210 134" fill="none" stroke="var(--graph-blue)" strokeWidth="1.6" strokeDasharray="5 4" markerEnd={`url(#${id}-arrow)`} />

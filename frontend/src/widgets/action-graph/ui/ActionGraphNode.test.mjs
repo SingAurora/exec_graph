@@ -45,7 +45,12 @@ describe('ActionGraph node avatar, layout, tooltip and styles', () => {
     expect(baseRule).toHaveProperty('height', 38)
 
     expect(bySelector.get('node.hub')).toMatchObject({ width: 44, height: 44, 'border-width': 2.25 })
-    expect(bySelector.get('edge')).toMatchObject({ 'line-style': 'dashed', 'line-dash-pattern': [5, 4] })
+    expect(bySelector.get('edge')).toMatchObject({
+      'line-style': 'dashed',
+      'line-dash-pattern': [5, 4],
+      'arrow-scale': 1.25,
+      'target-distance-from-node': 2,
+    })
     expect(bySelector.has('edge.same-author')).toBe(false)
     expect(bySelector.has('edge.other-author')).toBe(false)
 
@@ -56,8 +61,8 @@ describe('ActionGraph node avatar, layout, tooltip and styles', () => {
     expect(bySelector.get('node.downstream')).toMatchObject({ 'border-color': palette.signal, opacity: 1 })
     expect(bySelector.get('node.list-hovered')).toMatchObject({ 'border-color': palette.signal, opacity: 1 })
 
-    expect(bySelector.get('edge.related')).toMatchObject({ width: 2.6, 'line-color': palette.signal, opacity: 1 })
-    expect(bySelector.get('edge.active')).toMatchObject({ width: 4, 'line-color': palette.signal, opacity: 1 })
+    expect(bySelector.get('edge.related')).toMatchObject({ width: 2.6, 'line-color': palette.signal, 'arrow-scale': 1.3, opacity: 1 })
+    expect(bySelector.get('edge.active')).toMatchObject({ width: 3.6, 'line-color': palette.signal, 'arrow-scale': 1.4, opacity: 1 })
     expect(bySelector.get('node.active')).toMatchObject({
       'border-width': 3.5,
       'border-color': palette.signal,
