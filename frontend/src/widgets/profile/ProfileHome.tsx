@@ -3,7 +3,7 @@ import { getProfileActivity } from '../../entities/action/lib/profile-activity'
 import type { ActionDocumentMode, ActionNode } from '../../entities/action/model/types'
 import type { Graph } from '../../entities/graph/model/types'
 import { ListEnd } from '../../shared/ui/ListEnd'
-import { ListEmptyState } from '../../shared/ui/empty-state/EmptyState'
+import { EmptyState } from '../../shared/ui/empty-state/EmptyState'
 import { ProfileTimelineItem } from './ProfileTimelineItem'
 import './profile-timeline.css'
 
@@ -117,6 +117,8 @@ export function ProfileHome({ userUuid, self = false, actions, graphs = [], acti
     })
   }
 
+  if (!self && !activity.length) return null
+
   return (
     <section className="py-5">
       <div className="mb-4 flex min-h-7 items-center justify-between gap-3">
@@ -131,7 +133,13 @@ export function ProfileHome({ userUuid, self = false, actions, graphs = [], acti
         tabIndex={0}
         onScroll={handleScroll}
       >
-        {!activity.length && <ListEmptyState compact />}
+        {!activity.length && (
+          <EmptyState
+            compact
+            title="还没有行动记录"
+            description="点击「记录行动」记下你的第一步实践，时间线会按日期串起你的全部足迹。"
+          />
+        )}
         {activity.length > 0 && (
           <div className="profile-timeline-list relative pr-3">
             {visibleActivity.length > 1 && (

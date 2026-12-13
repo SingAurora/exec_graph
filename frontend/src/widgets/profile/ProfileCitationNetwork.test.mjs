@@ -57,13 +57,22 @@ describe('ProfileCitationNetwork', () => {
     expect(html).not.toContain('aria-')
   })
 
-  test('renders compact empty state when user has no citation peers', () => {
-    const html = renderToStaticMarkup(createElement(ProfileCitationNetwork, {
+  test('renders compact empty state for owner and hides completely for third-party visitors when empty', () => {
+    const ownerHtml = renderToStaticMarkup(createElement(ProfileCitationNetwork, {
       profile: owner,
+      self: true,
       network: { totalPeers: 0, totalInteractions: 0, peers: [] },
     }))
 
-    expect(html).toContain('引用关系')
-    expect(html).toContain('暂无引用互动')
+    expect(ownerHtml).toContain('引用关系')
+    expect(ownerHtml).toContain('暂无引用互动')
+
+    const visitorHtml = renderToStaticMarkup(createElement(ProfileCitationNetwork, {
+      profile: owner,
+      self: false,
+      network: { totalPeers: 0, totalInteractions: 0, peers: [] },
+    }))
+
+    expect(visitorHtml).toBe('')
   })
 })

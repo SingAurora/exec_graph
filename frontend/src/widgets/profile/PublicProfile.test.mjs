@@ -534,4 +534,105 @@ describe('PublicProfile', () => {
     expect(titlePos).toBeLessThan(bodyPos)
     expect(bodyPos).toBeLessThan(supportPos)
   })
+
+  test('merges empty home sections into one third-party empty state and hides only empty sections when partially populated', () => {
+    const emptyVisitorHtml = renderToStaticMarkup(
+      createElement(
+        ToastProvider,
+        null,
+        createElement(PublicProfile, {
+          profile: baseProfile,
+          currentUserUuid: 'viewer-2',
+          following: false,
+          users: [baseProfile],
+          graphs: [],
+          actions: [],
+          highlightItems: [],
+          citationNetwork: { totalPeers: 0, totalInteractions: 0, peers: [] },
+          tab: 'home',
+          active: true,
+          onSetUserFollow: () => false,
+          onOpenGraph() {},
+          onOpenNode() {},
+        }),
+      ),
+    )
+
+    expect(emptyVisitorHtml).toContain('data-profile-empty="visitor"')
+    expect(emptyVisitorHtml).toContain('TA 还没有公开动态')
+    expect(emptyVisitorHtml).not.toContain('精选观点')
+    expect(emptyVisitorHtml).not.toContain('引用关系')
+    expect(emptyVisitorHtml).not.toContain('时间线')
+    expect(emptyVisitorHtml).not.toContain('发表观点并引用他人观点')
+
+    const partialVisitorHtml = renderToStaticMarkup(
+      createElement(
+        ToastProvider,
+        null,
+        createElement(PublicProfile, {
+          profile: baseProfile,
+          currentUserUuid: 'viewer-2',
+          following: false,
+          users: [baseProfile],
+          graphs: [],
+          actions: [],
+          homeActions: [
+            {
+              uuid: 'act-only',
+              graphUuid: '',
+              number: 1,
+              authorUuid: 'user-1',
+              title: '首次公开实验记录',
+              markdown: '记录第一步实测结果。',
+              objectiveMarkdown: '记录第一步实测结果。',
+              images: [],
+              conversation: [],
+              createdAt: '2026-10-02T09:00:00+08:00',
+            },
+          ],
+          highlightItems: [],
+          citationNetwork: { totalPeers: 0, totalInteractions: 0, peers: [] },
+          tab: 'home',
+          active: true,
+          onSetUserFollow: () => false,
+          onOpenGraph() {},
+          onOpenNode() {},
+        }),
+      ),
+    )
+
+    expect(partialVisitorHtml).toContain('时间线')
+    expect(partialVisitorHtml).toContain('首次公开实验记录')
+    expect(partialVisitorHtml).not.toContain('精选观点')
+    expect(partialVisitorHtml).not.toContain('引用关系')
+    expect(partialVisitorHtml).not.toContain('TA 还没有公开动态')
+
+    const emptyOwnerHtml = renderToStaticMarkup(
+      createElement(
+        ToastProvider,
+        null,
+        createElement(PublicProfile, {
+          profile: baseProfile,
+          currentUserUuid: 'user-1',
+          following: false,
+          users: [baseProfile],
+          graphs: [],
+          actions: [],
+          highlightItems: [],
+          citationNetwork: { totalPeers: 0, totalInteractions: 0, peers: [] },
+          tab: 'home',
+          active: true,
+          onSetUserFollow: () => false,
+          onOpenGraph() {},
+          onOpenNode() {},
+        }),
+      ),
+    )
+
+    expect(emptyOwnerHtml).toContain('精选观点')
+    expect(emptyOwnerHtml).toContain('引用关系')
+    expect(emptyOwnerHtml).toContain('时间线')
+    expect(emptyOwnerHtml).toContain('还没有行动记录')
+    expect(emptyOwnerHtml).not.toContain('TA 还没有公开动态')
+  })
 })

@@ -7,6 +7,7 @@ import { CITATION_NETWORK_VIEW, layoutCitationPeers } from './citation-network-l
 
 type ProfileCitationNetworkProps = {
   profile: UserProfile
+  self?: boolean
   network?: ProfileCitationNetwork
   loading?: boolean
 }
@@ -29,7 +30,7 @@ function truncateLabel(name: string): string {
 }
 
 /** 个人主页跨图引用关系展示：无方向、无立场三色、无跳转，仅通过距离、大小与线宽深浅体现互动强弱。 */
-export function ProfileCitationNetwork({ profile, network, loading = false }: ProfileCitationNetworkProps) {
+export function ProfileCitationNetwork({ profile, self = true, network, loading = false }: ProfileCitationNetworkProps) {
   const idPrefix = useId().replace(/[^a-zA-Z0-9_-]/g, '')
   const [hoveredId, setHoveredId] = useState<string | null>(null)
   const [failedAvatars, setFailedAvatars] = useState<Record<string, boolean>>({})
@@ -39,6 +40,8 @@ export function ProfileCitationNetwork({ profile, network, loading = false }: Pr
   const hoveredPeer = hoveredId ? positioned.find((peer) => peer.uuid === hoveredId) : undefined
   const totalPeers = network?.totalPeers ?? peers.length
   const totalInteractions = network?.totalInteractions ?? peers.reduce((sum, peer) => sum + peer.interactionCount, 0)
+
+  if (!self && !positioned.length) return null
 
   const markAvatarFailed = (key: string) => {
     setFailedAvatars((current) => (current[key] ? current : { ...current, [key]: true }))

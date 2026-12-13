@@ -261,8 +261,10 @@ function ProfileSlot({ userUuid, followingIds, request, active, ...props }: Prof
       highlightItems={highlightNodes}
       highlightActions={highlightNodes}
       highlightGraphs={highlightGraphs}
+      highlightsLoading={tab === 'home' && highlights.isLoading}
       citationNetwork={citationNetwork.data}
       citationNetworkLoading={tab === 'home' && citationNetwork.isLoading}
+      homeActionsLoading={tab === 'home' && homeActions.isLoading}
       stats={stats.data}
       submittedQueries={queries}
       onSearchSubmit={handleSearchSubmit}

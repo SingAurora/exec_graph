@@ -1,5 +1,7 @@
 import { Plus } from 'lucide-react'
 import type { ComponentProps } from 'react'
+import { getProfileActivity } from '../../entities/action/lib/profile-activity'
+import { getProfileHighlightCandidates } from '../../entities/action/lib/profile-highlights'
 import { getPublishedExpressions } from '../../entities/action/lib/published'
 import type { ActionDocumentMode, ActionNode } from '../../entities/action/model/types'
 import type { ExpressionSort } from '../../entities/action/ui/ExpressionSortFilter'
@@ -16,7 +18,9 @@ import { ProfileBiography } from '../../entities/profile/ui/ProfileBiography'
 import { ProfileStatsRow } from '../../entities/profile/ui/ProfileStatsRow'
 import { formatMainlandLocation } from '../../entities/profile/model/mainland-regions'
 import { Avatar } from '../../shared/ui/Avatar'
+import { EmptyState } from '../../shared/ui/empty-state/EmptyState'
 import { ImagePreviewTrigger } from '../../shared/ui/ImagePreviewTrigger'
+import { ListSkeleton } from '../../shared/ui/ListSkeleton'
 import { GenderMark } from '../../shared/ui/profile/GenderMark'
 import { ActivityFeed, type ActivityDetailTab, type ActivityTab } from '../feed/ActivityFeed'
 import { FollowButton } from '../../features/follow/ui/FollowButton'
@@ -27,7 +31,7 @@ import { ProfileHome } from './ProfileHome'
 import { ProfileHighlights } from './ProfileHighlights'
 
 /** 本人与他人共用的公开主页，组织主页展示（精选观点、引用关系与时间线）以及内容明细栏目。 */
-export function PublicProfile({ profile, currentUserUuid, following, users, graphs, actions, expressionItems, actionItems, paperExpressions, personalActions, graphItems, homeActions, homeGraphs, problems = [], highlightItems, highlightActions, highlightGraphs, citationNetwork, citationNetworkLoading = false, active, remote = false, activityTabRequest, tab, onTabChange, submittedQueries, onSearchSubmit, expressionSort, onExpressionSortChange, problemSort, onProblemSortChange, actionSort, onActionSortChange, graphSort, onGraphSortChange, totals, expressionsLoading, actionsLoading, problemsLoading, problemsLoaded, graphsLoading, graphsLoaded, hasMore, loadingMore, onLoadMore, stats, onCreateGraph, onSetUserFollow, onOpenGraph, onOpenNode, onOpenProblem }: {
+export function PublicProfile({ profile, currentUserUuid, following, users, graphs, actions, expressionItems, actionItems, paperExpressions, personalActions, graphItems, homeActions, homeGraphs, problems = [], highlightItems, highlightActions, highlightGraphs, highlightsLoading = false, citationNetwork, citationNetworkLoading = false, homeActionsLoading = false, active, remote = false, activityTabRequest, tab, onTabChange, submittedQueries, onSearchSubmit, expressionSort, onExpressionSortChange, problemSort, onProblemSortChange, actionSort, onActionSortChange, graphSort, onGraphSortChange, totals, expressionsLoading, actionsLoading, problemsLoading, problemsLoaded, graphsLoading, graphsLoaded, hasMore, loadingMore, onLoadMore, stats, onCreateGraph, onSetUserFollow, onOpenGraph, onOpenNode, onOpenProblem }: {
   profile: UserProfile; currentUserUuid: string; following: boolean; users: UserProfile[]
   graphs: Graph[]; actions: ActionNode[]
   expressionItems?: ActionNode[]; actionItems?: ActionNode[]; graphItems?: Graph[]
@@ -35,8 +39,10 @@ export function PublicProfile({ profile, currentUserUuid, following, users, grap
   homeActions?: ActionNode[]; homeGraphs?: Graph[]
   problems?: ProblemView[]
   highlightItems?: ActionNode[]; highlightActions?: ActionNode[]; highlightGraphs?: Graph[]
+  highlightsLoading?: boolean
   citationNetwork?: ProfileCitationNetworkData
   citationNetworkLoading?: boolean
+  homeActionsLoading?: boolean
   active?: boolean
   remote?: boolean
   activityTabRequest?: ComponentProps<typeof ActivityFeed>['tabRequest']
@@ -79,6 +85,19 @@ export function PublicProfile({ profile, currentUserUuid, following, users, grap
     citations: stats?.citations ?? 0,
   }
   const self = profile.uuid === currentUserUuid
+  const hasHighlights = highlightItems !== undefined
+    ? highlightItems.some((node) => Boolean(node.expressionMarkdown?.trim()))
+    : Boolean(
+        profile.highlights?.expressionNodeUuids?.length &&
+        getProfileHighlightCandidates(effectiveHomeActions, profile.uuid).some(({ node }) =>
+          profile.highlights?.expressionNodeUuids?.includes(node.uuid),
+        ),
+      )
+  const hasCitations = (citationNetwork?.peers?.length ?? 0) > 0
+  const hasTimeline = getProfileActivity(effectiveHomeActions, profile.uuid).length > 0
+  const homePending = Boolean(highlightsLoading || citationNetworkLoading || homeActionsLoading)
+  const visitorHomeLoading = !self && homePending && !hasHighlights && !hasCitations && !hasTimeline
+  const visitorHomeEmpty = !self && !homePending && !hasHighlights && !hasCitations && !hasTimeline
   const avatar = <Avatar profile={profile} size="xlarge" shape="circle" />
   return (
     <section className="flex min-h-0 flex-1 flex-col overflow-y-clip max-[800px]:h-auto max-[800px]:overflow-visible">
@@ -150,6 +169,7 @@ export function PublicProfile({ profile, currentUserUuid, following, users, grap
             />
             <ProfileCitationNetwork
               profile={profile}
+              self={self}
               network={citationNetwork}
               loading={citationNetworkLoading}
             />
@@ -162,6 +182,19 @@ export function PublicProfile({ profile, currentUserUuid, following, users, grap
               onOpenNode={onOpenNode}
               onOpenGraph={onOpenGraph}
             />
+            {visitorHomeLoading && (
+              <div className="py-6">
+                <ListSkeleton rows={3} />
+              </div>
+            )}
+            {visitorHomeEmpty && (
+              <div className="py-12" data-profile-empty="visitor">
+                <EmptyState
+                  title="TA 还没有公开动态"
+                  description="发布观点、产生引用互动或记录行动后，这里会呈现 TA 的思想轨迹。"
+                />
+              </div>
+            )}
           </div>
         )}
         actionCreateAction={self && personalActions ? (
