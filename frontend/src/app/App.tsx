@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { followingKeys, readFollowing } from '../entities/following/api/following'
 import type { FollowedSources } from '../entities/following/model/types'
@@ -6,10 +6,11 @@ import { profileStatsKey, readProfileStats, type AccountProfile, type ProfileSta
 import { useAuthStore } from '../features/auth/model/auth-store'
 import { isAppView, isAuthView } from '../shared/lib/navigation'
 import { ListSkeleton } from '../shared/ui/ListSkeleton'
-import { AuthScreen } from '../widgets/auth/AuthScreen'
-import { AppContent } from './AppContent'
-import { GuestApp } from './GuestApp'
 import { NotFoundScreen } from './NotFoundScreen'
+
+const AuthScreen = lazy(() => import('../widgets/auth/AuthScreen').then((module) => ({ default: module.AuthScreen })))
+const AppContent = lazy(() => import('./AppContent').then((module) => ({ default: module.AppContent })))
+const GuestApp = lazy(() => import('./GuestApp').then((module) => ({ default: module.GuestApp })))
 
 const emptyProfileStats: ProfileStats = { actions: 0, expressions: 0, citations: 0 }
 const emptySources: FollowedSources = { userUuids: [], graphUuids: [], problemUuids: [], users: [] }
@@ -74,7 +75,7 @@ export function App() {
   if (!knownRoute) return <NotFoundScreen />
 
   const renderSignedIn = (profile: AccountProfile) => (
-    <>
+    <Suspense fallback={<AuthLoading />}>
       <AppContent
         key={profile.uuid}
         onLogout={exit}
@@ -88,7 +89,7 @@ export function App() {
           <button className="text-button" type="button" onClick={accountRetry}>重试</button>
         </div>
       )}
-    </>
+    </Suspense>
   )
 
   switch (status) {
@@ -102,8 +103,18 @@ export function App() {
     case 'booting':
       return <AuthLoading />
     case 'signed-out':
-      if (isAuthView(rawView)) return <AuthScreen key={authView} view={authView} />
-      return <GuestApp remoteFeed />
+      if (isAuthView(rawView)) {
+        return (
+          <Suspense fallback={<AuthLoading />}>
+            <AuthScreen key={authView} view={authView} />
+          </Suspense>
+        )
+      }
+      return (
+        <Suspense fallback={<AuthLoading />}>
+          <GuestApp remoteFeed />
+        </Suspense>
+      )
     case 'signed-in':
       if (!user) return <AuthLoading />
       return renderSignedIn(user)

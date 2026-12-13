@@ -8,7 +8,7 @@ import { ProfileStatsRow } from '../../entities/profile/ui/ProfileStatsRow'
 import { hasCompactBiography } from '../../entities/profile/lib/biography'
 import type { ProfileStats } from '../../entities/profile/api/profiles'
 import { ProfileCover } from '../../entities/profile/ui/ProfileCover'
-import { formatMainlandLocation } from '../../entities/profile/model/mainland-regions'
+import { formatProfileLocation } from '../../entities/profile/lib/format-location'
 
 /** Personal content totals, using the same definitions as the public profile. */
 export type SidebarProfileStats = Omit<ProfileStats, 'citations'> & { citations?: number }
@@ -70,7 +70,7 @@ export function SidebarProfileCard({ profile, stats }: { profile: UserProfile; s
               </span>
             </span>
             {profile.location && (
-              <span className="truncate text-[11px] leading-4 text-muted">{formatMainlandLocation(profile.location.code)}</span>
+              <span className="truncate text-[11px] leading-4 text-muted">{formatProfileLocation(profile.location)}</span>
             )}
           </div>
         </a>

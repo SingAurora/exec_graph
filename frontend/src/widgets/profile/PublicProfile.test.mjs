@@ -11,7 +11,15 @@ const baseProfile = {
   gender: 'unknown',
   bio: '**认真吃饭**，认真生活。',
   bioMarkdown: true,
-  location: { code: '350206' },
+  location: {
+    code: '350206',
+    provinceCode: '350000',
+    province: '福建省',
+    cityCode: '350200',
+    city: '厦门市',
+    districtCode: '350206',
+    district: '湖里区',
+  },
   avatar: '',
   activeDays: 0,
 }

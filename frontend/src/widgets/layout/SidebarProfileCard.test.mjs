@@ -12,7 +12,15 @@ const baseProfile = {
   email: 'private@example.com',
   bio: '**认真吃饭**\n\n每天记录一件小事。',
   bioMarkdown: true,
-  location: { code: '350206' },
+  location: {
+    code: '350206',
+    provinceCode: '350000',
+    province: '福建省',
+    cityCode: '350200',
+    city: '厦门市',
+    districtCode: '350206',
+    district: '湖里区',
+  },
 }
 
 const renderCard = (profileOverrides = {}, stats = { expressions: 12, actions: 34, citations: 8 }) =>

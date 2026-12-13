@@ -1,18 +1,26 @@
 import { Compass, LogIn } from 'lucide-react'
-import { useMemo } from 'react'
+import { Suspense, lazy, useMemo } from 'react'
 import { AppBackdrop } from '../widgets/layout/AppBackdrop'
 import { Brand } from '../shared/ui/Brand'
+import { ListSkeleton } from '../shared/ui/ListSkeleton'
 import { BackButton } from '../shared/ui/navigation/BackButton'
 import { SiteFooter } from '../shared/ui/SiteFooter'
 import { Discovery } from '../widgets/discovery/ui/Discovery'
 import { GraphDetailsAside } from '../widgets/graph-detail/ui/GraphDetailsAside'
-import { GraphPage } from '../pages/GraphPage'
-import { ProblemPage } from '../pages/ProblemPage'
-import { PersonalActionPage } from '../pages/PersonalActionPage'
-import { ProfilePage } from '../pages/ProfilePage'
 import type { ActionDocumentMode, ActionNode } from '../entities/expression/model/node-types'
 import { useAppNavigation } from './model/useAppNavigation'
 import { useGraphContext } from './model/useGraphContext'
+
+const GraphPage = lazy(() => import('../pages/GraphPage').then((module) => ({ default: module.GraphPage })))
+const ProblemPage = lazy(() => import('../pages/ProblemPage').then((module) => ({ default: module.ProblemPage })))
+const PersonalActionPage = lazy(() => import('../pages/PersonalActionPage').then((module) => ({ default: module.PersonalActionPage })))
+const ProfilePage = lazy(() => import('../pages/ProfilePage').then((module) => ({ default: module.ProfilePage })))
+
+function GuestFallback() {
+  return (
+    <div className="pt-6"><ListSkeleton rows={4} /></div>
+  )
+}
 
 type GuestAppProps = { remoteFeed?: boolean }
 
@@ -98,28 +106,32 @@ export function GuestApp({ remoteFeed = false }: GuestAppProps) {
             <div className="absolute -left-[42px] top-[30px] z-10">
               <BackButton label={backLabel} onBack={goBack} />
             </div>
-            <ProfilePage
-              currentUserUuid=""
-              followingIds={[]}
-              active={isProfileRoute}
-              onSetUserFollow={() => false}
-              onOpenGraph={openGraph}
-              onOpenNode={openNode}
-              onOpenProblem={openProblem}
-            />
+            <Suspense fallback={<GuestFallback />}>
+              <ProfilePage
+                currentUserUuid=""
+                followingIds={[]}
+                active={isProfileRoute}
+                onSetUserFollow={() => false}
+                onOpenGraph={openGraph}
+                onOpenNode={openNode}
+                onOpenProblem={openProblem}
+              />
+            </Suspense>
           </>
         ) : isActionRoute ? (
           <>
             <div className="absolute -left-[42px] top-[30px] z-10">
               <BackButton label={backLabel} onBack={goBack} />
             </div>
-            <PersonalActionPage
-              actionUuid={actionUuid}
-              currentUserUuid=""
-              onBack={goBack}
-              onOpenGraph={openGraph}
-              onOpenExpression={(targetGraphUuid, expressionUuid) => openNode({ graphUuid: targetGraphUuid, uuid: expressionUuid }, 'expression')}
-            />
+            <Suspense fallback={<GuestFallback />}>
+              <PersonalActionPage
+                actionUuid={actionUuid}
+                currentUserUuid=""
+                onBack={goBack}
+                onOpenGraph={openGraph}
+                onOpenExpression={(targetGraphUuid, expressionUuid) => openNode({ graphUuid: targetGraphUuid, uuid: expressionUuid }, 'expression')}
+              />
+            </Suspense>
           </>
         ) : isProblemRoute ? (
           <>
@@ -128,38 +140,42 @@ export function GuestApp({ remoteFeed = false }: GuestAppProps) {
                 <BackButton label={backLabel} onBack={goBack} />
               </div>
             )}
-            <ProblemPage
-              graph={selectedGraph}
-              problemUuid={problemUuid}
-              actions={selectedActions}
-              users={users}
-              currentUserUuid=""
-              onOpenNode={(uuid, mode = 'expression') => {
-                if (graphUuid) openNode({ graphUuid, uuid }, mode)
-              }}
-              onEditExpressionForProblem={() => login()}
-              onRequireLogin={login}
-            />
+            <Suspense fallback={<GuestFallback />}>
+              <ProblemPage
+                graph={selectedGraph}
+                problemUuid={problemUuid}
+                actions={selectedActions}
+                users={users}
+                currentUserUuid=""
+                onOpenNode={(uuid, mode = 'expression') => {
+                  if (graphUuid) openNode({ graphUuid, uuid }, mode)
+                }}
+                onEditExpressionForProblem={() => login()}
+                onRequireLogin={login}
+              />
+            </Suspense>
           </>
         ) : isGraphRoute && selectedGraph ? (
           <>
             <div className="absolute -left-[42px] top-[30px] z-10">
               <BackButton label={backLabel} onBack={goBack} />
             </div>
-            <GraphPage
-              graph={selectedGraph}
-              active
-              externalFocus={externalFocus}
-              currentUserUuid=""
-              users={users}
-              actions={selectedActions}
-              onUpdateGraph={() => undefined}
-              onDeleteGraph={() => { login(); return false }}
-              following={false}
-              onSetGraphFollow={() => { login(); return false }}
-              onOpenProblem={(targetProblemUuid) => openProblem(selectedGraph.uuid, targetProblemUuid)}
-              onRequireLogin={login}
-            />
+            <Suspense fallback={<GuestFallback />}>
+              <GraphPage
+                graph={selectedGraph}
+                active
+                externalFocus={externalFocus}
+                currentUserUuid=""
+                users={users}
+                actions={selectedActions}
+                onUpdateGraph={() => undefined}
+                onDeleteGraph={() => { login(); return false }}
+                following={false}
+                onSetGraphFollow={() => { login(); return false }}
+                onOpenProblem={(targetProblemUuid) => openProblem(selectedGraph.uuid, targetProblemUuid)}
+                onRequireLogin={login}
+              />
+            </Suspense>
           </>
         ) : (
           <Discovery

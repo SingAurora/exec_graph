@@ -10,7 +10,7 @@ import { ProfileStatsRow } from './ProfileStatsRow'
 import { hasCompactBiography } from '../lib/biography'
 import { profileStatsKey, readProfileStats, type ProfileStats } from '../api/profiles'
 import { ProfileCover } from './ProfileCover'
-import { formatMainlandLocation } from '../model/mainland-regions'
+import { formatProfileLocation } from '../lib/format-location'
 
 type ProfilePreviewProps = {
   profile?: UserProfile
@@ -102,7 +102,7 @@ export function ProfilePreviewCard({ profile, userUuid, href, stats, onNavigate 
               )}
             </span>
             {profile?.location && (
-              <span className="truncate text-xs leading-4 text-muted">{formatMainlandLocation(profile.location.code)}</span>
+              <span className="truncate text-xs leading-4 text-muted">{formatProfileLocation(profile.location)}</span>
             )}
           </div>
         </a>

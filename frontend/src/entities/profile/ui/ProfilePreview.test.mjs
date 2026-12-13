@@ -11,7 +11,15 @@ const profile = {
   gender: 'unknown',
   email: 'private@example.com',
   bio: '**认真吃饭**\n\n[外部链接](https://example.com)',
-  location: { code: '350206' },
+  location: {
+    code: '350206',
+    provinceCode: '350000',
+    province: '福建省',
+    cityCode: '350200',
+    city: '厦门市',
+    districtCode: '350206',
+    district: '湖里区',
+  },
 }
 const renderCard = (props = {}) => renderToStaticMarkup(createElement(ProfilePreviewCard, { profile, userUuid: profile.uuid, ...props }))
 

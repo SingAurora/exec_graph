@@ -16,7 +16,7 @@ import type { UserProfile } from '../../entities/profile/model/types'
 import { ProfileCover } from '../../entities/profile/ui/ProfileCover'
 import { ProfileBiography } from '../../entities/profile/ui/ProfileBiography'
 import { ProfileStatsRow } from '../../entities/profile/ui/ProfileStatsRow'
-import { formatMainlandLocation } from '../../entities/profile/model/mainland-regions'
+import { formatProfileLocation } from '../../entities/profile/lib/format-location'
 import { setCurrentRouteTitle } from '../../shared/lib/navigation'
 import { Avatar } from '../../shared/ui/Avatar'
 import { EmptyState } from '../../shared/ui/empty-state/EmptyState'
@@ -159,7 +159,7 @@ export function PublicProfile({ profile, currentUserUuid, following, users, grap
               </div>
               <div className="mt-2 grid min-w-0 gap-0.5 px-6">
                 <h2 className="flex min-w-0 items-center gap-1.5 text-xl font-semibold" title={profile.name}><span className="min-w-0 truncate">{profile.name}</span><span className="shrink-0"><GenderMark gender={profile.gender} /></span></h2>
-                {profile.location && <p className="text-sm text-muted">{formatMainlandLocation(profile.location.code)}</p>}
+                {profile.location && <p className="text-sm text-muted">{formatProfileLocation(profile.location)}</p>}
                 <ProfileStatsRow stats={profileStats} size="regular" className="mt-1.5" />
               </div>
               <div className="mt-3 px-5"><ProfileBiography biography={profile.bio} markdown={profile.bioMarkdown ?? false} /></div>

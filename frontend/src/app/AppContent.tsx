@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { Suspense, lazy, useEffect, useMemo, useState } from 'react'
 import { useGraphContext } from './model/useGraphContext'
 import { useAppCommands } from './model/useAppCommands'
 import { ListSkeleton } from '../shared/ui/ListSkeleton'
@@ -7,21 +7,28 @@ import { useAppNavigation } from './model/useAppNavigation'
 import type { FollowedSources } from '../entities/following/model/types'
 import type { AccountProfile, ProfileStats } from '../entities/profile/api/profiles'
 import type { UserProfile } from '../entities/profile/model/types'
-import { FollowingPage } from '../pages/FollowingPage'
 import type { ActionDocumentMode, ActionNode } from '../entities/expression/model/node-types'
 import type { CreateGraphInput } from '../features/graph/model/types'
 import type { Graph } from '../entities/graph/model/types'
-import { FeedPage } from '../pages/FeedPage'
-import { GraphSearchResultsPage } from '../pages/GraphSearchResultsPage'
-import { ProfilePage } from '../pages/ProfilePage'
-import { GraphPage } from '../pages/GraphPage'
-import { ProblemPage } from '../pages/ProblemPage'
-import { PersonalActionPage } from '../pages/PersonalActionPage'
-import { PersonalActionCreatePage } from '../pages/PersonalActionCreatePage'
-import { ExpressionComposePage } from '../pages/ExpressionComposePage'
 import { GraphDetailsAside } from '../widgets/graph-detail/ui/GraphDetailsAside'
 import { AppShell } from '../widgets/layout/AppShell'
-import { SettingsPanel } from '../widgets/settings/SettingsPanel'
+
+const FollowingPage = lazy(() => import('../pages/FollowingPage').then((module) => ({ default: module.FollowingPage })))
+const FeedPage = lazy(() => import('../pages/FeedPage').then((module) => ({ default: module.FeedPage })))
+const GraphSearchResultsPage = lazy(() => import('../pages/GraphSearchResultsPage').then((module) => ({ default: module.GraphSearchResultsPage })))
+const ProfilePage = lazy(() => import('../pages/ProfilePage').then((module) => ({ default: module.ProfilePage })))
+const GraphPage = lazy(() => import('../pages/GraphPage').then((module) => ({ default: module.GraphPage })))
+const ProblemPage = lazy(() => import('../pages/ProblemPage').then((module) => ({ default: module.ProblemPage })))
+const PersonalActionPage = lazy(() => import('../pages/PersonalActionPage').then((module) => ({ default: module.PersonalActionPage })))
+const PersonalActionCreatePage = lazy(() => import('../pages/PersonalActionCreatePage').then((module) => ({ default: module.PersonalActionCreatePage })))
+const ExpressionComposePage = lazy(() => import('../pages/ExpressionComposePage').then((module) => ({ default: module.ExpressionComposePage })))
+const SettingsPanel = lazy(() => import('../widgets/settings/SettingsPanel').then((module) => ({ default: module.SettingsPanel })))
+
+function PageFallback() {
+  return (
+    <div className="pt-6"><ListSkeleton rows={4} /></div>
+  )
+}
 
 type AppContentProps = {
   profile: AccountProfile
@@ -128,6 +135,29 @@ export function AppContent({ profile, sources, profileStats, onLogout }: AppCont
 
   const viewingOwnProfile = route === 'profile' && query.get('userUuid') === profile.uuid
   const personalAreaActive = route === 'my' || route === 'profile'
+  const [visitedTabs, setVisitedTabs] = useState(() => ({
+    personal: personalAreaActive,
+    home: route === 'home',
+    following: route === 'following',
+    settings: route === 'settings',
+  }))
+  useEffect(() => {
+    setVisitedTabs((prev) => {
+      const nextPersonal = prev.personal || personalAreaActive
+      const nextHome = prev.home || route === 'home'
+      const nextFollowing = prev.following || route === 'following'
+      const nextSettings = prev.settings || route === 'settings'
+      if (
+        nextPersonal === prev.personal
+        && nextHome === prev.home
+        && nextFollowing === prev.following
+        && nextSettings === prev.settings
+      ) {
+        return prev
+      }
+      return { personal: nextPersonal, home: nextHome, following: nextFollowing, settings: nextSettings }
+    })
+  }, [personalAreaActive, route])
   const personalActionUuid = (route === 'action' || route === 'action-edit') ? (query.get('actionUuid') ?? '') : ''
   const personalActionFromMy = (route === 'action' || route === 'action-edit') && query.get('from') === 'my'
   const personalActionFromUser = (route === 'action' || route === 'action-edit') ? (query.get('fromUser') ?? '') : ''
@@ -160,143 +190,173 @@ export function AppContent({ profile, sources, profileStats, onLogout }: AppCont
       }
       onLogout={onLogout}
     >
-      <div hidden={!personalAreaActive} className={personalAreaActive ? 'flex min-h-0 flex-1 flex-col overflow-y-clip max-[800px]:overflow-visible' : undefined}>
-        <ProfilePage
-          currentUserUuid={profile.uuid} followingIds={followingIds} active={personalAreaActive}
-          onCreateGraph={createGraph} onSetUserFollow={setUserFollow}
-          onOpenGraph={openGraph} onOpenNode={openNode} onOpenProblem={openProblem}
-        />
-      </div>
-      <div hidden={route !== 'home'} className={route === 'home' ? 'flex min-h-0 flex-1 flex-col overflow-y-clip max-[800px]:overflow-visible' : undefined}>
-        <FeedPage
-          actions={actions} graphs={graphs} users={users} active={route === 'home'} remoteFeed
-          onOpenGraph={openGraph} onOpenNode={openNode} onOpenProblem={openProblem}
-          onOpenExpression={(graphUuid, nodeUuid) => openNode({ graphUuid, uuid: nodeUuid }, 'expression')}
-          onSearchGraphs={openGraphSearch}
-        />
-      </div>
-      {route === 'graph-search' && (
-        <GraphSearchResultsPage
-          params={query}
-          onOpenGraph={openGraph} onSearch={openGraphSearch}
-          onPageChange={(page) => openGraphSearch(query.get('query') ?? '', page)}
-        />
+      {visitedTabs.personal && (
+        <div hidden={!personalAreaActive} className={personalAreaActive ? 'flex min-h-0 flex-1 flex-col overflow-y-clip max-[800px]:overflow-visible' : undefined}>
+          <Suspense fallback={<PageFallback />}>
+            <ProfilePage
+              currentUserUuid={profile.uuid} followingIds={followingIds} active={personalAreaActive}
+              onCreateGraph={createGraph} onSetUserFollow={setUserFollow}
+              onOpenGraph={openGraph} onOpenNode={openNode} onOpenProblem={openProblem}
+            />
+          </Suspense>
+        </div>
       )}
-      <div hidden={route !== 'following'} className={route === 'following' ? 'flex min-h-0 flex-1 flex-col overflow-y-clip max-[800px]:overflow-visible' : undefined}>
-        <FollowingPage
-          scope={profile.uuid} sources={sources} active={route === 'following'}
-          onOpenGraph={openGraph} onOpenNode={openNode}
-          onOpenProblem={(graphUuid, targetProblemUuid, throughUpdateUuid) => openProblem(graphUuid, targetProblemUuid, undefined, throughUpdateUuid)}
-          onSetGraphFollow={setGraphFollow} onSetUserFollow={setUserFollow}
-          onSetProblemFollow={async (targetProblemUuid, following) => {
-            await commands.followUpdate.mutateAsync({ kind: 'problem', targetUuid: targetProblemUuid, following })
-            return true
-          }}
-        />
-      </div>
+      {visitedTabs.home && (
+        <div hidden={route !== 'home'} className={route === 'home' ? 'flex min-h-0 flex-1 flex-col overflow-y-clip max-[800px]:overflow-visible' : undefined}>
+          <Suspense fallback={<PageFallback />}>
+            <FeedPage
+              actions={actions} graphs={graphs} users={users} active={route === 'home'} remoteFeed
+              onOpenGraph={openGraph} onOpenNode={openNode} onOpenProblem={openProblem}
+              onOpenExpression={(graphUuid, nodeUuid) => openNode({ graphUuid, uuid: nodeUuid }, 'expression')}
+              onSearchGraphs={openGraphSearch}
+            />
+          </Suspense>
+        </div>
+      )}
+      {route === 'graph-search' && (
+        <Suspense fallback={<PageFallback />}>
+          <GraphSearchResultsPage
+            params={query}
+            onOpenGraph={openGraph} onSearch={openGraphSearch}
+            onPageChange={(page) => openGraphSearch(query.get('query') ?? '', page)}
+          />
+        </Suspense>
+      )}
+      {visitedTabs.following && (
+        <div hidden={route !== 'following'} className={route === 'following' ? 'flex min-h-0 flex-1 flex-col overflow-y-clip max-[800px]:overflow-visible' : undefined}>
+          <Suspense fallback={<PageFallback />}>
+            <FollowingPage
+              scope={profile.uuid} sources={sources} active={route === 'following'}
+              onOpenGraph={openGraph} onOpenNode={openNode}
+              onOpenProblem={(graphUuid, targetProblemUuid, throughUpdateUuid) => openProblem(graphUuid, targetProblemUuid, undefined, throughUpdateUuid)}
+              onSetGraphFollow={setGraphFollow} onSetUserFollow={setUserFollow}
+              onSetProblemFollow={async (targetProblemUuid, following) => {
+                await commands.followUpdate.mutateAsync({ kind: 'problem', targetUuid: targetProblemUuid, following })
+                return true
+              }}
+            />
+          </Suspense>
+        </div>
+      )}
       {selectedGraph && (
         <div hidden={route !== 'graph'} className={route === 'graph' ? 'flex min-h-0 flex-1 flex-col overflow-y-clip max-[1000px]:overflow-visible' : undefined}>
-          <GraphPage
-            key={selectedGraph.uuid} active={route === 'graph'} graph={selectedGraph}
-            externalFocus={externalFocus} currentUserUuid={profile.uuid} users={users}
-            actions={selectedGraphActions}
-            onUpdateGraph={updateGraph}
-            onDeleteGraph={deleteGraph}
-            following={followingGraphUuids.includes(selectedGraph.uuid)} onSetGraphFollow={setGraphFollow}
-            followingProblemUuids={sources.problemUuids}
-            onSetProblemFollow={async (targetProblemUuid, following) => {
-              await commands.followUpdate.mutateAsync({ kind: 'problem', targetUuid: targetProblemUuid, following })
-              return true
-            }}
-            onEditExpressionForProblem={(_targetProblemUuid, node) => openExpressionCompose(selectedGraph.uuid, node.uuid)}
-            onConsumeProblemSubmitNode={(targetProblemUuid) => {
-              if (query.get('submitNodeUuid')) openProblem(selectedGraph.uuid, targetProblemUuid)
-            }}
-            onOpenProblem={(targetProblemUuid) => openProblem(selectedGraph.uuid, targetProblemUuid)}
-            onComposeExpression={(revisingUuid) => openExpressionCompose(selectedGraph.uuid, revisingUuid)}
-          />
+          <Suspense fallback={<PageFallback />}>
+            <GraphPage
+              key={selectedGraph.uuid} active={route === 'graph'} graph={selectedGraph}
+              externalFocus={externalFocus} currentUserUuid={profile.uuid} users={users}
+              actions={selectedGraphActions}
+              onUpdateGraph={updateGraph}
+              onDeleteGraph={deleteGraph}
+              following={followingGraphUuids.includes(selectedGraph.uuid)} onSetGraphFollow={setGraphFollow}
+              followingProblemUuids={sources.problemUuids}
+              onSetProblemFollow={async (targetProblemUuid, following) => {
+                await commands.followUpdate.mutateAsync({ kind: 'problem', targetUuid: targetProblemUuid, following })
+                return true
+              }}
+              onEditExpressionForProblem={(_targetProblemUuid, node) => openExpressionCompose(selectedGraph.uuid, node.uuid)}
+              onConsumeProblemSubmitNode={(targetProblemUuid) => {
+                if (query.get('submitNodeUuid')) openProblem(selectedGraph.uuid, targetProblemUuid)
+              }}
+              onOpenProblem={(targetProblemUuid) => openProblem(selectedGraph.uuid, targetProblemUuid)}
+              onComposeExpression={(revisingUuid) => openExpressionCompose(selectedGraph.uuid, revisingUuid)}
+            />
+          </Suspense>
         </div>
       )}
       {route === 'expression-compose' && (
-        graphLoading ? <div className="pt-6"><ListSkeleton rows={4} /></div> : selectedGraph ? (
-          <ExpressionComposePage
-            key={`${selectedGraph.uuid}:${composeExpressionUuid ?? 'new'}`}
-            graph={selectedGraph}
-            currentUserUuid={profile.uuid}
-            expressionUuid={composeExpressionUuid}
-            onBack={() => composeExpressionUuid ? openNode({ graphUuid: selectedGraph.uuid, uuid: composeExpressionUuid }, 'expression') : openGraph(selectedGraph.uuid)}
-            onPublished={(saved) => openNode({ graphUuid: saved.graphUuid, uuid: saved.uuid }, 'expression')}
-          />
+        graphLoading ? <PageFallback /> : selectedGraph ? (
+          <Suspense fallback={<PageFallback />}>
+            <ExpressionComposePage
+              key={`${selectedGraph.uuid}:${composeExpressionUuid ?? 'new'}`}
+              graph={selectedGraph}
+              currentUserUuid={profile.uuid}
+              expressionUuid={composeExpressionUuid}
+              onBack={() => composeExpressionUuid ? openNode({ graphUuid: selectedGraph.uuid, uuid: composeExpressionUuid }, 'expression') : openGraph(selectedGraph.uuid)}
+              onPublished={(saved) => openNode({ graphUuid: saved.graphUuid, uuid: saved.uuid }, 'expression')}
+            />
+          </Suspense>
         ) : (
           <div className="empty-state"><p>引文图不存在或已删除</p><a className="quiet-button" href="#home">浏览发现</a></div>
         )
       )}
       {route === 'problem' && (
-        graphLoading ? <div className="pt-6"><ListSkeleton rows={4} /></div> : problemUuid ? (
-          <ProblemPage
-            graph={selectedGraph}
-            problemUuid={problemUuid}
-            submitNodeUuid={submitNodeUuid}
-            actions={selectedGraphActions}
-            users={users}
-            currentUserUuid={profile.uuid}
-            following={sources.problemUuids.includes(problemUuid)}
-            throughUpdateUuid={query.get('throughUpdateUuid') ?? undefined}
-            onSetProblemFollow={async (following) => {
-              await commands.followUpdate.mutateAsync({ kind: 'problem', targetUuid: problemUuid, following })
-              return true
-            }}
-            onOpenNode={(nodeUuid, mode = 'expression') => {
-              if (selectedGraphUuid) openNode({ graphUuid: selectedGraphUuid, uuid: nodeUuid }, mode)
-            }}
-            onEditExpressionForProblem={(_targetProblemUuid, node) => openExpressionCompose(node.graphUuid || selectedGraphUuid, node.uuid)}
-            onConsumeSubmitNode={() => {
-              if (selectedGraphUuid && problemUuid && submitNodeUuid) openProblem(selectedGraphUuid, problemUuid)
-            }}
-          />
+        graphLoading ? <PageFallback /> : problemUuid ? (
+          <Suspense fallback={<PageFallback />}>
+            <ProblemPage
+              graph={selectedGraph}
+              problemUuid={problemUuid}
+              submitNodeUuid={submitNodeUuid}
+              actions={selectedGraphActions}
+              users={users}
+              currentUserUuid={profile.uuid}
+              following={sources.problemUuids.includes(problemUuid)}
+              throughUpdateUuid={query.get('throughUpdateUuid') ?? undefined}
+              onSetProblemFollow={async (following) => {
+                await commands.followUpdate.mutateAsync({ kind: 'problem', targetUuid: problemUuid, following })
+                return true
+              }}
+              onOpenNode={(nodeUuid, mode = 'expression') => {
+                if (selectedGraphUuid) openNode({ graphUuid: selectedGraphUuid, uuid: nodeUuid }, mode)
+              }}
+              onEditExpressionForProblem={(_targetProblemUuid, node) => openExpressionCompose(node.graphUuid || selectedGraphUuid, node.uuid)}
+              onConsumeSubmitNode={() => {
+                if (selectedGraphUuid && problemUuid && submitNodeUuid) openProblem(selectedGraphUuid, problemUuid)
+              }}
+            />
+          </Suspense>
         ) : (
           <div className="empty-state"><p>请选择具体问题查看详情</p><a className="quiet-button" href="#home">浏览发现</a></div>
         )
       )}
       {route === 'action-create' && (
-        <PersonalActionCreatePage
-          onBack={() => navigate('my')}
-          onCreated={(saved) => navigate('action?' + new URLSearchParams({ actionUuid: saved.uuid, from: 'my' }).toString())}
-        />
+        <Suspense fallback={<PageFallback />}>
+          <PersonalActionCreatePage
+            onBack={() => navigate('my')}
+            onCreated={(saved) => navigate('action?' + new URLSearchParams({ actionUuid: saved.uuid, from: 'my' }).toString())}
+          />
+        </Suspense>
       )}
       {route === 'action-edit' && (
         personalActionUuid ? (
-          <PersonalActionCreatePage
-            actionUuid={personalActionUuid}
-            onBack={() => navigate(personalActionDetailHash(personalActionUuid))}
-            onCreated={(saved) => navigate(personalActionDetailHash(saved.uuid))}
-          />
+          <Suspense fallback={<PageFallback />}>
+            <PersonalActionCreatePage
+              actionUuid={personalActionUuid}
+              onBack={() => navigate(personalActionDetailHash(personalActionUuid))}
+              onCreated={(saved) => navigate(personalActionDetailHash(saved.uuid))}
+            />
+          </Suspense>
         ) : (
           <div className="empty-state"><p>请选择具体的行动记录进行编辑</p><a className="quiet-button" href="#my">返回我的</a></div>
         )
       )}
       {route === 'action' && (
         personalActionUuid ? (
-          <PersonalActionPage
-            actionUuid={personalActionUuid}
-            currentUserUuid={profile.uuid}
-            onBack={goBack}
-            onEdit={openPersonalActionEdit}
-            onOpenGraph={openGraph}
-            onOpenExpression={(targetGraphUuid, expressionUuid) => openNode({ graphUuid: targetGraphUuid, uuid: expressionUuid }, 'expression')}
-          />
+          <Suspense fallback={<PageFallback />}>
+            <PersonalActionPage
+              actionUuid={personalActionUuid}
+              currentUserUuid={profile.uuid}
+              onBack={goBack}
+              onEdit={openPersonalActionEdit}
+              onOpenGraph={openGraph}
+              onOpenExpression={(targetGraphUuid, expressionUuid) => openNode({ graphUuid: targetGraphUuid, uuid: expressionUuid }, 'expression')}
+            />
+          </Suspense>
         ) : (
           <div className="empty-state"><p>请选择具体的行动记录查看详情</p><a className="quiet-button" href="#my">返回我的</a></div>
         )
       )}
       {route === 'graph' && !selectedGraph && (
         graphLoading
-          ? <div className="pt-6"><ListSkeleton rows={4} /></div>
+          ? <PageFallback />
           : <div className="empty-state"><p>引文图不存在或已删除</p><a className="quiet-button" href="#home">浏览发现</a></div>
       )}
-      <div hidden={route !== 'settings'} className={route === 'settings' ? 'flex min-h-0 flex-1 flex-col overflow-y-clip max-[800px]:overflow-visible' : undefined}>
-        <SettingsPanel profile={profile} onSave={saveProfile} />
-      </div>
+      {visitedTabs.settings && (
+        <div hidden={route !== 'settings'} className={route === 'settings' ? 'flex min-h-0 flex-1 flex-col overflow-y-clip max-[800px]:overflow-visible' : undefined}>
+          <Suspense fallback={<PageFallback />}>
+            <SettingsPanel profile={profile} onSave={saveProfile} />
+          </Suspense>
+        </div>
+      )}
     </AppShell>
   )
 }
