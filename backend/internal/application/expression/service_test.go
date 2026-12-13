@@ -409,3 +409,45 @@ func TestExpressionTitleAndMarkdownLimits(t *testing.T) {
 		t.Fatalf("expected markdown trimmed to 8192 runes, got %d", len([]rune(parsed.Markdown)))
 	}
 }
+
+func TestExpressionDiscussionTurnAllowsEmptyDraft(t *testing.T) {
+	repo := newFakeExprRepo()
+	ai := &fakeAI{
+		model:     "deepseek-flash",
+		replyJSON: `{"reply":"你先说说最想对比哪两个变量？准备好了再告诉我帮你生成观点。","title":"","markdown":"","problemRuleSatisfied":true}`,
+	}
+	svc := New(repo, ai)
+
+	graphID := id.New()
+	alice := id.New()
+	problemID := id.New()
+	repo.graphs[graphID] = GraphMeta{UUID: graphID, Title: "煮面实验"}
+	repo.problems[problemID] = ProblemPremise{
+		UUID:      problemID,
+		GraphUUID: graphID,
+		Title:     "如何让汤底稳定出沙",
+		RuleText:  "需要给出具体实测变量。",
+	}
+
+	// 纯讨论轮次不生成正文时，对话应正常成功且保留对话记录，但不可发布且问题规则不标记为通过
+	gen, err := svc.Generate(context.Background(), alice, GenerateInput{
+		GraphUUID:   graphID,
+		ProblemUUID: problemID,
+		Message:     "先帮我理一下思路，还不急着写观点",
+	})
+	if err != nil {
+		t.Fatalf("discussion-only generate should succeed, got %v", err)
+	}
+	if gen.Markdown != "" || gen.Title != "" {
+		t.Fatalf("expected empty draft on discussion-only turn, got title=%q markdown=%q", gen.Title, gen.Markdown)
+	}
+	if gen.ProblemRuleSatisfied {
+		t.Fatalf("expected problemRuleSatisfied=false when draft markdown is empty")
+	}
+	if !strings.Contains(ai.lastMessages[0].Content, "只有当作者明确提出生成") {
+		t.Fatalf("expected system prompt to instruct AI not to generate draft unsolicited")
+	}
+	if _, err := svc.Create(context.Background(), alice, CreateInput{GenerationUUID: gen.GenerationUUID}); err == nil {
+		t.Fatalf("expected Create to reject discussion-only generation without markdown")
+	}
+}

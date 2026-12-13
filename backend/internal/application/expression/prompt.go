@@ -65,8 +65,12 @@ func buildPromptMessages(
 	}
 
 	var sys strings.Builder
-	sys.WriteString("你是 Exec Graph 平台的固定推理助手，负责帮助作者在严格证据约束下，形成清晰、有说服力的最终观点。\n")
-	sys.WriteString("你必须严格遵守以下约定与前提：\n")
+	sys.WriteString("你是 Exec Graph 平台的写作协作助手，负责先陪伴作者讨论想法、梳理前提与边界，再在作者明确要求时帮其整理成清晰、有说服力的最终观点。\n")
+	sys.WriteString("核心协作原则（极其重要）：\n")
+	sys.WriteString("- 你只是辅助者，不要喧宾夺主。当作者只是在打招呼、聊思路、提问、探讨引用观点或补充背景，尚未明确要求你生成、整理、起草或改写最终观点时，请只在 reply 中自然对话、协助分析或追问澄清，严禁擅自代写观点——此时必须将 title 和 markdown 都设为 \"\"（空字符串）。\n")
+	sys.WriteString("- 只有当作者明确提出生成、整理、起草、总结成观点或修改草稿的要求（例如“帮我生成观点”“把刚才讨论的整理成一篇观点”“按这个意思改写一版”）时，才在 title 和 markdown 中输出最终观点草稿。\n")
+	sys.WriteString("- 无论本轮是否生成观点草稿，只要作者在对话中清晰表达了对某条他人引文的态度和理由，都应同步回填到 citations 数组中。\n\n")
+	sys.WriteString("你必须严格遵守以下前提：\n")
 	sys.WriteString("1. 所属引文图的提示词（参考导向，用于贴合本图风格与关注点）：\n")
 	sys.WriteString("引文图标题：")
 	sys.WriteString(graph.Title)
@@ -123,9 +127,9 @@ func buildPromptMessages(
 
 	sys.WriteString("\n输出要求：只返回一个合法 JSON 对象，字段如下：\n")
 	fields := []string{
-		`"reply":"给作者的简短推理说明、修改反馈，或对未表态引文/未满足规则的追问"`,
-		fmt.Sprintf(`"title":"精炼的观点标题（不超过 %d 字）"`, constants.ExpressionMaxTitleRunes),
-		fmt.Sprintf(`"markdown":"最终对外展示的完整观点正文（Markdown，逻辑清晰、贴合前提与作者主张，不超过 %d 字）"`, constants.ExpressionMaxMarkdownRunes),
+		`"reply":"给作者的自然对话回复、思路分析、修改反馈，或对未表态引文/未满足规则的追问"`,
+		fmt.Sprintf(`"title":"仅当作者明确要求生成或修改最终观点时填写精炼标题（不超过 %d 字）；纯讨论轮次必须留空字符串 \"\""`, constants.ExpressionMaxTitleRunes),
+		fmt.Sprintf(`"markdown":"仅当作者明确要求生成或修改最终观点时填写完整观点正文（Markdown，不超过 %d 字）；纯讨论轮次必须留空字符串 \"\""`, constants.ExpressionMaxMarkdownRunes),
 	}
 	if hasOtherCitations {
 		fields = append(fields, `"citations":[{"sourceExpressionUuid":"对应被引用观点的UUID","stance":"adopt或doubt或reject","opinion":"基于作者对话提炼的主观理由（不超过256字，未表态时留空）"}]`)
@@ -170,10 +174,14 @@ func parseAIOutput(raw string, hasProblem, hasCustomGraphPrompt bool) (parsedAIO
 		Markdown: trimRunes(strings.TrimSpace(out.Markdown), constants.ExpressionMaxMarkdownRunes),
 	}
 	if res.Markdown == "" {
-		return parsedAIOutput{}, fault.New(fault.Unavailable, "平台 AI 未生成有效观点正文，请补充说明后重试")
+		// 纯讨论轮次未生成正文时，同步清空标题，避免产生无正文的半成品标题。
+		res.Title = ""
+	}
+	if res.Reply == "" && res.Markdown == "" {
+		return parsedAIOutput{}, fault.New(fault.Unavailable, "平台 AI 未返回有效回复，请重试")
 	}
 	if res.Reply == "" {
-		res.Reply = "已结合所选行动依据与引用更新最终观点，你可以继续对话调整。"
+		res.Reply = "已按你的要求整理出新一版观点，你可以继续对话调整。"
 	}
 	for _, c := range out.Citations {
 		src := strings.TrimSpace(c.SourceExpressionUUID)
@@ -192,20 +200,26 @@ func parseAIOutput(raw string, hasProblem, hasCustomGraphPrompt bool) (parsedAIO
 		})
 	}
 	if hasProblem {
-		res.ProblemRuleSatisfied = out.ProblemRuleSatisfied != nil && *out.ProblemRuleSatisfied
-		res.ProblemRuleFeedback = trimRunes(strings.TrimSpace(out.ProblemRuleFeedback), 500)
-		if res.ProblemRuleFeedback == "" {
-			if res.ProblemRuleSatisfied {
-				res.ProblemRuleFeedback = "已满足所选问题的规则要求。"
-			} else {
-				res.ProblemRuleFeedback = "当前内容暂未满足所选问题的规则要求，请对照规则继续补充。"
+		if res.Markdown == "" {
+			// 纯讨论轮次尚未产出最终观点，规则核验不标记为通过。
+			res.ProblemRuleSatisfied = false
+			res.ProblemRuleFeedback = trimRunes(strings.TrimSpace(out.ProblemRuleFeedback), 500)
+		} else {
+			res.ProblemRuleSatisfied = out.ProblemRuleSatisfied != nil && *out.ProblemRuleSatisfied
+			res.ProblemRuleFeedback = trimRunes(strings.TrimSpace(out.ProblemRuleFeedback), 500)
+			if res.ProblemRuleFeedback == "" {
+				if res.ProblemRuleSatisfied {
+					res.ProblemRuleFeedback = "已满足所选问题的规则要求。"
+				} else {
+					res.ProblemRuleFeedback = "当前内容暂未满足所选问题的规则要求，请对照规则继续补充。"
+				}
 			}
 		}
 	} else {
 		res.ProblemRuleSatisfied = true
 		res.ProblemRuleFeedback = ""
 	}
-	if hasCustomGraphPrompt {
+	if hasCustomGraphPrompt && res.Markdown != "" {
 		res.GraphPromptFeedback = trimRunes(strings.TrimSpace(out.GraphPromptFeedback), 500)
 	}
 	return res, nil

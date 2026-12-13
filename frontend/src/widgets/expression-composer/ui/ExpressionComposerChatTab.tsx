@@ -77,8 +77,8 @@ export function ExpressionComposerChatTab({
               <p className="text-sm font-medium text-ink">说说你想表达的想法</p>
               <p className="text-xs leading-6 text-muted">
                 {hasAnyRelation
-                  ? '已选的关联内容会自动带入本轮对话，由 AI 帮你整理成一条观点。'
-                  : 'AI 会帮你整理成一条观点；如需结合个人行动、引用观点或回应问题，可先在「关联」中挑选。'}
+                  ? '已选的关联内容会自动带入对话；先和 AI 聊清想法，准备好后再让它帮你生成观点。'
+                  : '先和 AI 聊聊你的想法，理清思路后再让它帮你生成观点；需要时可在「关联」中挑选行动、引用或问题。'}
               </p>
             </div>
           </div>
@@ -138,7 +138,7 @@ export function ExpressionComposerChatTab({
             {sending && (
               <div className="flex items-center gap-2 text-xs text-muted" data-chat-sending="true">
                 <LoaderCircle size={14} className="animate-spin text-signal" />
-                正在推理整理观点…
+                AI 思考中…
               </div>
             )}
 

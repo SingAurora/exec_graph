@@ -115,8 +115,8 @@ export function ExpressionComposerGuideTab({
               在「关联」中按需挑好要回应的问题（最多 1 个）、个人行动依据和要引用的观点。
             </li>
             <li className="rounded-xl border border-line/70 bg-surface/70 px-4 py-2.5">
-              <span className="font-semibold text-ink">2. 在 AI 对话中表态与打磨：</span>
-              说出你的核心想法，并说明你对所引用他人观点的态度和理由；如果选了问题，对照 AI 的规则反馈补充内容，直到引文态度全部填满且问题规则通过。
+              <span className="font-semibold text-ink">2. 在 AI 对话中讨论并要求生成：</span>
+              先和 AI 探讨想法、说明你对所引用他人观点的态度和理由；理清思路后主动告诉 AI 帮你生成观点，如选了问题再按反馈完善至规则通过。
             </li>
             <li className="rounded-xl border border-line/70 bg-surface/70 px-4 py-2.5">
               <span className="font-semibold text-ink">3. 核对成品并发布：</span>

@@ -165,11 +165,16 @@ export function ExpressionComposer({
     onSuccess: (res) => {
       setPendingUserMessage('')
       setConversationUuid(res.conversationUuid)
-      setGenerationUuid(res.generationUuid)
-      setGeneratedProblemUuid(res.problemUuid ?? '')
-      setProblemRuleSatisfied(res.problemRuleSatisfied)
-      setProblemRuleFeedback(res.problemRuleFeedback ?? '')
-      setGraphPromptFeedback(res.graphPromptFeedback ?? '')
+      // 仅在用户主动要求且 AI 真正产出观点正文时刷新草稿与 generationUuid；纯讨论轮次保留既有草稿状态。
+      if (res.markdown.trim()) {
+        setGenerationUuid(res.generationUuid)
+        setGeneratedProblemUuid(res.problemUuid ?? '')
+        setProblemRuleSatisfied(res.problemRuleSatisfied)
+        setProblemRuleFeedback(res.problemRuleFeedback ?? '')
+        setGraphPromptFeedback(res.graphPromptFeedback ?? '')
+        setDraftTitle(res.title)
+        setDraftMarkdown(res.markdown)
+      }
       // 将 AI 根据对话判定的引用态度与理由回填到已选引用清单（本人自引保持锁定）
       const aiCiteMap = new Map((res.citations ?? []).map((c) => [c.sourceExpressionUuid, c]))
       setSelectedCitations((curr) => curr.map((item) => {
@@ -185,8 +190,6 @@ export function ExpressionComposer({
         }
       }))
       setMessages(res.messages ?? [])
-      setDraftTitle(res.title)
-      setDraftMarkdown(res.markdown)
       setDraftModel(res.model)
       setErrorText('')
     },

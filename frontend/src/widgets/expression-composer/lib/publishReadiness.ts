@@ -38,14 +38,14 @@ export function getExpressionPublishBlockers(input: PublishReadinessInput): Publ
       ? {
           key: 'draft',
           label: '尚未生成新一版草稿',
-          detail: '请先在「AI 对话」中说明修改方向，生成更新后的观点。',
+          detail: '请先在「AI 对话」中说明修改方向，并要求 AI 为你生成更新后的观点。',
           targetTab: 'chat',
           actionLabel: '去对话',
         }
       : {
           key: 'draft',
           label: '尚未生成观点正文',
-          detail: '请先在「AI 对话」中说明想法，生成观点草稿。',
+          detail: '请先在「AI 对话」中聊清想法，并主动要求 AI 为你生成观点。',
           targetTab: 'chat',
           actionLabel: '去对话',
         })
