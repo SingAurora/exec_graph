@@ -1,5 +1,6 @@
-import { Check, Send, Sparkles, Waypoints } from 'lucide-react'
+import { BookOpen, Check, Lightbulb, Link2, Sparkles, Waypoints } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { Popover } from 'radix-ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   createExpression,
@@ -23,50 +24,66 @@ import { readProfilePersonalActions } from '../../../entities/personal-action/ap
 import type { Graph } from '../../../entities/graph/model/types'
 import { PersonalActionEditorDialog } from '../../../features/personal-action/ui/PersonalActionEditorDialog'
 import { ListSkeleton } from '../../../shared/ui/ListSkeleton'
-import { MarkdownContent } from '../../../shared/ui/MarkdownContent'
 import { BackButton } from '../../../shared/ui/navigation/BackButton'
+import { TabsContent, TabsList, TabsRoot, TabsTrigger } from '../../../shared/ui/tabs/Tabs'
 import { useToast } from '../../../shared/ui/toast/useToast'
-import { ExpressionComposerPremises } from './ExpressionComposerPremises'
+import { ExpressionComposerChatTab } from './ExpressionComposerChatTab'
+import { ExpressionComposerPreviewTab } from './ExpressionComposerPreviewTab'
+import { ExpressionComposerRelationsTab } from './ExpressionComposerRelationsTab'
+
+export type ComposerTab = 'chat' | 'relations' | 'preview'
 
 type Props = {
   graph: Graph
   currentUserUuid: string
   expressionUuid?: string
+  initialTab?: ComposerTab
   onBack: () => void
   onPublished: (expr: ExpressionView) => void
 }
 
-/** 独立整页「写观点 / 修改观点」工作台：左栏三前提 + AI 推理对话，右栏最终观点全文预览。 */
+/** 独立整页「写观点 / 修改观点」工作台：回归全宽单卡片 3 Tab 布局（AI 对话 / 关联 / 观点）。 */
 export function ExpressionComposer({
   graph,
   currentUserUuid,
   expressionUuid,
+  initialTab = 'chat',
   onBack,
   onPublished,
 }: Props) {
   const queryClient = useQueryClient()
   const { showToast } = useToast()
-  const hydratedRef = useRef<string | undefined>(undefined)
-
-  const [premisesOpen, setPremisesOpen] = useState(true)
-  const [selectedActionUuids, setSelectedActionUuids] = useState<string[]>([])
-  const [selectedCitations, setSelectedCitations] = useState<CitationInput[]>([])
-  const [conversationUuid, setConversationUuid] = useState<string | undefined>(undefined)
-  const [generationUuid, setGenerationUuid] = useState<string>('')
-  const [messages, setMessages] = useState<ExpressionMessageView[]>([])
-  const [draftTitle, setDraftTitle] = useState('')
-  const [draftMarkdown, setDraftMarkdown] = useState('')
-  const [draftModel, setDraftModel] = useState('')
-  const [chatInput, setChatInput] = useState('')
-  const [errorText, setErrorText] = useState('')
-  const [quickActionOpen, setQuickActionOpen] = useState(false)
-
   const revisingQuery = useQuery({
     queryKey: expressionKeys.detail(expressionUuid ?? ''),
     queryFn: ({ signal }) => readExpressionDetail(expressionUuid!, signal),
     enabled: Boolean(expressionUuid),
   })
   const revising = expressionUuid ? (revisingQuery.data ?? null) : null
+
+  const hydratedRef = useRef<string | undefined>(revising?.uuid)
+
+  const [activeTab, setActiveTab] = useState<ComposerTab>(initialTab)
+  const [selectedActionUuids, setSelectedActionUuids] = useState<string[]>(
+    () => revising?.evidenceActions.map((a) => a.uuid) ?? [],
+  )
+  const [selectedCitations, setSelectedCitations] = useState<CitationInput[]>(
+    () => revising?.citations.map((c) => ({
+      sourceExpressionUuid: c.sourceExpressionUuid,
+      stance: c.stance,
+      opinion: c.opinion,
+    })) ?? [],
+  )
+  const [conversationUuid, setConversationUuid] = useState<string | undefined>(
+    () => revising?.conversationUuid || undefined,
+  )
+  const [generationUuid, setGenerationUuid] = useState<string>('')
+  const [messages, setMessages] = useState<ExpressionMessageView[]>(() => revising?.messages ?? [])
+  const [draftTitle, setDraftTitle] = useState(() => revising?.title ?? '')
+  const [draftMarkdown, setDraftMarkdown] = useState(() => revising?.markdown ?? '')
+  const [draftModel, setDraftModel] = useState(() => revising?.model ?? '')
+  const [chatInput, setChatInput] = useState('')
+  const [errorText, setErrorText] = useState('')
+  const [quickActionOpen, setQuickActionOpen] = useState(false)
 
   useEffect(() => {
     if (!revising || hydratedRef.current === revising.uuid) return
@@ -139,7 +156,6 @@ export function ExpressionComposer({
       setDraftModel(res.model)
       setChatInput('')
       setErrorText('')
-      setPremisesOpen(false)
     },
     onError: (err) => {
       setErrorText(err instanceof Error ? err.message : '固定 AI 推理失败，请重试')
@@ -176,6 +192,19 @@ export function ExpressionComposer({
   const draftTitleLength = [...draftTitle.trim()].length
   const draftMarkdownLength = [...draftMarkdown.trim()].length
   const draftOverLimit = draftTitleLength > EXPRESSION_TITLE_LIMIT || draftMarkdownLength > EXPRESSION_MARKDOWN_LIMIT
+  const relationCount = selectedActionUuids.length + selectedCitations.length
+
+  const statusMeta = generateMutation.isPending
+    ? { text: '正在推理…', dot: 'bg-signal' }
+    : publishMutation.isPending
+      ? { text: '保存中…', dot: 'bg-signal' }
+      : draftOverLimit
+        ? { text: '字数超出上限', dot: 'bg-coral' }
+        : generationUuid
+          ? { text: '草稿已就绪', dot: 'bg-adopt' }
+          : draftMarkdown
+            ? { text: '已发布版本', dot: 'bg-muted' }
+            : { text: '等待生成', dot: 'bg-muted' }
 
   const handleSend = (event: React.FormEvent) => {
     event.preventDefault()
@@ -218,113 +247,119 @@ export function ExpressionComposer({
         </button>
       </header>
 
-      <div className="mt-4 grid min-h-0 flex-1 grid-cols-1 gap-5 overflow-hidden lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] max-[1000px]:overflow-visible">
-        {/* 左栏：三前提选择 + AI 推理对话 */}
-        <div className="flex min-h-0 flex-col gap-3 overflow-hidden max-[1000px]:overflow-visible">
-          <ExpressionComposerPremises
-            open={premisesOpen}
-            onToggleOpen={() => setPremisesOpen((v) => !v)}
-            expressionPrompt={graph.expressionPrompt}
-            myActions={myActionsQuery.data?.items ?? []}
-            citableOthers={citableOthers}
-            selectedActionUuids={selectedActionUuids}
-            selectedCitations={selectedCitations}
-            onToggleAction={toggleAction}
-            onOpenQuickAction={() => setQuickActionOpen(true)}
-            onToggleCitation={toggleCitation}
-            onUpdateCitation={updateCitation}
-          />
-
-          <div className="min-h-[220px] flex-1 overflow-y-auto overscroll-contain rounded-xl border border-line bg-surface p-4">
-            {messages.length === 0 ? (
-              <p className="text-xs leading-6 text-muted">
-                在下方输入你的核心主张或追问方向，平台固定 AI 将基于上述三个前提与你对话并生成最终观点正文。
-              </p>
-            ) : (
-              <div className="grid gap-3">
-                {messages.map((m) => (
-                  <div
-                    key={m.uuid}
-                    className={`rounded-xl px-3.5 py-2.5 text-xs leading-6 ${m.speaker === 'user' ? 'ml-8 bg-soft text-ink' : 'mr-8 border border-signal/25 bg-signal-soft/50 text-ink'}`}
-                  >
-                    <div className="mb-1 text-[11px] font-medium text-muted">
-                      {m.speaker === 'user' ? '你' : `固定 AI${draftModel ? ` (${draftModel})` : ''}`}
-                    </div>
-                    <MarkdownContent markdown={m.body} />
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          <form onSubmit={handleSend} className="flex shrink-0 items-end gap-2.5">
-            <textarea
-              rows={3}
-              value={chatInput}
-              onChange={(e) => setChatInput(e.target.value)}
-              onKeyDown={(e) => {
-                if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
-                  e.preventDefault()
-                  if (trimmedChat && !chatOverLimit && !generateMutation.isPending) {
-                    setErrorText('')
-                    generateMutation.mutate()
-                  }
-                }
-              }}
-              placeholder={messages.length === 0 ? '例如：结合我的两次实验，说明为什么火候和加水节奏比去皮更关键…（⌘/Ctrl + Enter 发送）' : '继续对话以微调结论、补充边界或改写观点…'}
-              className="min-w-0 flex-1 resize-none rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm leading-6 text-ink outline-none focus:border-signal"
-            />
-            <button
-              type="submit"
-              disabled={generateMutation.isPending || !trimmedChat || chatOverLimit}
-              className="primary-button h-10 shrink-0"
-            >
-              <Send size={14} />
-              {generateMutation.isPending ? '推理中…' : '推理生成'}
-            </button>
-          </form>
-          {chatOverLimit && (
-            <p className="shrink-0 text-xs text-coral">
-              单次输入不能超过 {EXPRESSION_CHAT_MESSAGE_LIMIT} 字（当前 {chatLength} 字）
-            </p>
-          )}
-          {errorText && <p className="shrink-0 text-xs text-coral">{errorText}</p>}
-        </div>
-
-        {/* 右栏：最终对外展示的观点全文预览 */}
-        <div className="flex min-h-[280px] flex-col overflow-hidden rounded-xl border border-line bg-surface p-5">
-          <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line/70 pb-3">
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink">
-              <Sparkles size={14} className="text-signal" />
-              最终对外展示的观点文本
-            </span>
-            <div className="flex items-center gap-2.5 text-[11px] tabular-nums">
-              {draftMarkdownLength > 0 && (
-                <span className={draftMarkdownLength > EXPRESSION_MARKDOWN_LIMIT ? 'font-medium text-coral' : 'text-muted'}>
-                  {draftMarkdownLength}/{EXPRESSION_MARKDOWN_LIMIT}
+      {/* 全宽单卡片三 Tab 工作台 */}
+      <div className="mt-4 flex min-h-[480px] flex-1 flex-col overflow-hidden rounded-xl border border-line bg-surface">
+        <TabsRoot
+          value={activeTab}
+          onValueChange={(next) => setActiveTab(next as ComposerTab)}
+          className="flex min-h-0 flex-1 flex-col"
+        >
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-line bg-surface px-5">
+            <TabsList showDivider={false} flush>
+              <TabsTrigger value="chat">
+                <span className="inline-flex items-center gap-1.5">
+                  <Sparkles size={15} />
+                  AI 对话
                 </span>
-              )}
-              {draftModel && <span className="text-muted">{draftModel}</span>}
+              </TabsTrigger>
+              <TabsTrigger value="relations">
+                <span className="inline-flex items-center gap-1.5">
+                  <Link2 size={15} />
+                  关联
+                  {relationCount > 0 && (
+                    <span className="text-xs font-normal tabular-nums opacity-75">{relationCount}</span>
+                  )}
+                </span>
+              </TabsTrigger>
+              <TabsTrigger value="preview">
+                <span className="inline-flex items-center gap-1.5">
+                  <Lightbulb size={15} />
+                  观点
+                  {Boolean(generationUuid && draftMarkdown) && (
+                    <span className="size-1.5 rounded-full bg-signal" title="已生成新一版草稿" />
+                  )}
+                </span>
+              </TabsTrigger>
+            </TabsList>
+
+            <div className="flex shrink-0 items-center gap-3 py-1.5">
+              <Popover.Root>
+                <Popover.Trigger asChild>
+                  <button
+                    type="button"
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-md border-0 bg-transparent px-2 py-1 text-xs text-muted transition-colors hover:bg-soft hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+                  >
+                    <BookOpen size={13} />
+                    观点规范
+                  </button>
+                </Popover.Trigger>
+                <Popover.Portal>
+                  <Popover.Content
+                    sideOffset={8}
+                    collisionPadding={12}
+                    align="end"
+                    className="z-[90] w-[320px] max-w-[calc(100vw-24px)] rounded-xl border border-line bg-surface p-4 text-xs leading-6 text-copy shadow-app outline-none"
+                  >
+                    <p className="mb-1.5 font-semibold text-ink">本引文图观点规范</p>
+                    <p className="whitespace-pre-wrap">
+                      {graph.expressionPrompt?.trim() || '遵循真实行动依据与他人引文边界，清晰推导并给出可核验结论。'}
+                    </p>
+                  </Popover.Content>
+                </Popover.Portal>
+              </Popover.Root>
+
+              <span className="inline-flex items-center gap-1.5 text-[11px] text-muted">
+                <span className={`size-1.5 shrink-0 rounded-full ${statusMeta.dot}`} />
+                {statusMeta.text}
+              </span>
             </div>
           </div>
-          <div className="mt-4 min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1">
-            {draftMarkdown ? (
-              <div>
-                {draftTitle && <h2 className="text-xl font-semibold leading-snug tracking-[-.02em] text-ink">{draftTitle}</h2>}
-                <div className="mt-4 text-[15px] leading-[1.9] text-copy">
-                  <MarkdownContent markdown={draftMarkdown} />
-                </div>
-              </div>
-            ) : (
-              <p className="text-xs leading-6 text-muted">
-                完成一轮推理对话后，这里将呈现最终生成的标题与观点正文；不满意可直接在左侧继续对话修改。
-              </p>
-            )}
-          </div>
-          <p className="mt-3 shrink-0 border-t border-line/70 pt-3 text-[11px] leading-5 text-muted">
-            {generationUuid ? '本轮推理结果已就绪，点击右上角按钮即可发布。' : '通过左侧对话生成新一版观点后，右上角发布按钮将启用。'}
-          </p>
-        </div>
+
+          <TabsContent value="chat" keepMounted className="flex min-h-0 flex-1 flex-col">
+            <ExpressionComposerChatTab
+              expressionPrompt={graph.expressionPrompt}
+              messages={messages}
+              draftModel={draftModel}
+              draftTitle={draftTitle}
+              draftReady={Boolean(generationUuid && draftMarkdown)}
+              selectedActionCount={selectedActionUuids.length}
+              selectedCitationCount={selectedCitations.length}
+              chatInput={chatInput}
+              chatLength={chatLength}
+              chatOverLimit={chatOverLimit}
+              sending={generateMutation.isPending}
+              errorText={errorText}
+              onChatInputChange={setChatInput}
+              onSend={handleSend}
+              onOpenRelations={() => setActiveTab('relations')}
+              onOpenPreview={() => setActiveTab('preview')}
+            />
+          </TabsContent>
+
+          <TabsContent value="relations" keepMounted className="min-h-0 flex-1">
+            <ExpressionComposerRelationsTab
+              myActions={myActionsQuery.data?.items ?? []}
+              citableOthers={citableOthers}
+              selectedActionUuids={selectedActionUuids}
+              selectedCitations={selectedCitations}
+              onToggleAction={toggleAction}
+              onOpenQuickAction={() => setQuickActionOpen(true)}
+              onToggleCitation={toggleCitation}
+              onUpdateCitation={updateCitation}
+            />
+          </TabsContent>
+
+          <TabsContent value="preview" keepMounted className="min-h-0 flex-1">
+            <ExpressionComposerPreviewTab
+              draftTitle={draftTitle}
+              draftMarkdown={draftMarkdown}
+              draftModel={draftModel}
+              draftTitleLength={draftTitleLength}
+              draftMarkdownLength={draftMarkdownLength}
+              onOpenChat={() => setActiveTab('chat')}
+            />
+          </TabsContent>
+        </TabsRoot>
       </div>
 
       <PersonalActionEditorDialog

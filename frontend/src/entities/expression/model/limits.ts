@@ -1,4 +1,5 @@
-/** 与后端 constants.ExpressionMaxTitleRunes / ExpressionMaxMarkdownRunes / ExpressionChatMessageLimit 保持一致。 */
+/** 与后端 constants.ExpressionMaxTitleRunes / ExpressionMaxMarkdownRunes / ExpressionChatMessageLimit / CitationOpinionMaxRunes 保持一致。 */
 export const EXPRESSION_TITLE_LIMIT = 64
 export const EXPRESSION_MARKDOWN_LIMIT = 8192
 export const EXPRESSION_CHAT_MESSAGE_LIMIT = 4000
+export const EXPRESSION_CITATION_OPINION_LIMIT = 256
