@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { ArrowUpRight, Lightbulb, Target, UsersRound } from 'lucide-react'
+import { ArrowUpRight, Clock, Lightbulb, Target, UsersRound } from 'lucide-react'
 import { observeListEnd, useInfiniteList } from '../../shared/lib/useInfiniteList'
 import type { GraphActivity } from '../../entities/graph/model/types'
 import { GraphAvatar } from '../../entities/graph/ui/GraphAvatar'
@@ -51,7 +51,14 @@ export function GraphList({ items, onOpen, infinite = false, active = true, divi
               <Tooltip content={`${participantCount} 人参与`}><span className="inline-flex items-center gap-1 whitespace-nowrap tabular-nums" data-tooltip={`${participantCount} 人参与`}><UsersRound size={12} />{participantCount}</span></Tooltip>
               <Tooltip content={`${expressionCount} 条观点`}><span className="inline-flex items-center gap-1 whitespace-nowrap tabular-nums" data-tooltip={`${expressionCount} 条观点`}><Lightbulb size={12} />{expressionCount}</span></Tooltip>
               <Tooltip content={`${problemCount} 个问题`}><span className="inline-flex items-center gap-1 whitespace-nowrap tabular-nums" data-tooltip={`${problemCount} 个问题`}><Target size={12} />{problemCount}</span></Tooltip>
-              {lastActionAt && <time dateTime={lastActionAt} title={formatFullPublicationTime(lastActionAt)}>最近活跃 {formatPublicationTime(lastActionAt)}</time>}
+              {lastActionAt && (
+                <Tooltip content={`最近活跃：${formatFullPublicationTime(lastActionAt)}`}>
+                  <span className="inline-flex items-center gap-1 whitespace-nowrap" data-tooltip={`最近活跃：${formatFullPublicationTime(lastActionAt)}`}>
+                    <Clock size={12} />
+                    <time dateTime={lastActionAt}>{formatPublicationTime(lastActionAt)}</time>
+                  </span>
+                </Tooltip>
+              )}
             </span>
           </span>
           <ArrowUpRight size={17} className="mt-1 shrink-0 text-muted transition-colors group-hover:text-signal" />

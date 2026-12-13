@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useInfiniteQuery } from '@tanstack/react-query'
-import { ArrowUpRight, Lightbulb, Link2, Maximize2, UsersRound, X } from 'lucide-react'
+import { ArrowUpRight, Clock, Lightbulb, Link2, Maximize2, UsersRound, X } from 'lucide-react'
 import { Popover } from 'radix-ui'
 import { discoveryUserKeys, readDiscoveryUsers, type DiscoveryUser, type DiscoveryUserSort } from '../../../entities/profile/api/profiles'
 import { ProfilePreview } from '../../../entities/profile/ui/ProfilePreview'
@@ -187,9 +187,15 @@ export function RecentUsersAside({ items, active = true, remote = false }: Props
                                 </span>
                               </Tooltip>
                               {user.recentActionAt && (
-                                <time className="ml-auto" dateTime={user.recentActionAt} title={`最近活跃 ${formatFullPublicationTime(user.recentActionAt)}`}>
-                                  最近活跃 {formatPublicationTime(user.recentActionAt)}
-                                </time>
+                                <Tooltip content={`最近活跃：${formatFullPublicationTime(user.recentActionAt)}`}>
+                                  <span
+                                    className="ml-auto inline-flex items-center gap-1 whitespace-nowrap"
+                                    data-tooltip={`最近活跃：${formatFullPublicationTime(user.recentActionAt)}`}
+                                  >
+                                    <Clock size={11} />
+                                    <time dateTime={user.recentActionAt}>{formatPublicationTime(user.recentActionAt)}</time>
+                                  </span>
+                                </Tooltip>
                               )}
                             </span>
                           </a>

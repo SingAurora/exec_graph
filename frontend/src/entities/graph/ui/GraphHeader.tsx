@@ -80,12 +80,15 @@ export function GraphHeader({
             {lastActionAt && (
               <>
                 <span className="h-3 w-px bg-line" />
-                <span className="inline-flex items-center gap-1 whitespace-nowrap text-xs text-muted">
-                  <Clock size={12} strokeWidth={1.8} />
-                  <time dateTime={lastActionAt} title={`最近活跃：${formatFullPublicationTime(lastActionAt)}`}>
-                    最近活跃 {formatPublicationTime(lastActionAt)}
-                  </time>
-                </span>
+                <Tooltip content={`最近活跃：${formatFullPublicationTime(lastActionAt)}`}>
+                  <span
+                    className="inline-flex items-center gap-1 whitespace-nowrap text-xs text-muted"
+                    data-tooltip={`最近活跃：${formatFullPublicationTime(lastActionAt)}`}
+                  >
+                    <Clock size={12} strokeWidth={1.8} />
+                    <time dateTime={lastActionAt}>{formatPublicationTime(lastActionAt)}</time>
+                  </span>
+                </Tooltip>
               </>
             )}
           </div>

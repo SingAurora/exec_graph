@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useInfiniteQuery } from '@tanstack/react-query'
-import { ArrowUpRight, Lightbulb, Maximize2, UsersRound, Waypoints, X } from 'lucide-react'
+import { ArrowUpRight, Clock, Lightbulb, Maximize2, UsersRound, Waypoints, X } from 'lucide-react'
 import { Popover } from 'radix-ui'
 import { readGraphPage } from '../../../entities/graph/api/graphs'
 import { getGraphActivity } from '../../../entities/graph/lib/activity'
@@ -188,9 +188,15 @@ export function RecentGraphsAside({ items, active = true, remote = false, onOpen
                                 </span>
                               </Tooltip>
                               {lastActionAt && (
-                                <time className="ml-auto" dateTime={lastActionAt} title={`最近活跃 ${formatFullPublicationTime(lastActionAt)}`}>
-                                  最近活跃 {formatPublicationTime(lastActionAt)}
-                                </time>
+                                <Tooltip content={`最近活跃：${formatFullPublicationTime(lastActionAt)}`}>
+                                  <span
+                                    className="ml-auto inline-flex items-center gap-1 whitespace-nowrap"
+                                    data-tooltip={`最近活跃：${formatFullPublicationTime(lastActionAt)}`}
+                                  >
+                                    <Clock size={11} />
+                                    <time dateTime={lastActionAt}>{formatPublicationTime(lastActionAt)}</time>
+                                  </span>
+                                </Tooltip>
                               )}
                             </span>
                           </button>
