@@ -67,7 +67,8 @@ func run() error {
 			return err
 		}
 		report, err := bootstrap.SeedPaperDemo(ctx, deps)
-		fmt.Printf("论文平台演示数据重建完成（主账号：%s）：个人行动 %d，表达 %d，引文 %d，关联问题 %d\n", report.PrimaryUser, report.Actions, report.Expressions, report.Citations, report.Problems)
+		fmt.Printf("理想社区数据重建完成（主账号：%s）：用户 %d，引文图 %d，个人行动 %d，观点 %d，引文 %d，问题 %d，私有标签 %d\n",
+			report.PrimaryUser, report.Users, report.Graphs, report.Actions, report.Expressions, report.Citations, report.Problems, report.Tags)
 		return err
 	case "check":
 		fmt.Println("MySQL 与 Redis 连接可用；未修改表或清空数据")
