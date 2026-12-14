@@ -156,9 +156,10 @@ describe('graph problem workbench & routing', () => {
     expect(html).toContain('在初版基础上缩短过熟段并增加冰水对照')
     expect(html).toMatch(/class="[^"]*line-clamp-2[^"]*"[^>]*data-answer-citation-opinion/)
     expect(html).not.toContain('>节点 Abc123<')
-    // 底部 AI 评优注脚默认收起且最多两行截断，不把详细推理链和模型名直接铺满首屏
+    // 底部 AI 规则核验注脚默认收起且最多两行截断，不把详细过程和模型名直接铺满首屏
     expect(html).toContain('data-answer-review-footnote')
-    expect(html).toContain('评优依据')
+    expect(html).toContain('规则核验')
+    expect(html).not.toContain('评优依据')
     expect(html).toContain('补充了可复现温控与冰水对比，稳定性优于第 1 代')
     expect(html).toMatch(/class="[^"]*line-clamp-2[^"]*"[^>]*data-answer-review-summary/)
     expect(html).toContain('data-answer-review-toggle')
@@ -168,18 +169,19 @@ describe('graph problem workbench & routing', () => {
     expect(html).toContain('修改观点后重新提交')
   })
 
-  test('ProblemAnswerCard differentiates define vs discuss review labels, renders expanded detail on request, and hides toggle when reasoning duplicates summary', () => {
+  test('ProblemAnswerCard unifies review label as 规则核验, renders expanded detail on request, and hides toggle when discuss', () => {
     const expandedDefineHtml = renderToStaticMarkup(createElement(ProblemAnswerCard, {
       answer: bestAnswer,
       problemKind: 'define',
       defaultReasoningOpen: true,
       onOpenNode() {},
     }))
-    expect(expandedDefineHtml).toContain('评优依据')
+    expect(expandedDefineHtml).toContain('规则核验')
+    expect(expandedDefineHtml).not.toContain('评优依据')
     expect(expandedDefineHtml).toContain('收起')
     expect(expandedDefineHtml).toContain('data-answer-review-detail')
     expect(expandedDefineHtml).toContain('模型：deepseek-reasoner')
-    expect(expandedDefineHtml).toContain('评审推理链')
+    expect(expandedDefineHtml).toContain('核验详情')
 
     const discussWithExtraReasoningHtml = renderToStaticMarkup(createElement(ProblemAnswerCard, {
       answer: {

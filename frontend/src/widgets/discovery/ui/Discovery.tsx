@@ -1,12 +1,13 @@
-import { Lightbulb, Target } from 'lucide-react'
-import { useInfiniteQuery } from '@tanstack/react-query'
+import { Lightbulb, Target, UsersRound } from 'lucide-react'
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { getPublishedExpressions } from '../../../entities/expression/lib/published'
+import { parseExpressionSearchInput } from '../../../entities/expression/lib/tag-search'
 import type { ActionDocumentMode, ActionNode } from '../../../entities/expression/model/node-types'
 import { sortExpressions } from '../../../entities/expression/lib/sort-expressions'
 import { ExpressionSortFilter, type ExpressionSort } from '../../../entities/expression/ui/ExpressionSortFilter'
-import { expressionKeys, readFeedExpressions } from '../../../entities/expression/api/expressions'
-import { ExpressionListRow } from '../../../entities/expression/ui/ExpressionListRow'
+import { ExpressionTagSearchInput } from '../../../entities/expression/ui/ExpressionTagSearchInput'
+import { expressionKeys, readFeedExpressions, readUserExpressionTags } from '../../../entities/expression/api/expressions'
 import { getActiveGraphActivities } from '../../../entities/graph/lib/activity'
 import { GraphContextLink } from '../../../entities/graph/ui/GraphContextLink'
 import type { Graph } from '../../../entities/graph/model/types'
@@ -15,17 +16,17 @@ import type { ProblemFeedSort, ProblemView } from '../../../entities/problem/mod
 import { ProblemSortFilter } from '../../../entities/problem/ui/ProblemSortFilter'
 import type { DiscoveryUser } from '../../../entities/profile/api/profiles'
 import type { UserProfile } from '../../../entities/profile/model/types'
+import { useAuthStore } from '../../../features/auth/model/auth-store'
 import { searchDiscoveryExpressions } from '../../../features/search-discovery/lib/search'
 import { DiscoverySearch } from '../../../features/search-discovery/ui/DiscoverySearch'
 import { firstLevelPageCache, useRefreshOnActivate } from '../../../shared/lib/query-cache'
 import { rankSearchFields } from '../../../shared/lib/search'
 import { observeListEnd } from '../../../shared/lib/useInfiniteList'
-import { EmptyState } from '../../../shared/ui/empty-state/EmptyState'
-import { ListEnd } from '../../../shared/ui/ListEnd'
 import { ListSkeleton } from '../../../shared/ui/ListSkeleton'
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from '../../../shared/ui/tabs/Tabs'
-import { ExpressionPostList } from '../../expression-list/ui/ExpressionPostList'
+import { DiscoveryExpressionsPane } from './DiscoveryExpressionsPane'
 import { DiscoveryProblemList } from './DiscoveryProblemList'
+import { DiscoveryUserGraphDialog } from './DiscoveryUserGraphDialog'
 import { RecentGraphsAside } from './RecentGraphsAside'
 import { RecentUsersAside } from './RecentUsersAside'
 
@@ -62,14 +63,29 @@ export function Discovery({
   compactTop = false,
   remoteFeed = false,
 }: Props) {
+  const isAuthenticated = useAuthStore((s) => s.status === 'signed-in' && Boolean(s.user?.uuid))
+  const canUseTagFilter = remoteFeed && isAuthenticated
   const [tab, setTab] = useState<DiscoveryTab>('expressions')
+  const [userGraphOpen, setUserGraphOpen] = useState(false)
   const [query, setQuery] = useState('')
-  const [submittedQuery, setSubmittedQuery] = useState('')
+  const [activeTag, setActiveTag] = useState('')
+  const [submittedExprFilter, setSubmittedExprFilter] = useState({ keyword: '', exactTag: '', tagPrefix: '' })
   const [expressionSort, setExpressionSort] = useState<ExpressionSort>('citations')
   const [problemQuery, setProblemQuery] = useState('')
   const [submittedProblemQuery, setSubmittedProblemQuery] = useState('')
   const [problemSort, setProblemSort] = useState<ProblemFeedSort>('answers')
   const exprEndRef = useRef<HTMLParagraphElement>(null)
+
+  const parsedExprSearch = useMemo(() => parseExpressionSearchInput(query, activeTag), [query, activeTag])
+  const submittedQuery = submittedExprFilter.keyword
+  const hasExprFilter = Boolean(submittedExprFilter.keyword || submittedExprFilter.exactTag || submittedExprFilter.tagPrefix)
+
+  const userTagsQuery = useQuery({
+    queryKey: expressionKeys.userTags(''),
+    queryFn: ({ signal }) => readUserExpressionTags('', signal),
+    enabled: canUseTagFilter && active && tab === 'expressions',
+    ...firstLevelPageCache,
+  })
 
   const {
     data: feed,
@@ -80,9 +96,16 @@ export function Discovery({
     fetchNextPage: fetchMoreExpressions,
     refetch: refetchExpressions,
   } = useInfiniteQuery({
-    queryKey: expressionKeys.feed(remoteFeed ? submittedQuery : '', remoteFeed ? expressionSort : 'citations'),
+    queryKey: expressionKeys.feed(
+      remoteFeed ? submittedExprFilter.keyword : '',
+      remoteFeed ? expressionSort : 'citations',
+      remoteFeed ? submittedExprFilter.exactTag : '',
+      remoteFeed ? submittedExprFilter.tagPrefix : '',
+    ),
     queryFn: ({ pageParam, signal }) => readFeedExpressions({
-      keyword: submittedQuery || undefined,
+      keyword: submittedExprFilter.keyword || undefined,
+      tag: submittedExprFilter.exactTag || undefined,
+      tagPrefix: submittedExprFilter.tagPrefix || undefined,
       sort: expressionSort,
       page: pageParam,
       pageSize: 20,
@@ -220,6 +243,38 @@ export function Discovery({
     if (listScrollRef.current) listScrollRef.current.scrollTop = 0
   }
 
+  const submitExprSearch = () => {
+    resetActiveScroll()
+    const next = parseExpressionSearchInput(query, activeTag)
+    setSubmittedExprFilter({
+      keyword: next.keyword,
+      exactTag: canUseTagFilter ? next.exactTag : '',
+      tagPrefix: canUseTagFilter ? next.tagPrefix : '',
+    })
+  }
+
+  const selectExprTag = (tag: string, remainingKeyword?: string) => {
+    if (!canUseTagFilter) return
+    resetActiveScroll()
+    const nextKeyword = (remainingKeyword ?? (parsedExprSearch.mode === 'tag-typing' ? parsedExprSearch.keyword : query)).trim()
+    setActiveTag(tag)
+    setQuery(nextKeyword)
+    setSubmittedExprFilter({ keyword: nextKeyword, exactTag: tag, tagPrefix: '' })
+  }
+
+  const clearExprTag = () => {
+    resetActiveScroll()
+    setActiveTag('')
+    setSubmittedExprFilter({ keyword: query.trim(), exactTag: '', tagPrefix: '' })
+  }
+
+  const clearExprSearch = () => {
+    resetActiveScroll()
+    setActiveTag('')
+    setQuery('')
+    setSubmittedExprFilter({ keyword: '', exactTag: '', tagPrefix: '' })
+  }
+
   return (
     <section className="flex min-h-0 flex-1 flex-col overflow-y-clip max-[800px]:h-auto max-[800px]:overflow-visible">
       <TabsRoot
@@ -232,23 +287,39 @@ export function Discovery({
             ? 'shrink-0 bg-paper pt-3 pb-3'
             : 'mt-[23px] shrink-0 bg-paper pb-3'}
         >
-          <TabsList showDivider={false} compact>
-            <TabsTrigger value="expressions"><span className="inline-flex items-center gap-1.5"><Lightbulb size={16} />观点</span></TabsTrigger>
-            <TabsTrigger value="problems"><span className="inline-flex items-center gap-1.5"><Target size={16} />问题</span></TabsTrigger>
-          </TabsList>
+          <div className="flex items-center justify-between gap-3">
+            <TabsList showDivider={false} compact>
+              <TabsTrigger value="expressions"><span className="inline-flex items-center gap-1.5"><Lightbulb size={16} />观点</span></TabsTrigger>
+              <TabsTrigger value="problems"><span className="inline-flex items-center gap-1.5"><Target size={16} />问题</span></TabsTrigger>
+            </TabsList>
+            <button
+              type="button"
+              data-open-user-graph
+              title="展开查看全站用户引用图（被引用越多越显眼）"
+              onClick={() => setUserGraphOpen(true)}
+              className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-line/85 bg-surface px-3 text-xs font-medium text-copy transition hover:border-signal/45 hover:bg-signal-soft/45 hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+            >
+              <UsersRound size={14} className="text-signal" />
+              用户图
+            </button>
+          </div>
           <div className={showAside ? 'mt-3 grid grid-cols-[minmax(0,1fr)_276px] gap-7 max-[800px]:grid-cols-1' : 'mt-3'}>
             <div className="flex flex-wrap items-center gap-2.5">
               {tab === 'expressions' && (
                 <>
                   <div className="min-w-0 flex-1">
-                    <DiscoverySearch
-                      label="观点"
-                      placeholder="搜索观点标题或正文"
-                      value={query}
+                    <ExpressionTagSearchInput
+                      rawInput={query}
+                      activeTag={activeTag}
+                      parsed={parsedExprSearch}
+                      tags={userTagsQuery.data?.items ?? []}
+                      canUseTags={canUseTagFilter}
                       size="wide"
-                      onChange={setQuery}
-                      onSubmit={() => { resetActiveScroll(); setSubmittedQuery(query.trim()) }}
-                      onClear={() => { resetActiveScroll(); setQuery(''); setSubmittedQuery('') }}
+                      onRawInputChange={setQuery}
+                      onSelectTag={selectExprTag}
+                      onClearTag={clearExprTag}
+                      onClearAll={clearExprSearch}
+                      onSubmit={submitExprSearch}
                     />
                   </div>
                   <ExpressionSortFilter value={expressionSort} onChange={(next) => { resetActiveScroll(); setExpressionSort(next) }} size="wide" />
@@ -278,45 +349,30 @@ export function Discovery({
           : 'mt-1 grid min-h-0 flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)] overflow-y-clip max-[800px]:grid-rows-none max-[800px]:overflow-visible'}
         >
           <div ref={listScrollRef} className="min-h-0 min-w-0 overflow-y-auto overscroll-contain list-scroll max-[800px]:mr-0 max-[800px]:overflow-visible max-[800px]:pr-0">
-            {tab === 'expressions' && submittedQuery && !isLoading && <p className="mt-1 px-1 text-xs leading-5 text-muted">找到 {expressionTotal} 条观点</p>}
+            {tab === 'expressions' && hasExprFilter && !isLoading && <p className="mt-1 px-1 text-xs leading-5 text-muted">找到 {expressionTotal} 条观点</p>}
             {tab === 'problems' && submittedProblemQuery && !problemsLoading && <p className="mt-1 px-1 text-xs leading-5 text-muted">找到 {problemTotal} 个问题</p>}
             <TabsContent value="expressions" keepMounted>
-              {remoteFeed && isLoading ? (
-                <div className="pt-5"><ListSkeleton rows={3} /></div>
-              ) : remoteFeed && error ? (
-                <div className="empty-state">
-                  <p className="text-coral">{error.message}</p>
-                  <button type="button" className="quiet-button" onClick={() => { void refetchExpressions() }}>重试</button>
-                </div>
-              ) : remoteFeed ? (
-                remotePaperExpressions.length === 0 ? (
-                  submittedQuery ? (
-                    <EmptyState compact title="没有找到匹配的观点" description="换个关键词试试" />
-                  ) : (
-                    <EmptyState title="还没有公开的观点" />
-                  )
-                ) : (
-                  <div className="min-w-0">
-                    <section className="divide-y divide-line/60">
-                      {remotePaperExpressions.map((expr) => (
-                        <ExpressionListRow
-                          key={expr.uuid}
-                          expression={expr}
-                          searchQuery={submittedQuery}
-                          onOpen={(item) => {
-                            if (onOpenExpression) onOpenExpression(item.graphUuid, item.uuid)
-                            else onOpenNode({ graphUuid: item.graphUuid, uuid: item.uuid }, 'expression')
-                          }}
-                          onOpenGraph={onOpenGraph}
-                        />
-                      ))}
-                    </section>
-                    <ListEnd ref={exprEndRef} hasMore={Boolean(hasMoreExpressions)} className="py-7" />
-                  </div>
-                )
-              ) : (
-                <ExpressionPostList key={`${submittedQuery}:${expressionSort}`} nodes={localExpressions} actions={publicActions} users={users} mode="expression" searchQuery={submittedQuery} infinite showEnd active={active && tab === 'expressions'} onExplore={onOpenNode} renderContext={context} />
-              )}
+              <DiscoveryExpressionsPane
+                remoteFeed={remoteFeed}
+                active={active && tab === 'expressions'}
+                isLoading={isLoading}
+                error={error}
+                hasFilter={hasExprFilter}
+                searchQuery={submittedQuery}
+                sort={expressionSort}
+                remoteItems={remotePaperExpressions}
+                localItems={localExpressions}
+                publicActions={publicActions}
+                users={users}
+                hasMore={Boolean(hasMoreExpressions)}
+                endRef={exprEndRef}
+                renderContext={context}
+                onRetry={() => { void refetchExpressions() }}
+                onSelectTag={canUseTagFilter ? (tag) => selectExprTag(tag) : undefined}
+                onOpenExpression={onOpenExpression}
+                onOpenNode={onOpenNode}
+                onOpenGraph={onOpenGraph}
+              />
             </TabsContent>
             <TabsContent value="problems" keepMounted>
               {remoteFeed && problemsLoading ? (
@@ -339,6 +395,12 @@ export function Discovery({
           )}
         </div>
       </TabsRoot>
+      <DiscoveryUserGraphDialog
+        open={userGraphOpen}
+        remote={remoteFeed}
+        fallbackUsers={localRecentUsers}
+        onOpenChange={setUserGraphOpen}
+      />
     </section>
   )
 }

@@ -32,10 +32,12 @@ export function DeleteGraph({ title, nodeCount, onDelete, disabledReason }: Dele
   }
 
   return (
-    <section className="mt-6 flex items-center justify-between gap-4 border-t border-line pt-5">
-      <div className="min-w-0">
-        <h3 className="text-sm font-medium">删除引文图</h3>
-        {disabledReason && <p className="mt-1 text-xs leading-5 text-muted">{disabledReason}</p>}
+    <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-line/80 bg-surface px-5 py-4 max-[700px]:px-4">
+      <div className="min-w-0 flex-1">
+        <h3 className="text-sm font-semibold text-ink">删除引文图</h3>
+        <p className="mt-1 text-xs leading-5 text-muted">
+          {disabledReason ?? '删除后该引文图及内容将无法恢复'}
+        </p>
       </div>
       <AlertDialog.Root open={confirmationCount !== undefined && !disabledReason} onOpenChange={(open) => { if (!open && !saving) setConfirmationCount(undefined) }}>
         {disabledReason ? <Tooltip content={disabledReason}>

@@ -1,6 +1,10 @@
-import { ChevronDown, ChevronUp, Footprints, Link2, Lock, Plus, Sparkles, Target, X } from 'lucide-react'
+import { ChevronDown, ChevronUp, Footprints, Info, Link2, Lock, Plus, Sparkles, Target, Waypoints, X } from 'lucide-react'
 import { useState } from 'react'
-import { SELF_CITATION_FIXED_OPINION } from '../../../entities/expression/model/limits'
+import {
+  EXPRESSION_MAX_CITATIONS,
+  EXPRESSION_MAX_EVIDENCE_ACTIONS,
+  SELF_CITATION_FIXED_OPINION,
+} from '../../../entities/expression/model/limits'
 import type {
   EvidenceActionView,
   ExpressionCitationStance,
@@ -13,6 +17,7 @@ import type { SelectedCitationItem } from './ExpressionCitationPickerDialog'
 import type { SelectedProblemItem } from './ExpressionProblemPickerDialog'
 
 type Props = {
+  graphUuid: string
   selectedProblem: SelectedProblemItem | null
   selectedActions: EvidenceActionView[]
   selectedCitations: SelectedCitationItem[]
@@ -32,6 +37,7 @@ const stanceMeta: Record<ExpressionCitationStance, { label: string; badgeCls: st
 
 /** 写观点工作台「关联」Tab：展示已关联的问题（最多 1 个）、行动依据与引用观点；引文态度与理由只由 AI 依对话回填。 */
 export function ExpressionComposerRelationsTab({
+  graphUuid,
   selectedProblem,
   selectedActions,
   selectedCitations,
@@ -132,7 +138,9 @@ export function ExpressionComposerRelationsTab({
                 <Footprints size={15} className="text-signal" />
                 行动依据
               </h2>
-              <span className="text-xs tabular-nums text-muted">已选 {selectedActions.length}</span>
+              <span className="text-xs tabular-nums text-muted">
+                已选 {selectedActions.length} / {EXPRESSION_MAX_EVIDENCE_ACTIONS}
+              </span>
             </div>
             <button
               type="button"
@@ -217,7 +225,9 @@ export function ExpressionComposerRelationsTab({
                 <Link2 size={15} className="text-signal" />
                 引用观点
               </h2>
-              <span className="text-xs tabular-nums text-muted">已选 {selectedCitations.length}</span>
+              <span className="text-xs tabular-nums text-muted">
+                已选 {selectedCitations.length} / {EXPRESSION_MAX_CITATIONS}
+              </span>
             </div>
             <button
               type="button"
@@ -231,7 +241,7 @@ export function ExpressionComposerRelationsTab({
 
           {selectedCitations.length === 0 ? (
             <p className="rounded-xl border border-dashed border-line bg-surface/50 px-4 py-6 text-center text-xs leading-6 text-muted">
-              暂未引用观点，点击右上角「选择观点」从本引文图中挑选；他人观点的态度与理由将由 AI 根据你的对话自动判定回填。
+              暂未引用观点，点击右上角「选择观点」从本图或其他引文图中挑选；他人观点的态度与理由将由 AI 根据你的对话自动判定回填。
             </p>
           ) : (
             <div className="flex min-w-0 flex-col gap-2.5">
@@ -242,6 +252,7 @@ export function ExpressionComposerRelationsTab({
                 const stanceInfo = item.stance ? stanceMeta[item.stance] : null
                 const fullSourceMarkdown = (item.sourceMarkdown || item.sourceSummary || '').trim()
                 const expanded = expandedCitationIds.has(item.sourceExpressionUuid)
+                const isCrossGraph = Boolean(item.sourceGraphUuid && item.sourceGraphUuid !== graphUuid)
                 return (
                   <div
                     key={item.sourceExpressionUuid}
@@ -249,6 +260,7 @@ export function ExpressionComposerRelationsTab({
                     data-self-citation-locked={item.isSelf ? 'true' : undefined}
                     data-citation-pending-ai={pendingAI ? 'true' : undefined}
                     data-ai-filled-citation={aiFilled ? 'true' : undefined}
+                    data-cross-graph-citation={isCrossGraph ? 'true' : undefined}
                     className="min-w-0 overflow-hidden rounded-xl border border-line/80 bg-surface"
                   >
                     <div className="flex min-w-0 items-start gap-3 px-4 py-3">
@@ -279,6 +291,14 @@ export function ExpressionComposerRelationsTab({
                             )}
                           </div>
                         </div>
+                        {isCrossGraph && item.sourceGraphTitle && (
+                          <div className="mt-1">
+                            <span className="inline-flex max-w-full items-center gap-1 truncate rounded bg-soft px-1.5 py-0 text-[10px] leading-4 text-muted">
+                              <Waypoints size={10} className="shrink-0 text-signal/80" />
+                              <span className="truncate">跨图来自《{item.sourceGraphTitle}》</span>
+                            </span>
+                          </div>
+                        )}
                         {expanded && fullSourceMarkdown ? (
                           <div className="mt-2 rounded-lg border border-line/70 bg-paper/80 px-3 py-2 text-xs text-copy">
                             <MarkdownContent markdown={fullSourceMarkdown} showImageCaptions={false} />
@@ -328,6 +348,15 @@ export function ExpressionComposerRelationsTab({
                   </div>
                 )
               })}
+              {selectedCitations.every((item) => item.sourceGraphUuid && item.sourceGraphUuid !== graphUuid) && (
+                <p
+                  data-cross-graph-only-hint
+                  className="flex items-start gap-1.5 rounded-lg border border-line/70 bg-surface/60 px-3 py-2 text-xs leading-5 text-muted"
+                >
+                  <Info size={13} className="mt-0.5 shrink-0 text-signal/80" />
+                  <span>当前仅引用了其他引文图的观点，发布后将展示在右侧观点列表中；待与本图观点建立引用后会出现在左侧关系图。</span>
+                </p>
+              )}
             </div>
           )}
         </section>

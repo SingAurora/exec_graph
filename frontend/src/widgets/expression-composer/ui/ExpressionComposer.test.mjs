@@ -302,7 +302,7 @@ describe('ExpressionComposer standalone workbench', () => {
     expect(html).toContain('data-chat-pending="true"')
     expect(html).toContain('先炒蛋盛出再下番茄更稳')
     expect(html).toContain('data-chat-sending="true"')
-    expect(html).toContain('AI 思考中…')
+    expect(html).toContain('AI 检索与思考中…')
     expect(html).toContain('title="AI 推理中…"')
   })
 

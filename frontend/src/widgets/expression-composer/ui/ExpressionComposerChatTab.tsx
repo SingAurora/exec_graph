@@ -1,18 +1,40 @@
 import { ArrowRight, BookOpen, Link2, LoaderCircle, SendHorizontal, Sparkles } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, type FormEvent } from 'react'
 import { EXPRESSION_CHAT_MESSAGE_LIMIT } from '../../../entities/expression/model/limits'
-import type { ExpressionMessageView } from '../../../entities/expression/model/types'
+import type {
+  EvidenceActionView,
+  ExpressionMessageView,
+  SuggestedCitationView,
+} from '../../../entities/expression/model/types'
 import { GRAPH_PROMPT_FEATURE_ENABLED } from '../../../entities/graph/model/limits'
 import { MarkdownContent } from '../../../shared/ui/MarkdownContent'
+import {
+  AssistantLiveProgressCard,
+  AssistantSuggestedRelationsCard,
+  AssistantToolTraceBar,
+  type ComposerLiveProgress,
+  type ComposerMessageExtra,
+} from './ComposerAssistantEnhancements'
 import type { SelectedProblemItem } from './ExpressionProblemPickerDialog'
 
 export type ProblemRuleStatus = 'none' | 'pending' | 'failed' | 'passed'
+
+export type ComposerAssistantExtras = {
+  graphUuid: string
+  byMessageId: Record<string, ComposerMessageExtra>
+  liveProgress?: ComposerLiveProgress | null
+  selectedActionIds: Set<string>
+  selectedCitationIds: Set<string>
+  onAdoptAction: (action: EvidenceActionView) => void
+  onAdoptCitation: (citation: SuggestedCitationView) => void
+}
 
 type Props = {
   selectedProblem: SelectedProblemItem | null
   problemRuleStatus: ProblemRuleStatus
   graphPromptFeedback: string
   messages: ExpressionMessageView[]
+  assistantExtras?: ComposerAssistantExtras
   pendingUserMessage?: string
   draftModel?: string
   draftTitle?: string
@@ -37,6 +59,7 @@ export function ExpressionComposerChatTab({
   problemRuleStatus,
   graphPromptFeedback,
   messages,
+  assistantExtras,
   pendingUserMessage = '',
   draftModel,
   draftTitle,
@@ -59,11 +82,13 @@ export function ExpressionComposerChatTab({
   const focusRafRef = useRef<number | null>(null)
   const lastMsgId = messages.at(-1)?.uuid
 
+  const liveStepCount = assistantExtras?.liveProgress?.steps.length ?? 0
+
   useLayoutEffect(() => {
     const el = scrollRef.current
     if (!el) return
     el.scrollTop = el.scrollHeight
-  }, [lastMsgId, pendingUserMessage, sending])
+  }, [lastMsgId, pendingUserMessage, sending, liveStepCount])
 
   useEffect(() => {
     if (focusInputSeq <= 0) return
@@ -95,8 +120,8 @@ export function ExpressionComposerChatTab({
               <p className="text-sm font-medium text-ink">说说你想表达的想法</p>
               <p className="text-xs leading-6 text-muted">
                 {hasAnyRelation
-                  ? '已选的关联内容会自动带入对话；先和 AI 聊清想法，准备好后再让它帮你生成观点。'
-                  : '先和 AI 聊聊你的想法，理清思路后再让它帮你生成观点；需要时可在「关联」中挑选行动、引用或问题。'}
+                  ? '已选的关联内容会自动带入对话；也可以直接让 AI 帮你翻找行动、搜 #标签 或分析对方共同点，准备好后再让它生成观点。'
+                  : '先和 AI 聊聊你的想法，也可以直接让它帮你翻找行动记录、搜 #私有标签 或查看作者共同点；准备好后再让它生成观点。'}
               </p>
             </div>
           </div>
@@ -120,6 +145,7 @@ export function ExpressionComposerChatTab({
                 )
               }
 
+              const extra = assistantExtras?.byMessageId[msg.uuid]
               return (
                 <div
                   key={msg.uuid}
@@ -132,9 +158,23 @@ export function ExpressionComposerChatTab({
                     <span className="font-medium text-copy">AI</span>
                     {draftModel && <span className="opacity-75">· {draftModel}</span>}
                   </div>
+                  {extra && extra.toolTraces.length > 0 && (
+                    <AssistantToolTraceBar traces={extra.toolTraces} />
+                  )}
                   <div className="min-w-0 w-full text-[14px] leading-[1.8] text-ink">
                     <MarkdownContent markdown={msg.body} />
                   </div>
+                  {extra && assistantExtras && (extra.suggestedActions.length > 0 || extra.suggestedCitations.length > 0) && (
+                    <AssistantSuggestedRelationsCard
+                      graphUuid={assistantExtras.graphUuid}
+                      actions={extra.suggestedActions}
+                      citations={extra.suggestedCitations}
+                      selectedActionIds={assistantExtras.selectedActionIds}
+                      selectedCitationIds={assistantExtras.selectedCitationIds}
+                      onAdoptAction={assistantExtras.onAdoptAction}
+                      onAdoptCitation={assistantExtras.onAdoptCitation}
+                    />
+                  )}
                 </div>
               )
             })}
@@ -154,10 +194,7 @@ export function ExpressionComposerChatTab({
             )}
 
             {sending && (
-              <div className="flex items-center gap-2 text-xs text-muted" data-chat-sending="true">
-                <LoaderCircle size={14} className="animate-spin text-signal" />
-                AI 思考中…
-              </div>
+              <AssistantLiveProgressCard progress={assistantExtras?.liveProgress} />
             )}
 
             {draftReady && !sending && (

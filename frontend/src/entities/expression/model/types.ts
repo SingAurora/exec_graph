@@ -35,10 +35,14 @@ export type ExpressionCitationView = {
   uuid: string
   graphUuid?: string
   graphTitle?: string
+  sourceGraphUuid?: string
+  sourceGraphTitle?: string
   sourceExpressionUuid: string
   sourceTitle: string
   sourceMarkdownExcerpt?: string
   sourceAuthor?: ExpressionAuthorSummary
+  targetGraphUuid?: string
+  targetGraphTitle?: string
   targetExpressionUuid: string
   targetTitle?: string
   targetAuthor?: ExpressionAuthorSummary
@@ -68,9 +72,25 @@ export type ExpressionView = {
   evidenceCount: number
   citationCount: number
   problem?: ExpressionProblemTag
+  myTags?: string[]
   version: number
   createdAt: string
   updatedAt: string
+}
+
+export type ExpressionTagsView = {
+  expressionUuid: string
+  tags: string[]
+}
+
+export type TagSummaryView = {
+  tag: string
+  count: number
+}
+
+export type UserTagListView = {
+  items: TagSummaryView[]
+  allTags: string[]
 }
 
 /** 表达详情页完整响应：首屏展示最终正文，次级按需展开依据行动、引文、被引用与 AI 推理对话。 */
@@ -116,6 +136,30 @@ export type GenerateExpressionInput = {
   message: string
 }
 
+export type ExpressionToolTraceView = {
+  tool: string
+  label: string
+  summary: string
+}
+
+export type ExpressionGenerateStreamEvent =
+  | { type: 'status'; label: string }
+  | { type: 'tool_start'; tool: string; label: string }
+  | { type: 'tool_done'; tool: string; label: string; summary: string }
+  | { type: 'result'; result: GenerateExpressionResult }
+  | { type: 'error'; error: string }
+
+export type SuggestedCitationView = {
+  uuid: string
+  graphUuid: string
+  graphTitle?: string
+  authorUuid: string
+  authorName: string
+  title: string
+  markdown: string
+  isSelf: boolean
+}
+
 export type GenerateExpressionResult = {
   conversationUuid: string
   generationUuid: string
@@ -130,6 +174,9 @@ export type GenerateExpressionResult = {
   problemRuleSatisfied: boolean
   problemRuleFeedback?: string
   graphPromptFeedback?: string
+  toolTraces?: ExpressionToolTraceView[]
+  suggestedActions?: EvidenceActionView[]
+  suggestedCitations?: SuggestedCitationView[]
 }
 
 export type ExpressionDraftGenerationView = {
@@ -145,6 +192,8 @@ export type ExpressionDraftGenerationView = {
 
 export type ExpressionDraftCitationItemView = {
   uuid: string
+  graphUuid?: string
+  graphTitle?: string
   authorUuid: string
   authorName: string
   title: string

@@ -2,19 +2,26 @@ import type { ActionCitation, ActionNode } from '../../../entities/expression/mo
 import type { GraphCitationNetwork } from '../../../entities/expression/model/types'
 import type { UserProfile } from '../../../entities/profile/model/types'
 
-/** 将论文式表达的引文网络转换为 ActionGraph（Cytoscape）所需的节点与作者列表。 */
+/** 将论文式表达的引文网络转换为 ActionGraph（Cytoscape）所需的节点与作者列表；仅保留在本图内存在至少一条引用连线的节点。 */
 export function adaptCitationNetworkForGraph(
   network: GraphCitationNetwork | undefined,
   existingUsers: UserProfile[],
-): { actions: ActionNode[]; users: UserProfile[] } {
+): { actions: ActionNode[]; users: UserProfile[]; totalExpressionCount: number } {
   if (!network?.expressions.length) {
-    return { actions: [], users: existingUsers }
+    return { actions: [], users: existingUsers, totalExpressionCount: 0 }
   }
 
+  const exprIdSet = new Set(network.expressions.map((expr) => expr.uuid))
   const userMap = new Map<string, UserProfile>(existingUsers.map((u) => [u.uuid, u]))
   const byTarget = new Map<string, { parentUuids: string[]; citations: ActionCitation[] }>()
+  const connectedIds = new Set<string>()
 
   for (const cite of network.citations) {
+    if (!exprIdSet.has(cite.sourceExpressionUuid) || !exprIdSet.has(cite.targetExpressionUuid)) {
+      continue
+    }
+    connectedIds.add(cite.sourceExpressionUuid)
+    connectedIds.add(cite.targetExpressionUuid)
     const entry = byTarget.get(cite.targetExpressionUuid) ?? { parentUuids: [], citations: [] }
     if (!entry.parentUuids.includes(cite.sourceExpressionUuid)) {
       entry.parentUuids.push(cite.sourceExpressionUuid)
@@ -31,7 +38,13 @@ export function adaptCitationNetworkForGraph(
     byTarget.set(cite.targetExpressionUuid, entry)
   }
 
-  const ordered = [...network.expressions].sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt))
+  if (connectedIds.size === 0) {
+    return { actions: [], users: [...userMap.values()], totalExpressionCount: network.expressions.length }
+  }
+
+  const ordered = network.expressions
+    .filter((expr) => connectedIds.has(expr.uuid))
+    .sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt))
   const actions: ActionNode[] = ordered.map((expr, index) => {
     if (expr.author && !userMap.has(expr.author.uuid)) {
       userMap.set(expr.author.uuid, {
@@ -76,5 +89,5 @@ export function adaptCitationNetworkForGraph(
     }
   })
 
-  return { actions, users: [...userMap.values()] }
+  return { actions, users: [...userMap.values()], totalExpressionCount: network.expressions.length }
 }

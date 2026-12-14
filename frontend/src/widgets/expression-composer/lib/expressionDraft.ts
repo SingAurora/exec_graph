@@ -107,6 +107,8 @@ export function mergeResolvedDraftCitations(
       sourceSummary: summary,
       sourceMarkdown: live.markdown,
       sourceAuthorName: live.authorName || live.authorUuid,
+      sourceGraphUuid: live.graphUuid,
+      sourceGraphTitle: live.graphTitle,
       isSelf,
     })
   }

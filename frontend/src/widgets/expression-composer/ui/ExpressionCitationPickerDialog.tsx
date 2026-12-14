@@ -1,22 +1,30 @@
-import { Check, Search, X } from 'lucide-react'
-import { useEffect, useState } from 'react'
-import { useInfiniteQuery } from '@tanstack/react-query'
-import { readGraphExpressions } from '../../../entities/expression/api/expressions'
-import { SELF_CITATION_FIXED_OPINION } from '../../../entities/expression/model/limits'
+import { useEffect, useMemo, useState } from 'react'
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
+import {
+  expressionKeys,
+  readGraphExpressions,
+  readUserExpressionTags,
+} from '../../../entities/expression/api/expressions'
+import { EXPRESSION_MAX_CITATIONS, SELF_CITATION_FIXED_OPINION } from '../../../entities/expression/model/limits'
 import type { CitationInput, ExpressionView } from '../../../entities/expression/model/types'
-import { formatFullPublicationTime, formatPublicationTime } from '../../../shared/lib/date'
 import { getMarkdownSummary } from '../../../shared/lib/markdownSummary'
-import { Avatar } from '../../../shared/ui/Avatar'
 import { Dialog } from '../../../shared/ui/dialog/Dialog'
 import { ListSkeleton } from '../../../shared/ui/ListSkeleton'
+import { parseExpressionSearchInput } from '../../../entities/expression/lib/tag-search'
+import { ExpressionTagSearchInput } from '../../../entities/expression/ui/ExpressionTagSearchInput'
+import { CitationPickerRow } from './CitationPickerRow'
 
 export type SelectedCitationItem = CitationInput & {
   sourceTitle: string
   sourceSummary: string
   sourceMarkdown?: string
   sourceAuthorName: string
+  sourceGraphUuid?: string
+  sourceGraphTitle?: string
   isSelf: boolean
 }
+
+type SearchScope = 'graph' | 'all'
 
 type Props = {
   open: boolean
@@ -30,7 +38,7 @@ type Props = {
 
 const PAGE_SIZE = 10
 
-/** 写观点工作台「选择引用观点」弹窗：支持服务端关键词搜索本引文图他人观点、多选与分页加载。 */
+/** 写观点工作台「选择引用观点」弹窗：支持本图/跨图范围切换、`#标签` 搜索下拉与多选分页。 */
 export function ExpressionCitationPickerDialog({
   open,
   graphUuid,
@@ -40,47 +48,100 @@ export function ExpressionCitationPickerDialog({
   onOpenChange,
   onConfirm,
 }: Props) {
-  const [keyword, setKeyword] = useState('')
-  const [debouncedKeyword, setDebouncedKeyword] = useState('')
+  const [scope, setScope] = useState<SearchScope>('graph')
+  const [rawInput, setRawInput] = useState('')
+  const [activeTag, setActiveTag] = useState('')
+  const [debouncedQuery, setDebouncedQuery] = useState({ keyword: '', exactTag: '', tagPrefix: '' })
   const [draft, setDraft] = useState<SelectedCitationItem[]>(selectedCitations)
+
+  const parsed = useMemo(() => parseExpressionSearchInput(rawInput, activeTag), [rawInput, activeTag])
 
   useEffect(() => {
     if (!open) return
-    setKeyword('')
-    setDebouncedKeyword('')
+    setScope('graph')
+    setRawInput('')
+    setActiveTag('')
+    setDebouncedQuery({ keyword: '', exactTag: '', tagPrefix: '' })
     setDraft(selectedCitations)
   }, [open, selectedCitations])
 
   useEffect(() => {
     if (!open) return
-    const timer = window.setTimeout(() => setDebouncedKeyword(keyword.trim()), 250)
+    const timer = window.setTimeout(() => {
+      setDebouncedQuery({
+        keyword: parsed.keyword,
+        exactTag: parsed.exactTag,
+        tagPrefix: parsed.tagPrefix,
+      })
+    }, 220)
     return () => window.clearTimeout(timer)
-  }, [keyword, open])
+  }, [open, parsed.keyword, parsed.exactTag, parsed.tagPrefix])
 
+  const graphTagsQuery = useQuery({
+    queryKey: expressionKeys.userTags(graphUuid),
+    queryFn: ({ signal }) => readUserExpressionTags(graphUuid, signal),
+    enabled: open && Boolean(graphUuid) && Boolean(currentUserUuid),
+  })
+  const globalTagsQuery = useQuery({
+    queryKey: expressionKeys.userTags(''),
+    queryFn: ({ signal }) => readUserExpressionTags('', signal),
+    enabled: open && Boolean(currentUserUuid),
+  })
+
+  const graphUserTags = graphTagsQuery.data?.items ?? []
+  const globalUserTags = globalTagsQuery.data?.items ?? []
+  const activeScopeTags = scope === 'graph' ? graphUserTags : globalUserTags
+  const hasOtherScopeTags = scope === 'graph' && globalUserTags.length > graphUserTags.length
+
+  const activeGraphUuid = scope === 'graph' ? graphUuid : ''
   const query = useInfiniteQuery({
-    queryKey: ['expressions', 'composer-picker', graphUuid, debouncedKeyword] as const,
+    queryKey: [
+      'expressions',
+      'composer-picker',
+      scope,
+      activeGraphUuid,
+      debouncedQuery.keyword,
+      debouncedQuery.exactTag,
+      debouncedQuery.tagPrefix,
+    ] as const,
     initialPageParam: 1,
-    queryFn: ({ pageParam, signal }) => readGraphExpressions(graphUuid, {
-      keyword: debouncedKeyword || undefined,
+    queryFn: ({ pageParam, signal }) => readGraphExpressions(activeGraphUuid, {
+      keyword: debouncedQuery.keyword || undefined,
+      tag: debouncedQuery.exactTag || undefined,
+      tagPrefix: debouncedQuery.tagPrefix || undefined,
       sort: 'citations',
       page: pageParam,
       pageSize: PAGE_SIZE,
       signal,
     }),
     getNextPageParam: (lastPage) => (lastPage.hasMore ? lastPage.page + 1 : undefined),
-    enabled: open && Boolean(graphUuid),
+    enabled: open && (scope === 'all' || Boolean(graphUuid)),
   })
 
-  // 允许引用本人及他人的既有观点，仅排除当前正在编辑的观点自身。
   const items = (query.data?.pages.flatMap((page) => page.items) ?? []).filter(
     (expr) => expr.uuid !== excludeExpressionUuid,
   )
   const selectedIds = new Set(draft.map((c) => c.sourceExpressionUuid))
+  const atLimit = draft.length >= EXPRESSION_MAX_CITATIONS
+
+  const tagFilterText = debouncedQuery.exactTag || debouncedQuery.tagPrefix
+  const globalMatchesTag = Boolean(
+    scope === 'graph'
+    && tagFilterText
+    && globalUserTags.some((item) => (
+      debouncedQuery.exactTag
+        ? item.tag === debouncedQuery.exactTag
+        : item.tag.toLowerCase().includes(debouncedQuery.tagPrefix.toLowerCase())
+    )),
+  )
 
   const toggleItem = (expr: ExpressionView) => {
     setDraft((curr) => {
       if (curr.some((item) => item.sourceExpressionUuid === expr.uuid)) {
         return curr.filter((item) => item.sourceExpressionUuid !== expr.uuid)
+      }
+      if (curr.length >= EXPRESSION_MAX_CITATIONS) {
+        return curr
       }
       const existing = selectedCitations.find((item) => item.sourceExpressionUuid === expr.uuid)
       if (existing) return [...curr, existing]
@@ -96,6 +157,8 @@ export function ExpressionCitationPickerDialog({
           sourceSummary: summary,
           sourceMarkdown: expr.markdown,
           sourceAuthorName: expr.author?.name || expr.authorUuid,
+          sourceGraphUuid: expr.graphUuid,
+          sourceGraphTitle: expr.graphTitle,
           isSelf,
         },
       ]
@@ -107,33 +170,56 @@ export function ExpressionCitationPickerDialog({
       open={open}
       onOpenChange={onOpenChange}
       title="选择引用观点"
-      description="从当前引文图的观点中搜索并勾选需要引用的观点。"
+      description={`可搜索并引用本引文图或其他引文图的观点（最多 ${EXPRESSION_MAX_CITATIONS} 条），输入 # 可按私有标签筛选。`}
       className="w-[min(calc(100%-32px),640px)]"
     >
       <div className="mt-4 flex min-w-0 flex-col gap-3.5" data-citation-picker-dialog>
-        <div className="flex items-center gap-2 rounded-lg border border-line bg-paper px-3 py-2 transition-colors focus-within:border-signal">
-          <Search size={15} className="shrink-0 text-muted" />
-          <input
-            type="text"
-            value={keyword}
-            onChange={(e) => setKeyword(e.target.value)}
-            placeholder="搜索本引文图观点标题或正文…"
-            className="min-w-0 flex-1 border-0 bg-transparent text-sm text-ink outline-none"
-          />
-          {keyword && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="inline-flex rounded-lg border border-line/80 bg-soft/60 p-0.5" data-citation-scope-switch>
             <button
               type="button"
-              title="清空搜索"
-              onClick={() => {
-                setKeyword('')
-                setDebouncedKeyword('')
-              }}
-              className="grid size-5 shrink-0 cursor-pointer place-items-center rounded border-0 bg-transparent text-muted transition hover:bg-soft hover:text-ink"
+              data-scope="graph"
+              data-active={scope === 'graph' ? 'true' : 'false'}
+              onClick={() => setScope('graph')}
+              className={`cursor-pointer rounded-md border-0 px-3 py-1 text-xs font-medium transition ${scope === 'graph' ? 'bg-surface text-ink shadow-xs' : 'bg-transparent text-muted hover:text-ink'}`}
             >
-              <X size={13} />
+              本引文图
             </button>
-          )}
+            <button
+              type="button"
+              data-scope="all"
+              data-active={scope === 'all' ? 'true' : 'false'}
+              onClick={() => setScope('all')}
+              className={`cursor-pointer rounded-md border-0 px-3 py-1 text-xs font-medium transition ${scope === 'all' ? 'bg-surface text-ink shadow-xs' : 'bg-transparent text-muted hover:text-ink'}`}
+            >
+              全部引文图
+            </button>
+          </div>
+          <span className="text-[11px] text-muted">
+            {scope === 'graph' ? '仅显示当前引文图观点' : '跨图检索全站未删除引文图'}
+          </span>
         </div>
+
+        <ExpressionTagSearchInput
+          rawInput={rawInput}
+          activeTag={activeTag}
+          parsed={parsed}
+          tags={activeScopeTags}
+          hasOtherScopeTags={hasOtherScopeTags}
+          canUseTags={Boolean(currentUserUuid)}
+          onRawInputChange={setRawInput}
+          onSelectTag={(tag, remainingKeyword) => {
+            setActiveTag(tag)
+            setRawInput(remainingKeyword ?? '')
+          }}
+          onClearTag={() => setActiveTag('')}
+          onClearAll={() => {
+            setActiveTag('')
+            setRawInput('')
+            setDebouncedQuery({ keyword: '', exactTag: '', tagPrefix: '' })
+          }}
+          onSwitchToAllGraphs={scope === 'graph' ? () => setScope('all') : undefined}
+        />
 
         <div className="max-h-[min(50vh,380px)] min-h-[200px] overflow-x-hidden overflow-y-auto overscroll-contain pr-1 thin-scroll">
           {query.isPending ? (
@@ -143,65 +229,52 @@ export function ExpressionCitationPickerDialog({
           ) : query.isError ? (
             <div className="grid min-h-[180px] place-items-center text-center">
               <div className="grid justify-items-center gap-2">
-                <p className="text-xs text-coral">加载引文图观点失败，请稍后重试</p>
+                <p className="text-xs text-coral">加载观点列表失败，请稍后重试</p>
                 <button type="button" onClick={() => void query.refetch()} className="quiet-button text-xs">
                   重试
                 </button>
               </div>
             </div>
           ) : items.length === 0 ? (
-            <div className="grid min-h-[180px] place-items-center text-center text-xs text-muted">
-              {debouncedKeyword ? `未找到与「${debouncedKeyword}」相关的观点` : '当前引文图暂无可供引用的观点'}
+            <div className="grid min-h-[180px] place-items-center text-center">
+              <div className="grid justify-items-center gap-2.5 text-xs text-muted">
+                <p>
+                  {debouncedQuery.exactTag
+                    ? `${scope === 'graph' ? '本引文图' : '全部引文图'}中标签「#${debouncedQuery.exactTag}」下暂无匹配观点`
+                    : debouncedQuery.tagPrefix
+                      ? `${scope === 'graph' ? '本引文图' : '全部引文图'}中未找到标签包含「#${debouncedQuery.tagPrefix}」的观点`
+                      : debouncedQuery.keyword
+                        ? `未找到与「${debouncedQuery.keyword}」相关的观点`
+                        : scope === 'graph'
+                          ? '当前引文图暂无可供引用的观点'
+                          : '暂无可供引用的观点'}
+                </p>
+                {globalMatchesTag && (
+                  <button
+                    type="button"
+                    data-switch-all-graphs
+                    onClick={() => setScope('all')}
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-signal/35 bg-signal-soft/60 px-2.5 py-1 text-xs font-medium text-signal transition hover:bg-signal-soft"
+                  >
+                    其他引文图有该标签的观点，切换到「全部引文图」
+                  </button>
+                )}
+              </div>
             </div>
           ) : (
             <div className="flex min-w-0 flex-col gap-2">
               {items.map((expr) => {
                 const checked = selectedIds.has(expr.uuid)
-                const isSelf = expr.authorUuid === currentUserUuid
-                const authorName = expr.author?.name?.trim() || expr.authorUuid
-                const summary = getMarkdownSummary(expr.markdown)
                 return (
-                  <button
+                  <CitationPickerRow
                     key={expr.uuid}
-                    type="button"
-                    data-checked={checked}
-                    onClick={() => toggleItem(expr)}
-                    className={`flex w-full min-w-0 cursor-pointer items-start gap-3 overflow-hidden rounded-xl border px-3.5 py-2.5 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal ${checked ? 'border-signal/50 bg-signal-soft/45' : 'border-line/80 bg-paper hover:border-signal/30'}`}
-                  >
-                    <span className={`mt-0.5 grid size-4 shrink-0 place-items-center rounded border transition-colors ${checked ? 'border-signal bg-signal text-white' : 'border-line bg-surface'}`}>
-                      {checked && <Check size={11} strokeWidth={2.6} />}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex min-w-0 items-center justify-between gap-2">
-                        <div className="flex min-w-0 items-center gap-1.5">
-                          <Avatar
-                            profile={{ name: authorName, avatar: expr.author?.avatar ?? '' }}
-                            size="tiny"
-                            shape="circle"
-                          />
-                          <span className="min-w-0 truncate text-xs font-medium text-copy">
-                            {authorName}
-                          </span>
-                          {isSelf && (
-                            <span className="shrink-0 rounded bg-soft px-1.5 py-0.5 text-[10px] font-medium text-signal">本人</span>
-                          )}
-                        </div>
-                        <time
-                          className="shrink-0 text-[11px] tabular-nums text-muted"
-                          dateTime={expr.createdAt}
-                          title={formatFullPublicationTime(expr.createdAt)}
-                        >
-                          {formatPublicationTime(expr.createdAt)}
-                        </time>
-                      </div>
-                      <p className="mt-1.5 truncate text-sm font-medium leading-5 text-ink">
-                        {expr.title || summary.slice(0, 32) || '观点'}
-                      </p>
-                      {summary && (
-                        <p className="mt-1 line-clamp-2 break-words text-xs leading-5 text-muted">{summary}</p>
-                      )}
-                    </div>
-                  </button>
+                    expression={expr}
+                    checked={checked}
+                    disabled={!checked && atLimit}
+                    isSelf={expr.authorUuid === currentUserUuid}
+                    isCrossGraph={Boolean(expr.graphUuid && expr.graphUuid !== graphUuid)}
+                    onToggle={toggleItem}
+                  />
                 )
               })}
 
@@ -220,7 +293,9 @@ export function ExpressionCitationPickerDialog({
         </div>
 
         <div className="flex items-center justify-between gap-3 border-t border-line pt-3.5">
-          <span className="text-xs tabular-nums text-muted">已选 {draft.length} 条观点</span>
+          <span className="text-xs tabular-nums text-muted">
+            已选 {draft.length} / {EXPRESSION_MAX_CITATIONS} 条观点
+          </span>
           <div className="flex items-center gap-2">
             <button type="button" onClick={() => onOpenChange(false)} className="quiet-button text-xs">
               取消

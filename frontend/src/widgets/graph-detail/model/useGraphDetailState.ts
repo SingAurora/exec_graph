@@ -1,12 +1,14 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { getActionParentUuids } from '../../../entities/expression/lib/graph'
+import { parseExpressionSearchInput } from '../../../entities/expression/lib/tag-search'
 import type { ActionDocumentMode } from '../../../entities/expression/model/node-types'
 import type { ExpressionSort } from '../../../entities/expression/ui/ExpressionSortFilter'
 import {
   expressionKeys,
   readGraphCitationNetwork,
   readGraphExpressions,
+  readUserExpressionTags,
 } from '../../../entities/expression/api/expressions'
 import type { Graph } from '../../../entities/graph/model/types'
 import { problemKeys, readProblem, readProblemAnswers } from '../../../entities/problem/api/problems'
@@ -29,12 +31,13 @@ export type GraphExternalFocus = { requestId: string } & (
 type UseGraphDetailStateOptions = {
   graph: Graph
   active: boolean
+  isAuthenticated: boolean
   externalFocus?: GraphExternalFocus
   users: UserProfile[]
 }
 
 /** 图详情页的数据查询、左图高亮计算、右侧 Tab 滚动记忆与原地详情/深链接同步。 */
-export function useGraphDetailState({ graph, active, externalFocus, users }: UseGraphDetailStateOptions) {
+export function useGraphDetailState({ graph, active, isAuthenticated, externalFocus, users }: UseGraphDetailStateOptions) {
   const handledExternalFocus = useRef<string | undefined>(undefined)
   const exprEndRef = useRef<HTMLParagraphElement>(null)
   const rightScrollRef = useRef<HTMLDivElement>(null)
@@ -57,15 +60,37 @@ export function useGraphDetailState({ graph, active, externalFocus, users }: Use
   const [graphExpanded, setGraphExpanded] = useState(false)
   const [focusRequest, setFocusRequest] = useState(0)
   const [tabSearch, setTabSearch] = useState(createGraphTabSearchState)
+  const [activeExprTag, setActiveExprTag] = useState('')
+  const [submittedExprFilter, setSubmittedExprFilter] = useState({ keyword: '', exactTag: '', tagPrefix: '' })
   const [expressionSort, setExpressionSort] = useState<ExpressionSort>('citations')
   const [problemSort, setProblemSort] = useState<ProblemFeedSort>('answers')
   const [hoveredListExprUuid, setHoveredListExprUuid] = useState<string | null>(null)
   const [hoveredProblemNodeUuid, setHoveredProblemNodeUuid] = useState<string | null>(null)
 
+  const parsedExprSearch = useMemo(
+    () => parseExpressionSearchInput(tabSearch.drafts.expressions, activeExprTag),
+    [tabSearch.drafts.expressions, activeExprTag],
+  )
+
+  const graphUserTagsQuery = useQuery({
+    queryKey: expressionKeys.userTags(graph.uuid),
+    queryFn: ({ signal }) => readUserExpressionTags(graph.uuid, signal),
+    enabled: active && isAuthenticated && activeTab === 'expressions' && Boolean(graph.uuid),
+    ...firstLevelPageCache,
+  })
+
   const expressionsQuery = useInfiniteQuery({
-    queryKey: expressionKeys.graphList(graph.uuid, tabSearch.submitted.expressions, expressionSort),
+    queryKey: expressionKeys.graphList(
+      graph.uuid,
+      submittedExprFilter.keyword,
+      expressionSort,
+      submittedExprFilter.exactTag,
+      submittedExprFilter.tagPrefix,
+    ),
     queryFn: ({ pageParam, signal }) => readGraphExpressions(graph.uuid, {
-      keyword: tabSearch.submitted.expressions,
+      keyword: submittedExprFilter.keyword || undefined,
+      tag: submittedExprFilter.exactTag || undefined,
+      tagPrefix: submittedExprFilter.tagPrefix || undefined,
       sort: expressionSort,
       page: pageParam,
       pageSize: 20,
@@ -150,12 +175,19 @@ export function useGraphDetailState({ graph, active, externalFocus, users }: Use
   }, [readingProblemOnly, readingProblemUuid, activeProblemQuery.data, activeProblemAnswersQuery.data?.items])
 
   const expressionTotal = expressionsQuery.data?.pages[0]?.total ?? graph.expressionCount ?? expressionItems.length
+  const networkExpressionCount = networkGraph.totalExpressionCount || expressionTotal
+  const readingExprIsolatedInGraph = Boolean(
+    readingExprUuid
+    && networkGraph.actions.length > 0
+    && !networkGraph.actions.some((node) => node.uuid === readingExprUuid),
+  )
   const participantUuids = useMemo(() => {
     const ids = new Set<string>(graph.participantUuids ?? [])
     for (const item of expressionItems) ids.add(item.authorUuid)
+    for (const item of networkQuery.data?.expressions ?? []) ids.add(item.authorUuid)
     for (const item of networkGraph.actions) ids.add(item.authorUuid)
     return [...ids]
-  }, [graph.participantUuids, expressionItems, networkGraph.actions])
+  }, [graph.participantUuids, expressionItems, networkQuery.data?.expressions, networkGraph.actions])
 
   const switchTab = (nextTab: GraphTab) => {
     if (nextTab === activeTab) return
@@ -241,6 +273,38 @@ export function useGraphDetailState({ graph, active, externalFocus, users }: Use
     })
   }
 
+  const submitExprSearch = () => {
+    const next = parseExpressionSearchInput(tabSearch.drafts.expressions, activeExprTag)
+    setSubmittedExprFilter({
+      keyword: next.keyword,
+      exactTag: isAuthenticated ? next.exactTag : '',
+      tagPrefix: isAuthenticated ? next.tagPrefix : '',
+    })
+  }
+
+  const selectExprTag = (tag: string, remainingKeyword?: string) => {
+    if (!isAuthenticated) return
+    const nextKeyword = (remainingKeyword ?? (parsedExprSearch.mode === 'tag-typing' ? parsedExprSearch.keyword : tabSearch.drafts.expressions)).trim()
+    setActiveExprTag(tag)
+    setTabSearch((curr) => ({ ...curr, drafts: { ...curr.drafts, expressions: nextKeyword } }))
+    setSubmittedExprFilter({ keyword: nextKeyword, exactTag: tag, tagPrefix: '' })
+  }
+
+  const clearExprTag = () => {
+    setActiveExprTag('')
+    const nextKeyword = tabSearch.drafts.expressions.trim()
+    setSubmittedExprFilter({ keyword: nextKeyword, exactTag: '', tagPrefix: '' })
+  }
+
+  const clearExprSearch = () => {
+    setActiveExprTag('')
+    setTabSearch((curr) => ({
+      drafts: { ...curr.drafts, expressions: '' },
+      submitted: { ...curr.submitted, expressions: '' },
+    }))
+    setSubmittedExprFilter({ keyword: '', exactTag: '', tagPrefix: '' })
+  }
+
   const closeDetailToList = () => {
     setReadingExprUuid(null)
     setReadingProblemUuid(null)
@@ -263,6 +327,14 @@ export function useGraphDetailState({ graph, active, externalFocus, users }: Use
     focusRequest,
     tabSearch,
     setTabSearch,
+    activeExprTag,
+    parsedExprSearch,
+    submittedExprFilter,
+    graphUserTags: graphUserTagsQuery.data?.items ?? [],
+    submitExprSearch,
+    selectExprTag,
+    clearExprTag,
+    clearExprSearch,
     expressionSort,
     setExpressionSort,
     problemSort,
@@ -275,6 +347,8 @@ export function useGraphDetailState({ graph, active, externalFocus, users }: Use
     networkQuery,
     expressionItems,
     expressionTotal,
+    networkExpressionCount,
+    readingExprIsolatedInGraph,
     hasMoreExpressions: Boolean(hasMoreExpressions),
     networkGraph,
     highlightedPath,

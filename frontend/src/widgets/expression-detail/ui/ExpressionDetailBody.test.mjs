@@ -122,8 +122,22 @@ describe('ExpressionDetailBody tabs, trace panel, and left-right AI chat bubbles
     const html = renderDetail(baseDetail, { currentUserUuid: 'other-user' })
     expect(html).toContain('title="复制 Markdown"')
     expect(html).toContain('data-expression-copy-markdown')
+    expect(html).toContain('data-expression-tag-trigger')
     expect(html).not.toContain('title="编辑观点"')
     expect(html).not.toContain('title="删除观点"')
+  })
+
+  test('renders private tags for signed-in viewer and hides private tag trigger for guests', () => {
+    const signedInHtml = renderDetail({ ...baseDetail, myTags: ['火候', '待反驳'] }, { currentUserUuid: 'user-1' })
+    expect(signedInHtml).toContain('data-expression-tag-trigger')
+    expect(signedInHtml).toContain('data-tag-count="2"')
+    expect(signedInHtml).toContain('data-expression-my-tags')
+    expect(signedInHtml).toContain('#火候')
+    expect(signedInHtml).toContain('#待反驳')
+
+    const guestHtml = renderDetail({ ...baseDetail, myTags: ['火候'] }, { currentUserUuid: '' })
+    expect(guestHtml).not.toContain('data-expression-tag-trigger')
+    expect(guestHtml).not.toContain('data-expression-my-tags')
   })
 
   test('omits tab bar when both trace data and AI conversation are empty', () => {
@@ -185,14 +199,15 @@ describe('ExpressionDetailBody tabs, trace panel, and left-right AI chat bubbles
         uuid: 'prob-define',
         kind: 'define',
         title: '如何把番茄面汤底熬浓不糊锅？',
-        reviewSummary: '补齐中小火 6 分钟出沙与厚底不粘锅防糊核心变量，稳定性优于前版。',
+        reviewSummary: '补齐中小火 6 分钟出沙与厚底不粘锅防糊核心变量，符合问题规则要求。',
         reviewReasoningMarkdown: '对比前版补充了防糊锅关键约束。',
         reviewModel: 'deepseek-flash',
       },
     })
-    expect(defineHtml).toContain('评优依据')
-    expect(defineHtml).toContain('补齐中小火 6 分钟出沙与厚底不粘锅防糊核心变量，稳定性优于前版。')
-    expect(defineHtml).toContain('data-expression-problem-review-toggle')
+    expect(defineHtml).toContain('规则核验')
+    expect(defineHtml).not.toContain('评优依据')
+    expect(defineHtml).toContain('补齐中小火 6 分钟出沙与厚底不粘锅防糊核心变量，符合问题规则要求。')
+    expect(defineHtml).not.toContain('data-expression-problem-review-toggle')
   })
 
   test('ExpressionConversationPanel renders author messages as right bubbles and AI replies full-width without bubbles', () => {

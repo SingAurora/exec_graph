@@ -146,6 +146,15 @@ export function ExpressionComposer({
               problemRuleStatus={state.problemRuleStatus}
               graphPromptFeedback={state.graphPromptFeedback}
               messages={state.messages}
+              assistantExtras={{
+                graphUuid: graph.uuid,
+                byMessageId: state.messageExtras,
+                liveProgress: state.liveProgress,
+                selectedActionIds: new Set(state.selectedActions.map((a) => a.uuid)),
+                selectedCitationIds: new Set(state.selectedCitations.map((c) => c.sourceExpressionUuid)),
+                onAdoptAction: state.adoptSuggestedAction,
+                onAdoptCitation: state.adoptSuggestedCitation,
+              }}
               pendingUserMessage={state.pendingUserMessage}
               draftModel={state.draftModel}
               draftTitle={state.draftTitle}
@@ -167,6 +176,7 @@ export function ExpressionComposer({
 
           <TabsContent value="relations" keepMounted className="min-h-0 flex-1">
             <ExpressionComposerRelationsTab
+              graphUuid={graph.uuid}
               selectedProblem={state.selectedProblem}
               selectedActions={state.selectedActions}
               selectedCitations={state.selectedCitations}

@@ -81,7 +81,7 @@ describe('GraphDetail split layout (fixed left graph + scrollable right tabs)', 
     const exprTabPos = html.indexOf('role="tab"')
     const settingsPos = html.indexOf('设置')
     const writeExprPos = html.indexOf('写观点')
-    const searchPos = html.indexOf('placeholder="搜索观点标题或正文"')
+    const searchPos = html.indexOf('data-citation-search-box')
     const sortSelectPos = html.indexOf('title="观点排序"')
 
     expect(exprTabPos).toBeGreaterThan(-1)
@@ -89,6 +89,7 @@ describe('GraphDetail split layout (fixed left graph + scrollable right tabs)', 
     expect(writeExprPos).toBeGreaterThan(settingsPos)
     expect(searchPos).toBeGreaterThan(writeExprPos)
     expect(sortSelectPos).toBeGreaterThan(searchPos)
+    expect(html).toContain('data-tag-dropdown-toggle')
     // 观点 Tab 仅显示「写观点」，不将「发起问题」同时挤在右侧顶栏
     expect(html).not.toContain('title="在这张引文图下发起新问题"')
     expect(html).toContain('最多引用')
@@ -132,6 +133,17 @@ describe('GraphDetail split layout (fixed left graph + scrollable right tabs)', 
           version: 1,
         },
         {
+          uuid: 'node-unrelated-root',
+          graphUuid: 'graph-1',
+          authorUuid: 'user-1',
+          author: { uuid: 'user-1', name: '乔', avatar: '' },
+          title: '无关配菜的初始记录',
+          markdown: '尝试煎配菜。',
+          citationCount: 1,
+          createdAt: '2026-12-01T09:15:00+08:00',
+          version: 1,
+        },
+        {
           uuid: 'node-unrelated',
           graphUuid: 'graph-1',
           authorUuid: 'user-1',
@@ -140,6 +152,17 @@ describe('GraphDetail split layout (fixed left graph + scrollable right tabs)', 
           markdown: '煎了根火腿肠。',
           citationCount: 0,
           createdAt: '2026-12-01T09:20:00+08:00',
+          version: 1,
+        },
+        {
+          uuid: 'node-isolated',
+          graphUuid: 'graph-1',
+          authorUuid: 'user-1',
+          author: { uuid: 'user-1', name: '乔', avatar: '' },
+          title: '没有本图引用的孤立观点',
+          markdown: '仅在右侧列表展示。',
+          citationCount: 0,
+          createdAt: '2026-12-01T09:25:00+08:00',
           version: 1,
         },
       ],
@@ -153,6 +176,16 @@ describe('GraphDetail split layout (fixed left graph + scrollable right tabs)', 
           sourceTitle: '先炒蛋再下番茄',
           sourceMarkdownExcerpt: '先炒蛋再下番茄出汁。',
           createdAt: '2026-12-01T09:10:00+08:00',
+        },
+        {
+          uuid: 'cite-unrelated',
+          sourceExpressionUuid: 'node-unrelated-root',
+          targetExpressionUuid: 'node-unrelated',
+          stance: 'adopt',
+          opinion: '配菜分支补充',
+          sourceTitle: '无关配菜的初始记录',
+          sourceMarkdownExcerpt: '尝试煎配菜。',
+          createdAt: '2026-12-01T09:20:00+08:00',
         },
       ],
     })
@@ -266,6 +299,61 @@ describe('GraphDetail split layout (fixed left graph + scrollable right tabs)', 
     expect(html).toContain('title="定位当前最佳回答"')
     expect(html).toMatch(/data-action-id="node-2"[^>]*data-highlight-tip="true"[^>]*data-selected="true"/)
     expect(html).toMatch(/data-action-id="node-unrelated"[^>]*data-outside="true"/)
+    // 无本图引用连线的孤立观点不会出现在关系图画布中
+    expect(html).not.toContain('data-action-id="node-isolated"')
+  })
+
+  test('replaces graph canvas with informative empty state when expressions exist without in-graph citation links', () => {
+    const client = new QueryClient()
+    client.setQueryData(expressionKeys.graphNetwork(graph.uuid), {
+      graphUuid: graph.uuid,
+      expressions: [
+        {
+          uuid: 'node-only',
+          graphUuid: graph.uuid,
+          authorUuid: 'user-1',
+          author: { uuid: 'user-1', name: '乔', avatar: '' },
+          title: '首条观点',
+          markdown: '尚未与他人互相引用。',
+          citationCount: 0,
+          createdAt: '2026-12-01T08:30:00+08:00',
+          version: 1,
+        },
+      ],
+      citations: [],
+    })
+    const html = renderToStaticMarkup(createElement(
+      QueryClientProvider,
+      { client },
+      createElement(
+        ToastProvider,
+        null,
+        createElement(
+          TooltipProvider,
+          null,
+          createElement(GraphDetail, {
+            graph,
+            active: true,
+            currentUserUuid: 'user-1',
+            users,
+            actions: [],
+            following: false,
+            onCreateAction() {},
+            onContinueAction() {},
+            onOpenActionArchive() {},
+            onUpdateGraph() {},
+            onEditExpression() {},
+            onDeleteNode: async () => {},
+            onDeleteGraph: async () => true,
+            onSetGraphFollow: () => true,
+          }),
+        ),
+      ),
+    ))
+
+    expect(html).toContain('暂无本图内的节点关系')
+    expect(html).toContain('当前已有 1 条观点展示在右侧列表')
+    expect(html).not.toContain('data-action-id="node-only"')
   })
 
   test('expression detail highlights current node plus 1-hop directly cited and citing nodes, dimming 2-hop ancestors and downstream', () => {

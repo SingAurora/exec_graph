@@ -4,7 +4,7 @@ import type { DraftScope } from '../../../entities/draft/api/drafts'
 import {
   createExpression,
   expressionKeys,
-  generateExpression,
+  generateExpressionStream,
   readExpressionDetail,
   updateExpression,
 } from '../../../entities/expression/api/expressions'
@@ -14,11 +14,18 @@ import {
 } from '../../../entities/expression/model/limits'
 import type {
   EvidenceActionView,
-  ExpressionCitationView,
   ExpressionMessageView,
   ExpressionView,
+  SuggestedCitationView,
 } from '../../../entities/expression/model/types'
 import { useToast } from '../../../shared/ui/toast/useToast'
+import {
+  appendAdoptedAction,
+  appendAdoptedCitation,
+  applyGenerateStreamEvent,
+  mergeAIGeneratedCitations,
+  toSelectedCitation,
+} from '../lib/composer-helpers'
 import {
   EXPRESSION_DRAFT_SCHEMA_VERSION,
   hasExpressionDraftContent,
@@ -29,24 +36,14 @@ import {
   buildRelationsSnapshotKey,
   getExpressionPublishBlockers,
 } from '../lib/publishReadiness'
+import type {
+  ComposerLiveProgress,
+  ComposerMessageExtra,
+} from '../ui/ComposerAssistantEnhancements'
 import type { SelectedCitationItem } from '../ui/ExpressionCitationPickerDialog'
 import type { ProblemRuleStatus } from '../ui/ExpressionComposerChatTab'
 import type { SelectedProblemItem } from '../ui/ExpressionProblemPickerDialog'
 import { useExpressionCloudDraft } from './useExpressionCloudDraft'
-
-function toSelectedCitation(c: ExpressionCitationView, currentUserUuid: string): SelectedCitationItem {
-  const isSelf = Boolean(currentUserUuid && c.sourceAuthor?.uuid === currentUserUuid)
-  return {
-    sourceExpressionUuid: c.sourceExpressionUuid,
-    stance: isSelf ? 'adopt' : c.stance,
-    opinion: isSelf ? SELF_CITATION_FIXED_OPINION : c.opinion,
-    sourceTitle: c.sourceTitle || '观点',
-    sourceSummary: c.sourceMarkdownExcerpt ?? '',
-    sourceMarkdown: c.sourceMarkdownExcerpt ?? '',
-    sourceAuthorName: c.sourceAuthor?.name ?? '',
-    isSelf,
-  }
-}
 
 type UseExpressionComposerStateOptions = {
   graphUuid: string
@@ -92,6 +89,8 @@ export function useExpressionComposerState({
   const [problemRuleFeedback, setProblemRuleFeedback] = useState('')
   const [graphPromptFeedback, setGraphPromptFeedback] = useState('')
   const [messages, setMessages] = useState<ExpressionMessageView[]>(() => revising?.messages ?? [])
+  const [messageExtras, setMessageExtras] = useState<Record<string, ComposerMessageExtra>>({})
+  const [liveProgress, setLiveProgress] = useState<ComposerLiveProgress | null>(null)
   const [draftTitle, setDraftTitle] = useState(() => revising?.title ?? '')
   const [draftMarkdown, setDraftMarkdown] = useState(() => revising?.markdown ?? '')
   const [draftModel, setDraftModel] = useState(() => revising?.model ?? '')
@@ -199,6 +198,7 @@ export function useExpressionComposerState({
     setProblemRuleFeedback('')
     setGraphPromptFeedback('')
     setMessages(revising?.messages ?? [])
+    setMessageExtras({})
     setDraftTitle(revising?.title ?? '')
     setDraftMarkdown(revising?.markdown ?? '')
     setDraftModel(revising?.model ?? '')
@@ -246,7 +246,7 @@ export function useExpressionComposerState({
   })
 
   const generateMutation = useMutation({
-    mutationFn: ({ message }: { message: string; relationsKey: string }) => generateExpression({
+    mutationFn: ({ message }: { message: string; relationsKey: string }) => generateExpressionStream({
       graphUuid,
       expressionUuid: revising?.uuid,
       conversationUuid,
@@ -254,8 +254,11 @@ export function useExpressionComposerState({
       citations: selectedCitations.map(({ sourceExpressionUuid, stance, opinion }) => ({ sourceExpressionUuid, stance, opinion })),
       problemUuid: selectedProblem?.uuid,
       message,
+    }, (event) => {
+      setLiveProgress((curr) => applyGenerateStreamEvent(curr, event))
     }),
     onSuccess: (res, variables) => {
+      setLiveProgress(null)
       setPendingUserMessage('')
       setConversationUuid(res.conversationUuid)
       if (res.markdown.trim()) {
@@ -268,19 +271,25 @@ export function useExpressionComposerState({
         setDraftTitle(res.title)
         setDraftMarkdown(res.markdown)
       }
-      const aiCiteMap = new Map((res.citations ?? []).map((c) => [c.sourceExpressionUuid, c]))
-      setSelectedCitations((curr) => curr.map((item) => {
-        if (item.isSelf) return { ...item, stance: 'adopt', opinion: SELF_CITATION_FIXED_OPINION }
-        const filled = aiCiteMap.get(item.sourceExpressionUuid)
-        if (!filled) return item
-        return { ...item, stance: filled.stance ?? item.stance, opinion: filled.opinion ?? item.opinion }
-      }))
-      setMessages(res.messages ?? [])
+      setSelectedCitations((curr) => mergeAIGeneratedCitations(curr, res.citations ?? []))
+      const nextMessages = res.messages ?? []
+      setMessages(nextMessages)
+      const latestAIMsg = [...nextMessages].reverse().find((m) => m.speaker === 'ai')
+      const toolTraces = res.toolTraces ?? []
+      const suggestedActions = res.suggestedActions ?? []
+      const suggestedCitations = res.suggestedCitations ?? []
+      if (latestAIMsg && (toolTraces.length > 0 || suggestedActions.length > 0 || suggestedCitations.length > 0)) {
+        setMessageExtras((curr) => ({
+          ...curr,
+          [latestAIMsg.uuid]: { toolTraces, suggestedActions, suggestedCitations },
+        }))
+      }
       setDraftModel(res.model)
       setErrorText('')
     },
     onError: (err, variables) => {
       const msg = err instanceof Error ? err.message : '固定 AI 推理失败，请重试'
+      setLiveProgress(null)
       setPendingUserMessage('')
       setChatInput((curr) => (curr.trim() ? curr : variables.message))
       setErrorText(msg)
@@ -340,6 +349,30 @@ export function useExpressionComposerState({
     generateMutation.mutate({ message: trimmedChat, relationsKey: currentRelationsKey })
   }
 
+  const adoptSuggestedAction = (action: EvidenceActionView) => {
+    let added = false
+    setSelectedActions((curr) => {
+      const res = appendAdoptedAction(curr, action)
+      added = res.added
+      return res.next
+    })
+    if (added) {
+      showToast({ message: `已加入行动依据「${action.title || '个人行动记录'}」` })
+    }
+  }
+
+  const adoptSuggestedCitation = (cite: SuggestedCitationView) => {
+    let added = false
+    setSelectedCitations((curr) => {
+      const res = appendAdoptedCitation(curr, cite)
+      added = res.added
+      return res.next
+    })
+    if (added) {
+      showToast({ message: `已加入引用观点「${cite.title || '观点'}」` })
+    }
+  }
+
   return {
     revising,
     revisingLoading: Boolean(expressionUuid && revisingQuery.isLoading),
@@ -347,15 +380,19 @@ export function useExpressionComposerState({
     setSelectedProblem,
     selectedActions,
     setSelectedActions,
+    adoptSuggestedAction,
     removeAction: (uuid: string) => setSelectedActions((curr) => curr.filter((a) => a.uuid !== uuid)),
     selectedCitations,
     setSelectedCitations,
+    adoptSuggestedCitation,
     removeCitation: (sourceUuid: string) => setSelectedCitations((curr) => curr.filter((c) => c.sourceExpressionUuid !== sourceUuid)),
     generationUuid,
     problemRuleStatus,
     problemRuleFeedback,
     graphPromptFeedback,
     messages,
+    messageExtras,
+    liveProgress,
     draftTitle,
     draftMarkdown,
     draftModel,

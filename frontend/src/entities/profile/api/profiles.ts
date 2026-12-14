@@ -134,6 +134,34 @@ export type DiscoveryUserPage = {
 
 export const discoveryUserKeys = {
   list: (keyword = '', sort: DiscoveryUserSort = 'citations') => ['feed', 'users', keyword.trim(), sort] as const,
+  graph: (limit = 30) => ['feed', 'user-graph', limit] as const,
+}
+
+/** 发现页全站用户图谱中的单个公开作者节点。 */
+export type FeedUserGraphNode = {
+  uuid: string
+  name: string
+  avatar: string
+  bio?: string
+  citationCount: number
+  expressionCount: number
+  topExpressionTitle?: string
+  topExpressionGraphTitle?: string
+}
+
+/** 发现页全站用户图谱中两位作者之间的跨图引用互动边。 */
+export type FeedUserGraphEdge = {
+  fromUserUuid: string
+  toUserUuid: string
+  interactionCount: number
+}
+
+/** 发现页全站用户引用图谱响应。 */
+export type FeedUserGraph = {
+  totalUsers: number
+  totalCitations: number
+  nodes: FeedUserGraphNode[]
+  edges: FeedUserGraphEdge[]
 }
 
 /** 读取发现页高被引用户目录，支持昵称或简介搜索及被引用数／最近活跃／最新加入排序。 */
@@ -145,4 +173,9 @@ export function readDiscoveryUsers(
   const keyword = options?.keyword?.trim()
   if (keyword) query.keyword = keyword
   return getAPI<DiscoveryUserPage>('/api/commands/feed/user/getList', query, { signal: options?.signal })
+}
+
+/** 读取发现页全站用户引用星图（按被他人引用次数排序，并包含作者间跨图互引连线）。 */
+export function readFeedUserGraph(limit = 30, signal?: AbortSignal): Promise<FeedUserGraph> {
+  return getAPI<FeedUserGraph>('/api/commands/feed/user-graph/getInfo', { limit }, { signal })
 }

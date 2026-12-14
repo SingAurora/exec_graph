@@ -38,7 +38,7 @@ export type ProblemAnswerCardProps = {
   onHoverNode?: (nodeUuid: string | null) => void
 }
 
-/** 单条问题回答卡片：正文为主，左竖线呈现引用演进脉络，底部以轻量注脚保留 AI 评优依据或规则核验理由。 */
+/** 单条问题回答卡片：正文为主，左竖线呈现引用演进脉络，底部以轻量注脚保留 AI 规则核验依据。 */
 export function ProblemAnswerCard({
   answer,
   problemKind,
@@ -53,10 +53,10 @@ export function ProblemAnswerCard({
   const isDiscuss = normalizeProblemKind(problemKind) === 'discuss'
   const summaryText = answer.reviewSummary.trim()
   const reasoningText = answer.reviewReasoningMarkdown.trim()
-  // 交流型问题只展示简洁的符合理由，不展开冗长核验过程；定义型问题仅在推理链比摘要更详尽时提供展开。
+  // 交流型问题只展示简洁的符合理由，不展开冗长核验过程；定义型问题仅在核验说明比摘要更详尽时提供展开。
   const hasDistinctReasoning = !isDiscuss && Boolean(reasoningText && reasoningText !== summaryText)
   const showReviewFootnote = Boolean(summaryText || (!isDiscuss && reasoningText))
-  const reviewLabel = isDiscuss ? '规则核验' : '评优依据'
+  const reviewLabel = '规则核验'
 
   return (
     <article
@@ -167,7 +167,7 @@ export function ProblemAnswerCard({
             <div className="mt-2.5 rounded-lg bg-paper/80 px-3.5 py-2.5 text-xs" data-answer-review-detail>
               <div className="mb-2 flex items-center justify-between text-[11px] text-muted">
                 <span>模型：{answer.reviewModel || '平台评审模型'}</span>
-                <span>{isDiscuss ? '核验过程' : '评审推理链'}</span>
+                <span>核验详情</span>
               </div>
               <MarkdownContent markdown={reasoningText} showImageCaptions={false} />
             </div>

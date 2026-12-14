@@ -106,6 +106,7 @@ describe('GraphSettingsPanel & DeleteGraph rendering', () => {
     }))
 
     expect(html).toContain('仅创建者可修改引文图基本信息')
+    expect(html).toContain('更多管理功能还在开发中')
     expect(html).not.toContain('引文图提示词当前只读')
     expect(html).not.toContain('>基本信息<')
     expect(html).not.toContain('id="graph-title"')

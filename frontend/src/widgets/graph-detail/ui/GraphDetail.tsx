@@ -1,7 +1,8 @@
-import { Lightbulb, Maximize2, Minimize2, PenLine, Plus, Settings2, Target, X } from 'lucide-react'
+import { Lightbulb, PenLine, Plus, Settings2, Target, X } from 'lucide-react'
 import { useRef, useState } from 'react'
 import type { ActionNode } from '../../../entities/expression/model/node-types'
 import { ExpressionSortFilter } from '../../../entities/expression/ui/ExpressionSortFilter'
+import { ExpressionTagSearchInput } from '../../../entities/expression/ui/ExpressionTagSearchInput'
 import type { Graph } from '../../../entities/graph/model/types'
 import { GraphHeader } from '../../../entities/graph/ui/GraphHeader'
 import { ProblemSortFilter } from '../../../entities/problem/ui/ProblemSortFilter'
@@ -10,12 +11,9 @@ import { useAppearanceStore } from '../../../features/appearance/model/appearanc
 import { FollowButton } from '../../../features/follow/ui/FollowButton'
 import { DeleteGraph } from '../../../features/graph/ui/DeleteGraph'
 import { GraphSettingsPanel } from '../../../features/graph/ui/GraphSettingsPanel'
-import { EmptyState } from '../../../shared/ui/empty-state/EmptyState'
-import { ListSkeleton } from '../../../shared/ui/ListSkeleton'
 import { SearchInput } from '../../../shared/ui/SearchInput'
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from '../../../shared/ui/tabs/Tabs'
 import { Tooltip } from '../../../shared/ui/tooltip/Tooltip'
-import { ActionGraph } from '../../action-graph/ui/ActionGraph'
 import { ExpressionDetailBody } from '../../expression-detail/ui/ExpressionDetailBody'
 import { ProblemDetail } from '../../problem-detail/ui/ProblemDetail'
 import { ProblemListTab } from '../../problem-list/ui/ProblemListTab'
@@ -26,6 +24,7 @@ import {
 } from '../lib/tab-search'
 import { useGraphDetailState, type GraphExternalFocus, type GraphTab } from '../model/useGraphDetailState'
 import { GraphExpressionsPane } from './GraphExpressionsPane'
+import { GraphNetworkPane } from './GraphNetworkPane'
 
 /** 图详情接收业务数据及应用层回调；界面不直接组装底层基础设施。 */
 export type GraphDetailProps = {
@@ -70,7 +69,8 @@ export function GraphDetail({
   const createProblemButtonRef = useRef<HTMLButtonElement>(null)
   const [createProblemOpen, setCreateProblemOpen] = useState(false)
   const background = useAppearanceStore((state) => state.graphBackground)
-  const state = useGraphDetailState({ graph, active, externalFocus, users })
+  const isAuthenticated = Boolean(currentUserUuid)
+  const state = useGraphDetailState({ graph, active, isAuthenticated, externalFocus, users })
 
   const canEditGraph = graph.ownerUuid === currentUserUuid
   const isParticipant = canEditGraph || state.participantUuids.includes(currentUserUuid)
@@ -95,7 +95,6 @@ export function GraphDetail({
     setCreateProblemOpen(true)
   }
 
-  const isAuthenticated = Boolean(currentUserUuid)
   const inDetailMode = Boolean(state.readingExprUuid || state.readingProblemUuid)
   const backToListLabel = state.activeTab === 'problems' ? '返回问题列表' : state.activeTab === 'expressions' ? '返回观点列表' : '返回列表'
 
@@ -120,57 +119,26 @@ export function GraphDetail({
       <div
         className={`mt-4 grid min-h-0 flex-1 gap-5 max-[960px]:grid-cols-1 max-[960px]:gap-4 ${state.graphExpanded ? 'grid-cols-1' : 'grid-cols-[minmax(320px,42%)_minmax(0,1fr)]'}`}
       >
-        <div className="flex min-h-[380px] flex-col overflow-hidden rounded-xl border border-line/80 bg-surface lg:min-h-0 [&>.action-graph-panel]:border-r-0">
-          {state.networkQuery.isLoading ? (
-            <div className="p-4"><ListSkeleton rows={4} compact /></div>
-          ) : state.networkQuery.isError ? (
-            <div className="grid flex-1 place-items-center p-6 text-center">
-              <EmptyState
-                compact
-                title="引文网络加载失败"
-                description={state.networkQuery.error instanceof Error ? state.networkQuery.error.message : '请检查网络后重试'}
-                action={(
-                  <button type="button" className="quiet-button mt-1 text-xs" onClick={() => { void state.networkQuery.refetch() }}>
-                    重新加载
-                  </button>
-                )}
-              />
-            </div>
-          ) : state.networkGraph.actions.length === 0 ? (
-            <div className="grid flex-1 place-items-center p-6 text-center">
-              <EmptyState
-                compact
-                title="引文网络尚未生长"
-                description="在右侧发布观点并引用他人观点后，节点与引用关系会实时呈现在这里。"
-              />
-            </div>
-          ) : (
-            <ActionGraph
-              actions={state.networkGraph.actions}
-              highlightedPath={state.highlightedPath}
-              problemHighlight={state.problemHighlight}
-              users={state.networkGraph.users}
-              selectedId={state.readingExprUuid ?? undefined}
-              hoveredNodeUuid={state.readingProblemOnly ? state.hoveredProblemNodeUuid : (!inDetailMode && state.activeTab === 'expressions' ? state.hoveredListExprUuid : null)}
-              background={background}
-              active={active}
-              focusRequest={state.focusRequest}
-              detailsVisible={!state.graphExpanded}
-              extraControls={(
-                <button
-                  className="action-graph-icon-button"
-                  type="button"
-                  title={state.graphExpanded ? '恢复左右分栏' : '全宽展开节点图'}
-                  onClick={() => state.setGraphExpanded((prev) => !prev)}
-                >
-                  {state.graphExpanded ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
-                </button>
-              )}
-              onSelect={state.openExpressionDetail}
-              onClearHighlight={state.closeDetailToList}
-            />
-          )}
-        </div>
+        <GraphNetworkPane
+          loading={state.networkQuery.isLoading}
+          error={state.networkQuery.isError ? state.networkQuery.error : null}
+          actions={state.networkGraph.actions}
+          users={state.networkGraph.users}
+          totalExpressionCount={state.networkExpressionCount}
+          highlightedPath={state.highlightedPath}
+          problemHighlight={state.problemHighlight}
+          selectedId={state.readingExprUuid ?? undefined}
+          hoveredNodeUuid={state.readingProblemOnly ? state.hoveredProblemNodeUuid : (!inDetailMode && state.activeTab === 'expressions' ? state.hoveredListExprUuid : null)}
+          readingExprIsolated={state.readingExprIsolatedInGraph}
+          background={background}
+          active={active}
+          focusRequest={state.focusRequest}
+          expanded={state.graphExpanded}
+          onToggleExpand={() => state.setGraphExpanded((prev) => !prev)}
+          onRetry={() => { void state.networkQuery.refetch() }}
+          onSelectNode={state.openExpressionDetail}
+          onClearHighlight={state.closeDetailToList}
+        />
 
         <div
           hidden={state.graphExpanded}
@@ -261,7 +229,7 @@ export function GraphDetail({
                   {isAuthenticated && state.activeTab === 'expressions' && (
                     <button
                       type="button"
-                      title="结合个人行动依据与本引文图他人引用，与固定 AI 对话生成新观点"
+                      title="结合个人行动依据与引用观点，与固定 AI 对话生成新观点"
                       onClick={openWriteExpression}
                       className="pill-action-button"
                     >
@@ -288,14 +256,18 @@ export function GraphDetail({
                     {state.activeTab === 'expressions' && (
                       <>
                         <div className="min-w-0 flex-1">
-                          <SearchInput
-                            label="观点"
-                            placeholder="搜索观点标题或正文"
-                            value={state.tabSearch.drafts.expressions}
-                            onChange={(value) => state.setTabSearch((current) => updateGraphTabDraft(current, 'expressions', value))}
-                            onSubmit={() => state.setTabSearch((current) => submitGraphTabSearch(current, 'expressions'))}
-                            onClear={() => state.setTabSearch((current) => clearGraphTabSearch(current, 'expressions'))}
+                          <ExpressionTagSearchInput
+                            rawInput={state.tabSearch.drafts.expressions}
+                            activeTag={state.activeExprTag}
+                            parsed={state.parsedExprSearch}
+                            tags={state.graphUserTags}
+                            canUseTags={isAuthenticated}
                             size="wide"
+                            onRawInputChange={(value) => state.setTabSearch((current) => updateGraphTabDraft(current, 'expressions', value))}
+                            onSelectTag={state.selectExprTag}
+                            onClearTag={state.clearExprTag}
+                            onClearAll={state.clearExprSearch}
+                            onSubmit={state.submitExprSearch}
                           />
                         </div>
                         <ExpressionSortFilter value={state.expressionSort} onChange={state.setExpressionSort} size="wide" />
@@ -324,7 +296,8 @@ export function GraphDetail({
               <div ref={state.rightScrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain list-scroll pb-6 max-[960px]:mr-0 max-[960px]:pr-0">
                 <TabsContent value="expressions" keepMounted>
                   <GraphExpressionsPane
-                    searchQuery={state.tabSearch.submitted.expressions}
+                    searchQuery={state.submittedExprFilter.keyword}
+                    hasFilter={Boolean(state.submittedExprFilter.keyword || state.submittedExprFilter.exactTag || state.submittedExprFilter.tagPrefix)}
                     items={state.expressionItems}
                     total={state.expressionTotal}
                     loading={state.expressionsQuery.isLoading}
@@ -335,6 +308,7 @@ export function GraphDetail({
                     onRetry={() => { void state.expressionsQuery.refetch() }}
                     onHoverChange={state.setHoveredListExprUuid}
                     onOpenExpression={state.openExpressionDetail}
+                    onSelectTag={isAuthenticated ? (tag) => state.selectExprTag(tag) : undefined}
                   />
                 </TabsContent>
 

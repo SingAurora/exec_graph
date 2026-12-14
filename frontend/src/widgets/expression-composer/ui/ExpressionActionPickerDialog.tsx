@@ -1,6 +1,7 @@
 import { Check, Search, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useInfiniteQuery } from '@tanstack/react-query'
+import { EXPRESSION_MAX_EVIDENCE_ACTIONS } from '../../../entities/expression/model/limits'
 import type { EvidenceActionView } from '../../../entities/expression/model/types'
 import { readProfilePersonalActions } from '../../../entities/personal-action/api/personal-actions'
 import { formatFullPublicationTime, formatPublicationTime } from '../../../shared/lib/date'
@@ -59,11 +60,15 @@ export function ExpressionActionPickerDialog({
 
   const items = query.data?.pages.flatMap((page) => page.items) ?? []
   const selectedIds = new Set(draft.map((a) => a.uuid))
+  const atLimit = draft.length >= EXPRESSION_MAX_EVIDENCE_ACTIONS
 
   const toggleItem = (action: EvidenceActionView) => {
     setDraft((curr) => {
       if (curr.some((item) => item.uuid === action.uuid)) {
         return curr.filter((item) => item.uuid !== action.uuid)
+      }
+      if (curr.length >= EXPRESSION_MAX_EVIDENCE_ACTIONS) {
+        return curr
       }
       return [...curr, action]
     })
@@ -74,7 +79,7 @@ export function ExpressionActionPickerDialog({
       open={open}
       onOpenChange={onOpenChange}
       title="选择行动依据"
-      description="从个人行动库中搜索并勾选作为观点依据的行动记录。"
+      description={`从个人行动库中搜索并勾选作为观点依据的行动记录（最多 ${EXPRESSION_MAX_EVIDENCE_ACTIONS} 条）。`}
       className="w-[min(calc(100%-32px),640px)]"
     >
       <div className="mt-4 flex min-w-0 flex-col gap-3.5" data-action-picker-dialog>
@@ -126,11 +131,14 @@ export function ExpressionActionPickerDialog({
             <div className="flex min-w-0 flex-col gap-2">
               {items.map((act) => {
                 const checked = selectedIds.has(act.uuid)
+                const disabled = !checked && atLimit
                 const summary = getMarkdownSummary(act.markdown)
                 return (
                   <button
                     key={act.uuid}
                     type="button"
+                    disabled={disabled}
+                    title={disabled ? `最多选择 ${EXPRESSION_MAX_EVIDENCE_ACTIONS} 条行动依据` : undefined}
                     data-checked={checked}
                     onClick={() => toggleItem({
                       uuid: act.uuid,
@@ -138,7 +146,7 @@ export function ExpressionActionPickerDialog({
                       markdown: act.markdown,
                       createdAt: act.createdAt,
                     })}
-                    className={`flex w-full min-w-0 cursor-pointer items-start gap-3 overflow-hidden rounded-xl border px-3.5 py-2.5 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal ${checked ? 'border-signal/50 bg-signal-soft/45' : 'border-line/80 bg-paper hover:border-signal/30'}`}
+                    className={`flex w-full min-w-0 items-start gap-3 overflow-hidden rounded-xl border px-3.5 py-2.5 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal ${checked ? 'cursor-pointer border-signal/50 bg-signal-soft/45' : disabled ? 'cursor-not-allowed border-line/60 bg-paper/60 opacity-50' : 'cursor-pointer border-line/80 bg-paper hover:border-signal/30'}`}
                   >
                     <span className={`mt-0.5 grid size-4 shrink-0 place-items-center rounded border transition-colors ${checked ? 'border-signal bg-signal text-white' : 'border-line bg-surface'}`}>
                       {checked && <Check size={11} strokeWidth={2.6} />}
@@ -180,7 +188,9 @@ export function ExpressionActionPickerDialog({
 
         {/* 底部操作栏 */}
         <div className="flex items-center justify-between gap-3 border-t border-line pt-3.5">
-          <span className="text-xs tabular-nums text-muted">已选 {draft.length} 条行动</span>
+          <span className="text-xs tabular-nums text-muted">
+            已选 {draft.length} / {EXPRESSION_MAX_EVIDENCE_ACTIONS} 条行动
+          </span>
           <div className="flex items-center gap-2">
             <button type="button" onClick={() => onOpenChange(false)} className="quiet-button text-xs">
               取消
