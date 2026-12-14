@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type SetStateAction } from 'react'
 import { deleteDraft, draftKeys, readDraft, saveDraft, type DraftScope } from '../../../entities/draft/api/drafts'
+import { createDraftSyncRunner } from '../lib/draft-sync-runner'
 
 /** 云端草稿的恢复/自动保存状态。 */
 export type CloudDraftStatus = 'loading' | 'empty' | 'saving' | 'saved' | 'error' | 'conflict'
@@ -20,6 +21,12 @@ function scopeKey(scope?: DraftScope) {
   return scope ? draftKeys.detail(scope).join('/') : ''
 }
 
+function isConflictError(error: unknown): boolean {
+  if (!(error instanceof Error)) return false
+  if ('status' in error && (error as { status?: unknown }).status === 409) return true
+  return /其他页面|已删除|冲突/.test(error.message)
+}
+
 function defaultAssetUuids(value: unknown): string[] {
   if (!value || typeof value !== 'object' || !('images' in value)) return []
   const images = (value as { images?: unknown }).images
@@ -27,7 +34,7 @@ function defaultAssetUuids(value: unknown): string[] {
   return images.flatMap((image) => image && typeof image === 'object' && typeof (image as { assetUuid?: unknown }).assetUuid === 'string' ? [(image as { assetUuid: string }).assetUuid] : [])
 }
 
-/** 云端工作区草稿；读取和保存都会续期 7 天，不做本地缓存，版本不匹配时自动清空。 */
+/** 云端工作区草稿；读取和保存都会续期 7 天，不做本地缓存，串行同步防止并发 409，版本不匹配时自动清空。 */
 export function useCloudDraft<T>({
   scope,
   initialValue,
@@ -54,8 +61,9 @@ export function useCloudDraft<T>({
   const stopped = useRef(false)
   const revision = useRef(0)
   const timer = useRef<number | undefined>(undefined)
+  const runnerRef = useRef(createDraftSyncRunner())
 
-  const persist = async (): Promise<boolean> => {
+  const persistOnce = async (): Promise<boolean> => {
     if (!scope || !loaded.current || !dirty.current || stopped.current) return true
     dirty.current = false
     const currentRevision = ++revision.current
@@ -101,10 +109,11 @@ export function useCloudDraft<T>({
     } catch (error) {
       dirty.current = true
       if (currentRevision !== revision.current) return false
-      if (active.current) setStatus(error instanceof Error && /其他页面/.test(error.message) ? 'conflict' : 'error')
+      if (active.current) setStatus(isConflictError(error) ? 'conflict' : 'error')
       return false
     }
   }
+  const persist = (): Promise<boolean> => runnerRef.current.enqueuePersist(() => persistOnce())
   const persistRef = useRef(persist)
   persistRef.current = persist
 
@@ -112,6 +121,7 @@ export function useCloudDraft<T>({
     active.current = true
     stopped.current = false
     dirty.current = false
+    version.current = 0
     let cancelled = false
     if (!scope) {
       loaded.current = true
@@ -129,15 +139,20 @@ export function useCloudDraft<T>({
     setSavedAt(null)
     setRestored(false)
     void readDraft(scope)
-      .then((draft) => {
+      .then(async (draft) => {
         if (cancelled) return
         if (draft && !options.current.validate(draft.payload)) {
-          // 草稿结构版本已过期：自动删除云端旧草稿并回调通知，不维护历史迁移分支。
+          // 草稿结构版本已过期：先删除云端旧草稿再放行后续保存，避免 409 竞态。
+          await runnerRef.current.runExclusive(async () => {
+            await deleteDraft(scope).catch(() => undefined)
+          })
+          if (cancelled) return
           version.current = 0
           latest.current = options.current.initialValue
+          loaded.current = true
           setValue(options.current.initialValue)
           setStatus('empty')
-          void deleteDraft(scope).catch(() => undefined)
+          setReady(true)
           options.current.onSchemaMismatch?.()
           return
         }
@@ -147,18 +162,20 @@ export function useCloudDraft<T>({
           ? (options.current.restore?.(draft!.payload as T) ?? (draft!.payload as T))
           : options.current.initialValue
         latest.current = restoredValue
+        loaded.current = true
         setValue(restoredValue)
         const restoredHasContent = valid && options.current.hasContent(restoredValue)
         setSavedAt(restoredHasContent ? (draft?.lastAccessedAt ?? null) : null)
         setRestored(restoredHasContent)
         setStatus(restoredHasContent ? 'saved' : 'empty')
+        setReady(true)
         if (restoredHasContent) options.current.onRestored?.(restoredValue)
       })
-      .catch(() => { if (!cancelled) setStatus('error') })
-      .finally(() => {
-        if (cancelled) return
-        loaded.current = true
-        setReady(true)
+      .catch(() => {
+        if (!cancelled) {
+          setStatus('error')
+          setReady(true)
+        }
       })
     return () => {
       cancelled = true
@@ -166,7 +183,9 @@ export function useCloudDraft<T>({
         window.clearTimeout(timer.current)
         timer.current = undefined
       }
-      void persistRef.current()
+      if (loaded.current && dirty.current && !stopped.current) {
+        void persistRef.current()
+      }
       active.current = false
     }
     // 作用域变化时重新读取；对象引用每次渲染都变，使用 key 控制。
@@ -203,9 +222,24 @@ export function useCloudDraft<T>({
   }
 
   const retry = () => {
-    if (!scope || !loaded.current || stopped.current) return
-    dirty.current = true
-    void flush()
+    if (!scope || stopped.current) return
+    if (timer.current !== undefined) {
+      window.clearTimeout(timer.current)
+      timer.current = undefined
+    }
+    void runnerRef.current.runExclusive(async () => {
+      if (active.current) setStatus('saving')
+      try {
+        const remote = await readDraft(scope)
+        version.current = remote?.version ?? 0
+        loaded.current = true
+        dirty.current = true
+      } catch {
+        if (active.current) setStatus('error')
+        return
+      }
+      await persistOnce()
+    })
   }
 
   const remove = async () => {
@@ -214,10 +248,12 @@ export function useCloudDraft<T>({
       window.clearTimeout(timer.current)
       timer.current = undefined
     }
-    if (scope) await deleteDraft(scope).catch(() => undefined)
-    version.current = 0
-    dirty.current = false
-    loaded.current = true
+    await runnerRef.current.runExclusive(async () => {
+      if (scope) await deleteDraft(scope).catch(() => undefined)
+      version.current = 0
+      dirty.current = false
+      loaded.current = true
+    })
     setSavedAt(null)
     setRestored(false)
     setStatus('empty')
@@ -229,15 +265,18 @@ export function useCloudDraft<T>({
       window.clearTimeout(timer.current)
       timer.current = undefined
     }
-    if (scope) void deleteDraft(scope).catch(() => undefined)
-    version.current = 0
     latest.current = options.current.initialValue
     setValue(options.current.initialValue)
     setSavedAt(null)
     setRestored(false)
     setStatus('empty')
-    stopped.current = false
-    dirty.current = false
+    void runnerRef.current.runExclusive(async () => {
+      if (scope) await deleteDraft(scope).catch(() => undefined)
+      version.current = 0
+      dirty.current = false
+      loaded.current = true
+      stopped.current = false
+    })
   }
 
   return {

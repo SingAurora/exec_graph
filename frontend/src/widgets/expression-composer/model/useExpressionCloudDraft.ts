@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { deleteDraft, draftKeys, readDraft, saveDraft, type DraftScope } from '../../../entities/draft/api/drafts'
 import { resolveExpressionDraft } from '../../../entities/expression/api/expressions'
 import type { ExpressionDraftResolvedView } from '../../../entities/expression/model/types'
+import { createDraftSyncRunner } from '../../../features/draft/lib/draft-sync-runner'
 import type { CloudDraftStatus } from '../../../features/draft/model/useCloudDraft'
 import {
   isExpressionCloudDraftPayload,
@@ -21,7 +22,13 @@ type Options = {
   onDiscardReset: () => void
 }
 
-/** 写观点 / 修改观点专用云端草稿同步 Hook：自动恢复、防抖保存、版本不匹配自动清空、支持立即落盘。 */
+function isConflictError(error: unknown): boolean {
+  if (!(error instanceof Error)) return false
+  if ('status' in error && (error as { status?: unknown }).status === 409) return true
+  return /其他页面|已删除|冲突/.test(error.message)
+}
+
+/** 写观点 / 修改观点专用云端草稿同步 Hook：自动恢复、串行防抖保存、版本不匹配自动清空、支持立即落盘。 */
 export function useExpressionCloudDraft({
   scope,
   graphUuid,
@@ -46,12 +53,13 @@ export function useExpressionCloudDraft({
   const revisionRef = useRef(0)
   const timerRef = useRef<number | undefined>(undefined)
   const lastSavedKeyRef = useRef('')
+  const runnerRef = useRef(createDraftSyncRunner())
 
   const serialized = serializeExpressionDraftPayload(payload)
   const latestRef = useRef({ payload, serialized, hasContent, scope, onHydrated, onSchemaMismatch, onDiscardReset })
   latestRef.current = { payload, serialized, hasContent, scope, onHydrated, onSchemaMismatch, onDiscardReset }
 
-  const persist = async (): Promise<boolean> => {
+  const persistOnce = async (): Promise<boolean> => {
     const curr = latestRef.current
     if (!loadedRef.current || !dirtyRef.current || stoppedRef.current) return true
     dirtyRef.current = false
@@ -99,11 +107,13 @@ export function useExpressionCloudDraft({
       dirtyRef.current = true
       if (rev !== revisionRef.current) return false
       if (activeRef.current) {
-        setStatus(error instanceof Error && /其他页面/.test(error.message) ? 'conflict' : 'error')
+        setStatus(isConflictError(error) ? 'conflict' : 'error')
       }
       return false
     }
   }
+
+  const persist = (): Promise<boolean> => runnerRef.current.enqueuePersist(() => persistOnce())
   const persistRef = useRef(persist)
   persistRef.current = persist
 
@@ -115,6 +125,7 @@ export function useExpressionCloudDraft({
     stoppedRef.current = false
     loadedRef.current = false
     dirtyRef.current = false
+    versionRef.current = 0
     let cancelled = false
     setReady(false)
     setStatus('loading')
@@ -127,18 +138,24 @@ export function useExpressionCloudDraft({
         if (!draft) {
           versionRef.current = 0
           lastSavedKeyRef.current = latestRef.current.serialized
+          loadedRef.current = true
           setStatus('empty')
+          setReady(true)
           return
         }
         if (!isExpressionCloudDraftPayload(draft.payload)) {
+          await runnerRef.current.runExclusive(async () => {
+            await deleteDraft(scope).catch(() => undefined)
+          })
+          if (cancelled) return
           versionRef.current = 0
           lastSavedKeyRef.current = latestRef.current.serialized
+          loadedRef.current = true
           setStatus('empty')
-          void deleteDraft(scope).catch(() => undefined)
+          setReady(true)
           latestRef.current.onSchemaMismatch()
           return
         }
-        versionRef.current = draft.version
         const resolved = await resolveExpressionDraft({
           graphUuid,
           conversationUuid: draft.payload.conversationUuid,
@@ -148,22 +165,22 @@ export function useExpressionCloudDraft({
           citationUuids: draft.payload.citations.map((c) => c.sourceExpressionUuid),
         })
         if (cancelled) return
+        versionRef.current = draft.version
         lastSavedKeyRef.current = serializeExpressionDraftPayload(draft.payload)
         latestRef.current.onHydrated(resolved, draft.payload)
+        loadedRef.current = true
         setSavedAt(draft.lastAccessedAt)
         setRestored(true)
         setStatus('saved')
+        setReady(true)
       })
       .catch(() => {
         if (!cancelled) {
+          // 读取草稿失败时保持 loadedRef=false，避免用错误的 version=0 覆盖服务端已有草稿引发 409。
           lastSavedKeyRef.current = latestRef.current.serialized
           setStatus('error')
+          setReady(true)
         }
-      })
-      .finally(() => {
-        if (cancelled) return
-        loadedRef.current = true
-        setReady(true)
       })
 
     return () => {
@@ -172,7 +189,9 @@ export function useExpressionCloudDraft({
         window.clearTimeout(timerRef.current)
         timerRef.current = undefined
       }
-      void persistRef.current()
+      if (loadedRef.current && dirtyRef.current && !stoppedRef.current) {
+        void persistRef.current()
+      }
       activeRef.current = false
     }
     // 作用域和就绪开关变化时重新读取云端草稿。
@@ -219,9 +238,25 @@ export function useExpressionCloudDraft({
   }
 
   const retry = () => {
-    if (!loadedRef.current || stoppedRef.current) return
-    dirtyRef.current = true
-    void flush()
+    if (stoppedRef.current) return
+    if (timerRef.current !== undefined) {
+      window.clearTimeout(timerRef.current)
+      timerRef.current = undefined
+    }
+    void runnerRef.current.runExclusive(async () => {
+      if (activeRef.current) setStatus('saving')
+      try {
+        // 先同步服务端最新版本，再按最新版本号落盘，避免 409 或初始读取失败后陷入死循环。
+        const remote = await readDraft(latestRef.current.scope)
+        versionRef.current = remote?.version ?? 0
+        loadedRef.current = true
+        dirtyRef.current = true
+      } catch {
+        if (activeRef.current) setStatus('error')
+        return
+      }
+      await persistOnce()
+    })
   }
 
   const remove = async () => {
@@ -230,9 +265,11 @@ export function useExpressionCloudDraft({
       window.clearTimeout(timerRef.current)
       timerRef.current = undefined
     }
-    await deleteDraft(latestRef.current.scope).catch(() => undefined)
-    versionRef.current = 0
-    dirtyRef.current = false
+    await runnerRef.current.runExclusive(async () => {
+      await deleteDraft(latestRef.current.scope).catch(() => undefined)
+      versionRef.current = 0
+      dirtyRef.current = false
+    })
     setSavedAt(null)
     setRestored(false)
     setStatus('empty')
@@ -244,15 +281,19 @@ export function useExpressionCloudDraft({
       window.clearTimeout(timerRef.current)
       timerRef.current = undefined
     }
-    void deleteDraft(latestRef.current.scope).catch(() => undefined)
-    versionRef.current = 0
-    dirtyRef.current = false
+    latestRef.current.onDiscardReset()
+    lastSavedKeyRef.current = ''
     setSavedAt(null)
     setRestored(false)
     setStatus('empty')
-    latestRef.current.onDiscardReset()
-    lastSavedKeyRef.current = ''
-    stoppedRef.current = false
+    void runnerRef.current.runExclusive(async () => {
+      await deleteDraft(latestRef.current.scope).catch(() => undefined)
+      versionRef.current = 0
+      dirtyRef.current = false
+      loadedRef.current = true
+      lastSavedKeyRef.current = latestRef.current.serialized
+      stoppedRef.current = false
+    })
   }
 
   return {

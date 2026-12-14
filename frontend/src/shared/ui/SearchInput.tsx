@@ -27,7 +27,14 @@ export function SearchInput({ label, value, onChange, onSubmit, placeholder, siz
         placeholder={placeholder ?? `搜索${label}`}
         type="search"
         value={value}
-        onChange={(event) => onChange(event.target.value)}
+        onChange={(event) => {
+          const next = event.target.value
+          if (next === '' && value !== '' && onClear) {
+            onClear()
+            return
+          }
+          onChange(next)
+        }}
         onKeyDown={(event) => {
           if (event.key === 'Enter' && !event.nativeEvent.isComposing && onSubmit) {
             event.preventDefault()

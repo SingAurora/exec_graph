@@ -76,8 +76,13 @@ export function AppShell({
                          }: AppShellProps) {
     const theme = useAppearanceStore((state) => state.theme)
     const toggleTheme = useAppearanceStore((state) => state.toggleTheme)
-    // 让图搜索归到“发现”，图详情/问题/行动详情/记录行动/编辑行动/写观点归到“我的”。
-    const globalView = activeView === 'graph-search' ? 'home' : ['graph', 'problem', 'action', 'action-create', 'action-edit', 'expression-compose'].includes(activeView) ? 'my' : activeView
+    // 仅将明确归属某一级栏目的页面映射到对应父级高亮：图搜索归“发现”，个人行动创建/编辑归“我的”；
+    // 公共二级详情与写作页（引文图/问题/行动详情/写观点/他人主页）不高亮无关的“我的”。
+    const globalView = activeView === 'graph-search'
+        ? 'home'
+        : activeView === 'action-create' || activeView === 'action-edit'
+            ? 'my'
+            : activeView
     // 每个 AppView 都必须有标题，新增路由时由 TypeScript 提醒补齐。
     const pageTitle: Record<AppView, string> = {
         my: '我的',
