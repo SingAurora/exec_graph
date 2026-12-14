@@ -139,6 +139,17 @@ func (h *Handler) FeedUserList(c *gin.Context) {
 	common.Reply(c, out)
 }
 
+// FeedUserGraph 读取发现页全站用户引用星图（按被他人引用次数排序并聚合跨图互引连线）。
+func (h *Handler) FeedUserGraph(c *gin.Context) {
+	limit, _ := strconv.Atoi(c.DefaultQuery("limit", "30"))
+	out, err := h.service.FeedUserGraph(c.Request.Context(), limit)
+	if err != nil {
+		common.Fail(c, err)
+		return
+	}
+	common.Reply(c, out)
+}
+
 // ProfileGraphList 读取用户图列表。
 func (h *Handler) ProfileGraphList(c *gin.Context) {
 	uuid := c.Query("userUuid")

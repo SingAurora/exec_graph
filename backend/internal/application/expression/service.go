@@ -14,8 +14,8 @@ import (
 )
 
 const (
-	maxEvidenceActions  = 20
-	maxExpressionCites  = 20
+	maxEvidenceActions  = constants.ExpressionMaxEvidenceActions
+	maxExpressionCites  = constants.ExpressionMaxCitations
 	maxChatMessageRunes = constants.ExpressionChatMessageLimit
 	defaultExprPageSize = 20
 )
@@ -31,8 +31,8 @@ type Repository interface {
 	FindGraphMeta(ctx context.Context, graphUUID string) (GraphMeta, error)
 	FindProblemByUUID(ctx context.Context, graphUUID, problemUUID string) (ProblemPremise, error)
 	FindActionsByUUIDs(ctx context.Context, authorUUID string, uuids []string) ([]ActionPremise, error)
-	FindExpressionsByUUIDs(ctx context.Context, graphUUID string, uuids []string) ([]CitationPremise, error)
-	HasCitationPath(ctx context.Context, graphUUID, fromExprUUID, toExprUUID string) (bool, error)
+	FindExpressionsByUUIDs(ctx context.Context, uuids []string) ([]CitationPremise, error)
+	HasCitationPath(ctx context.Context, fromExprUUID, toExprUUID string) (bool, error)
 	EnsureConversation(ctx context.Context, graphUUID, ownerUUID, conversationUUID string, expressionUUID *string) (string, []StoredMessage, error)
 	LoadConversationMessages(ctx context.Context, graphUUID, ownerUUID, conversationUUID string) ([]StoredMessage, error)
 	RecordGeneration(ctx context.Context, params RecordGenerationParams) (StoredGeneration, []StoredMessage, error)
@@ -43,13 +43,15 @@ type Repository interface {
 	SoftDelete(ctx context.Context, expressionUUID, authorUUID string) error
 	FindExpressionByUUID(ctx context.Context, expressionUUID string) (StoredExpression, error)
 	LoadDetailExtras(ctx context.Context, expr StoredExpression) ([]EvidenceActionView, []CitationView, []CitationView, []StoredMessage, error)
-	ListByGraph(ctx context.Context, graphUUID, keyword, sort string, offset, limit int) ([]StoredExpression, int64, error)
+	ListByGraph(ctx context.Context, viewerUUID, graphUUID, keyword, tag, tagPrefix string, onlyTagged bool, sort string, offset, limit int) ([]StoredExpression, int64, error)
 	ListByAuthor(ctx context.Context, authorUUID, keyword, sort string, offset, limit int) ([]StoredExpression, int64, error)
-	ListFeed(ctx context.Context, keyword, sort string, offset, limit int) ([]StoredExpression, int64, error)
 	ListHighlights(ctx context.Context, userUUID string) ([]StoredExpression, error)
 	ListFollowingExpressions(ctx context.Context, userUUID string, offset, limit int) ([]StoredExpression, int64, error)
 	ListFollowingCitations(ctx context.Context, userUUID string, offset, limit int) ([]CitationView, int64, error)
 	LoadGraphNetwork(ctx context.Context, graphUUID string) ([]StoredExpression, []CitationView, error)
+	ReplaceUserTags(ctx context.Context, userUUID, graphUUID, expressionUUID string, tags []string) ([]string, error)
+	LoadUserTagsForExpressions(ctx context.Context, userUUID string, expressionUUIDs []string) (map[string][]string, error)
+	ListUserTags(ctx context.Context, userUUID, graphUUID string) ([]TagSummaryView, []string, error)
 }
 
 // RecordGenerationParams 封装单轮 AI 推理落库所需字段。
@@ -86,8 +88,13 @@ func New(repo Repository, ai AIProvider) *Service {
 	return &Service{repo: repo, ai: ai}
 }
 
-// Generate 校验三个前提并调用平台固定 AI 生成本轮推理回复与候选最终表达。
+// Generate 校验前提并调用平台固定 AI 生成本轮推理回复与候选最终表达。
 func (s *Service) Generate(ctx context.Context, userUUID string, input GenerateInput) (GenerateResult, error) {
+	return s.GenerateStream(ctx, userUUID, input, nil)
+}
+
+// GenerateStream 执行写作 AI 推理并在只读工具检索与整理阶段实时回调 onEvent，供 SSE 流式推送。
+func (s *Service) GenerateStream(ctx context.Context, userUUID string, input GenerateInput, onEvent func(StreamEvent)) (GenerateResult, error) {
 	if !id.Valid(userUUID) {
 		return GenerateResult{}, fault.New(fault.Unauthenticated, "请先登录")
 	}
@@ -190,21 +197,55 @@ func (s *Service) Generate(ctx context.Context, userUUID string, input GenerateI
 	}
 	hasCarryForwardDraft := latestDraft != nil && strings.TrimSpace(latestDraft.GeneratedMarkdown) != ""
 	hasCustomGraphPrompt := strings.TrimSpace(graph.ExpressionPrompt) != ""
-	promptMessages, refToUUID := buildPromptMessages(graph, userUUID, actions, citePremises, problemPremise, draftCtx, history, msg)
-	var completion appai.Completion
-	var parsed parsedAIOutput
-	for attempt := 0; attempt < 2; attempt++ {
-		completion, err = s.ai.Complete(ctx, promptMessages)
+	toolRepo, hasToolRepo := s.repo.(ToolRepository)
+	_, hasToolAI := s.ai.(appai.ToolProvider)
+	toolsEnabled := hasToolRepo && hasToolAI
+	promptMessages, refToUUID := buildPromptMessages(graph, userUUID, actions, citePremises, problemPremise, draftCtx, history, msg, toolsEnabled)
+	var rt *toolRuntime
+	if toolsEnabled {
+		selectedActSet := make(map[string]struct{}, len(actionIDs))
+		for _, aid := range actionIDs {
+			selectedActSet[aid] = struct{}{}
+		}
+		selectedCiteSet := make(map[string]struct{}, len(cites))
+		for _, c := range cites {
+			selectedCiteSet[c.SourceExpressionUUID] = struct{}{}
+		}
+		rt = &toolRuntime{
+			repo:                s.repo,
+			toolRepo:            toolRepo,
+			viewerUUID:          userUUID,
+			currentGraphUUID:    input.GraphUUID,
+			selectedActionSet:   selectedActSet,
+			selectedCitationSet: selectedCiteSet,
+		}
+	}
+	completion, toolTraces, finalMsgs, err := s.runCompletionWithTools(ctx, promptMessages, rt, onEvent)
+	if err != nil {
+		return GenerateResult{}, err
+	}
+	parsed, err := parseAIOutput(completion.Content, refToUUID, problemPremise != nil, hasCustomGraphPrompt, hasCarryForwardDraft)
+	if err != nil {
+		if onEvent != nil {
+			onEvent(StreamEvent{Type: "status", Label: "正在整理输出格式…"})
+		}
+		// 若带工具回合后模型直接输出了自然语言或格式不规范，复用已检索上下文以强制 json_object 补做一次轻量格式收敛，不重跑工具循环。
+		repairMsgs := append([]appai.Message(nil), finalMsgs...)
+		repairMsgs = append(repairMsgs,
+			appai.Message{Role: "assistant", Content: completion.Content},
+			appai.Message{Role: "user", Content: "请将你刚才的回复严格整理为系统约定的单个合法 JSON 对象（不要输出 JSON 以外的额外文字；如通过工具发现了值得加入关联的行动或观点，请一并填入 suggestedActionUuids / suggestedCitationUuids）。"},
+		)
+		repaired, rerr := s.ai.Complete(ctx, repairMsgs)
+		if rerr != nil {
+			return GenerateResult{}, err
+		}
+		completion.InputTokens += repaired.InputTokens
+		completion.OutputTokens += repaired.OutputTokens
+		completion.Content = repaired.Content
+		parsed, err = parseAIOutput(completion.Content, refToUUID, problemPremise != nil, hasCustomGraphPrompt, hasCarryForwardDraft)
 		if err != nil {
 			return GenerateResult{}, err
 		}
-		parsed, err = parseAIOutput(completion.Content, refToUUID, problemPremise != nil, hasCustomGraphPrompt, hasCarryForwardDraft)
-		if err == nil {
-			break
-		}
-	}
-	if err != nil {
-		return GenerateResult{}, err
 	}
 	effectiveTitle := parsed.Title
 	effectiveMarkdown := parsed.Markdown
@@ -214,6 +255,7 @@ func (s *Service) Generate(ctx context.Context, userUUID string, input GenerateI
 		effectiveMarkdown = latestDraft.GeneratedMarkdown
 	}
 	cites = mergeAICitations(cites, citePremises, userUUID, parsed.Citations)
+	suggestedActions, suggestedCitations := s.hydrateSuggestedRelations(ctx, userUUID, existing, actionIDs, cites, parsed.SuggestedActionUUIDs, parsed.SuggestedCitationUUIDs)
 	gen, updatedMessages, err := s.repo.RecordGeneration(ctx, RecordGenerationParams{
 		ConversationUUID:     convUUID,
 		GraphUUID:            input.GraphUUID,
@@ -256,7 +298,85 @@ func (s *Service) Generate(ctx context.Context, userUUID string, input GenerateI
 		ProblemRuleSatisfied: parsed.ProblemRuleSatisfied,
 		ProblemRuleFeedback:  parsed.ProblemRuleFeedback,
 		GraphPromptFeedback:  parsed.GraphPromptFeedback,
+		ToolTraces:           toolTraces,
+		SuggestedActions:     suggestedActions,
+		SuggestedCitations:   suggestedCitations,
 	}, nil
+}
+
+// hydrateSuggestedRelations 对 AI 推荐新增的行动/引用 UUID 执行真实性与归属过滤，剔除已选、无效、已删除或越权条目。
+func (s *Service) hydrateSuggestedRelations(
+	ctx context.Context,
+	authorUUID string,
+	existing *StoredExpression,
+	selectedActionIDs []string,
+	selectedCitations []CitationInput,
+	rawActionIDs []string,
+	rawCitationIDs []string,
+) ([]EvidenceActionView, []SuggestedCitationView) {
+	selectedActSet := make(map[string]struct{}, len(selectedActionIDs))
+	for _, u := range selectedActionIDs {
+		selectedActSet[u] = struct{}{}
+	}
+	pendingActionIDs := make([]string, 0, len(rawActionIDs))
+	for _, u := range rawActionIDs {
+		if _, dup := selectedActSet[u]; !dup {
+			pendingActionIDs = append(pendingActionIDs, u)
+		}
+	}
+	var suggestedActions []EvidenceActionView
+	if len(pendingActionIDs) > 0 {
+		if found, err := s.repo.FindActionsByUUIDs(ctx, authorUUID, pendingActionIDs); err == nil {
+			for _, a := range found {
+				suggestedActions = append(suggestedActions, EvidenceActionView{
+					UUID:      a.UUID,
+					Title:     a.Title,
+					Markdown:  a.Markdown,
+					CreatedAt: timezone.InChina(a.CreatedAt).Format(time.RFC3339),
+				})
+			}
+		}
+	}
+
+	selectedCiteSet := make(map[string]struct{}, len(selectedCitations))
+	for _, c := range selectedCitations {
+		selectedCiteSet[c.SourceExpressionUUID] = struct{}{}
+	}
+	pendingCiteIDs := make([]string, 0, len(rawCitationIDs))
+	for _, u := range rawCitationIDs {
+		if existing != nil && u == existing.UUID {
+			continue
+		}
+		if _, dup := selectedCiteSet[u]; !dup {
+			pendingCiteIDs = append(pendingCiteIDs, u)
+		}
+	}
+	var suggestedCitations []SuggestedCitationView
+	if len(pendingCiteIDs) > 0 {
+		if found, err := s.repo.FindExpressionsByUUIDs(ctx, pendingCiteIDs); err == nil {
+			byID := make(map[string]CitationPremise, len(found))
+			for _, f := range found {
+				byID[f.UUID] = f
+			}
+			for _, u := range pendingCiteIDs {
+				item, ok := byID[u]
+				if !ok {
+					continue
+				}
+				suggestedCitations = append(suggestedCitations, SuggestedCitationView{
+					UUID:       item.UUID,
+					GraphUUID:  item.GraphUUID,
+					GraphTitle: item.GraphTitle,
+					AuthorUUID: item.AuthorUUID,
+					AuthorName: item.AuthorName,
+					Title:      item.Title,
+					Markdown:   item.Markdown,
+					IsSelf:     item.AuthorUUID == authorUUID,
+				})
+			}
+		}
+	}
+	return suggestedActions, suggestedCitations
 }
 
 // mergeAICitations 将 AI 依对话判定的他人引文态度与理由回填到本轮引用列表；本人自引始终锁定为认可与固定理由。

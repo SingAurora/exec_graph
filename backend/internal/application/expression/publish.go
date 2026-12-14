@@ -144,7 +144,7 @@ func (s *Service) validateActions(ctx context.Context, authorUUID string, raw []
 		ids = append(ids, v)
 	}
 	if len(ids) > maxEvidenceActions {
-		return nil, nil, fault.New(fault.Invalid, "单条观点最多关联 20 条个人行动依据")
+		return nil, nil, fault.New(fault.Invalid, fmt.Sprintf("单条观点最多关联 %d 条个人行动依据", maxEvidenceActions))
 	}
 	if len(ids) == 0 {
 		return []string{}, nil, nil
@@ -190,9 +190,9 @@ func (s *Service) validateCitations(ctx context.Context, graphUUID, authorUUID s
 		sourceIDs = append(sourceIDs, src)
 	}
 	if len(clean) > maxExpressionCites {
-		return nil, nil, fault.New(fault.Invalid, "单条观点最多引用 20 条观点")
+		return nil, nil, fault.New(fault.Invalid, fmt.Sprintf("单条观点最多引用 %d 条观点", maxExpressionCites))
 	}
-	found, err := s.repo.FindExpressionsByUUIDs(ctx, graphUUID, sourceIDs)
+	found, err := s.repo.FindExpressionsByUUIDs(ctx, sourceIDs)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -204,7 +204,7 @@ func (s *Service) validateCitations(ctx context.Context, graphUUID, authorUUID s
 	for i := range clean {
 		src, ok := byID[clean[i].SourceExpressionUUID]
 		if !ok {
-			return nil, nil, fault.New(fault.Invalid, "只能引用本引文图内已存在的观点")
+			return nil, nil, fault.New(fault.Invalid, "所选引用观点不存在或已删除")
 		}
 		if src.AuthorUUID == authorUUID {
 			clean[i].Stance = "adopt"
@@ -213,7 +213,7 @@ func (s *Service) validateCitations(ctx context.Context, graphUUID, authorUUID s
 			return nil, nil, fault.New(fault.Conflict, "还有引用观点尚未由 AI 补全态度与理由，请先在 AI 对话中说明你的看法后再发布")
 		}
 		if existing != nil {
-			hasCycle, err := s.repo.HasCitationPath(ctx, graphUUID, existing.UUID, src.UUID)
+			hasCycle, err := s.repo.HasCitationPath(ctx, existing.UUID, src.UUID)
 			if err != nil {
 				return nil, nil, err
 			}

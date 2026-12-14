@@ -113,3 +113,16 @@ type ExpressionGeneration struct {
 
 // TableName 固定表名。
 func (ExpressionGeneration) TableName() string { return "expression_generations" }
+
+// ExpressionTag 对应 user_expression_tags，存储当前登录用户对观点的个人私有标签（仅本人可见，用于快速检索与引用筛选）。
+type ExpressionTag struct {
+	ID             uint64    `gorm:"column:id;type:bigint unsigned;primaryKey;autoIncrement;not null;check:ck_user_expression_tags,CHAR_LENGTH(TRIM(tag)) > 0"`
+	UserUUID       string    `gorm:"column:user_uuid;type:char(36) CHARACTER SET ascii COLLATE ascii_bin;not null;uniqueIndex:uq_user_expression_tags_triplet,priority:1;index:ix_user_expression_tags_user_graph_tag,priority:1;index:ix_user_expression_tags_user_time,priority:1"`
+	GraphUUID      string    `gorm:"column:graph_uuid;type:char(36) CHARACTER SET ascii COLLATE ascii_bin;not null;index:ix_user_expression_tags_user_graph_tag,priority:2"`
+	ExpressionUUID string    `gorm:"column:expression_uuid;type:char(36) CHARACTER SET ascii COLLATE ascii_bin;not null;uniqueIndex:uq_user_expression_tags_triplet,priority:2;index:ix_user_expression_tags_expr,priority:1"`
+	Tag            string    `gorm:"column:tag;type:varchar(32);not null;uniqueIndex:uq_user_expression_tags_triplet,priority:3;index:ix_user_expression_tags_user_graph_tag,priority:3"`
+	CreatedAt      time.Time `gorm:"column:created_at;type:datetime(6);not null;default:CURRENT_TIMESTAMP(6);index:ix_user_expression_tags_user_time,priority:2,sort:desc"`
+}
+
+// TableName 固定表名。
+func (ExpressionTag) TableName() string { return "user_expression_tags" }

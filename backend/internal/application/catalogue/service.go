@@ -14,6 +14,7 @@ type Repository interface {
 	ProfileStats(context.Context, string) (ProfileStatsView, error)
 	ProfileCitationNetwork(context.Context, string) (ProfileCitationNetworkView, error)
 	FeedUsersPage(context.Context, string, string, int, int) ([]FeedUserView, int, error)
+	FeedUserGraph(context.Context, int) (FeedUserGraphView, error)
 }
 
 // Service 是目录读取用例入口。
@@ -44,4 +45,25 @@ func (s *Service) ProfileCitationNetwork(ctx context.Context, uuid string) (Prof
 // Following 读取当前账号关注集合。
 func (s *Service) Following(ctx context.Context, uuid string) (FollowingView, error) {
 	return s.repository.Following(ctx, uuid)
+}
+
+// FeedUserGraph 读取发现页全站用户引用图谱（按被他人引用次数突出核心作者，排除自引）。
+func (s *Service) FeedUserGraph(ctx context.Context, limit int) (FeedUserGraphView, error) {
+	if limit <= 0 {
+		limit = 30
+	}
+	if limit > 40 {
+		limit = 40
+	}
+	out, err := s.repository.FeedUserGraph(ctx, limit)
+	if err != nil {
+		return FeedUserGraphView{}, err
+	}
+	if out.Nodes == nil {
+		out.Nodes = []FeedUserGraphNodeView{}
+	}
+	if out.Edges == nil {
+		out.Edges = []FeedUserGraphEdgeView{}
+	}
+	return out, nil
 }

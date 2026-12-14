@@ -95,6 +95,31 @@ func (r *Repository) hydrateExpressions(ctx context.Context, rows []model.Expres
 			}
 		}
 	}
+	if len(probMap) > 0 {
+		type genFeedbackRow struct {
+			ExpressionUUID      string `gorm:"column:expression_uuid"`
+			ProblemUUID         string `gorm:"column:problem_uuid"`
+			ProblemRuleFeedback string `gorm:"column:problem_rule_feedback"`
+		}
+		var fbRows []genFeedbackRow
+		if err := r.db.WithContext(ctx).
+			Table("expression_generations").
+			Select("expression_uuid, problem_uuid, problem_rule_feedback").
+			Where("expression_uuid IN ? AND confirmed_at IS NOT NULL AND problem_uuid IS NOT NULL AND problem_rule_feedback <> ''", exprIDs).
+			Order("confirmed_at DESC, id DESC").
+			Scan(&fbRows).Error; err == nil {
+			applied := map[string]struct{}{}
+			for _, fb := range fbRows {
+				if _, done := applied[fb.ExpressionUUID]; done {
+					continue
+				}
+				if tag, ok := probMap[fb.ExpressionUUID]; ok && tag.UUID == fb.ProblemUUID && strings.TrimSpace(fb.ProblemRuleFeedback) != "" {
+					tag.ReviewSummary = strings.TrimSpace(fb.ProblemRuleFeedback)
+					applied[fb.ExpressionUUID] = struct{}{}
+				}
+			}
+		}
+	}
 	out := make([]app.StoredExpression, 0, len(rows))
 	for _, row := range rows {
 		conv := ""
@@ -162,10 +187,14 @@ func (r *Repository) hydrateCitations(ctx context.Context, rows []model.Expressi
 			UUID:                  row.UUID,
 			GraphUUID:             row.GraphUUID,
 			GraphTitle:            graphTitles[row.GraphUUID],
+			SourceGraphUUID:       src.GraphUUID,
+			SourceGraphTitle:      graphTitles[src.GraphUUID],
 			SourceExpressionUUID:  row.SourceExpressionUUID,
 			SourceTitle:           src.Title,
 			SourceMarkdownExcerpt: excerpt(src.Markdown, 140),
 			SourceAuthor:          authors[src.AuthorUUID],
+			TargetGraphUUID:       tgt.GraphUUID,
+			TargetGraphTitle:      graphTitles[tgt.GraphUUID],
 			TargetExpressionUUID:  row.TargetExpressionUUID,
 			TargetTitle:           tgt.Title,
 			TargetAuthor:          authors[tgt.AuthorUUID],

@@ -3,15 +3,47 @@ package ai
 
 import "context"
 
-// Message 描述传给上游模型的角色与正文。
-type Message struct {
-	Role    string `json:"role"`
-	Content string `json:"content"`
+// ToolFunction 描述暴露给模型的只读业务工具函数签名。
+type ToolFunction struct {
+	Name        string         `json:"name"`
+	Description string         `json:"description"`
+	Parameters  map[string]any `json:"parameters"`
 }
 
-// Completion 是平台模型返回的正文与 token 用量。
+// ToolDefinition 是 OpenAI 兼容协议中的工具声明项。
+type ToolDefinition struct {
+	Type     string       `json:"type"`
+	Function ToolFunction `json:"function"`
+}
+
+// ToolCallFunction 描述模型发起单次工具调用的名称与 JSON 参数。
+type ToolCallFunction struct {
+	Name      string `json:"name"`
+	Arguments string `json:"arguments"`
+}
+
+// ToolCall 描述模型返回的单个工具调用请求。
+type ToolCall struct {
+	ID       string           `json:"id"`
+	Type     string           `json:"type"`
+	Function ToolCallFunction `json:"function"`
+}
+
+// Message 描述传给上游模型的角色、正文及可选工具调用上下文。
+type Message struct {
+	Role             string     `json:"role"`
+	Content          string     `json:"content"`
+	ReasoningContent string     `json:"reasoning_content,omitempty"`
+	ToolCalls        []ToolCall `json:"tool_calls,omitempty"`
+	ToolCallID       string     `json:"tool_call_id,omitempty"`
+}
+
+// Completion 是平台模型返回的正文、可选工具调用与 token 用量。
 type Completion struct {
 	Content                   string
+	ReasoningContent          string
+	ToolCalls                 []ToolCall
+	FinishReason              string
 	InputTokens, OutputTokens uint32
 }
 
@@ -19,6 +51,12 @@ type Completion struct {
 type Provider interface {
 	Model() string
 	Complete(context.Context, []Message) (Completion, error)
+}
+
+// ToolProvider 是支持只读业务工具调用的扩展模型接口。
+type ToolProvider interface {
+	Provider
+	CompleteWithTools(context.Context, []Message, []ToolDefinition) (Completion, error)
 }
 
 // defaultExpressionRequirement 是图观点提示词的默认参考文本。

@@ -82,11 +82,31 @@ func (r *Repository) LoadDetailExtras(ctx context.Context, expr app.StoredExpres
 	return evidence, citations, citedBy, msgs, nil
 }
 
-// ListByGraph 分页查询某张图下的表达列表。
-func (r *Repository) ListByGraph(ctx context.Context, graphUUID, keyword, sort string, offset, limit int) ([]app.StoredExpression, int64, error) {
+// ListByGraph 分页查询指定引文图（或 graphUUID 为空时全部未删除引文图）下的表达列表；支持本人私有标签精确或模糊筛选。
+func (r *Repository) ListByGraph(ctx context.Context, viewerUUID, graphUUID, keyword, tag, tagPrefix string, onlyTagged bool, sort string, offset, limit int) ([]app.StoredExpression, int64, error) {
 	base := r.db.WithContext(ctx).Table("expressions AS e").
 		Joins("INNER JOIN graphs AS g ON g.uuid = e.graph_uuid AND g.deleted_at IS NULL").
-		Where("e.graph_uuid = ? AND e.deleted_at IS NULL", graphUUID)
+		Where("e.deleted_at IS NULL")
+	if graphUUID != "" {
+		base = base.Where("e.graph_uuid = ?", graphUUID)
+	}
+	if viewerUUID != "" && tag != "" {
+		base = base.Where(`EXISTS (
+			SELECT 1 FROM user_expression_tags AS uet
+			WHERE uet.user_uuid = ? AND uet.expression_uuid = e.uuid AND uet.tag = ?
+		)`, viewerUUID, tag)
+	} else if viewerUUID != "" && tagPrefix != "" {
+		like := "%" + escapeLike(tagPrefix) + "%"
+		base = base.Where(`EXISTS (
+			SELECT 1 FROM user_expression_tags AS uet
+			WHERE uet.user_uuid = ? AND uet.expression_uuid = e.uuid AND uet.tag LIKE ? ESCAPE '\\'
+		)`, viewerUUID, like)
+	} else if viewerUUID != "" && onlyTagged {
+		base = base.Where(`EXISTS (
+			SELECT 1 FROM user_expression_tags AS uet
+			WHERE uet.user_uuid = ? AND uet.expression_uuid = e.uuid
+		)`, viewerUUID)
+	}
 	return r.queryExpressionPage(ctx, base, keyword, sort, offset, limit)
 }
 
@@ -95,14 +115,6 @@ func (r *Repository) ListByAuthor(ctx context.Context, authorUUID, keyword, sort
 	base := r.db.WithContext(ctx).Table("expressions AS e").
 		Joins("INNER JOIN graphs AS g ON g.uuid = e.graph_uuid AND g.deleted_at IS NULL").
 		Where("e.author_uuid = ? AND e.deleted_at IS NULL", authorUUID)
-	return r.queryExpressionPage(ctx, base, keyword, sort, offset, limit)
-}
-
-// ListFeed 分页查询发现页跨图表达流。
-func (r *Repository) ListFeed(ctx context.Context, keyword, sort string, offset, limit int) ([]app.StoredExpression, int64, error) {
-	base := r.db.WithContext(ctx).Table("expressions AS e").
-		Joins("INNER JOIN graphs AS g ON g.uuid = e.graph_uuid AND g.deleted_at IS NULL").
-		Where("e.deleted_at IS NULL")
 	return r.queryExpressionPage(ctx, base, keyword, sort, offset, limit)
 }
 
@@ -162,7 +174,7 @@ func (r *Repository) ListFollowingCitations(ctx context.Context, userUUID string
 	return items, total, err
 }
 
-// LoadGraphNetwork 读取某张图的完整引文网络（全部未删除表达及有效他人引用边）。
+// LoadGraphNetwork 读取某张图的引文网络：返回本图全部未删除表达，以及两端均属于本图的有效引用边。
 func (r *Repository) LoadGraphNetwork(ctx context.Context, graphUUID string) ([]app.StoredExpression, []app.CitationView, error) {
 	var rows []model.Expression
 	if err := r.db.WithContext(ctx).
@@ -182,8 +194,17 @@ func (r *Repository) LoadGraphNetwork(ctx context.Context, graphUUID string) ([]
 		Find(&citeRows).Error; err != nil {
 		return nil, nil, err
 	}
-	cites, err := r.hydrateCitations(ctx, citeRows)
-	return exprs, cites, err
+	allCites, err := r.hydrateCitations(ctx, citeRows)
+	if err != nil {
+		return nil, nil, err
+	}
+	inGraphCites := make([]app.CitationView, 0, len(allCites))
+	for _, cite := range allCites {
+		if cite.SourceGraphUUID == graphUUID && cite.TargetGraphUUID == graphUUID {
+			inGraphCites = append(inGraphCites, cite)
+		}
+	}
+	return exprs, inGraphCites, nil
 }
 
 func (r *Repository) queryExpressionPage(ctx context.Context, base *gorm.DB, keyword, sort string, offset, limit int) ([]app.StoredExpression, int64, error) {

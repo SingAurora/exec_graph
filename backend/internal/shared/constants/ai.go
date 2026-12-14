@@ -21,6 +21,16 @@ const (
 	AIRequestTimeout = 100 * time.Second
 	// AIOutputTokens 限制单轮生成成本。
 	AIOutputTokens = 8192
+	// AIMaxToolRounds 限制单轮对话最多执行的模型工具调用回合数。
+	AIMaxToolRounds = 3
+	// AIMaxToolCallsPerTurn 限制单轮对话最多执行的只读业务工具调用总次数。
+	AIMaxToolCallsPerTurn = 6
+	// AIMaxSuggestedRelations 限制单轮 AI 回复最多推荐的新增行动依据或引用观点条数。
+	AIMaxSuggestedRelations = 3
+	// AIPromptInlineMarkdownRunes 超过该字数的已选素材首轮仅给摘要，由 AI 按需调用详情工具读取全文。
+	AIPromptInlineMarkdownRunes = 600
+	// AIToolDetailMaxRunes 限制详情类只读工具单次返回的最大正文码点数。
+	AIToolDetailMaxRunes = 3500
 )
 
 const (

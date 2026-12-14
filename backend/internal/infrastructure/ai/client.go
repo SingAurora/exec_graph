@@ -61,13 +61,17 @@ func (c *Client) Model() string {
 	return c.model
 }
 
+type responseFormat struct {
+	Type string `json:"type"`
+}
+
 type completionRequest struct {
-	Model          string        `json:"model"`
-	Messages       []app.Message `json:"messages"`
-	ResponseFormat struct {
-		Type string `json:"type"`
-	} `json:"response_format"`
-	Thinking struct {
+	Model          string               `json:"model"`
+	Messages       []app.Message        `json:"messages"`
+	Tools          []app.ToolDefinition `json:"tools,omitempty"`
+	ToolChoice     string               `json:"tool_choice,omitempty"`
+	ResponseFormat *responseFormat      `json:"response_format,omitempty"`
+	Thinking       struct {
 		Type string `json:"type"`
 	} `json:"thinking"`
 	MaxTokens int `json:"max_tokens"`
@@ -75,7 +79,9 @@ type completionRequest struct {
 type completionResponse struct {
 	Choices []struct {
 		Message struct {
-			Content string `json:"content"`
+			Content          string         `json:"content"`
+			ReasoningContent string         `json:"reasoning_content"`
+			ToolCalls        []app.ToolCall `json:"tool_calls"`
 		} `json:"message"`
 		FinishReason string `json:"finish_reason"`
 	} `json:"choices"`
@@ -87,11 +93,22 @@ type completionResponse struct {
 
 // Complete 只接受业务生成用例构造的消息，不向前端返回上游报错正文或认证信息。
 func (c *Client) Complete(ctx context.Context, messages []app.Message) (app.Completion, error) {
+	return c.CompleteWithTools(ctx, messages, nil)
+}
+
+// CompleteWithTools 发送消息与可选只读业务工具声明，支持返回标准正文或 tool_calls 请求。
+func (c *Client) CompleteWithTools(ctx context.Context, messages []app.Message, tools []app.ToolDefinition) (app.Completion, error) {
 	if c.Model() == "" {
 		return app.Completion{}, fault.New(fault.Unavailable, "平台 AI 暂未启用")
 	}
 	input := completionRequest{Model: c.model, Messages: messages, MaxTokens: constants.AIOutputTokens}
-	input.ResponseFormat.Type, input.Thinking.Type = "json_object", c.thinking
+	if len(tools) > 0 {
+		input.Tools = tools
+		input.ToolChoice = "auto"
+	} else {
+		input.ResponseFormat = &responseFormat{Type: "json_object"}
+	}
+	input.Thinking.Type = c.thinking
 	body, err := json.Marshal(input)
 	if err != nil {
 		return app.Completion{}, err
@@ -115,8 +132,28 @@ func (c *Client) Complete(ctx context.Context, messages []app.Message) (app.Comp
 		return app.Completion{}, fmt.Errorf("平台 AI 响应读取失败或过大")
 	}
 	var out completionResponse
-	if err := json.Unmarshal(contents, &out); err != nil || len(out.Choices) != 1 || out.Choices[0].FinishReason != "stop" || strings.TrimSpace(out.Choices[0].Message.Content) == "" {
+	if err := json.Unmarshal(contents, &out); err != nil || len(out.Choices) != 1 {
 		return app.Completion{}, fmt.Errorf("平台 AI 响应不完整")
 	}
-	return app.Completion{Content: out.Choices[0].Message.Content, InputTokens: out.Usage.Input, OutputTokens: out.Usage.Output}, nil
+	choice := out.Choices[0]
+	if len(choice.Message.ToolCalls) > 0 && (choice.FinishReason == "tool_calls" || choice.FinishReason == "stop") {
+		return app.Completion{
+			Content:          choice.Message.Content,
+			ReasoningContent: choice.Message.ReasoningContent,
+			ToolCalls:        choice.Message.ToolCalls,
+			FinishReason:     choice.FinishReason,
+			InputTokens:      out.Usage.Input,
+			OutputTokens:     out.Usage.Output,
+		}, nil
+	}
+	if choice.FinishReason != "stop" || strings.TrimSpace(choice.Message.Content) == "" {
+		return app.Completion{}, fmt.Errorf("平台 AI 响应不完整")
+	}
+	return app.Completion{
+		Content:          choice.Message.Content,
+		ReasoningContent: choice.Message.ReasoningContent,
+		FinishReason:     choice.FinishReason,
+		InputTokens:      out.Usage.Input,
+		OutputTokens:     out.Usage.Output,
+	}, nil
 }

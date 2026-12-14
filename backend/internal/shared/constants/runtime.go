@@ -58,6 +58,14 @@ const (
 	ExpressionMaxMarkdownRunes = 8192
 	// ExpressionChatMessageLimit 限制写观点 AI 对话单条用户输入的 Unicode 码点数。
 	ExpressionChatMessageLimit = 4000
+	// ExpressionMaxEvidenceActions 限制单条观点关联的个人行动依据数量。
+	ExpressionMaxEvidenceActions = 10
+	// ExpressionMaxCitations 限制单条观点引用的观点数量。
+	ExpressionMaxCitations = 10
+	// ExpressionMaxUserTags 限制单用户对单条观点可打的私有标签数量。
+	ExpressionMaxUserTags = 5
+	// ExpressionTagMaxRunes 限制单条观点私有标签的 Unicode 码点数。
+	ExpressionTagMaxRunes = 16
 	// PersonalActionTitleLimit 限制个人行动标题的 Unicode 码点数，与观点和问题标题保持一致。
 	PersonalActionTitleLimit = 64
 	// PersonalActionMarkdownLimit 限制个人行动正文 Markdown 的 Unicode 码点数。
@@ -75,5 +83,5 @@ const (
 	// MaxJSONBytes 限制单次 JSON 请求容量。
 	MaxJSONBytes = 1 << 20
 	// LatestSchemaVersion 是当前应用要求的迁移版本。
-	LatestSchemaVersion uint64 = 42
+	LatestSchemaVersion uint64 = 43
 )

@@ -9,8 +9,8 @@ import (
 	"github.com/singaurora/exec-graph/backend/internal/shared/id"
 )
 
-// GetInfo 读取单篇表达详情：突出最终观点文本，同时附带依据行动、引文、被引用列表和已确认 AI 对话记录。
-func (s *Service) GetInfo(ctx context.Context, expressionUUID string) (ExpressionDetailView, error) {
+// GetInfo 读取单篇表达详情：突出最终观点文本，同时附带依据行动、引文、被引用列表、已确认 AI 对话记录与当前登录用户的私有标签。
+func (s *Service) GetInfo(ctx context.Context, viewerUUID, expressionUUID string) (ExpressionDetailView, error) {
 	if !id.Valid(expressionUUID) {
 		return ExpressionDetailView{}, fault.New(fault.Invalid, "观点标识无效")
 	}
@@ -31,8 +31,14 @@ func (s *Service) GetInfo(ctx context.Context, expressionUUID string) (Expressio
 	if citedBy == nil {
 		citedBy = []CitationView{}
 	}
+	view := toExpressionView(expr)
+	if id.Valid(viewerUUID) {
+		if tagMap, err := s.repo.LoadUserTagsForExpressions(ctx, viewerUUID, []string{expr.UUID}); err == nil {
+			view.MyTags = tagMap[expr.UUID]
+		}
+	}
 	return ExpressionDetailView{
-		ExpressionView:   toExpressionView(expr),
+		ExpressionView:   view,
 		ConversationUUID: expr.ConversationUUID,
 		EvidenceActions:  evidence,
 		Citations:        citations,
@@ -41,25 +47,39 @@ func (s *Service) GetInfo(ctx context.Context, expressionUUID string) (Expressio
 	}, nil
 }
 
-// ListByGraph 分页读取某张图下的表达列表，支持关键词与排序，默认按被引用次数排序。
-func (s *Service) ListByGraph(ctx context.Context, graphUUID, keyword, sort string, page, pageSize int) (ExpressionPage, error) {
-	if !id.Valid(graphUUID) {
+// ListByGraph 分页读取指定引文图（或 graphUUID 为空时全部未删除引文图）下的表达列表，支持关键词、私有标签精确/模糊筛选与排序。
+func (s *Service) ListByGraph(ctx context.Context, viewerUUID, graphUUID, keyword, tag, tagPrefix string, onlyTagged bool, sort string, page, pageSize int) (ExpressionPage, error) {
+	graphUUID = strings.TrimSpace(graphUUID)
+	if graphUUID != "" && !id.Valid(graphUUID) {
 		return ExpressionPage{}, fault.New(fault.Invalid, "图标识无效")
+	}
+	normTag, err := normalizeSingleTag(tag)
+	if err != nil {
+		return ExpressionPage{}, err
+	}
+	normTagPrefix, err := normalizeSingleTag(tagPrefix)
+	if err != nil {
+		return ExpressionPage{}, err
+	}
+	if (normTag != "" || normTagPrefix != "" || onlyTagged) && !id.Valid(viewerUUID) {
+		return ExpressionPage{}, fault.New(fault.Unauthenticated, "请先登录后使用私有标签筛选")
 	}
 	normSort, err := normalizeSort(sort, "citations")
 	if err != nil {
 		return ExpressionPage{}, err
 	}
 	page, pageSize, offset := normalizePagination(page, pageSize)
-	items, total, err := s.repo.ListByGraph(ctx, graphUUID, strings.TrimSpace(keyword), normSort, offset, pageSize)
+	items, total, err := s.repo.ListByGraph(ctx, viewerUUID, graphUUID, strings.TrimSpace(keyword), normTag, normTagPrefix, onlyTagged, normSort, offset, pageSize)
 	if err != nil {
 		return ExpressionPage{}, err
 	}
-	return toExpressionPage(items, page, pageSize, offset, total), nil
+	res := toExpressionPage(items, page, pageSize, offset, total)
+	s.hydrateViewerTags(ctx, viewerUUID, &res)
+	return res, nil
 }
 
-// ListByAuthor 分页读取指定作者发布的表达列表，支持关键词与排序。
-func (s *Service) ListByAuthor(ctx context.Context, authorUUID, keyword, sort string, page, pageSize int) (ExpressionPage, error) {
+// ListByAuthor 分页读取指定作者发布的表达列表，支持关键词、排序，并为已登录查看者回显本人私有标签。
+func (s *Service) ListByAuthor(ctx context.Context, viewerUUID, authorUUID, keyword, sort string, page, pageSize int) (ExpressionPage, error) {
 	if !id.Valid(authorUUID) {
 		return ExpressionPage{}, fault.New(fault.Invalid, "用户标识无效")
 	}
@@ -72,21 +92,14 @@ func (s *Service) ListByAuthor(ctx context.Context, authorUUID, keyword, sort st
 	if err != nil {
 		return ExpressionPage{}, err
 	}
-	return toExpressionPage(items, page, pageSize, offset, total), nil
+	res := toExpressionPage(items, page, pageSize, offset, total)
+	s.hydrateViewerTags(ctx, viewerUUID, &res)
+	return res, nil
 }
 
-// ListFeed 分页读取发现页跨图表达流，默认按被引用次数排序。
-func (s *Service) ListFeed(ctx context.Context, keyword, sort string, page, pageSize int) (ExpressionPage, error) {
-	normSort, err := normalizeSort(sort, "citations")
-	if err != nil {
-		return ExpressionPage{}, err
-	}
-	page, pageSize, offset := normalizePagination(page, pageSize)
-	items, total, err := s.repo.ListFeed(ctx, strings.TrimSpace(keyword), normSort, offset, pageSize)
-	if err != nil {
-		return ExpressionPage{}, err
-	}
-	return toExpressionPage(items, page, pageSize, offset, total), nil
+// ListFeed 分页读取发现页跨图表达流，默认按被引用次数排序，支持关键词与本人私有标签精确/前缀筛选。
+func (s *Service) ListFeed(ctx context.Context, viewerUUID, keyword, tag, tagPrefix string, onlyTagged bool, sort string, page, pageSize int) (ExpressionPage, error) {
+	return s.ListByGraph(ctx, viewerUUID, "", keyword, tag, tagPrefix, onlyTagged, sort, page, pageSize)
 }
 
 // ListHighlights 读取指定用户主页置顶的精选表达列表。
@@ -115,7 +128,28 @@ func (s *Service) ListFollowingExpressions(ctx context.Context, userUUID string,
 	if err != nil {
 		return ExpressionPage{}, err
 	}
-	return toExpressionPage(items, page, pageSize, offset, total), nil
+	res := toExpressionPage(items, page, pageSize, offset, total)
+	s.hydrateViewerTags(ctx, userUUID, &res)
+	return res, nil
+}
+
+func (s *Service) hydrateViewerTags(ctx context.Context, viewerUUID string, res *ExpressionPage) {
+	if !id.Valid(viewerUUID) || res == nil || len(res.Items) == 0 {
+		return
+	}
+	exprIDs := make([]string, len(res.Items))
+	for i, item := range res.Items {
+		exprIDs[i] = item.UUID
+	}
+	tagMap, err := s.repo.LoadUserTagsForExpressions(ctx, viewerUUID, exprIDs)
+	if err != nil {
+		return
+	}
+	for i := range res.Items {
+		if tags := tagMap[res.Items[i].UUID]; len(tags) > 0 {
+			res.Items[i].MyTags = tags
+		}
+	}
 }
 
 // ListFollowingCitations 分页读取他人引用当前用户表达的引文动态。

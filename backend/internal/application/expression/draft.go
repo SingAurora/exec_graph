@@ -83,7 +83,7 @@ func (s *Service) ResolveDraft(ctx context.Context, userUUID string, input Draft
 
 	citationIDs := cleanValidUniqueIDs(input.CitationUUIDs, maxExpressionCites)
 	if len(citationIDs) > 0 {
-		found, err := s.repo.FindExpressionsByUUIDs(ctx, input.GraphUUID, citationIDs)
+		found, err := s.repo.FindExpressionsByUUIDs(ctx, citationIDs)
 		if err != nil {
 			return DraftResolvedView{}, err
 		}
@@ -98,6 +98,8 @@ func (s *Service) ResolveDraft(ctx context.Context, userUUID string, input Draft
 			}
 			out.Citations = append(out.Citations, DraftCitationItemView{
 				UUID:       item.UUID,
+				GraphUUID:  item.GraphUUID,
+				GraphTitle: item.GraphTitle,
 				AuthorUUID: item.AuthorUUID,
 				AuthorName: item.AuthorName,
 				Title:      item.Title,

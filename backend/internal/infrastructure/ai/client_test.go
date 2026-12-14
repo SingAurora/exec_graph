@@ -32,7 +32,7 @@ func TestPlatformCompletionValidation(t *testing.T) {
 					t.Error("平台路径或认证未装配")
 				}
 				var input completionRequest
-				if err := json.NewDecoder(r.Body).Decode(&input); err != nil || input.ResponseFormat.Type != "json_object" || input.Model != "test-model" || input.Thinking.Type != "disabled" || input.MaxTokens != constants.AIOutputTokens {
+				if err := json.NewDecoder(r.Body).Decode(&input); err != nil || input.ResponseFormat == nil || input.ResponseFormat.Type != "json_object" || input.Model != "test-model" || input.Thinking.Type != "disabled" || input.MaxTokens != constants.AIOutputTokens {
 					t.Error("生成配置未传递")
 				}
 				w.WriteHeader(test.status)
@@ -97,5 +97,48 @@ func TestAnalysisClientEnablesThinking(t *testing.T) {
 	client.http = server.Client()
 	if _, err := client.Complete(context.Background(), []app.Message{{Role: "user", Content: "事实"}}); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestCompleteWithToolsHandlesToolCallsAndReasoningContent(t *testing.T) {
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var input completionRequest
+		if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
+			t.Error(err)
+		}
+		if len(input.Tools) != 1 || input.Tools[0].Function.Name != "search_my_actions" || input.ToolChoice != "auto" {
+			t.Errorf("工具声明未传递: %+v", input.Tools)
+		}
+		_, _ = w.Write([]byte(`{
+			"choices":[{
+				"message":{
+					"content":"",
+					"reasoning_content":"先查作者的行动记录",
+					"tool_calls":[{"id":"call_1","type":"function","function":{"name":"search_my_actions","arguments":"{\"keyword\":\"番茄膏\"}"}}]
+				},
+				"finish_reason":"tool_calls"
+			}],
+			"usage":{"prompt_tokens":30,"completion_tokens":15}
+		}`))
+	}))
+	defer server.Close()
+	client, err := NewModel(config.AI{BaseURL: server.URL, APIKey: "test-only"}, "deepseek-flash", true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	client.http = server.Client()
+	out, err := client.CompleteWithTools(context.Background(), []app.Message{{Role: "user", Content: "找我上次番茄膏的记录"}}, []app.ToolDefinition{{
+		Type: "function",
+		Function: app.ToolFunction{
+			Name:        "search_my_actions",
+			Description: "检索当前作者的个人行动记录",
+			Parameters:  map[string]any{"type": "object", "properties": map[string]any{"keyword": map[string]any{"type": "string"}}},
+		},
+	}})
+	if err != nil {
+		t.Fatalf("CompleteWithTools failed: %v", err)
+	}
+	if out.FinishReason != "tool_calls" || out.ReasoningContent != "先查作者的行动记录" || len(out.ToolCalls) != 1 || out.ToolCalls[0].Function.Name != "search_my_actions" {
+		t.Fatalf("unexpected tool completion: %+v", out)
 	}
 }

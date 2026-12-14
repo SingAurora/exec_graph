@@ -69,6 +69,10 @@ func New(auth *identity.Handler, read *catalogue.Handler, drafts *draft.Handler,
 	group.POST("/expressions/create", expressions.Create)
 	group.POST("/expressions/update", expressions.Update)
 	group.POST("/expressions/delete", expressions.Delete)
+	// 读取当前登录用户在指定引文图（或全局）用过的观点私有标签与历史建议。
+	group.GET("/expressions/tag/getList", expressions.ListUserTags)
+	// 覆盖设置当前登录用户对某篇观点的个人私有标签（仅本人可见）。
+	group.POST("/expressions/tag/set", expressions.SetTags)
 	// 用户主页资源。
 	group.GET("/profiles/getInfo", read.ProfileInfo)
 	// 读取用户主页精选表达列表。
@@ -97,6 +101,8 @@ func New(auth *identity.Handler, read *catalogue.Handler, drafts *draft.Handler,
 	group.GET("/feed/problem/getList", problems.FeedList)
 	// 首页用户流。
 	group.GET("/feed/user/getList", read.FeedUserList)
+	// 首页全站用户引用图谱（按被他人引用次数突出核心作者与跨图互引连线）。
+	group.GET("/feed/user-graph/getInfo", read.FeedUserGraph)
 	// 话题、引用通知和已读操作。
 	group.GET("/notifications/getList", notifications.List)
 	group.POST("/notifications/set", notifications.Set)

@@ -94,20 +94,25 @@ func (r *Repository) FindActionsByUUIDs(ctx context.Context, authorUUID string, 
 	return out, nil
 }
 
-// FindExpressionsByUUIDs 批量读取同图内未删除的表达作为引用前提。
-func (r *Repository) FindExpressionsByUUIDs(ctx context.Context, graphUUID string, uuids []string) ([]app.CitationPremise, error) {
+// FindExpressionsByUUIDs 批量读取未删除且所属引文图有效的表达作为引用前提（支持同图与跨图引用）。
+func (r *Repository) FindExpressionsByUUIDs(ctx context.Context, uuids []string) ([]app.CitationPremise, error) {
 	if len(uuids) == 0 {
 		return nil, nil
 	}
 	var rows []model.Expression
 	if err := r.db.WithContext(ctx).
-		Where("graph_uuid = ? AND uuid IN ? AND deleted_at IS NULL", graphUUID, uuids).
+		Table("expressions AS e").
+		Select("e.*").
+		Joins("INNER JOIN graphs AS g ON g.uuid = e.graph_uuid AND g.deleted_at IS NULL").
+		Where("e.uuid IN ? AND e.deleted_at IS NULL", uuids).
 		Find(&rows).Error; err != nil {
 		return nil, err
 	}
 	authorSet := map[string]struct{}{}
+	graphSet := map[string]struct{}{}
 	for _, row := range rows {
 		authorSet[row.AuthorUUID] = struct{}{}
+		graphSet[row.GraphUUID] = struct{}{}
 	}
 	authorIDs := make([]string, 0, len(authorSet))
 	for a := range authorSet {
@@ -123,11 +128,16 @@ func (r *Repository) FindExpressionsByUUIDs(ctx context.Context, graphUUID strin
 	for _, u := range users {
 		nameMap[u.UUID] = u.Name
 	}
+	graphTitles, err := r.loadGraphTitles(ctx, mapKeys(graphSet))
+	if err != nil {
+		return nil, err
+	}
 	out := make([]app.CitationPremise, 0, len(rows))
 	for _, row := range rows {
 		out = append(out, app.CitationPremise{
 			UUID:       row.UUID,
 			GraphUUID:  row.GraphUUID,
+			GraphTitle: graphTitles[row.GraphUUID],
 			AuthorUUID: row.AuthorUUID,
 			AuthorName: nameMap[row.AuthorUUID],
 			Title:      row.Title,
@@ -137,34 +147,35 @@ func (r *Repository) FindExpressionsByUUIDs(ctx context.Context, graphUUID strin
 	return out, nil
 }
 
-// HasCitationPath 检查同图引文图中是否存在从 fromExprUUID 到 toExprUUID 的反向可达路径，防止形成循环引用。
-func (r *Repository) HasCitationPath(ctx context.Context, graphUUID, fromExprUUID, toExprUUID string) (bool, error) {
+// HasCitationPath 按层批量 BFS 全局检查是否存在从 fromExprUUID 到 toExprUUID 的反向可达路径，防止同图或跨图形成循环引用，避免全表扫描。
+func (r *Repository) HasCitationPath(ctx context.Context, fromExprUUID, toExprUUID string) (bool, error) {
 	if fromExprUUID == toExprUUID {
 		return true, nil
 	}
-	var edges []model.ExpressionCitation
-	if err := r.db.WithContext(ctx).Where("graph_uuid = ?", graphUUID).Find(&edges).Error; err != nil {
-		return false, err
-	}
-	// 边方向：source 被 target 引用；若要新增 to -> from 引用，需检查 from 是否已被 to 直接或间接引用（即沿 source -> target 从 from 出发能否到达 to）。
-	adj := make(map[string][]string, len(edges))
-	for _, e := range edges {
-		adj[e.SourceExpressionUUID] = append(adj[e.SourceExpressionUUID], e.TargetExpressionUUID)
-	}
+	// 边方向：source 被 target 引用；若要新增 to -> from 引用，需沿 source -> target 从 from 出发逐层检查能否到达 to。
 	visited := map[string]bool{fromExprUUID: true}
-	queue := []string{fromExprUUID}
-	for len(queue) > 0 {
-		curr := queue[0]
-		queue = queue[1:]
-		for _, next := range adj[curr] {
+	frontier := []string{fromExprUUID}
+	for len(frontier) > 0 {
+		var nextIDs []string
+		if err := r.db.WithContext(ctx).
+			Table("expression_citations AS ec").
+			Distinct("ec.target_expression_uuid").
+			Joins("INNER JOIN expressions AS te ON te.uuid = ec.target_expression_uuid AND te.deleted_at IS NULL").
+			Where("ec.source_expression_uuid IN ?", frontier).
+			Pluck("ec.target_expression_uuid", &nextIDs).Error; err != nil {
+			return false, err
+		}
+		var nextFrontier []string
+		for _, next := range nextIDs {
 			if next == toExprUUID {
 				return true, nil
 			}
 			if !visited[next] {
 				visited[next] = true
-				queue = append(queue, next)
+				nextFrontier = append(nextFrontier, next)
 			}
 		}
+		frontier = nextFrontier
 	}
 	return false, nil
 }

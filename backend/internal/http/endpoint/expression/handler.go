@@ -3,6 +3,10 @@ package expression
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
 	"strconv"
 	"strings"
 
@@ -11,6 +15,7 @@ import (
 	"github.com/singaurora/exec-graph/backend/internal/application/identity"
 	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/common"
 	"github.com/singaurora/exec-graph/backend/internal/shared/constants"
+	"github.com/singaurora/exec-graph/backend/internal/shared/fault"
 )
 
 // Handler 持有表达应用服务与身份验证服务。
@@ -24,14 +29,70 @@ func New(service *app.Service, auth *identity.Service) *Handler {
 	return &Handler{service: service, auth: auth}
 }
 
-// Generate 基于图规范、个人行动依据、他人引用与对话输入，调用平台固定 AI 推理生成候选表达。
+// Generate 基于图规范、个人行动依据、引用观点与对话输入，调用平台固定 AI 推理生成候选表达；
+// 当请求头携带 Accept: text/event-stream 时以 SSE 实时推送只读工具检索进度与最终结果。
 func (h *Handler) Generate(c *gin.Context) {
+	if strings.Contains(strings.ToLower(c.GetHeader("Accept")), "text/event-stream") {
+		h.generateSSE(c)
+		return
+	}
 	common.CommandWithTimeout(c, h.auth, constants.AITimeout+constants.HTTPRequestTimeout, func(ctx context.Context, actor identity.Actor, idempKey string, input app.GenerateInput) (app.GenerateResult, error) {
 		if strings.TrimSpace(input.RequestKey) == "" && strings.TrimSpace(idempKey) != "" {
 			input.RequestKey = strings.TrimSpace(idempKey)
 		}
 		return h.service.Generate(ctx, actor.UserID, input)
 	})
+}
+
+func (h *Handler) generateSSE(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), constants.AITimeout+constants.HTTPRequestTimeout)
+	defer cancel()
+	actor, err := h.auth.Authorize(ctx, common.SessionToken(c))
+	if err != nil {
+		common.Fail(c, err)
+		return
+	}
+	var input app.GenerateInput
+	if err := common.Bind(c, &input); err != nil {
+		common.Fail(c, err)
+		return
+	}
+	if strings.TrimSpace(input.RequestKey) == "" {
+		if idempKey := strings.TrimSpace(c.GetHeader("Idempotency-Key")); idempKey != "" {
+			input.RequestKey = idempKey
+		}
+	}
+
+	flusher, _ := c.Writer.(http.Flusher)
+	header := c.Writer.Header()
+	header.Set("Content-Type", "text/event-stream; charset=utf-8")
+	header.Set("Cache-Control", "no-cache")
+	header.Set("Connection", "keep-alive")
+	header.Set("X-Accel-Buffering", "no")
+	c.Status(http.StatusOK)
+
+	writeEvent := func(ev app.StreamEvent) {
+		payload, merr := json.Marshal(ev)
+		if merr != nil {
+			return
+		}
+		_, _ = fmt.Fprintf(c.Writer, "event: %s\ndata: %s\n\n", ev.Type, payload)
+		if flusher != nil {
+			flusher.Flush()
+		}
+	}
+
+	out, err := h.service.GenerateStream(ctx, actor.UserID, input, writeEvent)
+	if err != nil {
+		msg := "平台 AI 推理失败，请稍后重试"
+		var appErr *fault.Error
+		if errors.As(err, &appErr) && strings.TrimSpace(appErr.Message) != "" {
+			msg = appErr.Message
+		}
+		writeEvent(app.StreamEvent{Type: "error", Error: msg})
+		return
+	}
+	writeEvent(app.StreamEvent{Type: "result", Result: &out})
 }
 
 // Create 确认一轮成功的 AI 推理结果并正式发布新表达。
@@ -58,10 +119,23 @@ func (h *Handler) Delete(c *gin.Context) {
 	})
 }
 
-// GetInfo 读取单篇表达详情（最终文本 + 可展开的依据行动、引用、被引用及 AI 推理对话）。
+func (h *Handler) optionalViewerUUID(c *gin.Context) string {
+	token := common.SessionToken(c)
+	if token == "" || h.auth == nil {
+		return ""
+	}
+	actor, err := h.auth.Authorize(c.Request.Context(), token)
+	if err != nil {
+		return ""
+	}
+	return actor.UserID
+}
+
+// GetInfo 读取单篇表达详情（最终文本 + 可展开的依据行动、引用、被引用、AI 推理对话与当前用户私有标签）。
 func (h *Handler) GetInfo(c *gin.Context) {
 	exprUUID := strings.TrimSpace(c.Query("expressionUuid"))
-	out, err := h.service.GetInfo(c.Request.Context(), exprUUID)
+	viewerUUID := h.optionalViewerUUID(c)
+	out, err := h.service.GetInfo(c.Request.Context(), viewerUUID, exprUUID)
 	if err != nil {
 		common.Fail(c, err)
 		return
@@ -69,14 +143,41 @@ func (h *Handler) GetInfo(c *gin.Context) {
 	common.Reply(c, out)
 }
 
-// List 分页读取某张图下的表达列表。
+// List 分页读取指定图（或 graphUuid 省略时全站未删除引文图）下的表达列表，支持关键词与本人私有标签精确/前缀筛选。
 func (h *Handler) List(c *gin.Context) {
 	graphUUID := strings.TrimSpace(c.Query("graphUuid"))
 	keyword := c.Query("keyword")
+	tag := c.Query("tag")
+	tagPrefix := c.Query("tagPrefix")
+	onlyTagged := strings.EqualFold(strings.TrimSpace(c.Query("onlyTagged")), "true")
 	sort := c.Query("sort")
 	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
 	pageSize, _ := strconv.Atoi(c.DefaultQuery("pageSize", "20"))
-	out, err := h.service.ListByGraph(c.Request.Context(), graphUUID, keyword, sort, page, pageSize)
+	viewerUUID := h.optionalViewerUUID(c)
+	out, err := h.service.ListByGraph(c.Request.Context(), viewerUUID, graphUUID, keyword, tag, tagPrefix, onlyTagged, sort, page, pageSize)
+	if err != nil {
+		common.Fail(c, err)
+		return
+	}
+	common.Reply(c, out)
+}
+
+// SetTags 设置当前登录用户对某篇观点的个人私有标签集合。
+func (h *Handler) SetTags(c *gin.Context) {
+	common.Mutation(c, h.auth, func(ctx context.Context, actor identity.Actor, input app.SetTagsInput) (app.ExpressionTagsView, error) {
+		return h.service.SetTags(ctx, actor.UserID, input)
+	})
+}
+
+// ListUserTags 读取当前登录用户在指定引文图（或全局）使用过的私有标签及常用建议。
+func (h *Handler) ListUserTags(c *gin.Context) {
+	actor, err := h.auth.Authorize(c.Request.Context(), common.SessionToken(c))
+	if err != nil {
+		common.Fail(c, err)
+		return
+	}
+	graphUUID := strings.TrimSpace(c.Query("graphUuid"))
+	out, err := h.service.ListUserTags(c.Request.Context(), actor.UserID, graphUUID)
 	if err != nil {
 		common.Fail(c, err)
 		return
@@ -91,7 +192,8 @@ func (h *Handler) ProfileList(c *gin.Context) {
 	sort := c.Query("sort")
 	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
 	pageSize, _ := strconv.Atoi(c.DefaultQuery("pageSize", "20"))
-	out, err := h.service.ListByAuthor(c.Request.Context(), userUUID, keyword, sort, page, pageSize)
+	viewerUUID := h.optionalViewerUUID(c)
+	out, err := h.service.ListByAuthor(c.Request.Context(), viewerUUID, userUUID, keyword, sort, page, pageSize)
 	if err != nil {
 		common.Fail(c, err)
 		return
@@ -99,13 +201,17 @@ func (h *Handler) ProfileList(c *gin.Context) {
 	common.Reply(c, out)
 }
 
-// FeedList 分页读取发现页跨图表达流。
+// FeedList 分页读取发现页跨图表达流，支持关键词与本人私有标签精确/前缀筛选。
 func (h *Handler) FeedList(c *gin.Context) {
 	keyword := c.Query("keyword")
+	tag := c.Query("tag")
+	tagPrefix := c.Query("tagPrefix")
+	onlyTagged := strings.EqualFold(strings.TrimSpace(c.Query("onlyTagged")), "true")
 	sort := c.Query("sort")
 	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
 	pageSize, _ := strconv.Atoi(c.DefaultQuery("pageSize", "20"))
-	out, err := h.service.ListFeed(c.Request.Context(), keyword, sort, page, pageSize)
+	viewerUUID := h.optionalViewerUUID(c)
+	out, err := h.service.ListFeed(c.Request.Context(), viewerUUID, keyword, tag, tagPrefix, onlyTagged, sort, page, pageSize)
 	if err != nil {
 		common.Fail(c, err)
 		return

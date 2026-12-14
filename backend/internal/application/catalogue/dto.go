@@ -117,3 +117,30 @@ type ProfileCitationNetworkView struct {
 	TotalInteractions int                       `json:"totalInteractions"`
 	Peers             []ProfileCitationPeerView `json:"peers"`
 }
+
+// FeedUserGraphNodeView 表示发现页全站用户图中的单个作者节点（仅包含公开字段与被他人引用统计）。
+type FeedUserGraphNodeView struct {
+	UUID                    string `json:"uuid"`
+	Name                    string `json:"name"`
+	Avatar                  string `json:"avatar"`
+	Bio                     string `json:"bio,omitempty"`
+	CitationCount           int    `json:"citationCount"`
+	ExpressionCount         int    `json:"expressionCount"`
+	TopExpressionTitle      string `json:"topExpressionTitle,omitempty"`
+	TopExpressionGraphTitle string `json:"topExpressionGraphTitle,omitempty"`
+}
+
+// FeedUserGraphEdgeView 表示发现页用户图中两位作者之间的跨图引用互动边。
+type FeedUserGraphEdgeView struct {
+	FromUserUUID     string `json:"fromUserUuid"`
+	ToUserUUID       string `json:"toUserUuid"`
+	InteractionCount int    `json:"interactionCount"`
+}
+
+// FeedUserGraphView 返回发现页全站用户引用星图的节点、连线与汇总统计。
+type FeedUserGraphView struct {
+	TotalUsers     int                     `json:"totalUsers"`
+	TotalCitations int                     `json:"totalCitations"`
+	Nodes          []FeedUserGraphNodeView `json:"nodes"`
+	Edges          []FeedUserGraphEdgeView `json:"edges"`
+}

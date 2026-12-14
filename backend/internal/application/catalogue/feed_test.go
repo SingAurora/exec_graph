@@ -15,8 +15,15 @@ type stubCatalogueRepo struct {
 	gotProfileUser    string
 	gotProfileKeyword string
 	gotProfileSort    string
+	gotGraphLimit     int
 	graphs            []GraphView
 	feedUsers         []FeedUserView
+	userGraph         FeedUserGraphView
+}
+
+func (s *stubCatalogueRepo) FeedUserGraph(_ context.Context, limit int) (FeedUserGraphView, error) {
+	s.gotGraphLimit = limit
+	return s.userGraph, nil
 }
 
 func (s *stubCatalogueRepo) FeedUsersPage(_ context.Context, keyword, sort string, _, _ int) ([]FeedUserView, int, error) {
@@ -101,5 +108,28 @@ func TestProfileGraphPageValidatesSortAndTrimsKeyword(t *testing.T) {
 		if !errors.As(err, &appErr) || appErr.Code != fault.Invalid {
 			t.Fatalf("expected fault.Invalid, got %v", err)
 		}
+	}
+}
+
+func TestFeedUserGraphClampsLimitAndInitializesSlices(t *testing.T) {
+	repo := &stubCatalogueRepo{}
+	svc := New(repo)
+
+	out, err := svc.FeedUserGraph(context.Background(), 0)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if repo.gotGraphLimit != 30 {
+		t.Fatalf("expected default limit 30, got %d", repo.gotGraphLimit)
+	}
+	if out.Nodes == nil || out.Edges == nil {
+		t.Fatalf("expected non-nil nodes and edges slices, got %+v", out)
+	}
+
+	if _, err := svc.FeedUserGraph(context.Background(), 200); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if repo.gotGraphLimit != 40 {
+		t.Fatalf("expected max clamped limit 40, got %d", repo.gotGraphLimit)
 	}
 }

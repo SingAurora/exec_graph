@@ -30,6 +30,7 @@ func Models() []any {
 		&model.ExpressionConversation{},
 		&model.ExpressionMessage{},
 		&model.ExpressionGeneration{},
+		&model.ExpressionTag{},
 	)
 }
 
@@ -770,6 +771,14 @@ func Migrate(ctx context.Context, db *gorm.DB) error {
 			}
 			if err := conn.Create(&model.SchemaVersion{Version: 42, AppliedAt: time.Now().UTC()}).Error; err != nil {
 				return fmt.Errorf("记录问题类型迁移版本: %w", err)
+			}
+		}
+		if applied < 43 {
+			if err := conn.Session(&gorm.Session{NewDB: true}).Set("gorm:table_options", "ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_as_cs").AutoMigrate(&model.ExpressionTag{}); err != nil {
+				return fmt.Errorf("创建用户观点私有标签表: %w", err)
+			}
+			if err := conn.Create(&model.SchemaVersion{Version: 43, AppliedAt: time.Now().UTC()}).Error; err != nil {
+				return fmt.Errorf("记录观点私有标签迁移版本: %w", err)
 			}
 		}
 		return Check(ctx, conn)

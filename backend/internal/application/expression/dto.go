@@ -3,7 +3,7 @@ package expression
 
 import "time"
 
-// CitationInput 表示作者勾选引用的一条同图他人表达及立场。
+// CitationInput 表示作者勾选引用的一条既有表达及立场（支持同图与跨图引用）。
 type CitationInput struct {
 	SourceExpressionUUID string `json:"sourceExpressionUuid"`
 	Stance               string `json:"stance"`
@@ -22,21 +22,43 @@ type GenerateInput struct {
 	Message          string          `json:"message"`
 }
 
+// ToolTraceView 记录本轮 AI 主动执行的单次只读业务工具检索轨迹，供前端透明展示。
+type ToolTraceView struct {
+	Tool    string `json:"tool"`
+	Label   string `json:"label"`
+	Summary string `json:"summary"`
+}
+
+// SuggestedCitationView 表示 AI 检索发现并建议作者考虑引用的候选观点（须经作者点击确认才加入关联）。
+type SuggestedCitationView struct {
+	UUID       string `json:"uuid"`
+	GraphUUID  string `json:"graphUuid"`
+	GraphTitle string `json:"graphTitle,omitempty"`
+	AuthorUUID string `json:"authorUuid"`
+	AuthorName string `json:"authorName"`
+	Title      string `json:"title"`
+	Markdown   string `json:"markdown"`
+	IsSelf     bool   `json:"isSelf"`
+}
+
 // GenerateResult 返回本轮 AI 推理对话回复与最新生成的最终表达候选。
 type GenerateResult struct {
-	ConversationUUID     string          `json:"conversationUuid"`
-	GenerationUUID       string          `json:"generationUuid"`
-	Model                string          `json:"model"`
-	Reply                string          `json:"reply"`
-	Title                string          `json:"title"`
-	Markdown             string          `json:"markdown"`
-	Messages             []MessageView   `json:"messages"`
-	ActionUUIDs          []string        `json:"actionUuids"`
-	Citations            []CitationInput `json:"citations"`
-	ProblemUUID          string          `json:"problemUuid,omitempty"`
-	ProblemRuleSatisfied bool            `json:"problemRuleSatisfied"`
-	ProblemRuleFeedback  string          `json:"problemRuleFeedback,omitempty"`
-	GraphPromptFeedback  string          `json:"graphPromptFeedback,omitempty"`
+	ConversationUUID     string                  `json:"conversationUuid"`
+	GenerationUUID       string                  `json:"generationUuid"`
+	Model                string                  `json:"model"`
+	Reply                string                  `json:"reply"`
+	Title                string                  `json:"title"`
+	Markdown             string                  `json:"markdown"`
+	Messages             []MessageView           `json:"messages"`
+	ActionUUIDs          []string                `json:"actionUuids"`
+	Citations            []CitationInput         `json:"citations"`
+	ProblemUUID          string                  `json:"problemUuid,omitempty"`
+	ProblemRuleSatisfied bool                    `json:"problemRuleSatisfied"`
+	ProblemRuleFeedback  string                  `json:"problemRuleFeedback,omitempty"`
+	GraphPromptFeedback  string                  `json:"graphPromptFeedback,omitempty"`
+	ToolTraces           []ToolTraceView         `json:"toolTraces,omitempty"`
+	SuggestedActions     []EvidenceActionView    `json:"suggestedActions,omitempty"`
+	SuggestedCitations   []SuggestedCitationView `json:"suggestedCitations,omitempty"`
 }
 
 // CreateInput 确认某次 AI 生成结果并发布新表达。
@@ -92,10 +114,14 @@ type CitationView struct {
 	UUID                  string         `json:"uuid"`
 	GraphUUID             string         `json:"graphUuid,omitempty"`
 	GraphTitle            string         `json:"graphTitle,omitempty"`
+	SourceGraphUUID       string         `json:"sourceGraphUuid,omitempty"`
+	SourceGraphTitle      string         `json:"sourceGraphTitle,omitempty"`
 	SourceExpressionUUID  string         `json:"sourceExpressionUuid"`
 	SourceTitle           string         `json:"sourceTitle"`
 	SourceMarkdownExcerpt string         `json:"sourceMarkdownExcerpt,omitempty"`
 	SourceAuthor          *AuthorSummary `json:"sourceAuthor,omitempty"`
+	TargetGraphUUID       string         `json:"targetGraphUuid,omitempty"`
+	TargetGraphTitle      string         `json:"targetGraphTitle,omitempty"`
 	TargetExpressionUUID  string         `json:"targetExpressionUuid"`
 	TargetTitle           string         `json:"targetTitle,omitempty"`
 	TargetAuthor          *AuthorSummary `json:"targetAuthor,omitempty"`
@@ -126,9 +152,34 @@ type ExpressionView struct {
 	EvidenceCount int                `json:"evidenceCount"`
 	CitationCount int                `json:"citationCount"`
 	Problem       *ProblemTagSummary `json:"problem,omitempty"`
+	MyTags        []string           `json:"myTags,omitempty"`
 	Version       uint32             `json:"version"`
 	CreatedAt     string             `json:"createdAt"`
 	UpdatedAt     string             `json:"updatedAt"`
+}
+
+// SetTagsInput 设置当前登录用户对某篇观点的个人私有标签集合（全量覆盖）。
+type SetTagsInput struct {
+	ExpressionUUID string   `json:"expressionUuid"`
+	Tags           []string `json:"tags"`
+}
+
+// ExpressionTagsView 返回某篇观点更新后的个人私有标签列表。
+type ExpressionTagsView struct {
+	ExpressionUUID string   `json:"expressionUuid"`
+	Tags           []string `json:"tags"`
+}
+
+// TagSummaryView 表示当前用户在某张图或全局使用过的单个标签及命中观点数。
+type TagSummaryView struct {
+	Tag   string `json:"tag"`
+	Count int64  `json:"count"`
+}
+
+// UserTagListView 返回当前用户在指定范围的标签统计（items）及账号全局常用标签建议（allTags）。
+type UserTagListView struct {
+	Items   []TagSummaryView `json:"items"`
+	AllTags []string         `json:"allTags"`
 }
 
 // ExpressionDetailView 是表达详情页完整响应：默认突出最终文本，次级返回依据行动、引用与 AI 对话记录。
@@ -188,10 +239,11 @@ type ActionPremise struct {
 	CreatedAt  time.Time
 }
 
-// CitationPremise 是送入固定 AI 推理的同图他人表达前提。
+// CitationPremise 是送入固定 AI 推理的被引用表达前提（支持同图与跨图引用）。
 type CitationPremise struct {
 	UUID       string
 	GraphUUID  string
+	GraphTitle string
 	AuthorUUID string
 	AuthorName string
 	Title      string
@@ -231,9 +283,11 @@ type DraftGenerationView struct {
 	GraphPromptFeedback  string `json:"graphPromptFeedback,omitempty"`
 }
 
-// DraftCitationItemView 展示草稿引用的同图实时观点元数据。
+// DraftCitationItemView 展示草稿引用的实时观点元数据（支持同图与跨图来源）。
 type DraftCitationItemView struct {
 	UUID       string `json:"uuid"`
+	GraphUUID  string `json:"graphUuid,omitempty"`
+	GraphTitle string `json:"graphTitle,omitempty"`
 	AuthorUUID string `json:"authorUuid"`
 	AuthorName string `json:"authorName"`
 	Title      string `json:"title"`
