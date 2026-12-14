@@ -31,6 +31,7 @@ type fakeExprRepo struct {
 	actions  map[string]ActionPremise
 	exprs    map[string]StoredExpression
 	gens     map[string]StoredGeneration
+	genOrder []string
 	msgs     map[string][]StoredMessage
 	cycles   map[string]bool
 }
@@ -130,6 +131,7 @@ func (r *fakeExprRepo) RecordGeneration(_ context.Context, p RecordGenerationPar
 		GeneratedMarkdown:    p.GeneratedMarkdown,
 	}
 	r.gens[g.UUID] = g
+	r.genOrder = append(r.genOrder, g.UUID)
 	return g, r.msgs[p.ConversationUUID], nil
 }
 
@@ -141,8 +143,23 @@ func (r *fakeExprRepo) FindGeneration(_ context.Context, generationUUID string) 
 	return g, nil
 }
 
+func (r *fakeExprRepo) FindLatestDraftGeneration(_ context.Context, conversationUUID string) (*StoredGeneration, error) {
+	for i := len(r.genOrder) - 1; i >= 0; i-- {
+		g := r.gens[r.genOrder[i]]
+		if g.ConversationUUID == conversationUUID && g.Status == "succeeded" && strings.TrimSpace(g.GeneratedMarkdown) != "" && g.ConfirmedAt == nil {
+			copyGen := g
+			return &copyGen, nil
+		}
+	}
+	return nil, nil
+}
+
 func (r *fakeExprRepo) ConfirmCreate(_ context.Context, gen StoredGeneration, authorUUID string) (StoredExpression, error) {
 	now := time.Now()
+	if stored, ok := r.gens[gen.UUID]; ok {
+		stored.ConfirmedAt = &now
+		r.gens[gen.UUID] = stored
+	}
 	e := StoredExpression{
 		UUID:             id.New(),
 		GraphUUID:        gen.GraphUUID,
@@ -165,10 +182,15 @@ func (r *fakeExprRepo) ConfirmUpdate(_ context.Context, expressionUUID, authorUU
 	if e.Version != expectedVersion {
 		return StoredExpression{}, fault.New(fault.Conflict, "版本冲突")
 	}
+	now := time.Now()
+	if stored, ok := r.gens[gen.UUID]; ok {
+		stored.ConfirmedAt = &now
+		r.gens[gen.UUID] = stored
+	}
 	e.Title = gen.GeneratedTitle
 	e.Markdown = gen.GeneratedMarkdown
 	e.Version++
-	e.UpdatedAt = time.Now()
+	e.UpdatedAt = now
 	r.exprs[expressionUUID] = e
 	return e, nil
 }
@@ -254,8 +276,8 @@ func TestExpressionGenerateCreateUpdateAndSelfCitation(t *testing.T) {
 	if len(selfGen.Citations) != 1 || selfGen.Citations[0].Stance != "adopt" || selfGen.Citations[0].Opinion != constants.SelfCitationFixedOpinion {
 		t.Fatalf("expected self-citation to lock stance=adopt and fixed opinion, got %+v", selfGen.Citations)
 	}
-	if !strings.Contains(ai.lastMessages[0].Content, constants.SelfCitationFixedOpinion) {
-		t.Fatalf("expected AI prompt to receive fixed self-citation opinion")
+	if !strings.Contains(ai.lastMessages[0].Content, "引用自己的既有观点") {
+		t.Fatalf("expected AI prompt to mark self-citation clearly")
 	}
 
 	// 引用他人观点时，允许前端仅传 sourceExpressionUuid 进入 AI 对话；若 AI 尚未补全态度和理由，发布阶段必须拦截
@@ -281,8 +303,8 @@ func TestExpressionGenerateCreateUpdateAndSelfCitation(t *testing.T) {
 		}
 	}
 
-	// AI 依据对话回填他人引用态度与理由 + 图提示词贴合说明后，允许正式发布
-	ai.replyJSON = `{"reply":"已按你的反驳意见回填引用态度，并整理好观点。","title":"热身延长 5 分钟可稳定前程心率","markdown":"结合实测数据，将动态热身从 3 分钟延长至 8 分钟后，前两公里心率波动下降明显。","citations":[{"sourceExpressionUuid":"` + bobExprID + `","stance":"doubt","opinion":"单纯慢跑起速心率仍会陡升，热身时长才是关键变量"}],"graphPromptFeedback":"正文中给出了 3 分钟与 8 分钟热身时长及 145 心率定量变量，符合本图提示词要求。"}`
+	// AI 依据对话通过短代号 C1 回填他人引用态度与理由 + 图提示词贴合说明后，允许正式发布
+	ai.replyJSON = `{"reply":"已按你的反驳意见回填引用态度，并整理好观点。","title":"热身延长 5 分钟可稳定前程心率","markdown":"结合实测数据，将动态热身从 3 分钟延长至 8 分钟后，前两公里心率波动下降明显。","citations":[{"ref":"C1","stance":"doubt","opinion":"单纯慢跑起速心率仍会陡升，热身时长才是关键变量"}],"graphPromptFeedback":"正文中给出了 3 分钟与 8 分钟热身时长及 145 心率定量变量，符合本图提示词要求。"}`
 	gen, err := svc.Generate(context.Background(), alice, GenerateInput{
 		GraphUUID:   graphID,
 		ActionUUIDs: []string{actID},
@@ -406,7 +428,7 @@ func TestExpressionProblemRuleGate(t *testing.T) {
 }
 
 func TestExpressionTitleAndMarkdownLimits(t *testing.T) {
-	parsed, err := parseAIOutput(`{"reply":"ok","title":"`+strings.Repeat("标", 80)+`","markdown":"`+strings.Repeat("文", 9000)+`"}`, false, false)
+	parsed, err := parseAIOutput(`{"reply":"ok","title":"`+strings.Repeat("标", 80)+`","markdown":"`+strings.Repeat("文", 9000)+`"}`, nil, false, false, false)
 	if err != nil {
 		t.Fatalf("parseAIOutput failed: %v", err)
 	}
@@ -415,6 +437,72 @@ func TestExpressionTitleAndMarkdownLimits(t *testing.T) {
 	}
 	if len([]rune(parsed.Markdown)) != 8192 {
 		t.Fatalf("expected markdown trimmed to 8192 runes, got %d", len([]rune(parsed.Markdown)))
+	}
+
+	// 验证裸换行容错与去除正文首行重复标题
+	rawWithNewline := "{\n\"reply\":\"第一行\n第二行\",\n\"title\":\"午休提效\",\n\"markdown\":\"# 午休提效\n\n午休 30 分钟更稳。\"\n}"
+	parsed2, err := parseAIOutput(rawWithNewline, nil, false, false, false)
+	if err != nil {
+		t.Fatalf("parseAIOutput with raw newline failed: %v", err)
+	}
+	if parsed2.Markdown != "午休 30 分钟更稳。" {
+		t.Fatalf("expected duplicate leading # title stripped, got %q", parsed2.Markdown)
+	}
+}
+
+func TestExpressionDraftCarryForwardAndReadinessContext(t *testing.T) {
+	repo := newFakeExprRepo()
+	ai := &fakeAI{
+		model:     "deepseek-flash",
+		replyJSON: `{"reply":"已整理出一版观点，另外 [C1] 还没听到你的态度。","title":"小明晚上大概率会早睡","markdown":"结合早上 7 点吃早饭与下午在图书馆学习，小明晚上大概率早睡。"}`,
+	}
+	svc := New(repo, ai)
+
+	graphID := id.New()
+	alice := id.New()
+	bob := id.New()
+	bobExprID := id.New()
+	repo.graphs[graphID] = GraphMeta{UUID: graphID, Title: "小明日常逻辑", Description: "用简单日常推断练习推理链"}
+	repo.exprs[bobExprID] = StoredExpression{UUID: bobExprID, GraphUUID: graphID, AuthorUUID: bob, Title: "小明晚上一定去夜跑", Markdown: "我觉得小明晚上会夜跑。"}
+
+	// 第 1 轮生成草稿，但 C1 仍未表态，此时不能发布
+	gen1, err := svc.Generate(context.Background(), alice, GenerateInput{
+		GraphUUID: graphID,
+		Citations: []CitationInput{{SourceExpressionUUID: bobExprID}},
+		Message:   "先帮我生成一版草稿",
+	})
+	if err != nil {
+		t.Fatalf("turn 1 failed: %v", err)
+	}
+	if !strings.Contains(ai.lastMessages[0].Content, "用简单日常推断练习推理链") || !strings.Contains(ai.lastMessages[0].Content, "尚缺 1 条未表态：[C1]") {
+		t.Fatalf("expected prompt to include graph description and live missing citation status")
+	}
+	if _, err := svc.Create(context.Background(), alice, CreateInput{GenerationUUID: gen1.GenerationUUID}); err == nil {
+		t.Fatalf("expected Create to fail while C1 is unfilled")
+	}
+
+	// 第 2 轮仅补全 C1 态度，不重写草稿；后端应把第 1 轮草稿送进上下文并自动沿用，补全后立刻可发布
+	ai.replyJSON = `{"reply":"收到，已按你的看法把 [C1] 标记为反对，当前草稿已可发布。","title":"","markdown":"","citations":[{"ref":"C1","stance":"reject","opinion":"小明下午在图书馆待太久累了，晚上不会夜跑"}]}`
+	gen2, err := svc.Generate(context.Background(), alice, GenerateInput{
+		GraphUUID:        graphID,
+		ConversationUUID: gen1.ConversationUUID,
+		Citations:        gen1.Citations,
+		Message:          "对 C1 我反对，因为小明下午在图书馆待太久累了，晚上不会夜跑",
+	})
+	if err != nil {
+		t.Fatalf("turn 2 failed: %v", err)
+	}
+	if !strings.Contains(ai.lastMessages[0].Content, "小明晚上大概率会早睡") {
+		t.Fatalf("expected turn 2 system prompt to include turn 1 draft")
+	}
+	if gen2.Title != "小明晚上大概率会早睡" || !strings.Contains(gen2.Markdown, "大概率早睡") {
+		t.Fatalf("expected turn 2 to carry forward existing draft, got title=%q markdown=%q", gen2.Title, gen2.Markdown)
+	}
+	if len(gen2.Citations) != 1 || gen2.Citations[0].Stance != "reject" {
+		t.Fatalf("expected C1 to be filled as reject, got %+v", gen2.Citations)
+	}
+	if _, err := svc.Create(context.Background(), alice, CreateInput{GenerationUUID: gen2.GenerationUUID}); err != nil {
+		t.Fatalf("expected Create to succeed immediately after turn 2 carried forward draft and filled C1, got %v", err)
 	}
 }
 
@@ -452,7 +540,7 @@ func TestExpressionDiscussionTurnAllowsEmptyDraft(t *testing.T) {
 	if gen.ProblemRuleSatisfied {
 		t.Fatalf("expected problemRuleSatisfied=false when draft markdown is empty")
 	}
-	if !strings.Contains(ai.lastMessages[0].Content, "只有当作者明确提出生成") {
+	if !strings.Contains(ai.lastMessages[0].Content, "只有作者明确提出生成") {
 		t.Fatalf("expected system prompt to instruct AI not to generate draft unsolicited")
 	}
 	if _, err := svc.Create(context.Background(), alice, CreateInput{GenerationUUID: gen.GenerationUUID}); err == nil {

@@ -37,6 +37,7 @@ type Repository interface {
 	LoadConversationMessages(ctx context.Context, graphUUID, ownerUUID, conversationUUID string) ([]StoredMessage, error)
 	RecordGeneration(ctx context.Context, params RecordGenerationParams) (StoredGeneration, []StoredMessage, error)
 	FindGeneration(ctx context.Context, generationUUID string) (StoredGeneration, error)
+	FindLatestDraftGeneration(ctx context.Context, conversationUUID string) (*StoredGeneration, error)
 	ConfirmCreate(ctx context.Context, gen StoredGeneration, authorUUID string) (StoredExpression, error)
 	ConfirmUpdate(ctx context.Context, expressionUUID, authorUUID string, expectedVersion uint32, gen StoredGeneration) (StoredExpression, error)
 	SoftDelete(ctx context.Context, expressionUUID, authorUUID string) error
@@ -163,15 +164,54 @@ func (s *Service) Generate(ctx context.Context, userUUID string, input GenerateI
 	if err != nil {
 		return GenerateResult{}, err
 	}
-	hasCustomGraphPrompt := strings.TrimSpace(graph.ExpressionPrompt) != ""
-	promptMessages := buildPromptMessages(graph, userUUID, actions, citePremises, problemPremise, existing, history, msg)
-	completion, err := s.ai.Complete(ctx, promptMessages)
+	latestDraft, err := s.repo.FindLatestDraftGeneration(ctx, convUUID)
 	if err != nil {
 		return GenerateResult{}, err
 	}
-	parsed, err := parseAIOutput(completion.Content, problemPremise != nil, hasCustomGraphPrompt)
+	var draftCtx *promptDraftContext
+	if latestDraft != nil && strings.TrimSpace(latestDraft.GeneratedMarkdown) != "" {
+		probID := ""
+		if latestDraft.ProblemUUID != nil {
+			probID = strings.TrimSpace(*latestDraft.ProblemUUID)
+		}
+		draftCtx = &promptDraftContext{
+			Title:                latestDraft.GeneratedTitle,
+			Markdown:             latestDraft.GeneratedMarkdown,
+			FromPublished:        false,
+			ProblemUUID:          probID,
+			ProblemRuleSatisfied: latestDraft.ProblemRuleSatisfied,
+		}
+	} else if existing != nil && strings.TrimSpace(existing.Markdown) != "" {
+		draftCtx = &promptDraftContext{
+			Title:         existing.Title,
+			Markdown:      existing.Markdown,
+			FromPublished: true,
+		}
+	}
+	hasCarryForwardDraft := latestDraft != nil && strings.TrimSpace(latestDraft.GeneratedMarkdown) != ""
+	hasCustomGraphPrompt := strings.TrimSpace(graph.ExpressionPrompt) != ""
+	promptMessages, refToUUID := buildPromptMessages(graph, userUUID, actions, citePremises, problemPremise, draftCtx, history, msg)
+	var completion appai.Completion
+	var parsed parsedAIOutput
+	for attempt := 0; attempt < 2; attempt++ {
+		completion, err = s.ai.Complete(ctx, promptMessages)
+		if err != nil {
+			return GenerateResult{}, err
+		}
+		parsed, err = parseAIOutput(completion.Content, refToUUID, problemPremise != nil, hasCustomGraphPrompt, hasCarryForwardDraft)
+		if err == nil {
+			break
+		}
+	}
 	if err != nil {
 		return GenerateResult{}, err
+	}
+	effectiveTitle := parsed.Title
+	effectiveMarkdown := parsed.Markdown
+	if effectiveMarkdown == "" && hasCarryForwardDraft {
+		// 本轮未重写草稿时自动沿用同一会话已有未发布草稿，使补全引文理由或核验后可直接发布。
+		effectiveTitle = latestDraft.GeneratedTitle
+		effectiveMarkdown = latestDraft.GeneratedMarkdown
 	}
 	cites = mergeAICitations(cites, citePremises, userUUID, parsed.Citations)
 	gen, updatedMessages, err := s.repo.RecordGeneration(ctx, RecordGenerationParams{
@@ -190,8 +230,8 @@ func (s *Service) Generate(ctx context.Context, userUUID string, input GenerateI
 		ProblemRuleFeedback:  parsed.ProblemRuleFeedback,
 		GraphPromptFeedback:  parsed.GraphPromptFeedback,
 		Model:                s.ai.Model(),
-		GeneratedTitle:       parsed.Title,
-		GeneratedMarkdown:    parsed.Markdown,
+		GeneratedTitle:       effectiveTitle,
+		GeneratedMarkdown:    effectiveMarkdown,
 		InputTokens:          completion.InputTokens,
 		OutputTokens:         completion.OutputTokens,
 	})
@@ -207,8 +247,8 @@ func (s *Service) Generate(ctx context.Context, userUUID string, input GenerateI
 		GenerationUUID:       gen.UUID,
 		Model:                gen.Model,
 		Reply:                parsed.Reply,
-		Title:                parsed.Title,
-		Markdown:             parsed.Markdown,
+		Title:                effectiveTitle,
+		Markdown:             effectiveMarkdown,
 		Messages:             toMessageViews(updatedMessages),
 		ActionUUIDs:          actionIDs,
 		Citations:            cites,

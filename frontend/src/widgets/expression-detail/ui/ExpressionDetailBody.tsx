@@ -20,6 +20,7 @@ import { MarkdownContent } from '../../../shared/ui/MarkdownContent'
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from '../../../shared/ui/tabs/Tabs'
 import { Tooltip } from '../../../shared/ui/tooltip/Tooltip'
 import { useToast } from '../../../shared/ui/toast/useToast'
+import { CopyExpressionMarkdownButton } from './CopyExpressionMarkdownButton'
 import { ExpressionConversationPanel, ExpressionTracePanel } from './ExpressionTraceSection'
 
 export type ExpressionDetailTab = 'content' | 'trace' | 'conversation'
@@ -233,20 +234,21 @@ export function ExpressionDetailBody({
             )}
           </div>
 
-          {isAuthor && (
-            <div className="flex shrink-0 items-center gap-0.5">
-              {onRevise && (
-                <Tooltip content="编辑观点" side="bottom">
-                  <button
-                    type="button"
-                    title="编辑观点"
-                    onClick={() => onRevise(data)}
-                    className="inline-flex size-7 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-muted transition-colors hover:bg-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
-                  >
-                    <Pencil size={14} />
-                  </button>
-                </Tooltip>
-              )}
+          <div className="flex shrink-0 items-center gap-0.5">
+            <CopyExpressionMarkdownButton detail={data} />
+            {isAuthor && onRevise && (
+              <Tooltip content="编辑观点" side="bottom">
+                <button
+                  type="button"
+                  title="编辑观点"
+                  onClick={() => onRevise(data)}
+                  className="inline-flex size-7 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-muted transition-colors hover:bg-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+                >
+                  <Pencil size={14} />
+                </button>
+              </Tooltip>
+            )}
+            {isAuthor && (
               <Tooltip content="删除观点" side="bottom">
                 <button
                   type="button"
@@ -258,8 +260,8 @@ export function ExpressionDetailBody({
                   <Trash2 size={14} />
                 </button>
               </Tooltip>
-            </div>
-          )}
+            )}
+          </div>
         </div>
       </header>
 

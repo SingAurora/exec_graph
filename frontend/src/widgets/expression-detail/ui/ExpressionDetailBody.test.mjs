@@ -101,6 +101,8 @@ describe('ExpressionDetailBody tabs, trace panel, and left-right AI chat bubbles
     expect(html).toContain('关联')
     expect(html).not.toContain('依据与引用')
     expect(html).toContain('AI 对话')
+    expect(html).toContain('title="复制 Markdown"')
+    expect(html).toContain('data-expression-copy-markdown')
     expect(html).toContain('title="编辑观点"')
     expect(html).toContain('title="删除观点"')
     expect(html).not.toContain('>编辑<')
@@ -108,10 +110,20 @@ describe('ExpressionDetailBody tabs, trace panel, and left-right AI chat bubbles
     expect(html).not.toContain('继续对话修改')
     expect(html).not.toContain('模型：gemini-2.5-pro')
 
+    const copyPos = html.indexOf('title="复制 Markdown"')
     const editPos = html.indexOf('title="编辑观点"')
     const tablistPos = html.indexOf('role="tablist"')
-    expect(editPos).toBeGreaterThan(-1)
+    expect(copyPos).toBeGreaterThan(-1)
+    expect(copyPos).toBeLessThan(editPos)
     expect(editPos).toBeLessThan(tablistPos)
+  })
+
+  test('renders copy markdown button for non-author viewers while hiding edit and delete buttons', () => {
+    const html = renderDetail(baseDetail, { currentUserUuid: 'other-user' })
+    expect(html).toContain('title="复制 Markdown"')
+    expect(html).toContain('data-expression-copy-markdown')
+    expect(html).not.toContain('title="编辑观点"')
+    expect(html).not.toContain('title="删除观点"')
   })
 
   test('omits tab bar when both trace data and AI conversation are empty', () => {

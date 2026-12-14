@@ -36,7 +36,12 @@ func (r *Repository) FindGraphMeta(ctx context.Context, graphUUID string) (app.G
 		}
 		return app.GraphMeta{}, err
 	}
-	return app.GraphMeta{UUID: row.UUID, Title: row.Title, ExpressionPrompt: row.ExpressionPrompt}, nil
+	return app.GraphMeta{
+		UUID:             row.UUID,
+		Title:            row.Title,
+		Description:      row.Description,
+		ExpressionPrompt: row.ExpressionPrompt,
+	}, nil
 }
 
 // FindProblemByUUID 读取指定图下的问题标题与 Markdown 规则作为推理与合规核验前提。
@@ -222,6 +227,26 @@ func (r *Repository) FindGeneration(ctx context.Context, generationUUID string) 
 		return app.StoredGeneration{}, err
 	}
 	return toStoredGeneration(row), nil
+}
+
+// FindLatestDraftGeneration 读取当前会话最近一条已成功产出正文且尚未确认发布的草稿记录。
+func (r *Repository) FindLatestDraftGeneration(ctx context.Context, conversationUUID string) (*app.StoredGeneration, error) {
+	if strings.TrimSpace(conversationUUID) == "" {
+		return nil, nil
+	}
+	var row model.ExpressionGeneration
+	err := r.db.WithContext(ctx).
+		Where("conversation_uuid = ? AND status = 'succeeded' AND generated_markdown <> '' AND confirmed_at IS NULL", conversationUUID).
+		Order("id DESC").
+		First(&row).Error
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	gen := toStoredGeneration(row)
+	return &gen, nil
 }
 
 func toStoredGeneration(row model.ExpressionGeneration) app.StoredGeneration {

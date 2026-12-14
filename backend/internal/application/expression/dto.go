@@ -175,6 +175,7 @@ type CitationPage struct {
 type GraphMeta struct {
 	UUID             string
 	Title            string
+	Description      string
 	ExpressionPrompt string
 }
 

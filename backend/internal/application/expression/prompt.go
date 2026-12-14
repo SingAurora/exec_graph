@@ -11,9 +11,10 @@ import (
 	"github.com/singaurora/exec-graph/backend/internal/shared/fault"
 )
 
-const defaultVenuePrompt = "围绕真实行动依据和所引用的观点展开严谨推演，先厘清前提与边界，再给出清晰可核验的结论；禁止编造未提供的行动事实。"
+const defaultVenuePrompt = "围绕作者的行动依据与引用观点，整理出清晰、自洽、有至少一层明确理由的观点；禁止编造未提供的行动事实。"
 
 type aiCitationOutput struct {
+	Ref                  string `json:"ref"`
 	SourceExpressionUUID string `json:"sourceExpressionUuid"`
 	Stance               string `json:"stance"`
 	Opinion              string `json:"opinion"`
@@ -39,109 +40,178 @@ type parsedAIOutput struct {
 	GraphPromptFeedback  string
 }
 
-// buildPromptMessages 基于前提（图提示词 + 个人行动依据 + 观点引用 + 可选问题规则）与对话历史组装固定 AI 输入。
+type promptDraftContext struct {
+	Title                string
+	Markdown             string
+	FromPublished        bool
+	ProblemUUID          string
+	ProblemRuleSatisfied bool
+}
+
+// buildPromptMessages 基于引文图背景、三类素材认知边界、当前草稿与发布缺口状态组装固定 AI 输入，并返回他人引文的短代号映射（如 C1 -> UUID）。
 func buildPromptMessages(
 	graph GraphMeta,
 	authorUUID string,
 	actions []ActionPremise,
 	citations []CitationPremise,
 	problem *ProblemPremise,
-	existing *StoredExpression,
+	draftCtx *promptDraftContext,
 	history []StoredMessage,
 	userMessage string,
-) []appai.Message {
+) ([]appai.Message, map[string]string) {
 	rawGraphPrompt := strings.TrimSpace(graph.ExpressionPrompt)
 	hasCustomGraphPrompt := rawGraphPrompt != ""
 	venuePrompt := rawGraphPrompt
 	if venuePrompt == "" {
 		venuePrompt = defaultVenuePrompt
 	}
-	hasOtherCitations := false
+
+	var selfCitations []CitationPremise
+	type otherCitationEntry struct {
+		ref  string
+		item CitationPremise
+	}
+	var otherCitations []otherCitationEntry
+	refToUUID := make(map[string]string)
+	var missingOtherRefs []string
+
 	for _, cit := range citations {
-		if cit.AuthorUUID != authorUUID {
-			hasOtherCitations = true
-			break
+		if cit.AuthorUUID == authorUUID {
+			selfCitations = append(selfCitations, cit)
+			continue
+		}
+		ref := fmt.Sprintf("C%d", len(otherCitations)+1)
+		refToUUID[ref] = cit.UUID
+		otherCitations = append(otherCitations, otherCitationEntry{ref: ref, item: cit})
+		if strings.TrimSpace(cit.Stance) == "" || strings.TrimSpace(cit.Opinion) == "" {
+			title := strings.TrimSpace(cit.Title)
+			if title == "" {
+				title = "无标题观点"
+			}
+			missingOtherRefs = append(missingOtherRefs, fmt.Sprintf("[%s]《%s》", ref, title))
 		}
 	}
+	hasOtherCitations := len(otherCitations) > 0
 
 	var sys strings.Builder
-	sys.WriteString("你是 Exec Graph 平台的写作协作助手，负责先陪伴作者讨论想法、梳理前提与边界，再在作者明确要求时帮其整理成清晰、有说服力的最终观点。\n")
-	sys.WriteString("核心协作原则（极其重要）：\n")
-	sys.WriteString("- 你只是辅助者，不要喧宾夺主。当作者只是在打招呼、聊思路、提问、探讨引用观点或补充背景，尚未明确要求你生成、整理、起草或改写最终观点时，请只在 reply 中自然对话、协助分析或追问澄清，严禁擅自代写观点——此时必须将 title 和 markdown 都设为 \"\"（空字符串）。\n")
-	sys.WriteString("- 只有当作者明确提出生成、整理、起草、总结成观点或修改草稿的要求（例如“帮我生成观点”“把刚才讨论的整理成一篇观点”“按这个意思改写一版”）时，才在 title 和 markdown 中输出最终观点草稿。\n")
-	sys.WriteString("- 无论本轮是否生成观点草稿，只要作者在对话中清晰表达了对某条他人引文的态度和理由，都应同步回填到 citations 数组中。\n\n")
-	sys.WriteString("你必须严格遵守以下前提：\n")
-	sys.WriteString("1. 所属引文图的提示词（参考导向，用于贴合本图风格与关注点）：\n")
-	sys.WriteString("引文图标题：")
-	sys.WriteString(graph.Title)
-	sys.WriteString("\n图提示词：")
-	sys.WriteString(venuePrompt)
-	sys.WriteString("\n\n2. 作者选用的个人行动依据（客观事实，不可虚构）：\n")
-	if len(actions) == 0 {
-		sys.WriteString("（本轮未勾选个人行动依据，请基于引用的观点与作者对话进行严谨综述或分析，不要虚构实测经历。）\n")
-	} else {
-		for i, act := range actions {
-			sys.WriteString(fmt.Sprintf("- [行动 %d] ", i+1))
-			if act.Title != "" {
-				sys.WriteString(act.Title + "\n")
-			}
-			sys.WriteString(strings.TrimSpace(act.Markdown) + "\n")
-		}
+	sys.WriteString("你是「引序（Exec Graph）」的写作协作搭档，任务是帮助作者把想法、行动依据与引用整理成可发布的观点。\n\n")
+
+	sys.WriteString("【核心协作准则】\n")
+	sys.WriteString("1. 辅助而非越俎代庖：当作者只是打招呼、聊思路、提问、询问还差哪些发布条件，或单纯补充对某条引文的看法而没有明确要求生成/改写观点时，只在 reply 中回复，必须将 title 和 markdown 都设为 \"\"（空字符串）。只有作者明确提出生成、整理、起草、总结成观点或修改草稿（如“帮我生成观点”“把标题改短”“按这个意思重写一版”）时，才输出新的 title 和 markdown。\n")
+	sys.WriteString("2. 宽容且诚实的推理链：你不是严苛的学术裁判。观点不需要达到绝对严密的科学或数学证明——只要作者对他人观点给出至少一层清晰、说得通的主观理由，就应尊重并如实提炼立场（adopt/doubt/reject）和理由。整段对话会随观点公开作为推理链，最终是否相信由后续读者自行判断。\n")
+	sys.WriteString("3. 三条底线：\n")
+	sys.WriteString("   - 绝不捏造作者未在「个人行动依据」中记录过的事实经历；\n")
+	sys.WriteString("   - 作者尚未表态的他人引文，绝不替作者编造态度或理由，该条不要硬填，可在 reply 中自然提醒作者补一句看法；\n")
+	sys.WriteString("   - 若关联了问题，只按问题字面规则核验，不自行加码拔高门槛。\n")
+	sys.WriteString("4. 主动感知发布缺口：对照下方【当前发布就绪状态】，当作者询问“能否发布/还差什么”或在对话推进时，简明指出还缺哪些项（如尚未生成草稿、哪条他人引文还缺态度理由、问题规则缺什么），帮作者一步步达到发布条件。\n\n")
+
+	sys.WriteString("【素材与背景（注意三类素材的区别）】\n")
+	sys.WriteString("1. 所属引文图：\n")
+	sys.WriteString("- 标题：" + strings.TrimSpace(graph.Title) + "\n")
+	if desc := strings.TrimSpace(graph.Description); desc != "" {
+		sys.WriteString("- 简介：" + desc + "\n")
 	}
-	sys.WriteString("\n3. 作者引用的本引文图观点：\n")
-	if len(citations) == 0 {
-		sys.WriteString("（本轮未引用其他观点。）\n")
-	} else {
-		for i, cit := range citations {
-			isSelf := cit.AuthorUUID == authorUUID
-			sys.WriteString(fmt.Sprintf("- [引用 %d] sourceExpressionUuid=%s｜作者：%s", i+1, cit.UUID, cit.AuthorName))
-			if isSelf {
-				sys.WriteString("（本人既有观点，态度已固定为「认可」，理由固定为「" + constants.SelfCitationFixedOpinion + "」）")
-			} else if strings.TrimSpace(cit.Opinion) != "" {
-				sys.WriteString(fmt.Sprintf("｜当前已回填态度：%s｜当前理由：%s", stanceLabel(cit.Stance), strings.TrimSpace(cit.Opinion)))
-			} else {
-				sys.WriteString("｜状态：待根据作者对话判定态度（adopt/doubt/reject）并提炼理由")
-			}
-			if cit.Title != "" {
-				sys.WriteString("｜标题：" + cit.Title)
-			}
-			sys.WriteString("\n  原文：\n" + strings.TrimSpace(cit.Markdown) + "\n")
-		}
-		if hasOtherCitations {
-			sys.WriteString("引用态度回填约定：他人的文章属于主观观点，每条他人引用都必须基于作者在对话中表达的主观看法判定 stance（只能是 adopt 认可 / doubt 质疑 / reject 反对）并提炼不超过 256 字的理由 opinion，回填到输出 JSON 的 citations 数组中。若作者尚未在对话中清晰说明对某条他人引文的态度和理由，切勿替作者编造，将该条 opinion 留空并在 reply 中引导作者说明态度与理由。\n")
-		}
-	}
-	if problem != nil {
-		sys.WriteString("\n4. 作者选定回应的本引文图问题与规则（必须严格核验）：\n")
-		sys.WriteString("问题标题：" + strings.TrimSpace(problem.Title) + "\n")
-		sys.WriteString("问题规则：\n" + strings.TrimSpace(problem.RuleText) + "\n")
-		sys.WriteString("核验要求：请逐条检查作者本轮提供的行动依据、引用观点与生成的最终观点正文，是否严格满足上述问题规则。只有完全满足规则时才将 problemRuleSatisfied 设为 true，并在 problemRuleFeedback 中只写明本回答满足规则的具体理由与事实依据（不要复述问题规则原文）；若有任何未满足之处，必须设为 false，并在 problemRuleFeedback 与 reply 中明确指出缺口及补充方向，禁止为迎合用户而虚构未提供的事实。\n")
-	}
-	if existing != nil {
-		sys.WriteString("\n当前已发布版本（作者正在通过继续对话进行修改迭代）：\n")
-		if existing.Title != "" {
-			sys.WriteString("原标题：" + existing.Title + "\n")
-		}
-		sys.WriteString("原正文：\n" + strings.TrimSpace(existing.Markdown) + "\n")
+	if hasCustomGraphPrompt {
+		sys.WriteString("- 图参考导向：" + venuePrompt + "\n")
 	}
 
-	sys.WriteString("\n输出要求：只返回一个合法 JSON 对象，字段如下：\n")
+	sys.WriteString("\n2. 个人行动依据（客观既定事实：可直接作为论据，不可虚构，无需追问态度）：\n")
+	if len(actions) == 0 {
+		sys.WriteString("（未勾选个人行动依据；仅围绕引文与对话讨论，切勿虚构作者的实操经历。）\n")
+	} else {
+		for i, act := range actions {
+			sys.WriteString(fmt.Sprintf("- [行动 %d] %s\n", i+1, strings.TrimSpace(act.Title)))
+			sys.WriteString("  " + strings.TrimSpace(act.Markdown) + "\n")
+		}
+	}
+
+	sys.WriteString("\n3. 引用的本图观点：\n")
+	if len(selfCitations) == 0 && !hasOtherCitations {
+		sys.WriteString("（未引用其他观点。）\n")
+	} else {
+		if len(selfCitations) > 0 {
+			sys.WriteString("3a) 引用自己的既有观点（作者本人的前序结论，平台已锁定为「认可」且理由固定，直接视为可顺延承接的前提，不需要追问态度或理由，也不要放入输出 JSON 的 citations 数组）：\n")
+			for i, cit := range selfCitations {
+				sys.WriteString(fmt.Sprintf("- [自引 %d] 标题：%s\n  原文：%s\n", i+1, strings.TrimSpace(cit.Title), strings.TrimSpace(cit.Markdown)))
+			}
+		}
+		if hasOtherCitations {
+			sys.WriteString("3b) 引用他人的观点（他人主观判断，不能直接当客观事实照搬；每条必须依据作者在对话中的真实表态判定 stance=adopt/doubt/reject 并提炼不超过 256 字理由 opinion，使用对应短代号 ref 回填到输出 JSON 的 citations 数组）：\n")
+			for _, entry := range otherCitations {
+				cit := entry.item
+				status := "状态：待作者表态（尚未填写态度与理由）"
+				if strings.TrimSpace(cit.Stance) != "" && strings.TrimSpace(cit.Opinion) != "" {
+					status = fmt.Sprintf("当前已回填：%s｜理由：%s", stanceLabel(cit.Stance), strings.TrimSpace(cit.Opinion))
+				}
+				sys.WriteString(fmt.Sprintf("- [%s] 作者：%s｜标题：%s｜%s\n  原文：%s\n",
+					entry.ref, strings.TrimSpace(cit.AuthorName), strings.TrimSpace(cit.Title), status, strings.TrimSpace(cit.Markdown)))
+			}
+		}
+	}
+
+	if problem != nil {
+		kindLabel := "定义型"
+		if problem.Kind == "discuss" {
+			kindLabel = "交流型"
+		}
+		sys.WriteString(fmt.Sprintf("\n4. 关联问题与规则（%s）：\n", kindLabel))
+		sys.WriteString("- 问题标题：" + strings.TrimSpace(problem.Title) + "\n")
+		sys.WriteString("- 问题规则：\n" + strings.TrimSpace(problem.RuleText) + "\n")
+		sys.WriteString("- 核验说明：仅对照上述规则字面要求检查当前有效草稿、行动依据与引文。全部满足则 problemRuleSatisfied=true，并在 problemRuleFeedback 中只写满足的具体理由（不复述规则原文）；否则为 false 并说明缺口。\n")
+	}
+
+	if draftCtx != nil && strings.TrimSpace(draftCtx.Markdown) != "" {
+		if draftCtx.FromPublished {
+			sys.WriteString("\n5. 当前已发布的旧版观点（作者正在修改迭代）：\n")
+		} else {
+			sys.WriteString("\n5. 本次会话已生成的当前草稿（若作者要求局部修改，请在此基础上精准调整；若本轮只做讨论或补全引文理由，无需重写，title/markdown 留空即可，系统会自动保留本草稿）：\n")
+		}
+		if strings.TrimSpace(draftCtx.Title) != "" {
+			sys.WriteString("- 标题：" + strings.TrimSpace(draftCtx.Title) + "\n")
+		}
+		sys.WriteString("- 正文：\n" + strings.TrimSpace(draftCtx.Markdown) + "\n")
+	}
+
+	sys.WriteString("\n【当前发布就绪状态（程序实时计算）】\n")
+	if draftCtx != nil && !draftCtx.FromPublished && strings.TrimSpace(draftCtx.Markdown) != "" {
+		sys.WriteString("- 观点草稿：已生成未发布草稿《" + strings.TrimSpace(draftCtx.Title) + "》（已满足）\n")
+	} else if draftCtx != nil && draftCtx.FromPublished {
+		sys.WriteString("- 观点草稿：尚未生成新一版修改草稿（修改发布前需按作者要求生成新版）\n")
+	} else {
+		sys.WriteString("- 观点草稿：尚未生成（发布前需按作者要求生成）\n")
+	}
+	if !hasOtherCitations {
+		sys.WriteString("- 他人引文态度：无他人引文（已满足）\n")
+	} else if len(missingOtherRefs) == 0 {
+		sys.WriteString("- 他人引文态度：全部已补全（已满足）\n")
+	} else {
+		sys.WriteString(fmt.Sprintf("- 他人引文态度：尚缺 %d 条未表态：%s\n", len(missingOtherRefs), strings.Join(missingOtherRefs, "、")))
+	}
+	if problem == nil {
+		sys.WriteString("- 问题规则核验：未关联问题（已满足）\n")
+	} else if draftCtx != nil && !draftCtx.FromPublished && draftCtx.ProblemUUID == problem.UUID && draftCtx.ProblemRuleSatisfied {
+		sys.WriteString("- 问题规则核验：上一轮已通过（请结合本轮最新草稿与引文重新确认）\n")
+	} else {
+		sys.WriteString("- 问题规则核验：尚未通过（需产出符合问题规则的观点草稿）\n")
+	}
+
+	sys.WriteString("\n【输出格式】只返回一个严格合法的 JSON 对象（字符串内换行用 \\n，避免未转义英文双引号，建议优先使用中文引号「」），字段如下：\n")
 	fields := []string{
-		`"reply":"给作者的自然对话回复、思路分析、修改反馈，或对未表态引文/未满足规则的追问"`,
-		fmt.Sprintf(`"title":"仅当作者明确要求生成或修改最终观点时填写精炼标题（不超过 %d 字）；纯讨论轮次必须留空字符串 \"\""`, constants.ExpressionMaxTitleRunes),
-		fmt.Sprintf(`"markdown":"仅当作者明确要求生成或修改最终观点时填写完整观点正文（Markdown，不超过 %d 字）；纯讨论轮次必须留空字符串 \"\""`, constants.ExpressionMaxMarkdownRunes),
+		`"reply":"面向普通中文用户的自然回复：称呼立场只说「认可/质疑/反对」，提及引文直接说标题或作者，不要暴露 JSON 字段名、数组、adopt/doubt/reject 或 C1/C2 等内部代号"`,
+		fmt.Sprintf(`"title":"仅当作者明确要求生成或修改观点时填写精炼标题（不超过 %d 字）；其余轮次必须为 \"\""`, constants.ExpressionMaxTitleRunes),
+		fmt.Sprintf(`"markdown":"仅当作者明确要求生成或修改观点时填写完整 Markdown 正文（不超过 %d 字），直接从正文开始不要在开头重复写 # 标题，篇幅与结构应贴合素材体量、自然有人味儿；其余轮次必须为 \"\""`, constants.ExpressionMaxMarkdownRunes),
 	}
 	if hasOtherCitations {
-		fields = append(fields, `"citations":[{"sourceExpressionUuid":"对应被引用观点的UUID","stance":"adopt或doubt或reject","opinion":"基于作者对话提炼的主观理由（不超过256字，未表态时留空）"}]`)
+		fields = append(fields, `"citations":[{"ref":"C1等短代号","stance":"adopt或doubt或reject","opinion":"基于作者真实表态提炼的理由（不超过256字；作者未表态则不要输出该条或留空）"}]`)
 	}
 	if problem != nil {
 		fields = append(fields,
 			`"problemRuleSatisfied":true或false`,
-			`"problemRuleFeedback":"直接说明本回答符合规则的具体理由与事实依据，或未满足时具体缺少什么；不要复述规则原文（不超过200字）"`,
+			`"problemRuleFeedback":"直接说明符合规则的具体理由或具体缺口，不复述规则原文（不超过200字）"`,
 		)
 	}
 	if hasCustomGraphPrompt {
-		fields = append(fields, `"graphPromptFeedback":"简明说明本轮观点为什么/如何满足本引文图提示词的要求（不超过200字）"`)
+		fields = append(fields, `"graphPromptFeedback":"简明说明观点如何贴合本图参考导向（不超过200字）"`)
 	}
 	sys.WriteString("{" + strings.Join(fields, ",") + "}")
 
@@ -155,26 +225,94 @@ func buildPromptMessages(
 		msgs = append(msgs, appai.Message{Role: role, Content: m.Body})
 	}
 	msgs = append(msgs, appai.Message{Role: "user", Content: userMessage})
-	return msgs
+	return msgs, refToUUID
 }
 
-func parseAIOutput(raw string, hasProblem, hasCustomGraphPrompt bool) (parsedAIOutput, error) {
+func extractJSONObject(raw string) string {
 	cleaned := strings.TrimSpace(raw)
 	cleaned = strings.TrimPrefix(cleaned, "```json")
+	cleaned = strings.TrimPrefix(cleaned, "```JSON")
 	cleaned = strings.TrimPrefix(cleaned, "```")
 	cleaned = strings.TrimSuffix(cleaned, "```")
 	cleaned = strings.TrimSpace(cleaned)
+	start := strings.IndexByte(cleaned, '{')
+	end := strings.LastIndexByte(cleaned, '}')
+	if start >= 0 && end > start {
+		cleaned = cleaned[start : end+1]
+	}
+	return sanitizeJSONStrings(cleaned)
+}
+
+// sanitizeJSONStrings 修复模型偶尔在 JSON 字符串字面量内直接输出裸换行或制表符的问题，不影响原本合法的 JSON。
+func sanitizeJSONStrings(s string) string {
+	var b strings.Builder
+	b.Grow(len(s))
+	inString := false
+	escaped := false
+	for i := 0; i < len(s); i++ {
+		ch := s[i]
+		if escaped {
+			b.WriteByte(ch)
+			escaped = false
+			continue
+		}
+		if inString {
+			switch ch {
+			case '\\':
+				b.WriteByte(ch)
+				escaped = true
+			case '"':
+				b.WriteByte(ch)
+				inString = false
+			case '\n':
+				b.WriteString(`\n`)
+			case '\r':
+				b.WriteString(`\r`)
+			case '\t':
+				b.WriteString(`\t`)
+			default:
+				b.WriteByte(ch)
+			}
+		} else {
+			if ch == '"' {
+				inString = true
+			}
+			b.WriteByte(ch)
+		}
+	}
+	return b.String()
+}
+
+// stripDuplicateLeadingTitle 去除模型偶尔在正文首行重复输出的 "# <同标题>"。
+func stripDuplicateLeadingTitle(title, markdown string) string {
+	t := strings.TrimSpace(title)
+	md := strings.TrimSpace(markdown)
+	if t == "" || md == "" {
+		return md
+	}
+	lines := strings.Split(strings.ReplaceAll(md, "\r\n", "\n"), "\n")
+	first := strings.TrimSpace(lines[0])
+	if strings.HasPrefix(first, "# ") && strings.TrimSpace(strings.TrimPrefix(first, "# ")) == t {
+		return strings.TrimSpace(strings.Join(lines[1:], "\n"))
+	}
+	return md
+}
+
+func parseAIOutput(raw string, refToUUID map[string]string, hasProblem, hasCustomGraphPrompt, hasCarryForwardDraft bool) (parsedAIOutput, error) {
+	cleaned := extractJSONObject(raw)
 	var out aiJSONOutput
 	if err := json.Unmarshal([]byte(cleaned), &out); err != nil {
 		return parsedAIOutput{}, fault.New(fault.Unavailable, "平台 AI 返回格式异常，请重试")
 	}
+	title := trimRunes(strings.TrimSpace(out.Title), constants.ExpressionMaxTitleRunes)
+	markdown := stripDuplicateLeadingTitle(title, out.Markdown)
 	res := parsedAIOutput{
 		Reply:    strings.TrimSpace(out.Reply),
-		Title:    trimRunes(strings.TrimSpace(out.Title), constants.ExpressionMaxTitleRunes),
-		Markdown: trimRunes(strings.TrimSpace(out.Markdown), constants.ExpressionMaxMarkdownRunes),
+		Title:    title,
+		Markdown: trimRunes(markdown, constants.ExpressionMaxMarkdownRunes),
 	}
 	if res.Markdown == "" {
-		// 纯讨论轮次未生成正文时，同步清空标题，避免产生无正文的半成品标题。
+		// 纯讨论轮次未生成新正文时，同步清空标题，避免产生无正文的半成品标题。
 		res.Title = ""
 	}
 	if res.Reply == "" && res.Markdown == "" {
@@ -183,9 +321,23 @@ func parseAIOutput(raw string, hasProblem, hasCustomGraphPrompt bool) (parsedAIO
 	if res.Reply == "" {
 		res.Reply = "已按你的要求整理出新一版观点，你可以继续对话调整。"
 	}
+
+	knownUUIDs := make(map[string]struct{}, len(refToUUID))
+	for _, u := range refToUUID {
+		knownUUIDs[u] = struct{}{}
+	}
 	for _, c := range out.Citations {
-		src := strings.TrimSpace(c.SourceExpressionUUID)
-		stance := strings.TrimSpace(c.Stance)
+		refKey := strings.ToUpper(strings.TrimSpace(strings.Trim(c.Ref, "[]")))
+		src := refToUUID[refKey]
+		if src == "" {
+			cand := strings.TrimSpace(c.SourceExpressionUUID)
+			if _, ok := knownUUIDs[cand]; ok {
+				src = cand
+			} else if mapped := refToUUID[strings.ToUpper(strings.Trim(cand, "[]"))]; mapped != "" {
+				src = mapped
+			}
+		}
+		stance := strings.ToLower(strings.TrimSpace(c.Stance))
 		opinion := trimRunes(strings.TrimSpace(c.Opinion), constants.ExpressionStanceOpinionLimit)
 		if src == "" || opinion == "" {
 			continue
@@ -199,9 +351,11 @@ func parseAIOutput(raw string, hasProblem, hasCustomGraphPrompt bool) (parsedAIO
 			Opinion:              opinion,
 		})
 	}
+
+	hasEffectiveDraft := res.Markdown != "" || hasCarryForwardDraft
 	if hasProblem {
-		if res.Markdown == "" {
-			// 纯讨论轮次尚未产出最终观点，规则核验不标记为通过。
+		if !hasEffectiveDraft {
+			// 尚未产出任何草稿时，规则核验不标记为通过。
 			res.ProblemRuleSatisfied = false
 			res.ProblemRuleFeedback = trimRunes(strings.TrimSpace(out.ProblemRuleFeedback), 500)
 		} else {
@@ -219,7 +373,7 @@ func parseAIOutput(raw string, hasProblem, hasCustomGraphPrompt bool) (parsedAIO
 		res.ProblemRuleSatisfied = true
 		res.ProblemRuleFeedback = ""
 	}
-	if hasCustomGraphPrompt && res.Markdown != "" {
+	if hasCustomGraphPrompt && hasEffectiveDraft {
 		res.GraphPromptFeedback = trimRunes(strings.TrimSpace(out.GraphPromptFeedback), 500)
 	}
 	return res, nil
