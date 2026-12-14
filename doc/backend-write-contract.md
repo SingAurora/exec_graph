@@ -40,18 +40,19 @@
 
 ## 观点（表达）与引文网络
 
-观点归属某张引文图，基于「引文图提示词 + 个人行动依据 + 引用的本图观点 + 可选目标问题」与平台固定 AI 协作对话产生，经作者确认生成结果后原子发布或更新。
+观点归属某张引文图，基于「引文图提示词 + 个人行动依据 + 引用的观点（支持同图与跨图） + 可选目标问题」与平台固定 AI 协作对话产生，经作者确认生成结果后原子发布或更新。
 
 | 路径 | 请求 | 成功 data |
 | --- | --- | --- |
-| `/expressions/chat/generate` | `graphUuid`、可选 `expressionUuid`/`conversationUuid`、`requestKey`、`actionUuids`（最多 20 条）、`citations`（最多 20 条）、可选 `problemUuid`、`message` | `GenerateResult`（含 `conversationUuid`、`generationUuid`、`reply`、`title`、`markdown`、回填后的 `citations`、`problemRuleSatisfied`、`problemRuleFeedback`） |
+| `/expressions/chat/generate` | `graphUuid`、可选 `expressionUuid`/`conversationUuid`、`requestKey`、`actionUuids`（最多 10 条）、`citations`（最多 10 条）、可选 `problemUuid`、`message`；携带 `Accept: text/event-stream` 时启用实时 SSE 推送 | 默认返回标准 JSON `GenerateResult`（含 `conversationUuid`、`generationUuid`、`reply`、`title`、`markdown`、回填后的 `citations`、`problemRuleSatisfied`、`problemRuleFeedback`、只读检索轨迹 `toolTraces` 与候选推荐 `suggestedActions`/`suggestedCitations`）；SSE 模式依次推送 `status`/`tool_start`/`tool_done`/`result`/`error` 帧（前置鉴权或入参错误仍返回标准 JSON 4xx） |
 | `/expressions/create` | `generationUuid` | 新发布的 `ExpressionDetailView` |
 | `/expressions/update` | `expressionUuid`、`generationUuid`、`version` | 更新后的 `ExpressionDetailView` |
 | `/expressions/delete` | `expressionUuid` | `{ "deleted": true }` |
+| `/expressions/tag/set` | `expressionUuid`、`tags`（最多 5 个，单个 1～16 字） | `ExpressionTagsView`（当前登录用户的私有标签集合） |
 
 - 观点标题最多 64 字，正文最多 8192 字；前端不能直接传正文覆盖 AI 生成结果，必须提交服务端登记的 `generationUuid`。
-- **行动依据**：最多勾选 20 条本人有效个人行动。
-- **正式引用**：最多引用 20 条同图既有观点，禁止引用当前观点自身（防自环）。引用本人既有观点时，态度固定为 `adopt`（认可）且理由固定为系统文案；引用他人观点时，必须由 AI 根据对话内容回填态度（`adopt` / `doubt` / `reject`）与非空理由（最多 256 字），缺任一条均拒绝发布。
+- **行动依据**：最多勾选 10 条本人有效个人行动。
+- **正式引用**：最多引用 10 条未删除既有观点（**支持同图与跨图引用**），全局防循环引用且禁止引用当前观点自身。引用本人既有观点时，态度固定为 `adopt`（认可）且理由固定为系统文案；引用他人观点时，必须由 AI 根据对话内容回填态度（`adopt` / `doubt` / `reject`）与非空理由（最多 256 字），缺任一条均拒绝发布。节点关系图仅呈现本引文图内存在引用连线的节点，未与本图节点建立连线的观点完整展示在观点列表中。
 - **关联问题**：最多关联 1 个同图问题；关联后须在 AI 协作对话中通过规则核验（`problemRuleSatisfied === true`）才能发布，发布或更新时自动同步更新该问题的回答记录。
 - **删除观点**：仅作者本人可删除；删除后同步清理关联精选与引用索引，保留他人已引用的历史快照不破坏语义。
 

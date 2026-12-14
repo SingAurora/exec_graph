@@ -151,10 +151,11 @@ EXEC_GRAPH_DATABASE_SCHEMA=exec_graph EXEC_GRAPH_ADDR=127.0.0.1:8080 EXEC_GRAPH_
 | POST | `/graphs/create`、`/graphs/update`、`/graphs/delete` | 引文图创建、版本更新和受保护删除 |
 | GET | `/actions/getInfo` | 读取单个个人行动详情 |
 | POST | `/actions/create`、`/actions/update`、`/actions/delete` | 个人行动库创建、版本化更新与删除 |
-| GET | `/expressions/getInfo`、`/expressions/getList`、`/expressions/graph/getInfo` | 观点详情、图下观点列表与引文关系网络 |
+| GET | `/expressions/getInfo`、`/expressions/getList`、`/expressions/graph/getInfo` | 观点详情、单图/跨图观点列表（支持 `#标签` 筛选）与本图引文关系网络 |
 | GET | `/expressions/draft/getInfo` | 按写观点云端草稿指针实时还原对话历史与有效关联 |
-| POST | `/expressions/chat/generate` | 观点固定 AI 协作对话、引用态度回填与规则核验 |
+| POST | `/expressions/chat/generate` | 观点固定 AI 协作对话、引用态度回填与规则核验（携带 `Accept: text/event-stream` 实时推送 SSE 进度） |
 | POST | `/expressions/create`、`/expressions/update`、`/expressions/delete` | 确认 AI 生成结果发布/更新观点或删除观点 |
+| GET | `/expressions/tag/getList`、`POST /expressions/tag/set` | 当前用户观点私有标签列表与覆盖设置（仅本人可见） |
 | GET | `/problems/getList`、`/problems/getInfo`、`/problems/answer/getList` | 图下问题列表、问题详情与回答演进列表 |
 | POST | `/problems/create`、`/problems/update`、`/problems/answer/create` | 发起问题、更新规则与提交回答执行 AI 评审 |
 | GET | `/profiles/getInfo`、`/profiles/stats/getInfo`、`/profiles/citation-network/getInfo` | 用户资料、统计与引用互动网络 |
@@ -162,7 +163,7 @@ EXEC_GRAPH_DATABASE_SCHEMA=exec_graph EXEC_GRAPH_ADDR=127.0.0.1:8080 EXEC_GRAPH_
 | POST | `/profiles/update`、`/profiles/highlights-set` | 保存公开资料、最多 5 个观点精选及顺序 |
 | GET | `/following/source/getList`、`/following/expression/getList`、`/following/problem/getList`、`/following/citation/getList`、`/following/graph/getList`、`/following/user/getList` | 关注集合及关注页各维度列表 |
 | POST | `/following/set` | 显式设置用户／引文图／问题关注状态 |
-| GET | `/feed/expression/getList`、`/feed/problem/getList`、`/feed/user/getList` | 发现页跨图观点流、问题流与用户流 |
+| GET | `/feed/expression/getList`、`/feed/problem/getList`、`/feed/user/getList`、`/feed/user-graph/getInfo` | 发现页跨图观点流（已登录支持本人 `#私有标签` 筛选与回显）、问题流、用户流与全站用户引用星图 |
 | GET | `/notifications/getList`、`POST /notifications/set`、`/notifications/read-all`、`/notifications/problem/read` | 通知列表与已读操作 |
 | GET | `/media/file?assetUuid=...` | 已就绪图片；成功时返回二进制，不套 JSON |
 | POST | `/media/upload`、`/media/retain` | 图片上传登记与草稿图片续期 |
