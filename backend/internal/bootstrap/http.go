@@ -19,6 +19,7 @@ import (
 	apppersonalaction "github.com/singaurora/exec-graph/backend/internal/application/personalaction"
 	appproblem "github.com/singaurora/exec-graph/backend/internal/application/problem"
 	appprofile "github.com/singaurora/exec-graph/backend/internal/application/profile"
+	appseo "github.com/singaurora/exec-graph/backend/internal/application/seo"
 	httpaccount "github.com/singaurora/exec-graph/backend/internal/http/endpoint/account"
 	httpcatalogue "github.com/singaurora/exec-graph/backend/internal/http/endpoint/catalogue"
 	httpdraft "github.com/singaurora/exec-graph/backend/internal/http/endpoint/draft"
@@ -32,6 +33,7 @@ import (
 	httppersonalaction "github.com/singaurora/exec-graph/backend/internal/http/endpoint/personalaction"
 	httpproblem "github.com/singaurora/exec-graph/backend/internal/http/endpoint/problem"
 	httpprofile "github.com/singaurora/exec-graph/backend/internal/http/endpoint/profile"
+	httpseo "github.com/singaurora/exec-graph/backend/internal/http/endpoint/seo"
 	"github.com/singaurora/exec-graph/backend/internal/http/router"
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/ai"
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/mail"
@@ -48,6 +50,7 @@ import (
 	personalactionpersist "github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/personalaction"
 	problempersist "github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/problem"
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/profile"
+	seopersist "github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/seo"
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/security"
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/storage"
 	"github.com/singaurora/exec-graph/backend/internal/shared/constants"
@@ -97,8 +100,10 @@ func HTTP(deps *Dependencies, logger *slog.Logger) http.Handler {
 	expressionService := appexpression.New(expressionpersist.New(deps.DB), analysisProvider)
 	problemService := appproblem.New(problempersist.New(deps.DB), appproblem.NewAIReviewer(problemAIClient{analysisProvider}))
 	mediaService := appmedia.New(media.New(deps.DB), objects, mediaLimits(deps.Config))
+	notificationService := appnotification.New(notificationpersist.New(deps.DB))
 	mcpTokenService := appmcp.NewTokenService(mcppersist.New(deps.DB))
 	mcpDraftService := appmcp.NewDraftService(mcppersist.NewDraftRepository(deps.DB), catalogueService, personalActionService, expressionService, problemService)
+	seoService := appseo.New(seopersist.New(deps.DB), catalogueService, expressionService, problemService, personalActionService)
 	return router.New(
 		httpidentity.New(identityService),
 		httpcatalogue.New(catalogueService, identityService, ready),
@@ -111,8 +116,9 @@ func HTTP(deps *Dependencies, logger *slog.Logger) http.Handler {
 		httpfollowing.New(appfollowing.New(following.New(deps.DB)), identityService),
 		httpmedia.New(mediaService, identityService),
 		httpaccount.New(appaccount.New(account.New(deps.DB, identityRepository), deps.Sessions, sender, security.Passwords{}, identityService, codeTTL), identityService),
-		httpnotification.New(appnotification.New(notificationpersist.New(deps.DB)), identityService),
-		httpmcp.New(mcpTokenService, mcpDraftService, identityService, catalogueService, graphService, personalActionService, expressionService, problemService, mediaService),
+		httpnotification.New(notificationService, identityService),
+		httpmcp.New(mcpTokenService, mcpDraftService, identityService, catalogueService, graphService, personalActionService, expressionService, problemService, mediaService, notificationService),
+		httpseo.New(seoService),
 		deps.Config.App.AllowedOrigins, logger, deps.Frontend,
 	)
 }

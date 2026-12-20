@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { Graph } from '../model/types'
+import { resolveBackendUrl } from '../../../shared/api/backend-origin'
 import { getAvatarLabel } from '../../../shared/lib/avatar'
 
 const avatarSizes = {
@@ -15,7 +16,8 @@ const avatarSizes = {
 /** Graph identity with a title initial whenever no usable custom avatar is set. */
 export function GraphAvatar({ graph, size = 'small' }: { graph: Pick<Graph, 'title' | 'avatar'>; size?: keyof typeof avatarSizes }) {
   const [failedImage, setFailedImage] = useState<string>()
-  const image = graph.avatar?.trim()
+  const rawImage = graph.avatar?.trim()
+  const image = rawImage ? resolveBackendUrl(rawImage) : ''
   return (
     <span className={`inline-grid flex-none place-items-center overflow-hidden bg-avatar-bg font-bold text-avatar-fg ${avatarSizes[size]}`}>
       {image && failedImage !== image ? <img className="size-full object-cover" src={image} alt="" onError={() => setFailedImage(image)} /> : getAvatarLabel(graph.title, '图')}

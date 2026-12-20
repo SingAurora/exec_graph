@@ -28,42 +28,51 @@ func (r *Repository) RecordGeneration(ctx context.Context, p app.RecordGeneratio
 		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("uuid = ?", p.ConversationUUID).First(&conv).Error; err != nil {
 			return err
 		}
-		userSeq := conv.NextMessageSequence
-		aiSeq := userSeq + 1
+		nextSeq := conv.NextMessageSequence
+		var inputThroughSeq uint32
+		var outID *string
 		author := p.AuthorUUID
-		userMsg := model.ExpressionMessage{
-			UUID:             id.New(),
-			ConversationUUID: conv.UUID,
-			SequenceNumber:   userSeq,
-			Speaker:          "user",
-			AuthorUUID:       &author,
-			Body:             p.UserMessage,
-			CreatedAt:        now,
+		if strings.TrimSpace(p.UserMessage) != "" {
+			userMsg := model.ExpressionMessage{
+				UUID:             id.New(),
+				ConversationUUID: conv.UUID,
+				SequenceNumber:   nextSeq,
+				Speaker:          "user",
+				AuthorUUID:       &author,
+				Body:             p.UserMessage,
+				CreatedAt:        now,
+			}
+			if err := tx.Create(&userMsg).Error; err != nil {
+				return err
+			}
+			inputThroughSeq = nextSeq
+			nextSeq++
 		}
-		aiMsg := model.ExpressionMessage{
-			UUID:             id.New(),
-			ConversationUUID: conv.UUID,
-			SequenceNumber:   aiSeq,
-			Speaker:          "ai",
-			Body:             p.AIReply,
-			CreatedAt:        now,
-		}
-		if err := tx.Create(&userMsg).Error; err != nil {
-			return err
-		}
-		if err := tx.Create(&aiMsg).Error; err != nil {
-			return err
+		if strings.TrimSpace(p.AIReply) != "" {
+			aiMsg := model.ExpressionMessage{
+				UUID:             id.New(),
+				ConversationUUID: conv.UUID,
+				SequenceNumber:   nextSeq,
+				Speaker:          "ai",
+				Body:             p.AIReply,
+				CreatedAt:        now,
+			}
+			if err := tx.Create(&aiMsg).Error; err != nil {
+				return err
+			}
+			idCopy := aiMsg.UUID
+			outID = &idCopy
+			nextSeq++
 		}
 		if err := tx.Model(&model.ExpressionConversation{}).
 			Where("id = ?", conv.ID).
 			Updates(map[string]any{
-				"next_message_sequence": aiSeq + 1,
+				"next_message_sequence": nextSeq,
 				"version":               conv.Version + 1,
 				"updated_at":            now,
 			}).Error; err != nil {
 			return err
 		}
-		outID := aiMsg.UUID
 		inTok, outTok := p.InputTokens, p.OutputTokens
 		genRow = model.ExpressionGeneration{
 			UUID:                 id.New(),
@@ -73,15 +82,15 @@ func (r *Repository) RecordGeneration(ctx context.Context, p app.RecordGeneratio
 			RequestedByUUID:      p.AuthorUUID,
 			RequestKey:           p.RequestKey,
 			Status:               "succeeded",
-			InputThroughSequence: userSeq,
-			OutputMessageUUID:    &outID,
+			InputThroughSequence: inputThroughSeq,
+			OutputMessageUUID:    outID,
 			PromptSnapshot:       p.PromptSnapshot,
 			ActionUUIDsJSON:      string(actionJSON),
 			CitationsJSON:        string(citeJSON),
 			ProblemUUID:          p.ProblemUUID,
 			ProblemRuleSatisfied: p.ProblemRuleSatisfied,
-			ProblemRuleFeedback:  p.ProblemRuleFeedback,
-			GraphPromptFeedback:  p.GraphPromptFeedback,
+			ProblemRuleFeedback:  trimStringRunes(strings.TrimSpace(p.ProblemRuleFeedback), 512),
+			GraphPromptFeedback:  trimStringRunes(strings.TrimSpace(p.GraphPromptFeedback), 512),
 			Model:                p.Model,
 			GeneratedTitle:       p.GeneratedTitle,
 			GeneratedMarkdown:    p.GeneratedMarkdown,
@@ -139,7 +148,11 @@ func (r *Repository) ConfirmCreate(ctx context.Context, gen app.StoredGeneration
 		if err := notificationpersist.WriteExpressionCitations(tx, expr, insertedCites); err != nil {
 			return err
 		}
-		return markConfirmed(tx, gen.UUID, gen.ConversationUUID, exprUUID, gen.InputThroughSequence+1, now)
+		throughSeq := uint32(0)
+		if gen.InputThroughSequence > 0 {
+			throughSeq = gen.InputThroughSequence + 1
+		}
+		return markConfirmed(tx, gen.UUID, gen.ConversationUUID, exprUUID, throughSeq, now)
 	})
 	if err != nil {
 		return app.StoredExpression{}, err
@@ -192,7 +205,11 @@ func (r *Repository) ConfirmUpdate(ctx context.Context, expressionUUID, authorUU
 		if err := notificationpersist.WriteExpressionCitations(tx, row, insertedCites); err != nil {
 			return err
 		}
-		return markConfirmed(tx, gen.UUID, gen.ConversationUUID, expressionUUID, gen.InputThroughSequence+1, now)
+		throughSeq := uint32(0)
+		if gen.InputThroughSequence > 0 {
+			throughSeq = gen.InputThroughSequence + 1
+		}
+		return markConfirmed(tx, gen.UUID, gen.ConversationUUID, expressionUUID, throughSeq, now)
 	})
 	if err != nil {
 		return app.StoredExpression{}, err
@@ -353,6 +370,9 @@ func markConfirmed(tx *gorm.DB, genUUID, convUUID, exprUUID string, throughSeq u
 		Where("uuid = ?", convUUID).
 		Updates(map[string]any{"expression_uuid": exprUUID, "updated_at": now}).Error; err != nil {
 		return err
+	}
+	if throughSeq == 0 {
+		return nil
 	}
 	return tx.Model(&model.ExpressionMessage{}).
 		Where("conversation_uuid = ? AND sequence_number <= ? AND confirmed_at IS NULL", convUUID, throughSeq).

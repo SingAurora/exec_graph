@@ -411,6 +411,7 @@ func mergeAICitations(base []CitationInput, premises []CitationPremise, authorUU
 func toExpressionView(item StoredExpression) ExpressionView {
 	return ExpressionView{
 		UUID:          item.UUID,
+		Code:          item.Code,
 		GraphUUID:     item.GraphUUID,
 		GraphTitle:    item.GraphTitle,
 		AuthorUUID:    item.AuthorUUID,

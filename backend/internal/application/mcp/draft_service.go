@@ -205,8 +205,8 @@ func (s *DraftService) SaveActionDraft(ctx context.Context, actor identity.Actor
 	var targetPtr *string
 	actionUUID := strings.TrimSpace(input.ActionUUID)
 	if actionUUID != "" {
-		if !id.Valid(actionUUID) || input.Version == 0 {
-			return DraftSummaryView{}, fault.New(fault.Invalid, "修订已有行动时必须提供合法的 actionUuid 与当前 version")
+		if !id.ValidOrCode('A', actionUUID) || input.Version == 0 {
+			return DraftSummaryView{}, fault.New(fault.Invalid, "修订已有行动时必须提供合法的 actionUuid（或行动编号如 A12）与当前 version")
 		}
 		existing, err := s.actions.GetInfo(ctx, actionUUID)
 		if err != nil {
@@ -215,6 +215,8 @@ func (s *DraftService) SaveActionDraft(ctx context.Context, actor identity.Actor
 		if existing.AuthorUUID != actor.UserID {
 			return DraftSummaryView{}, fault.New(fault.Forbidden, "只能修订自己的行动记录")
 		}
+		actionUUID = existing.UUID
+		input.ActionUUID = existing.UUID
 		mode = DraftModeUpdate
 		targetPtr = &actionUUID
 	}
@@ -280,8 +282,8 @@ func (s *DraftService) SaveExpressionDraft(ctx context.Context, actor identity.A
 	exprUUID := strings.TrimSpace(input.ExpressionUUID)
 	graphUUID := strings.TrimSpace(input.GraphUUID)
 	if exprUUID != "" {
-		if !id.Valid(exprUUID) || input.Version == 0 {
-			return DraftSummaryView{}, fault.New(fault.Invalid, "修订已有观点时必须提供合法的 expressionUuid 与当前 version")
+		if !id.ValidOrCode('E', exprUUID) || input.Version == 0 {
+			return DraftSummaryView{}, fault.New(fault.Invalid, "修订已有观点时必须提供合法的 expressionUuid（或观点编号如 E38）与当前 version")
 		}
 		existing, err := s.expressions.GetInfo(ctx, actor.UserID, exprUUID)
 		if err != nil {
@@ -290,6 +292,8 @@ func (s *DraftService) SaveExpressionDraft(ctx context.Context, actor identity.A
 		if existing.AuthorUUID != actor.UserID {
 			return DraftSummaryView{}, fault.New(fault.Forbidden, "只能修订自己的观点")
 		}
+		exprUUID = existing.UUID
+		input.ExpressionUUID = existing.UUID
 		if graphUUID == "" {
 			graphUUID = existing.GraphUUID
 		}
@@ -306,7 +310,7 @@ func (s *DraftService) SaveExpressionDraft(ctx context.Context, actor identity.A
 	if len(input.ActionUUIDs) > constants.ExpressionMaxEvidenceActions {
 		return DraftSummaryView{}, fault.New(fault.Invalid, fmt.Sprintf("单条观点最多关联 %d 条个人行动依据", constants.ExpressionMaxEvidenceActions))
 	}
-	for _, aid := range input.ActionUUIDs {
+	for i, aid := range input.ActionUUIDs {
 		act, err := s.actions.GetInfo(ctx, aid)
 		if err != nil {
 			return DraftSummaryView{}, err
@@ -314,6 +318,7 @@ func (s *DraftService) SaveExpressionDraft(ctx context.Context, actor identity.A
 		if act.AuthorUUID != actor.UserID {
 			return DraftSummaryView{}, fault.New(fault.Invalid, "只能选择本人行动库中的行动作为依据")
 		}
+		input.ActionUUIDs[i] = act.UUID
 	}
 	if len(input.Citations) > constants.ExpressionMaxCitations {
 		return DraftSummaryView{}, fault.New(fault.Invalid, fmt.Sprintf("单条观点最多引用 %d 条观点", constants.ExpressionMaxCitations))
@@ -324,6 +329,7 @@ func (s *DraftService) SaveExpressionDraft(ctx context.Context, actor identity.A
 		if err != nil {
 			return DraftSummaryView{}, err
 		}
+		c.SourceExpressionUUID = src.UUID
 		if exprUUID != "" && src.UUID == exprUUID {
 			return DraftSummaryView{}, fault.New(fault.Invalid, "不能引用当前观点自身")
 		}

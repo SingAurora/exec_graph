@@ -18,7 +18,7 @@ func (s *Service) SetTags(ctx context.Context, userUUID string, input SetTagsInp
 		return ExpressionTagsView{}, fault.New(fault.Unauthenticated, "请先登录")
 	}
 	exprUUID := strings.TrimSpace(input.ExpressionUUID)
-	if !id.Valid(exprUUID) {
+	if !id.ValidOrCode('E', exprUUID) {
 		return ExpressionTagsView{}, fault.New(fault.Invalid, "观点标识无效")
 	}
 	cleanTags, err := normalizeUserTags(input.Tags)

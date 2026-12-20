@@ -1,4 +1,5 @@
 import { ArrowUpRight, Footprints, Info, Link2, Waypoints } from 'lucide-react'
+import { buildExpressionRefId } from '../../../entities/expression/lib/citation-refs'
 import type { ExpressionCitationStance, ExpressionDetailView } from '../../../entities/expression/model/types'
 import { formatFullPublicationTime, formatPublicationTime } from '../../../shared/lib/date'
 import { getMarkdownSummary } from '../../../shared/lib/markdownSummary'
@@ -6,6 +7,8 @@ import { getMarkdownSummary } from '../../../shared/lib/markdownSummary'
 type TracePanelProps = {
   detail: ExpressionDetailView
   showIsolatedHint?: boolean
+  refPrefix?: string
+  highlightedRefCode?: string | null
   onOpenExpression: (expressionUuid: string) => void
   onNavigateAway?: () => void
 }
@@ -28,6 +31,8 @@ function buildCrossGraphExpressionHref(graphUuid: string, expressionUuid: string
 export function ExpressionTracePanel({
   detail,
   showIsolatedHint = true,
+  refPrefix,
+  highlightedRefCode,
   onOpenExpression,
   onNavigateAway,
 }: TracePanelProps) {
@@ -49,19 +54,32 @@ export function ExpressionTracePanel({
             <span className="tabular-nums opacity-80">{detail.evidenceActions.length}</span>
           </h3>
           <div className="grid gap-2.5">
-            {detail.evidenceActions.map((act) => {
+            {detail.evidenceActions.map((act, index) => {
               const summary = getMarkdownSummary(act.markdown)
+              const code = `X${index + 1}`
+              const isHighlighted = highlightedRefCode === code
               return (
                 <a
                   key={act.uuid}
+                  id={refPrefix ? buildExpressionRefId(refPrefix, code) : undefined}
+                  data-ref-code={code}
                   href={`#action?actionUuid=${encodeURIComponent(act.uuid)}`}
                   onClick={onNavigateAway}
-                  className="group block rounded-xl border border-line/80 bg-surface/65 px-4 py-3.5 transition-all hover:border-signal/40 hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+                  className={`group block rounded-xl border px-4 py-3.5 transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal ${
+                    isHighlighted
+                      ? 'border-signal bg-signal-soft/25 ring-2 ring-signal/25'
+                      : 'border-line/80 bg-surface/65 hover:border-signal/40 hover:bg-surface'
+                  }`}
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <span className="min-w-0 text-sm font-medium leading-6 text-ink transition-colors group-hover:text-signal">
-                      {act.title || '个人行动记录'}
-                    </span>
+                    <div className="flex min-w-0 items-start gap-2">
+                      <span className="mt-0.5 inline-grid h-5 min-w-6 shrink-0 place-items-center rounded border border-signal/25 bg-signal-soft/80 px-1.5 font-mono text-[11px] font-semibold leading-none text-signal">
+                        {code}
+                      </span>
+                      <span className="min-w-0 text-sm font-medium leading-6 text-ink transition-colors group-hover:text-signal">
+                        {act.title || '个人行动记录'}
+                      </span>
+                    </div>
                     <div className="flex shrink-0 items-center gap-2 pt-0.5 text-xs text-muted">
                       <time className="tabular-nums" dateTime={act.createdAt} title={formatFullPublicationTime(act.createdAt)}>
                         {formatPublicationTime(act.createdAt)}
@@ -90,15 +108,27 @@ export function ExpressionTracePanel({
             <span className="tabular-nums opacity-80">{detail.citations.length}</span>
           </h3>
           <div className="grid gap-2.5">
-            {detail.citations.map((cite) => {
+            {detail.citations.map((cite, index) => {
               const badge = stanceMeta[cite.stance] ?? stanceMeta.adopt
               const isCrossGraph = Boolean(cite.sourceGraphUuid && cite.sourceGraphUuid !== detail.graphUuid)
+              const code = `Y${index + 1}`
+              const isHighlighted = highlightedRefCode === code
+              const cardCls = `group block w-full rounded-xl border px-4 py-3.5 text-left transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal ${
+                isHighlighted
+                  ? 'border-signal bg-signal-soft/25 ring-2 ring-signal/25'
+                  : 'border-line/80 bg-surface/65 hover:border-signal/40 hover:bg-surface'
+              }`
               const cardBody = (
                 <>
                   <div className="flex items-start justify-between gap-2">
-                    <span className="min-w-0 text-sm font-medium leading-6 text-ink transition-colors group-hover:text-signal">
-                      {cite.sourceTitle || '查看被引用的观点'}
-                    </span>
+                    <div className="flex min-w-0 items-start gap-2">
+                      <span className="mt-0.5 inline-grid h-5 min-w-6 shrink-0 place-items-center rounded border border-line bg-soft px-1.5 font-mono text-[11px] font-semibold leading-none text-ink/85">
+                        {code}
+                      </span>
+                      <span className="min-w-0 text-sm font-medium leading-6 text-ink transition-colors group-hover:text-signal">
+                        {cite.sourceTitle || '查看被引用的观点'}
+                      </span>
+                    </div>
                     <div className="flex shrink-0 items-center gap-1.5 pt-0.5">
                       <span className={`rounded-full border px-2 py-0.5 text-[11px] font-medium leading-4 ${badge.cls}`}>
                         {badge.label}
@@ -134,10 +164,12 @@ export function ExpressionTracePanel({
                 return (
                   <a
                     key={cite.uuid}
+                    id={refPrefix ? buildExpressionRefId(refPrefix, code) : undefined}
+                    data-ref-code={code}
                     href={buildCrossGraphExpressionHref(cite.sourceGraphUuid, cite.sourceExpressionUuid)}
                     onClick={onNavigateAway}
                     data-cross-graph-citation-link
-                    className="group block w-full rounded-xl border border-line/80 bg-surface/65 px-4 py-3.5 text-left transition-all hover:border-signal/40 hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+                    className={cardCls}
                   >
                     {cardBody}
                   </a>
@@ -146,9 +178,11 @@ export function ExpressionTracePanel({
               return (
                 <button
                   key={cite.uuid}
+                  id={refPrefix ? buildExpressionRefId(refPrefix, code) : undefined}
+                  data-ref-code={code}
                   type="button"
                   onClick={() => onOpenExpression(cite.sourceExpressionUuid)}
-                  className="group block w-full cursor-pointer rounded-xl border border-line/80 bg-surface/65 px-4 py-3.5 text-left transition-all hover:border-signal/40 hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+                  className={`${cardCls} cursor-pointer`}
                 >
                   {cardBody}
                 </button>

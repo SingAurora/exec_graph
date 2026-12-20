@@ -1,4 +1,5 @@
 import { readAuthToken } from './auth-token'
+import { resolveBackendOrigin } from './backend-origin'
 import type { BusinessAPIPath, BusinessRequestOptions } from './client'
 import { API_REQUEST_DEFAULTS } from './contracts'
 import { BusinessRequestError } from './errors'
@@ -44,7 +45,7 @@ export async function postBusinessSSE<TEvent, TBody>(
   const timeout = new AbortController()
   const timer = setTimeout(() => timeout.abort(), options.timeoutMs ?? API_REQUEST_DEFAULTS.timeoutMs)
   const signal = options.signal ? AbortSignal.any([options.signal, timeout.signal]) : timeout.signal
-  const base = globalThis.location?.origin
+  const base = resolveBackendOrigin()
   try {
     if (!/^\/api\/commands\/[a-z][a-z-]*\/[a-z][A-Za-z0-9-]*(?:\/[a-z][A-Za-z0-9-]*)?$/.test(path)) {
       throw new BusinessRequestError('接口路径不合法', 'protocol')

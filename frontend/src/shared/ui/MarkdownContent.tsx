@@ -1,13 +1,80 @@
 import { Dialog } from 'radix-ui'
-import { Image as ImageIcon, ImageOff } from 'lucide-react'
-import { useCallback, useEffect, useRef, useState, type ComponentPropsWithoutRef } from 'react'
+import { Footprints, Image as ImageIcon, ImageOff, Link2 } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentPropsWithoutRef } from 'react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { readAuthToken } from '../api/auth-token'
 import { getBlob } from '../api/client'
 import { remarkDocumentImages, resolveAssetImageUrls } from '../lib/document-images'
+import { remarkInlineCitations, type InlineCitationRef, type InlineCitationStance } from '../lib/inline-citations'
 import type { PostImage } from '../model/content'
 import { ImagePreview } from './ImagePreview'
+import { Tooltip } from './tooltip/Tooltip'
+
+const CITATION_STANCE_META: Record<InlineCitationStance, { label: string; cls: string }> = {
+  adopt: { label: '认可', cls: 'border-adopt/30 bg-adopt/10 text-adopt' },
+  doubt: { label: '质疑', cls: 'border-warning/30 bg-warning/10 text-warning' },
+  reject: { label: '反对', cls: 'border-coral/30 bg-coral/10 text-coral' },
+}
+
+function InlineCitationBadge({
+  citation,
+  onClick,
+}: {
+  citation: InlineCitationRef
+  onClick?: (code: string, ref: InlineCitationRef) => void
+}) {
+  const isAction = citation.kind === 'action'
+  const stanceBadge = citation.stance ? CITATION_STANCE_META[citation.stance] : undefined
+  const pillCls = isAction
+    ? 'border-signal/30 bg-signal-soft/80 text-signal hover:border-signal hover:bg-signal hover:text-white'
+    : 'border-line bg-soft/90 text-ink/85 hover:border-signal/60 hover:bg-signal-soft/60 hover:text-signal'
+
+  const tooltipBody = (
+    <div className="grid gap-1.5 text-left">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-signal">
+          {isAction ? <Footprints size={11} /> : <Link2 size={11} />}
+          <span>{citation.code} · {isAction ? '行动依据' : '引用观点'}</span>
+        </span>
+        {stanceBadge && (
+          <span className={`rounded-full border px-1.5 py-0 text-[10px] font-medium leading-4 ${stanceBadge.cls}`}>
+            {stanceBadge.label}
+          </span>
+        )}
+      </div>
+      <div className="text-xs font-medium leading-5 text-ink">{citation.title}</div>
+      {citation.authorName && (
+        <div className="text-[11px] text-muted">作者：{citation.authorName}</div>
+      )}
+      {citation.summary && (
+        <p className="line-clamp-3 text-[11px] leading-4 text-copy">
+          {!isAction ? `理由：${citation.summary}` : citation.summary}
+        </p>
+      )}
+      {onClick && (
+        <div className="pt-0.5 text-[10px] text-muted">点击定位至下方{isAction ? '行动依据' : '引用观点'}</div>
+      )}
+    </div>
+  )
+
+  return (
+    <sup className="mx-0.5 inline-flex align-super leading-none" data-inline-citation={citation.code}>
+      <Tooltip content={tooltipBody} side="top">
+        <button
+          type="button"
+          onClick={(event) => {
+            event.stopPropagation()
+            onClick?.(citation.code, citation)
+          }}
+          className={`inline-flex h-[17px] cursor-pointer items-center rounded border px-1 font-mono text-[10px] font-semibold leading-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-signal ${pillCls}`}
+        >
+          {citation.code}
+        </button>
+      </Tooltip>
+    </sup>
+  )
+}
 
 function isInternalMediaUrl(url?: string): url is string {
   return Boolean(url && url.startsWith('/api/commands/media/file?'))
@@ -145,6 +212,8 @@ export function MarkdownContent({
   allowLinks = true,
   allowImagePreview = true,
   imageVariant = 'document',
+  citationRefs,
+  onCitationClick,
   className = '',
 }: {
   markdown: string
@@ -155,6 +224,8 @@ export function MarkdownContent({
   allowLinks?: boolean
   allowImagePreview?: boolean
   imageVariant?: 'document' | 'profile' | 'compact'
+  citationRefs?: Record<string, InlineCitationRef>
+  onCitationClick?: (code: string, ref: InlineCitationRef) => void
   className?: string
 }) {
   const document = useRef<HTMLDivElement>(null)
@@ -183,9 +254,33 @@ export function MarkdownContent({
     />
   ), [openImage, showImageCaptions, allowImagePreview, localImageUrls, privateMedia])
 
+  const renderSup = useCallback((props: ComponentPropsWithoutRef<'sup'> & { 'data-citation-code'?: string }) => {
+    const code = props['data-citation-code']
+    const citation = code && citationRefs ? citationRefs[code] : undefined
+    if (citation) {
+      return (
+        <InlineCitationBadge citation={citation} onClick={onCitationClick} />
+      )
+    }
+    return (
+      <sup>{props.children}</sup>
+    )
+  }, [citationRefs, onCitationClick])
+
+  const remarkPlugins = useMemo(() => {
+    const plugins: NonNullable<ComponentPropsWithoutRef<typeof ReactMarkdown>['remarkPlugins']> = [
+      remarkGfm,
+      [remarkDocumentImages, { images }],
+    ]
+    if (citationRefs && Object.keys(citationRefs).length > 0) {
+      plugins.push([remarkInlineCitations, { refs: citationRefs }])
+    }
+    return plugins
+  }, [images, citationRefs])
+
   const content = (
     <div className={`record-markdown record-markdown-${imageVariant} ${className}`.trim()} ref={document}>
-      <ReactMarkdown remarkPlugins={[remarkGfm, [remarkDocumentImages, { images }]]} disallowedElements={allowLinks ? undefined : ['a']} unwrapDisallowed components={{ img: renderImage, table: MarkdownTable }}>{source}</ReactMarkdown>
+      <ReactMarkdown remarkPlugins={remarkPlugins} disallowedElements={allowLinks ? undefined : ['a']} unwrapDisallowed components={{ img: renderImage, table: MarkdownTable, sup: renderSup }}>{source}</ReactMarkdown>
     </div>
   )
 

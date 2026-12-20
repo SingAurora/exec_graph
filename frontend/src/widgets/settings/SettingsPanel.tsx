@@ -1,4 +1,4 @@
-import {History, LockKeyhole, Palette, PanelsTopLeft, UserRound} from 'lucide-react'
+import {History, LockKeyhole, Palette, PanelsTopLeft, Server, UserRound} from 'lucide-react'
 import {type SubmitEvent, useLayoutEffect, useRef, useState} from 'react'
 import {AvatarEditor} from '../../features/profile/ui/AvatarEditor'
 import {ProfileBackgroundEditor} from '../../features/profile/ui/ProfileBackgroundEditor'
@@ -18,6 +18,7 @@ import { Switch } from '../../shared/ui/switch/Switch'
 import {PROFILE_BIO_LIMIT} from '../../entities/profile/model/limits'
 import {ComponentShowcase} from './components/ComponentShowcase'
 import {AppearanceSettings} from './AppearanceSettings'
+import {BackendServerSettings} from './BackendServerSettings'
 import {VersionUpdates} from './VersionUpdates'
 
 type SettingsPanelProps = {
@@ -25,11 +26,12 @@ type SettingsPanelProps = {
     onSave: (profile: UserProfile) => void | Promise<void>
 }
 
-type SettingsTab = 'profile' | 'account' | 'preferences' | 'components' | 'updates'
+type SettingsTab = 'profile' | 'account' | 'preferences' | 'server' | 'components' | 'updates'
 const categories = [
     {id: 'profile', label: '个人资料', icon: UserRound},
     {id: 'account', label: '账户安全', icon: LockKeyhole},
     {id: 'preferences', label: '界面外观', icon: Palette},
+    {id: 'server', label: '服务配置', icon: Server},
     {id: 'components', label: '组件演示', icon: PanelsTopLeft},
     {id: 'updates', label: '版本更新', icon: History},
 ] as const
@@ -60,7 +62,7 @@ export function SettingsPanel({profile, onSave}: SettingsPanelProps) {
     const contentRef = useRef<HTMLDivElement>(null)
     const scrollPositions = useRef<Partial<Record<SettingsTab, number>>>({})
     const {showToast} = useToast()
-    const visibleCategories = categories.filter((category) => category.id !== 'components' || profile.isTestAccount)
+    const visibleCategories = categories.filter((category) => (category.id !== 'components' && category.id !== 'server') || profile.isTestAccount)
     const nameError = validateNickname(draft.name)
     const bioError = validateBiography(draft.bio)
     const bioLength = [...draft.bio.trim()].length
@@ -229,6 +231,11 @@ export function SettingsPanel({profile, onSave}: SettingsPanelProps) {
                 <TabsContent value="preferences" keepMounted>
                     <AppearanceSettings/>
                 </TabsContent>
+                {profile.isTestAccount && (
+                    <TabsContent value="server" keepMounted>
+                        <BackendServerSettings/>
+                    </TabsContent>
+                )}
                 <TabsContent value="components" keepMounted><ComponentShowcase/></TabsContent>
                 <TabsContent value="updates" keepMounted><VersionUpdates/></TabsContent>
                 </div>

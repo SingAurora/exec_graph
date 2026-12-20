@@ -1,6 +1,6 @@
 import { Check, Copy } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { formatExpressionMarkdownExport } from '../../../entities/expression/lib/format-markdown-export'
+import { formatExpressionPlainTextExport } from '../../../entities/expression/lib/format-plain-text-export'
 import type { ExpressionDetailView } from '../../../entities/expression/model/types'
 import { Tooltip } from '../../../shared/ui/tooltip/Tooltip'
 import { useToast } from '../../../shared/ui/toast/useToast'
@@ -28,7 +28,7 @@ async function writeClipboardText(text: string): Promise<void> {
   }
 }
 
-/** 观点详情一键复制完整 Markdown 按钮（所有人可见，含正文、行动依据全文、引用观点与来源落款）。 */
+/** 观点详情一键复制纯文本按钮（适合贴吧/论坛/社交平台直接发帖，含正文、行动依据、引用观点与无外链落款）。 */
 export function CopyExpressionMarkdownButton({ detail }: Props) {
   const { showToast } = useToast()
   const [copied, setCopied] = useState(false)
@@ -43,8 +43,8 @@ export function CopyExpressionMarkdownButton({ detail }: Props) {
 
   const handleCopy = async () => {
     try {
-      const markdown = formatExpressionMarkdownExport(detail)
-      await writeClipboardText(markdown)
+      const plainText = formatExpressionPlainTextExport(detail)
+      await writeClipboardText(plainText)
       setCopied(true)
       if (resetTimerRef.current !== null) {
         window.clearTimeout(resetTimerRef.current)
@@ -53,13 +53,13 @@ export function CopyExpressionMarkdownButton({ detail }: Props) {
         setCopied(false)
         resetTimerRef.current = null
       }, 1800)
-      showToast({ message: '已复制 Markdown' })
+      showToast({ message: '已复制纯文本' })
     } catch {
       showToast({ message: '复制失败，请检查剪贴板权限', kind: 'error' })
     }
   }
 
-  const label = copied ? '已复制 Markdown' : '复制 Markdown'
+  const label = copied ? '已复制纯文本' : '复制纯文本'
 
   return (
     <Tooltip content={label} side="bottom">

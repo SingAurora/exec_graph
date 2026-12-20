@@ -62,6 +62,7 @@ type LinkedExpressionSummary struct {
 // ActionView 是个人行动的对外公开结构。
 type ActionView struct {
 	UUID              string                    `json:"uuid"`
+	Code              string                    `json:"code,omitempty"`
 	AuthorUUID        string                    `json:"authorUuid"`
 	Author            *AuthorSummary            `json:"author,omitempty"`
 	Title             string                    `json:"title"`
@@ -86,6 +87,7 @@ type ActionPage struct {
 // Record 是仓储层返回的个人行动持久化记录。
 type Record struct {
 	UUID            string
+	Code            string
 	AuthorUUID      string
 	Author          *AuthorSummary
 	Title           string

@@ -103,6 +103,7 @@ type ProblemTagSummary struct {
 // EvidenceActionView 是表达依据的个人行动展示结构（已删除行动不返回）。
 type EvidenceActionView struct {
 	UUID      string `json:"uuid"`
+	Code      string `json:"code,omitempty"`
 	Title     string `json:"title"`
 	Markdown  string `json:"markdown"`
 	CreatedAt string `json:"createdAt"`
@@ -116,12 +117,14 @@ type CitationView struct {
 	SourceGraphUUID       string         `json:"sourceGraphUuid,omitempty"`
 	SourceGraphTitle      string         `json:"sourceGraphTitle,omitempty"`
 	SourceExpressionUUID  string         `json:"sourceExpressionUuid"`
+	SourceCode            string         `json:"sourceCode,omitempty"`
 	SourceTitle           string         `json:"sourceTitle"`
 	SourceMarkdownExcerpt string         `json:"sourceMarkdownExcerpt,omitempty"`
 	SourceAuthor          *AuthorSummary `json:"sourceAuthor,omitempty"`
 	TargetGraphUUID       string         `json:"targetGraphUuid,omitempty"`
 	TargetGraphTitle      string         `json:"targetGraphTitle,omitempty"`
 	TargetExpressionUUID  string         `json:"targetExpressionUuid"`
+	TargetCode            string         `json:"targetCode,omitempty"`
 	TargetTitle           string         `json:"targetTitle,omitempty"`
 	TargetAuthor          *AuthorSummary `json:"targetAuthor,omitempty"`
 	Stance                string         `json:"stance"`
@@ -141,6 +144,7 @@ type MessageView struct {
 // ExpressionView 是列表中展示的表达摘要，突出最终观点文本与核心指标。
 type ExpressionView struct {
 	UUID          string             `json:"uuid"`
+	Code          string             `json:"code,omitempty"`
 	GraphUUID     string             `json:"graphUuid"`
 	GraphTitle    string             `json:"graphTitle,omitempty"`
 	AuthorUUID    string             `json:"authorUuid"`
@@ -338,6 +342,7 @@ type StoredGeneration struct {
 // StoredExpression 是仓储返回的表达持久化记录。
 type StoredExpression struct {
 	UUID             string
+	Code             string
 	GraphUUID        string
 	GraphTitle       string
 	AuthorUUID       string

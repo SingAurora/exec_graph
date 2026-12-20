@@ -81,6 +81,30 @@ export default defineConfig({
         target: 'http://127.0.0.1:8080',
         changeOrigin: true,
       },
+      '/robots.txt': {
+        target: 'http://127.0.0.1:8080',
+        changeOrigin: true,
+      },
+      '/sitemap.xml': {
+        target: 'http://127.0.0.1:8080',
+        changeOrigin: true,
+      },
+      '/g/': {
+        target: 'http://127.0.0.1:8080',
+        changeOrigin: true,
+      },
+      '/e/': {
+        target: 'http://127.0.0.1:8080',
+        changeOrigin: true,
+      },
+      '/p/': {
+        target: 'http://127.0.0.1:8080',
+        changeOrigin: true,
+      },
+      '/u/': {
+        target: 'http://127.0.0.1:8080',
+        changeOrigin: true,
+      },
     },
   },
 })

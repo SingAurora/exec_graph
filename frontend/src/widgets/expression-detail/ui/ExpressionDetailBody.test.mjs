@@ -109,7 +109,7 @@ describe('ExpressionDetailBody inline flow and trace panel', () => {
     expect(html).toContain('规则核验')
     expect(html).toContain('行动依据')
     expect(html).toContain('引用观点')
-    expect(html).toContain('title="复制 Markdown"')
+    expect(html).toContain('title="复制纯文本"')
     expect(html).toContain('data-expression-copy-markdown')
     expect(html).toContain('title="编辑观点"')
     expect(html).toContain('title="删除观点"')
@@ -130,7 +130,7 @@ describe('ExpressionDetailBody inline flow and trace panel', () => {
 
   test('renders copy markdown button for non-author viewers while hiding edit and delete buttons', () => {
     const html = renderDetail(baseDetail, { currentUserUuid: 'other-user' })
-    expect(html).toContain('title="复制 Markdown"')
+    expect(html).toContain('title="复制纯文本"')
     expect(html).toContain('data-expression-copy-markdown')
     expect(html).toContain('data-expression-tag-trigger')
     expect(html).not.toContain('title="编辑观点"')

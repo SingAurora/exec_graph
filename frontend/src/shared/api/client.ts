@@ -1,5 +1,6 @@
 import { API_REQUEST_DEFAULTS } from './contracts'
 import { readAuthToken } from './auth-token'
+import { resolveBackendOrigin, resolveBackendUrl } from './backend-origin'
 import { BusinessRequestError } from './errors'
 
 /** AI 等原始 HTTP 接口的错误，保留状态码；业务接口另用 BusinessRequestError。 */
@@ -16,7 +17,7 @@ export class APIRequestError extends Error {
 /** 下载图片等文件并保留 MIME 类型，返回 Blob 供浏览器预览或保存。 */
 export async function getBlob(url: string): Promise<Blob> {
   const token = readAuthToken()
-  const response = await fetch(url, { credentials: 'omit', headers: token ? { Authorization: `Bearer ${token}` } : undefined })
+  const response = await fetch(resolveBackendUrl(url), { credentials: 'omit', headers: token ? { Authorization: `Bearer ${token}` } : undefined })
   if (!response.ok) throw new APIRequestError(`图片下载失败（${response.status}）`, response.status)
   return response.blob()
 }
@@ -59,8 +60,8 @@ async function requestBusiness<T>(path: BusinessAPIPath, query: URLSearchParams 
   const timer = setTimeout(() => timeout.abort(), options.timeoutMs ?? API_REQUEST_DEFAULTS.timeoutMs)
   // 外部取消与超时共用请求 signal，但在 catch 中分别分类；取消请求不等于撤销服务端写入。
   const signal = options.signal ? AbortSignal.any([options.signal, timeout.signal]) : timeout.signal
-  // 前后端固定同源部署，始终使用当前站点 origin，不读取可配置 API 基址。
-  const base = globalThis.location?.origin
+  // 默认使用当前站点同源部署地址；测试账号在设置中配置自定义后端基址时按配置切换。
+  const base = resolveBackendOrigin()
   try {
     if (!/^\/api\/commands\/[a-z][a-z-]*\/[a-z][A-Za-z0-9-]*(?:\/[a-z][A-Za-z0-9-]*)?$/.test(path)) throw new BusinessRequestError('接口路径不合法', 'protocol')
     const url = new URL(path, base)

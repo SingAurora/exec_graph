@@ -15,6 +15,7 @@ import (
 	"github.com/singaurora/exec-graph/backend/internal/application/identity"
 	appmcp "github.com/singaurora/exec-graph/backend/internal/application/mcp"
 	appmedia "github.com/singaurora/exec-graph/backend/internal/application/media"
+	appnotification "github.com/singaurora/exec-graph/backend/internal/application/notification"
 	apppersonalaction "github.com/singaurora/exec-graph/backend/internal/application/personalaction"
 	appproblem "github.com/singaurora/exec-graph/backend/internal/application/problem"
 	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/common"
@@ -31,15 +32,16 @@ const (
 
 // Handler 聚合 MCP 协议处理、图片直传、待发布草稿预览发布与网页端个人访问令牌管理。
 type Handler struct {
-	tokens      *appmcp.TokenService
-	drafts      *appmcp.DraftService
-	auth        *identity.Service
-	catalogue   *appcatalogue.Service
-	graphs      *appgraph.Service
-	actions     *apppersonalaction.Service
-	expressions *appexpression.Service
-	problems    *appproblem.Service
-	media       *appmedia.Service
+	tokens        *appmcp.TokenService
+	drafts        *appmcp.DraftService
+	auth          *identity.Service
+	catalogue     *appcatalogue.Service
+	graphs        *appgraph.Service
+	actions       *apppersonalaction.Service
+	expressions   *appexpression.Service
+	problems      *appproblem.Service
+	media         *appmedia.Service
+	notifications *appnotification.Service
 }
 
 // New 组装 MCP HTTP 适配器。
@@ -53,17 +55,19 @@ func New(
 	expressions *appexpression.Service,
 	problems *appproblem.Service,
 	media *appmedia.Service,
+	notifications *appnotification.Service,
 ) *Handler {
 	return &Handler{
-		tokens:      tokens,
-		drafts:      drafts,
-		auth:        auth,
-		catalogue:   catalogue,
-		graphs:      graphs,
-		actions:     actions,
-		expressions: expressions,
-		problems:    problems,
-		media:       media,
+		tokens:        tokens,
+		drafts:        drafts,
+		auth:          auth,
+		catalogue:     catalogue,
+		graphs:        graphs,
+		actions:       actions,
+		expressions:   expressions,
+		problems:      problems,
+		media:         media,
+		notifications: notifications,
 	}
 }
 

@@ -104,16 +104,17 @@ func (s *Service) Delete(ctx context.Context, authorUUID string, input DeleteInp
 	return s.repo.SoftDelete(ctx, input.ActionUUID, authorUUID)
 }
 
-// GetInfo 读取单条公开行动及其关联的公开表达摘要。
+// GetInfo 读取单条公开行动及其关联的公开表达摘要（兼容 UUID 与短编号 A<id>）。
 func (s *Service) GetInfo(ctx context.Context, actionUUID string) (ActionView, error) {
-	if !id.Valid(actionUUID) {
+	ref := strings.TrimSpace(actionUUID)
+	if !id.ValidOrCode('A', ref) {
 		return ActionView{}, fault.New(fault.Invalid, "行动标识无效")
 	}
-	record, err := s.repo.FindByUUID(ctx, actionUUID)
+	record, err := s.repo.FindByUUID(ctx, ref)
 	if err != nil {
 		return ActionView{}, err
 	}
-	linked, err := s.repo.ListLinkedExpressions(ctx, actionUUID)
+	linked, err := s.repo.ListLinkedExpressions(ctx, record.UUID)
 	if err != nil {
 		return ActionView{}, err
 	}
@@ -207,6 +208,7 @@ func toView(record Record, linked []LinkedExpressionSummary) ActionView {
 	}
 	return ActionView{
 		UUID:              record.UUID,
+		Code:              record.Code,
 		AuthorUUID:        record.AuthorUUID,
 		Author:            record.Author,
 		Title:             record.Title,

@@ -17,6 +17,7 @@ export type ExpressionProblemTag = {
 
 export type EvidenceActionView = {
   uuid: string
+  code?: string
   title: string
   markdown: string
   createdAt: string
@@ -35,12 +36,14 @@ export type ExpressionCitationView = {
   sourceGraphUuid?: string
   sourceGraphTitle?: string
   sourceExpressionUuid: string
+  sourceCode?: string
   sourceTitle: string
   sourceMarkdownExcerpt?: string
   sourceAuthor?: ExpressionAuthorSummary
   targetGraphUuid?: string
   targetGraphTitle?: string
   targetExpressionUuid: string
+  targetCode?: string
   targetTitle?: string
   targetAuthor?: ExpressionAuthorSummary
   stance: ExpressionCitationStance
@@ -59,6 +62,7 @@ export type ExpressionMessageView = {
 /** 列表中展示的论文式表达摘要，突出最终观点文本。 */
 export type ExpressionView = {
   uuid: string
+  code?: string
   graphUuid: string
   graphTitle?: string
   authorUuid: string

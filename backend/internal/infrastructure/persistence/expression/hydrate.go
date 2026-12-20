@@ -7,6 +7,7 @@ import (
 
 	app "github.com/singaurora/exec-graph/backend/internal/application/expression"
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/model"
+	"github.com/singaurora/exec-graph/backend/internal/shared/id"
 	"github.com/singaurora/exec-graph/backend/internal/shared/timezone"
 )
 
@@ -126,6 +127,7 @@ func (r *Repository) hydrateExpressions(ctx context.Context, rows []model.Expres
 		}
 		out = append(out, app.StoredExpression{
 			UUID:             row.UUID,
+			Code:             id.FormatCode('E', row.ID),
 			GraphUUID:        row.GraphUUID,
 			GraphTitle:       graphTitles[row.GraphUUID],
 			AuthorUUID:       row.AuthorUUID,
@@ -188,12 +190,14 @@ func (r *Repository) hydrateCitations(ctx context.Context, rows []model.Expressi
 			SourceGraphUUID:       src.GraphUUID,
 			SourceGraphTitle:      graphTitles[src.GraphUUID],
 			SourceExpressionUUID:  row.SourceExpressionUUID,
+			SourceCode:            id.FormatCode('E', src.ID),
 			SourceTitle:           src.Title,
 			SourceMarkdownExcerpt: excerpt(src.Markdown, 140),
 			SourceAuthor:          authors[src.AuthorUUID],
 			TargetGraphUUID:       tgt.GraphUUID,
 			TargetGraphTitle:      graphTitles[tgt.GraphUUID],
 			TargetExpressionUUID:  row.TargetExpressionUUID,
+			TargetCode:            id.FormatCode('E', tgt.ID),
 			TargetTitle:           tgt.Title,
 			TargetAuthor:          authors[tgt.AuthorUUID],
 			Stance:                row.Stance,

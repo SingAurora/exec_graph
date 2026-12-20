@@ -1,5 +1,6 @@
 import {useState} from 'react'
 import defaultProfileBackground from '../../../../assets/profile-cover-landscape.jpg'
+import {resolveBackendUrl} from '../../../shared/api/backend-origin'
 import {ImagePreviewTrigger} from '../../../shared/ui/ImagePreviewTrigger'
 
 /** Profile cover with a landscape fallback shared by the public header and settings preview. */
@@ -11,7 +12,8 @@ export function ProfileCover({image, size, preview = false}: {
     const [failedImage, setFailedImage] = useState<string>()
     const isCardCover = size === 'compact' || size === 'sidebar'
     const sizeClass = {header: 'aspect-[5/1] rounded-lg', preview: 'aspect-[5/1] rounded-lg', sidebar: 'h-16', compact: 'h-14'}[size]
-    const source = image && image !== failedImage ? image : defaultProfileBackground
+    const resolvedImage = image ? resolveBackendUrl(image) : undefined
+    const source = resolvedImage && resolvedImage !== failedImage ? resolvedImage : defaultProfileBackground
     return (
         <div className={`relative overflow-hidden bg-soft ${sizeClass}`}>
             {source !== failedImage &&

@@ -1,17 +1,19 @@
 import { Pencil, Tag, Trash2 } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   deleteExpression,
   expressionKeys,
   readExpressionDetail,
 } from '../../../entities/expression/api/expressions'
+import { buildExpressionCitationRefs } from '../../../entities/expression/lib/citation-refs'
 import type { ExpressionDetailView } from '../../../entities/expression/model/types'
 import { ExpressionProblemSection } from '../../../entities/expression/ui/ExpressionMetaBlocks'
 import { GraphContextLink } from '../../../entities/graph/ui/GraphContextLink'
 import { ProfilePreview } from '../../../entities/profile/ui/ProfilePreview'
 import { formatFullPublicationTime, formatPublicationTime } from '../../../shared/lib/date'
 import { setCurrentRouteTitle } from '../../../shared/lib/navigation'
+import { useCitationJump } from '../../../shared/lib/useCitationJump'
 import { Avatar } from '../../../shared/ui/Avatar'
 import { Dialog } from '../../../shared/ui/dialog/Dialog'
 import { EmptyState } from '../../../shared/ui/empty-state/EmptyState'
@@ -50,12 +52,21 @@ export function ExpressionDetailBody({
   const queryClient = useQueryClient()
   const { showToast } = useToast()
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false)
+  const { highlightedCode, handleCitationClick } = useCitationJump()
 
   const detail = useQuery({
     queryKey: expressionKeys.detail(expressionUuid),
     queryFn: ({ signal }) => readExpressionDetail(expressionUuid, signal),
     enabled: Boolean(expressionUuid),
   })
+
+  const refPrefix = `expr-ref-${expressionUuid}`
+  const detailEvidence = detail.data?.evidenceActions
+  const detailCitations = detail.data?.citations
+  const citationRefs = useMemo(
+    () => buildExpressionCitationRefs(detailEvidence ?? [], detailCitations ?? [], refPrefix),
+    [detailEvidence, detailCitations, refPrefix],
+  )
 
   useEffect(() => {
     if (detail.data?.title) setCurrentRouteTitle(detail.data.title)
@@ -134,6 +145,22 @@ export function ExpressionDetailBody({
             <time className="tabular-nums" dateTime={data.createdAt} title={formatFullPublicationTime(data.createdAt)}>
               发布于 {formatPublicationTime(data.createdAt)}
             </time>
+            {data.code && (
+              <Tooltip content="点击复制观点编号，发给 AI 可精准定位" side="bottom">
+                <button
+                  type="button"
+                  data-expression-code={data.code}
+                  onClick={() => {
+                    void navigator.clipboard?.writeText(data.code!).then(() => {
+                      showToast({ message: `已复制编号 ${data.code}` })
+                    }).catch(() => undefined)
+                  }}
+                  className="cursor-pointer rounded border border-line/80 bg-soft/70 px-1.5 py-0 font-mono text-[11px] leading-4 text-muted transition-colors hover:border-signal/40 hover:text-signal"
+                >
+                  {data.code}
+                </button>
+              </Tooltip>
+            )}
             {data.model && (
               <span data-expression-model>生成模型：{data.model}</span>
             )}
@@ -196,7 +223,11 @@ export function ExpressionDetailBody({
 
       <div className="grid gap-6">
         <section className="min-w-0 text-[15px] leading-[1.85] text-ink">
-          <MarkdownContent markdown={data.markdown} />
+          <MarkdownContent
+            markdown={data.markdown}
+            citationRefs={citationRefs}
+            onCitationClick={handleCitationClick}
+          />
         </section>
 
         {data.problem && (
@@ -214,6 +245,8 @@ export function ExpressionDetailBody({
           <div className={data.problem ? '' : 'border-t border-line/70 pt-6'}>
             <ExpressionTracePanel
               detail={data}
+              refPrefix={refPrefix}
+              highlightedRefCode={highlightedCode}
               onOpenExpression={onOpenExpression}
               onNavigateAway={onNavigateAway}
             />

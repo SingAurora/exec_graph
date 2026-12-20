@@ -16,13 +16,14 @@ import (
 	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/personalaction"
 	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/problem"
 	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/profile"
+	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/seo"
 	"github.com/singaurora/exec-graph/backend/internal/http/middleware"
 	"io/fs"
 	"log/slog"
 )
 
 // New 注册当前阶段已实现的接口，不为未实现业务返回伪成功。
-func New(auth *identity.Handler, read *catalogue.Handler, drafts *draft.Handler, graphs *graph.Handler, personalActions *personalaction.Handler, expressions *expression.Handler, problems *problem.Handler, profiles *profile.Handler, follows *following.Handler, images *media.Handler, accounts *account.Handler, notifications *notification.Handler, mcpHandler *mcp.Handler, origins []string, logger *slog.Logger, frontend fs.FS) *gin.Engine {
+func New(auth *identity.Handler, read *catalogue.Handler, drafts *draft.Handler, graphs *graph.Handler, personalActions *personalaction.Handler, expressions *expression.Handler, problems *problem.Handler, profiles *profile.Handler, follows *following.Handler, images *media.Handler, accounts *account.Handler, notifications *notification.Handler, mcpHandler *mcp.Handler, seoHandler *seo.Handler, origins []string, logger *slog.Logger, frontend fs.FS) *gin.Engine {
 	gin.SetMode(gin.ReleaseMode)
 	engine := gin.New()
 	_ = engine.SetTrustedProxies(nil)
@@ -160,6 +161,21 @@ func New(auth *identity.Handler, read *catalogue.Handler, drafts *draft.Handler,
 	group.POST("/mcp/upload", mcpHandler.UploadImage)
 	// 标准 Streamable HTTP MCP 协议入口（JSON-RPC 2.0，供外部本地 AI 客户端直接连接）。
 	engine.Any("/mcp", mcpHandler.ServeMCP)
+	// 面向搜索引擎与社交分享的公开直出页面、robots.txt 与站点地图。
+	if seoHandler != nil {
+		// 返回爬虫抓取规则与站点地图声明。
+		engine.GET("/robots.txt", seoHandler.Robots)
+		// 动态生成全站公开资源的 XML 站点地图。
+		engine.GET("/sitemap.xml", seoHandler.Sitemap)
+		// 直出公开引文图语义 HTML 页。
+		engine.GET("/g/:uuid", seoHandler.GraphPage)
+		// 直出公开观点语义 HTML 页（含行动依据 X1 与引用 Y1 内链）。
+		engine.GET("/e/:uuid", seoHandler.ExpressionPage)
+		// 直出公开问题规则与合规回答列表 HTML 页。
+		engine.GET("/p/:uuid", seoHandler.ProblemPage)
+		// 直出公开用户主页 HTML 页。
+		engine.GET("/u/:uuid", seoHandler.UserPage)
+	}
 	// 业务接口优先匹配；其余请求仅提供前端首页和实际存在的构建资源。
 	engine.NoRoute(frontendOrNotFound(frontend))
 	return engine

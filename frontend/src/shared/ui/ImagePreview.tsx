@@ -1,6 +1,7 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Dialog } from 'radix-ui'
 import type { ComponentPropsWithoutRef } from 'react'
+import { resolveBackendUrl } from '../api/backend-origin'
 import type { PostImage } from '../model/content'
 import { ImageDownloadButton } from './ImageDownloadButton'
 
@@ -22,7 +23,7 @@ export function ImagePreview({ images, selectedIndex, onSelectImage, onCloseAuto
       <Dialog.Overlay className="pointer-events-auto fixed inset-0 z-40 bg-black/65" />
       <Dialog.Content className="pointer-events-auto fixed left-1/2 top-1/2 z-50 w-[min(960px,90vw)] -translate-x-1/2 -translate-y-1/2 rounded-lg bg-surface p-4 text-ink shadow-app" onClick={(event) => event.stopPropagation()} onCloseAutoFocus={onCloseAutoFocus}>
         <Dialog.Description className="sr-only">查看附图大图</Dialog.Description>
-        <img src={selected.url} alt={selected.alt} className={`${canNavigate ? 'max-h-[72vh]' : 'max-h-[78vh]'} w-full object-contain`} />
+        <img src={resolveBackendUrl(selected.url)} alt={selected.alt} className={`${canNavigate ? 'max-h-[72vh]' : 'max-h-[78vh]'} w-full object-contain`} />
         <div className={`mt-3 ${canNavigate ? '' : 'flex items-center justify-between gap-4'}`}>
           <Dialog.Title className="text-sm font-normal leading-6 text-muted">{selected.alt}</Dialog.Title>
           {!canNavigate && <ImageDownloadButton image={selected} />}

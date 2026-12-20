@@ -11,10 +11,11 @@ import (
 
 // GetInfo 读取单篇表达详情：突出最终观点文本，同时附带依据行动、引文、被引用列表、已确认 AI 对话记录与当前登录用户的私有标签。
 func (s *Service) GetInfo(ctx context.Context, viewerUUID, expressionUUID string) (ExpressionDetailView, error) {
-	if !id.Valid(expressionUUID) {
+	ref := strings.TrimSpace(expressionUUID)
+	if !id.ValidOrCode('E', ref) {
 		return ExpressionDetailView{}, fault.New(fault.Invalid, "观点标识无效")
 	}
-	expr, err := s.repo.FindExpressionByUUID(ctx, expressionUUID)
+	expr, err := s.repo.FindExpressionByUUID(ctx, ref)
 	if err != nil {
 		return ExpressionDetailView{}, err
 	}

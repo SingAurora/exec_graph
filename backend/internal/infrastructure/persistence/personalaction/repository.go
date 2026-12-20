@@ -11,6 +11,7 @@ import (
 	app "github.com/singaurora/exec-graph/backend/internal/application/personalaction"
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/model"
 	"github.com/singaurora/exec-graph/backend/internal/shared/fault"
+	"github.com/singaurora/exec-graph/backend/internal/shared/id"
 	"github.com/singaurora/exec-graph/backend/internal/shared/timezone"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
@@ -106,10 +107,16 @@ func (r *Repository) SoftDelete(ctx context.Context, actionUUID, authorUUID stri
 	})
 }
 
-// FindByUUID 读取单条未删除行动并装配作者、图片及被表达引用计数。
+// FindByUUID 读取单条未删除行动并装配作者、图片及被表达引用计数（兼容 UUID 与短编号 A<id>）。
 func (r *Repository) FindByUUID(ctx context.Context, actionUUID string) (app.Record, error) {
 	var row model.PersonalAction
-	if err := r.db.WithContext(ctx).Where("uuid = ? AND deleted_at IS NULL", actionUUID).First(&row).Error; err != nil {
+	query := r.db.WithContext(ctx).Where("deleted_at IS NULL")
+	if num, ok := id.ParseCode('A', actionUUID); ok {
+		query = query.Where("id = ?", num)
+	} else {
+		query = query.Where("uuid = ?", actionUUID)
+	}
+	if err := query.First(&row).Error; err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return app.Record{}, fault.New(fault.NotFound, "行动不存在")
 		}
@@ -122,14 +129,20 @@ func (r *Repository) FindByUUID(ctx context.Context, actionUUID string) (app.Rec
 	return records[0], nil
 }
 
-// ListByAuthor 分页读取指定用户的公开行动库，支持多词关键词过滤（标题命中优先）以及最多支撑/最新记录排序。
+// ListByAuthor 分页读取指定用户的公开行动库，支持短编号精确命中、多词关键词过滤与排序。
 func (r *Repository) ListByAuthor(ctx context.Context, authorUUID, keyword, sort string, offset, limit int) ([]app.Record, int64, error) {
 	base := r.db.WithContext(ctx).Model(&model.PersonalAction{}).
 		Where("author_uuid = ? AND deleted_at IS NULL", authorUUID)
+	codeID, isCode := id.ParseCode('A', keyword)
 	terms := searchTerms(keyword)
-	for _, term := range terms {
-		like := "%" + escapeLike(term) + "%"
-		base = base.Where("(title LIKE ? ESCAPE '\\\\' OR markdown LIKE ? ESCAPE '\\\\')", like, like)
+	if isCode {
+		like := "%" + escapeLike(keyword) + "%"
+		base = base.Where("(id = ? OR title LIKE ? ESCAPE '\\\\' OR markdown LIKE ? ESCAPE '\\\\')", codeID, like, like)
+	} else {
+		for _, term := range terms {
+			like := "%" + escapeLike(term) + "%"
+			base = base.Where("(title LIKE ? ESCAPE '\\\\' OR markdown LIKE ? ESCAPE '\\\\')", like, like)
+		}
 	}
 	var total int64
 	if err := base.Count(&total).Error; err != nil {
@@ -255,6 +268,7 @@ func (r *Repository) hydrate(ctx context.Context, rows []model.PersonalAction) (
 	for _, row := range rows {
 		out = append(out, app.Record{
 			UUID:            row.UUID,
+			Code:            id.FormatCode('A', row.ID),
 			AuthorUUID:      row.AuthorUUID,
 			Author:          userMap[row.AuthorUUID],
 			Title:           row.Title,

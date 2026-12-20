@@ -8,15 +8,22 @@ import (
 	app "github.com/singaurora/exec-graph/backend/internal/application/expression"
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/model"
 	"github.com/singaurora/exec-graph/backend/internal/shared/fault"
+	"github.com/singaurora/exec-graph/backend/internal/shared/id"
 	"github.com/singaurora/exec-graph/backend/internal/shared/timezone"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
 
-// FindExpressionByUUID 读取单篇未删除表达并装配作者、图、依据数与被引用数。
+// FindExpressionByUUID 读取单篇未删除表达并装配作者、图、依据数与被引用数（兼容 UUID 与短编号 E<id>）。
 func (r *Repository) FindExpressionByUUID(ctx context.Context, expressionUUID string) (app.StoredExpression, error) {
 	var row model.Expression
-	if err := r.db.WithContext(ctx).Where("uuid = ? AND deleted_at IS NULL", expressionUUID).First(&row).Error; err != nil {
+	query := r.db.WithContext(ctx).Where("deleted_at IS NULL")
+	if num, ok := id.ParseCode('E', expressionUUID); ok {
+		query = query.Where("id = ?", num)
+	} else {
+		query = query.Where("uuid = ?", expressionUUID)
+	}
+	if err := query.First(&row).Error; err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return app.StoredExpression{}, fault.New(fault.NotFound, "观点不存在")
 		}
@@ -32,6 +39,7 @@ func (r *Repository) FindExpressionByUUID(ctx context.Context, expressionUUID st
 // LoadDetailExtras 加载表达详情次级区域：仍存在的依据行动、发出引用、被谁引用、已确认 AI 推理对话。
 func (r *Repository) LoadDetailExtras(ctx context.Context, expr app.StoredExpression) ([]app.EvidenceActionView, []app.CitationView, []app.CitationView, []app.StoredMessage, error) {
 	type evidenceRow struct {
+		ID        uint64    `gorm:"column:id"`
 		UUID      string    `gorm:"column:uuid"`
 		Title     string    `gorm:"column:title"`
 		Markdown  string    `gorm:"column:markdown"`
@@ -40,7 +48,7 @@ func (r *Repository) LoadDetailExtras(ctx context.Context, expr app.StoredExpres
 	var eRows []evidenceRow
 	if err := r.db.WithContext(ctx).
 		Table("expression_actions AS ea").
-		Select("a.uuid, a.title, a.markdown, a.created_at").
+		Select("a.id, a.uuid, a.title, a.markdown, a.created_at").
 		Joins("INNER JOIN actions AS a ON a.uuid = ea.action_uuid AND a.deleted_at IS NULL").
 		Where("ea.expression_uuid = ?", expr.UUID).
 		Order("ea.sort_order ASC, ea.id ASC").
@@ -51,6 +59,7 @@ func (r *Repository) LoadDetailExtras(ctx context.Context, expr app.StoredExpres
 	for _, row := range eRows {
 		evidence = append(evidence, app.EvidenceActionView{
 			UUID:      row.UUID,
+			Code:      id.FormatCode('A', row.ID),
 			Title:     row.Title,
 			Markdown:  row.Markdown,
 			CreatedAt: timezone.InChina(row.CreatedAt).Format(time.RFC3339),
@@ -216,10 +225,16 @@ func (r *Repository) LoadGraphNetwork(ctx context.Context, graphUUID string) ([]
 }
 
 func (r *Repository) queryExpressionPage(ctx context.Context, base *gorm.DB, keyword, sort string, offset, limit int) ([]app.StoredExpression, int64, error) {
+	codeID, isCode := id.ParseCode('E', keyword)
 	terms := searchTerms(keyword)
-	for _, term := range terms {
-		like := "%" + escapeLike(term) + "%"
-		base = base.Where("(e.title LIKE ? ESCAPE '\\\\' OR e.markdown LIKE ? ESCAPE '\\\\')", like, like)
+	if isCode {
+		like := "%" + escapeLike(keyword) + "%"
+		base = base.Where("(e.id = ? OR e.title LIKE ? ESCAPE '\\\\' OR e.markdown LIKE ? ESCAPE '\\\\')", codeID, like, like)
+	} else {
+		for _, term := range terms {
+			like := "%" + escapeLike(term) + "%"
+			base = base.Where("(e.title LIKE ? ESCAPE '\\\\' OR e.markdown LIKE ? ESCAPE '\\\\')", like, like)
+		}
 	}
 	var total int64
 	if err := base.Count(&total).Error; err != nil {
@@ -229,7 +244,9 @@ func (r *Repository) queryExpressionPage(ctx context.Context, base *gorm.DB, key
 		return []app.StoredExpression{}, 0, nil
 	}
 	query := base.Select("e.*")
-	if len(terms) > 0 {
+	if isCode {
+		query = query.Order(clause.Expr{SQL: "CASE WHEN e.id = ? THEN 0 ELSE 1 END ASC", Vars: []any{codeID}})
+	} else if len(terms) > 0 {
 		firstLike := "%" + escapeLike(terms[0]) + "%"
 		query = query.Order(clause.Expr{SQL: "CASE WHEN e.title LIKE ? ESCAPE '\\\\' THEN 0 ELSE 1 END ASC", Vars: []any{firstLike}})
 	}

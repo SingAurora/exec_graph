@@ -62,7 +62,7 @@ func TestMCPProtocolInitializeAndToolsList(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	h := New(tokSvc, nil, nil, nil, nil, nil, nil, nil, nil)
+	h := New(tokSvc, nil, nil, nil, nil, nil, nil, nil, nil, nil)
 	r := gin.New()
 	r.Any("/mcp", h.ServeMCP)
 
@@ -105,7 +105,19 @@ func TestMCPProtocolInitializeAndToolsList(t *testing.T) {
 	for _, tool := range parsed.Result.Tools {
 		names[tool.Name] = true
 	}
-	for _, want := range []string{"save_action_draft", "create_image_upload", "save_expression_draft", "list_mcp_drafts", "get_problem_detail", "search_expressions"} {
+	for _, want := range []string{
+		"save_action_draft",
+		"create_image_upload",
+		"save_expression_draft",
+		"list_mcp_drafts",
+		"get_mcp_draft",
+		"get_problem_detail",
+		"search_expressions",
+		"list_my_tags",
+		"search_users",
+		"get_user_profile",
+		"list_following_feed",
+	} {
 		if !names[want] {
 			t.Fatalf("missing expected MCP tool %q", want)
 		}

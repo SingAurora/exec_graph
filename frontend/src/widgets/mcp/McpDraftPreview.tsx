@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CheckCircle2, Footprints, Lightbulb, Trash2 } from 'lucide-react'
 import { useState } from 'react'
+import { buildExpressionCitationRefs } from '../../entities/expression/lib/citation-refs'
 import type { ExpressionDetailView } from '../../entities/expression/model/types'
 import { ExpressionProblemSection } from '../../entities/expression/ui/ExpressionMetaBlocks'
 import { GraphContextLink } from '../../entities/graph/ui/GraphContextLink'
@@ -12,6 +13,7 @@ import {
   type PublishMcpDraftResult,
 } from '../../entities/mcp/api/mcp'
 import { formatFullPublicationTime, formatPublicationTime } from '../../shared/lib/date'
+import { useCitationJump } from '../../shared/lib/useCitationJump'
 import { Dialog } from '../../shared/ui/dialog/Dialog'
 import { MarkdownContent } from '../../shared/ui/MarkdownContent'
 import { ExpressionTracePanel } from '../expression-detail/ui/ExpressionTraceSection'
@@ -28,6 +30,7 @@ type McpDraftPreviewProps = {
 export function McpDraftPreview({ userUuid, draftUuid, onBack, onPublished }: McpDraftPreviewProps) {
   const client = useQueryClient()
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false)
+  const { highlightedCode, handleCitationClick } = useCitationJump()
 
   const query = useQuery({
     queryKey: mcpKeys.draftDetail(draftUuid),
@@ -209,10 +212,20 @@ export function McpDraftPreview({ userUuid, draftUuid, onBack, onPublished }: Mc
               citedBy: [],
               messages: [],
             }
+            const draftRefPrefix = `draft-ref-${draft.uuid}`
+            const draftCitationRefs = buildExpressionCitationRefs(
+              traceDetail.evidenceActions,
+              traceDetail.citations,
+              draftRefPrefix,
+            )
             return (
               <div className="mt-6 grid gap-6">
                 <section className="min-w-0 text-[15px] leading-[1.85] text-ink">
-                  <MarkdownContent markdown={expr.markdown} />
+                  <MarkdownContent
+                    markdown={expr.markdown}
+                    citationRefs={draftCitationRefs}
+                    onCitationClick={handleCitationClick}
+                  />
                 </section>
 
                 {expr.problem && (
@@ -229,6 +242,8 @@ export function McpDraftPreview({ userUuid, draftUuid, onBack, onPublished }: Mc
                     <ExpressionTracePanel
                       detail={traceDetail}
                       showIsolatedHint={false}
+                      refPrefix={draftRefPrefix}
+                      highlightedRefCode={highlightedCode}
                       onOpenExpression={(exprUuid) => {
                         window.location.hash = `graph?${new URLSearchParams({
                           graphUuid: expr.graphUuid,

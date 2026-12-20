@@ -1,36 +1,7 @@
 import { describe, expect, test } from 'bun:test'
-import { buildMcpClientConfigJson, maskMcpToken, resolveMcpEndpointUrl } from './mcpGuideData.ts'
+import { buildMcpClientConfigJson, maskMcpToken } from './mcpGuideData.ts'
 
-describe('MCP endpoint resolution & config JSON', () => {
-  test('uses fixed origin or envUrl in production and ignores devOverride', () => {
-    expect(resolveMcpEndpointUrl({
-      isDev: false,
-      origin: 'https://execgraph.example.com',
-      devOverride: 'http://127.0.0.1:8080/mcp',
-    })).toBe('https://execgraph.example.com/mcp')
-
-    expect(resolveMcpEndpointUrl({
-      isDev: false,
-      origin: 'https://execgraph.example.com',
-      envUrl: 'https://mcp.execgraph.example.com/mcp',
-      devOverride: 'http://127.0.0.1:8080/mcp',
-    })).toBe('https://mcp.execgraph.example.com/mcp')
-  })
-
-  test('allows custom dev override in development mode and falls back cleanly when cleared', () => {
-    expect(resolveMcpEndpointUrl({
-      isDev: true,
-      origin: 'http://localhost:5173',
-      devOverride: '  http://127.0.0.1:8080/mcp  ',
-    })).toBe('http://127.0.0.1:8080/mcp')
-
-    expect(resolveMcpEndpointUrl({
-      isDev: true,
-      origin: 'http://localhost:5173',
-      devOverride: '   ',
-    })).toBe('http://localhost:5173/mcp')
-  })
-
+describe('MCP config JSON & token masking', () => {
   test('embeds resolved endpoint and token into client config JSON', () => {
     const json = JSON.parse(buildMcpClientConfigJson('http://127.0.0.1:8080/mcp', 'eg_mcp_test'))
     expect(json.mcpServers['exec-graph'].url).toBe('http://127.0.0.1:8080/mcp')

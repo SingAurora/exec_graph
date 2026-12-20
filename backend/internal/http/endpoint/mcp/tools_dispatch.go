@@ -246,6 +246,16 @@ func (h *Handler) dispatchTool(ctx context.Context, actor identity.Actor, baseUR
 		}
 		return map[string]any{"items": out}, false
 
+	case "get_mcp_draft":
+		var args struct {
+			DraftUUID string `json:"draftUuid"`
+		}
+		if err := json.Unmarshal(rawArgs, &args); err != nil {
+			return errResult(err)
+		}
+		out, err := h.drafts.GetDraft(ctx, actor, args.DraftUUID)
+		return wrapResult(out, err)
+
 	case "delete_mcp_draft":
 		var args struct {
 			DraftUUID string `json:"draftUuid"`
@@ -291,6 +301,16 @@ func (h *Handler) dispatchTool(ctx context.Context, actor identity.Actor, baseUR
 		out, err := h.expressions.GetInfo(ctx, actor.UserID, args.ExpressionUUID)
 		return wrapResult(out, err)
 
+	case "list_my_tags":
+		var args struct {
+			GraphUUID string `json:"graphUuid"`
+		}
+		if err := json.Unmarshal(rawArgs, &args); err != nil {
+			return errResult(err)
+		}
+		out, err := h.expressions.ListUserTags(ctx, actor.UserID, args.GraphUUID)
+		return wrapResult(out, err)
+
 	case "set_expression_tags":
 		var args appexpression.SetTagsInput
 		if err := json.Unmarshal(rawArgs, &args); err != nil {
@@ -298,6 +318,108 @@ func (h *Handler) dispatchTool(ctx context.Context, actor identity.Actor, baseUR
 		}
 		out, err := h.expressions.SetTags(ctx, actor.UserID, args)
 		return wrapResult(out, err)
+
+	case "search_users":
+		var args struct {
+			Keyword string `json:"keyword"`
+			Sort    string `json:"sort"`
+			Page    int    `json:"page"`
+			Limit   int    `json:"limit"`
+		}
+		if err := json.Unmarshal(rawArgs, &args); err != nil {
+			return errResult(err)
+		}
+		if args.Page <= 0 {
+			args.Page = 1
+		}
+		if args.Limit <= 0 || args.Limit > 40 {
+			args.Limit = 20
+		}
+		out, err := h.catalogue.FeedUserPage(ctx, args.Keyword, args.Sort, args.Page, args.Limit)
+		return wrapResult(out, err)
+
+	case "get_user_profile":
+		var args struct {
+			UserUUID         string `json:"userUuid"`
+			ActionsLimit     int    `json:"actionsLimit"`
+			ExpressionsLimit int    `json:"expressionsLimit"`
+		}
+		if err := json.Unmarshal(rawArgs, &args); err != nil {
+			return errResult(err)
+		}
+		if args.ActionsLimit <= 0 || args.ActionsLimit > 30 {
+			args.ActionsLimit = 15
+		}
+		if args.ExpressionsLimit <= 0 || args.ExpressionsLimit > 30 {
+			args.ExpressionsLimit = 15
+		}
+		profile, err := h.catalogue.ProfileInfo(ctx, args.UserUUID)
+		if err != nil {
+			return errResult(err)
+		}
+		stats, _ := h.catalogue.ProfileStats(ctx, args.UserUUID)
+		actions, _ := h.actions.ListByAuthor(ctx, args.UserUUID, "", "latest", 1, args.ActionsLimit)
+		expressions, _ := h.expressions.ListByAuthor(ctx, actor.UserID, args.UserUUID, "", "citations", 1, args.ExpressionsLimit)
+		return map[string]any{
+			"profile":     profile,
+			"stats":       stats,
+			"actions":     actions.Items,
+			"expressions": expressions.Items,
+		}, false
+
+	case "list_following_feed":
+		var args struct {
+			Section string `json:"section"`
+			Page    int    `json:"page"`
+			Limit   int    `json:"limit"`
+		}
+		if err := json.Unmarshal(rawArgs, &args); err != nil {
+			return errResult(err)
+		}
+		section := strings.TrimSpace(args.Section)
+		if section == "" {
+			section = "all"
+		}
+		if args.Page <= 0 {
+			args.Page = 1
+		}
+		if args.Limit <= 0 || args.Limit > 30 {
+			args.Limit = 15
+		}
+		result := map[string]any{"section": section}
+		if section == "all" || section == "expressions" {
+			exprs, err := h.expressions.ListFollowingExpressions(ctx, actor.UserID, args.Page, args.Limit)
+			if err != nil {
+				return errResult(err)
+			}
+			result["expressions"] = exprs
+		}
+		if section == "all" || section == "citations" {
+			cits, err := h.expressions.ListFollowingCitations(ctx, actor.UserID, args.Page, args.Limit)
+			if err != nil {
+				return errResult(err)
+			}
+			result["citations"] = cits
+		}
+		if section == "all" || section == "problems" {
+			probs, err := h.problems.ListFollowed(ctx, actor, args.Page, args.Limit)
+			if err != nil {
+				return errResult(err)
+			}
+			result["problems"] = probs
+		}
+		if h.notifications != nil {
+			notif, err := h.notifications.List(ctx, actor, "all", 1, 20)
+			if err == nil {
+				result["unread"] = map[string]int64{
+					"total":       notif.UnreadCount,
+					"expressions": notif.UnreadExpressionCount,
+					"citations":   notif.UnreadCitationCount,
+				}
+				result["recentNotifications"] = notif.Items
+			}
+		}
+		return result, false
 
 	default:
 		return map[string]any{"error": fmt.Sprintf("未知 MCP 工具: %s", name)}, true
