@@ -67,17 +67,16 @@
 - `personal_action` 草稿不传 `graphUuid`；`expression` 草稿按 `graphUuid` + 目标观点区分，并配合 `GET /expressions/draft/getInfo` 实时还原对话历史、最新候选草稿与仍有效的行动/引用/问题关联。
 - 前端在 `payload` 中写入 `schemaVersion`，功能结构演进导致版本不匹配时自动清空旧草稿并删除远端残留。
 
-## 图下问题与演进评审
+## 图下问题与规则核验
 
 | 路径 | 请求 | 成功 data |
 | --- | --- | --- |
-| `/problems/create` | `graphUuid`、`kind`（`define` 定义型 / `discuss` 交流型）、`title`（最多 64 字）、`ruleText`（Markdown，最多 2048 字），需携带 `Idempotency-Key` | 新建的 `ProblemView` |
-| `/problems/update` | `problemUuid`、`expectedVersion`、`kind`、`title`、`ruleText` | 更新后的 `ProblemView` |
-| `/problems/answer/create` | `problemUuid`、`nodeUuid`（同图本人非空观点），需携带 `Idempotency-Key` | `ProblemAnswerView`（含合规状态、最佳代数与 `reviewReasoningMarkdown`） |
+| `/problems/create` | `graphUuid`、`title`（最多 64 字）、`ruleText`（Markdown，最多 2048 字），需携带 `Idempotency-Key` | 新建的 `ProblemView` |
+| `/problems/update` | `problemUuid`、`expectedVersion`、`title`、`ruleText` | 更新后的 `ProblemView` |
+| `/problems/answer/create` | `problemUuid`、`nodeUuid`（同图本人非空观点），需携带 `Idempotency-Key` | `ProblemAnswerView`（含合规状态与 `reviewReasoningMarkdown`） |
 
-- 任意登录用户可在公开引文图下发起问题；仅发起人可修改标题、类型与规则（需匹配 `expectedVersion`）。
-- `define`（定义型）问题：首条合规回答成为第 1 代最佳；后续合规回答由 AI 评审器对比当前最佳，判定超越时更新当前最佳并通知原擂主。
-- `discuss`（交流型）问题：凡通过规则校验的最新合规回答即自动成为当前置顶展示代表。
+- 任意登录用户可在公开引文图下发起问题；仅发起人可修改标题与规则（需匹配 `expectedVersion`）。
+- 所有问题统一采用单一口径：通过规则核验的回答都会收入该问题的有效回答列表并累加回答计数。
 - 评审模型接收保留文档结构的规则文字（图片及其 alt/URL 在评审前剥离），并输出公开透明的 `reviewSummary` 与 `reviewReasoningMarkdown`（不复述规则原文）。
 
 ## 资料、精选、关注与通知
@@ -88,12 +87,12 @@
 | `/profiles/highlights-set` | `expectedVersion`、`expressionNodeUuids`（最多 5 个本人观点 UUID） | 当前 `AccountView` |
 | `/following/set` | `kind`（`user`／`graph`／`problem`）、`targetUuid`、`following` | `FollowingView` |
 | `/notifications/set` | `notificationUuid`、`read` 布尔值 | 空结果 |
-| `/notifications/read-all` | `type`：`problem_answer_accepted`、`citation_created` 或 `problem_best_replaced` | 空结果 |
+| `/notifications/read-all` | `type`：`expression_published`（同步清理 `problem_answer_accepted`）、`problem_answer_accepted`、`citation_created` 或 `problem_best_replaced` | 空结果 |
 | `/notifications/problem/read` | `problemUuid`、`throughNotificationUuid` | 空结果 |
 
 - 资料只能修改当前账户。昵称最多 32 字，简介最多 512 字；性别为 `unknown`／`male`／`female`；资料与精选独立保存。
 - 精选最多 5 个本人公开观点，按数组顺序展示。
-- 关注必须显式提供布尔值；关注问题后接收新有效回答与规则更新，关注用户接收其发起的引用，关注引文图用于列表回访。
+- 关注必须显式提供布尔值；关注用户、关注引文图与关注问题的新观点均汇总至「关注 → 观点」并计入未读；他人引用当前用户观点（无论是否关注对方）与关注用户发出的非自引引用均汇总至「关注 → 引用」并计入未读。
 
 ## 原子性
 

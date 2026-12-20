@@ -14,9 +14,10 @@ import { FollowedDirectory } from './FollowedDirectory'
 import { FollowedProblemList } from './FollowedProblemList'
 import { MarkReadButton } from './MarkReadButton'
 import { ListSkeleton } from '../../../shared/ui/ListSkeleton'
+import { HelpPopover } from '../../../shared/ui/help/HelpPopover'
 import { firstLevelPageCache, useRefreshOnActivate } from '../../../shared/lib/query-cache'
 import { followingKeys, followingTabKeys, readFollowing, readFollowingCitations, readFollowingExpressions, readFollowingGraphs, readFollowingUsers } from '../../../entities/following/api/following'
-import { readAllNotifications, readNotifications, setNotificationRead } from '../../../entities/notification/api/notifications'
+import { isExpressionNotificationType, readAllNotifications, readNotifications, setNotificationRead } from '../../../entities/notification/api/notifications'
 import type { FollowedSources } from '../../../entities/following/model/types'
 import type { NotificationPage } from '../../../entities/notification/api/notifications'
 
@@ -35,7 +36,7 @@ type Props = {
   onSetProblemFollow?: (id: string, following: boolean) => boolean | Promise<boolean>
 }
 
-/** 关注问题带来有效回答与规则更新，关注用户带来新引用。 */
+/** 关注用户、引文图与问题的新观点统一汇聚到「观点」流；他人引用我的观点与关注用户发出的引用汇聚到「引用」流。 */
 export function Following({ scope, active, initialTab = 'expressions', sources: sourcesProp, onOpenGraph, onOpenProblem, onOpenNode, onSetGraphFollow, onSetUserFollow, onSetProblemFollow }: Props) {
   const [tab, setTab] = useState<FollowingTab>(initialTab)
   const client = useQueryClient()
@@ -63,8 +64,17 @@ export function Following({ scope, active, initialTab = 'expressions', sources: 
   const notifications = useMemo(() => notificationQuery.data?.items ?? [], [notificationQuery.data?.items])
   const unreadExpression = notificationQuery.data?.unreadExpressionCount ?? 0
   const unreadCitation = notificationQuery.data?.unreadCitationCount ?? 0
-  const unreadExpressionNodes = useMemo(() => new Set(notifications.flatMap((item) => item.type === 'problem_answer_accepted' && item.nodeUuid ? [item.nodeUuid] : [])), [notifications])
-  const unreadCitationNodes = useMemo(() => new Set(notifications.flatMap((item) => item.type === 'citation_created' && item.nodeUuid ? [item.nodeUuid] : [])), [notifications])
+  const unreadExpressionNodes = useMemo(
+    () => new Set(notifications.flatMap((item) => isExpressionNotificationType(item.type) && item.nodeUuid ? [item.nodeUuid] : [])),
+    [notifications],
+  )
+  const unreadCitationKeys = useMemo(
+    () => new Set(notifications.flatMap((item) => {
+      if (item.type !== 'citation_created' || !item.nodeUuid) return []
+      return item.sourceNodeUuid ? [`${item.nodeUuid}:${item.sourceNodeUuid}`] : [item.nodeUuid]
+    })),
+    [notifications],
+  )
 
   const source = sourcesProp ?? sources.data ?? { userUuids: [], graphUuids: [], problemUuids: [], users: [] }
   const followedUsers = useMemo(() => [...new Map([...source.users, ...(usersQuery.data?.items ?? [])].map((user) => [user.uuid, user])).values()], [source.users, usersQuery.data?.items])
@@ -85,12 +95,16 @@ export function Following({ scope, active, initialTab = 'expressions', sources: 
   const citationActions = useMemo(() => citations.data?.actions ?? [], [citations.data?.actions])
   const citationGraphsById = useMemo(() => new Map((citations.data?.graphs ?? []).map((graph) => [graph.uuid, graph])), [citations.data?.graphs])
   const citationTargets = useMemo(() => new Set((citations.data?.items ?? []).map((item) => item.uuid)), [citations.data?.items])
+  const rawCitationReferences = useMemo(
+    () => citations.data?.references ?? getActionReferences(citationActions).filter((reference) => reference.isCitation && citationTargets.has(reference.target.uuid)),
+    [citations.data?.references, citationActions, citationTargets],
+  )
   const citationReferences = useMemo(() => prioritizeUnreadWithRetained(
-    getActionReferences(citationActions).filter((reference) => reference.isCitation && citationTargets.has(reference.target.uuid)),
-    (reference) => unreadCitationNodes.has(reference.target.uuid),
-    (reference) => retainedCitationNodes.has(reference.target.uuid),
-    (reference) => Date.parse(reference.target.createdAt) || 0,
-  ), [citationActions, citationTargets, unreadCitationNodes, retainedCitationNodes])
+    rawCitationReferences,
+    (reference) => unreadCitationKeys.has(`${reference.target.uuid}:${reference.source.uuid}`) || unreadCitationKeys.has(reference.target.uuid),
+    (reference) => retainedCitationNodes.has(`${reference.target.uuid}:${reference.source.uuid}`) || retainedCitationNodes.has(reference.target.uuid),
+    (reference) => Date.parse(reference.createdAt ?? reference.target.createdAt) || 0,
+  ), [rawCitationReferences, unreadCitationKeys, retainedCitationNodes])
   const displayUsers = useMemo(() => {
     const byId = new Map(followedUsers.map((user) => [user.uuid, user]))
     for (const node of [...expressionActions, ...citationActions]) if (node.author && !byId.has(node.author.uuid)) byId.set(node.author.uuid, node.author)
@@ -124,7 +138,7 @@ export function Following({ scope, active, initialTab = 'expressions', sources: 
     const previous = client.getQueryData<NotificationPage>(notificationKey)
     if (!previous) return { previous }
     const removed = previous.items.filter(predicate)
-    const expressionRemoved = removed.filter((item) => item.type === 'problem_answer_accepted').length
+    const expressionRemoved = removed.filter((item) => isExpressionNotificationType(item.type)).length
     const citationRemoved = removed.filter((item) => item.type === 'citation_created').length
     client.setQueryData<NotificationPage>(notificationKey, {
       ...previous,
@@ -143,21 +157,23 @@ export function Following({ scope, active, initialTab = 'expressions', sources: 
     onSettled: () => client.invalidateQueries({ queryKey: notificationKey }),
   })
   const readAll = useMutation({
-    mutationFn: (type: 'problem_answer_accepted' | 'citation_created') => readAllNotifications(type),
-    onMutate: (type) => removeUnread((item) => item.type === type),
+    mutationFn: (type: 'expression_published' | 'citation_created') => readAllNotifications(type),
+    onMutate: (type) => removeUnread((item) => (
+      type === 'expression_published' ? isExpressionNotificationType(item.type) : item.type === type
+    )),
     onError: (_error, _type, context) => { if (context?.previous) client.setQueryData(notificationKey, context.previous) },
     onSuccess: (_data, type) => {
-      if (type === 'problem_answer_accepted') void client.invalidateQueries({ queryKey: followingTabKeys.problems(scope) })
+      if (type === 'expression_published') void client.invalidateQueries({ queryKey: followingTabKeys.problems(scope) })
     },
     onSettled: () => client.invalidateQueries({ queryKey: notificationKey }),
   })
-  const retainOrderNodes = (type: 'problem_answer_accepted' | 'citation_created', nodeUuids: string[]) => {
+  const retainOrderNodes = (type: 'expression_published' | 'citation_created', nodeUuids: string[]) => {
     if (nodeUuids.length === 0) return
     setRetainedOrder((current) => {
       const base = current.scope === scope && current.tab === tab
         ? current
         : { scope, tab, expressionNodeUuids: new Set<string>(), citationNodeUuids: new Set<string>() }
-      if (type === 'problem_answer_accepted') {
+      if (type === 'expression_published') {
         const next = new Set(base.expressionNodeUuids)
         for (const uuid of nodeUuids) next.add(uuid)
         return { ...base, expressionNodeUuids: next }
@@ -167,27 +183,37 @@ export function Following({ scope, active, initialTab = 'expressions', sources: 
       return { ...base, citationNodeUuids: next }
     })
   }
-  const currentNotificationType = tab === 'expressions' ? 'problem_answer_accepted' : tab === 'citations' ? 'citation_created' : undefined
-  const currentUnread = currentNotificationType === 'problem_answer_accepted' ? unreadExpression : currentNotificationType === 'citation_created' ? unreadCitation : 0
+  const currentNotificationType = tab === 'expressions' ? 'expression_published' : tab === 'citations' ? 'citation_created' : undefined
+  const currentUnread = currentNotificationType === 'expression_published' ? unreadExpression : currentNotificationType === 'citation_created' ? unreadCitation : 0
   const findUnreadExpressionNotification = (node: ActionNode) =>
-    notifications.find((notification) => notification.type === 'problem_answer_accepted' && notification.nodeUuid === node.uuid)
+    notifications.find((notification) => isExpressionNotificationType(notification.type) && notification.nodeUuid === node.uuid)
   const findUnreadCitationNotification = (reference: ReturnType<typeof getActionReferences>[number]) =>
-    notifications.find((notification) => notification.type === 'citation_created' && notification.nodeUuid === reference.target.uuid)
+    notifications.find((notification) => (
+      notification.type === 'citation_created'
+      && notification.nodeUuid === reference.target.uuid
+      && (!notification.sourceNodeUuid || notification.sourceNodeUuid === reference.source.uuid)
+    ))
   const markCitationRead = (reference: ReturnType<typeof getActionReferences>[number], retainOrder = false) => {
     const item = findUnreadCitationNotification(reference)
     if (!item?.nodeUuid) return
-    if (retainOrder) retainOrderNodes('citation_created', [item.nodeUuid])
+    const key = item.sourceNodeUuid ? `${item.nodeUuid}:${item.sourceNodeUuid}` : item.nodeUuid
+    if (retainOrder) retainOrderNodes('citation_created', [key])
     markRead.mutate(item.uuid)
   }
   const markNodeRead = (node: ActionNode, retainOrder = false) => {
     const item = findUnreadExpressionNotification(node)
     if (!item?.nodeUuid) return
-    if (retainOrder) retainOrderNodes('problem_answer_accepted', [item.nodeUuid])
+    if (retainOrder) retainOrderNodes('expression_published', [item.nodeUuid])
     markRead.mutate(item.uuid)
   }
   const handleReadAll = () => {
     if (!currentNotificationType) return
-    const uuids = notifications.flatMap((item) => item.type === currentNotificationType && item.nodeUuid ? [item.nodeUuid] : [])
+    const uuids = currentNotificationType === 'expression_published'
+      ? notifications.flatMap((item) => isExpressionNotificationType(item.type) && item.nodeUuid ? [item.nodeUuid] : [])
+      : notifications.flatMap((item) => {
+        if (item.type !== 'citation_created' || !item.nodeUuid) return []
+        return item.sourceNodeUuid ? [`${item.nodeUuid}:${item.sourceNodeUuid}`] : [item.nodeUuid]
+      })
     retainOrderNodes(currentNotificationType, uuids)
     readAll.mutate(currentNotificationType)
   }
@@ -221,7 +247,10 @@ export function Following({ scope, active, initialTab = 'expressions', sources: 
             <TabsTrigger value="users"><span className="inline-flex items-center gap-1.5"><UsersRound size={16} />用户<span className="ml-0.5 text-xs tabular-nums text-muted">{source.userUuids.length}</span></span></TabsTrigger>
             <TabsTrigger value="graphs"><span className="inline-flex items-center gap-1.5"><Waypoints size={16} />引文图<span className="ml-0.5 text-xs tabular-nums text-muted">{source.graphUuids.length}</span></span></TabsTrigger>
           </TabsList>
-          {currentNotificationType && <button className="text-button text-xs" type="button" disabled={readAll.isPending || !currentUnread} onClick={handleReadAll}>全部已读</button>}
+          <div className="ml-auto flex shrink-0 items-center gap-1">
+            {currentNotificationType && <button className="text-button text-xs" type="button" disabled={readAll.isPending || !currentUnread} onClick={handleReadAll}>全部已读</button>}
+            <HelpPopover name="following-sources" />
+          </div>
         </div>
         <div ref={contentRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain list-scroll max-[800px]:mr-0 max-[800px]:overflow-visible max-[800px]:pr-0">
       <TabsContent value="expressions" keepMounted className="pt-2">
@@ -270,7 +299,7 @@ export function Following({ scope, active, initialTab = 'expressions', sources: 
         ))}
       </TabsContent>
       <TabsContent value="problems" keepMounted className="pt-2"><FollowedProblemList scope={scope} active={active && tab === 'problems'} followingProblemUuids={source.problemUuids} onOpenGraph={onOpenGraph} onOpenProblem={onOpenProblem} onSetProblemFollow={onSetProblemFollow} /></TabsContent>
-      <TabsContent value="citations" keepMounted className="pt-2">{loading(citations) ?? <CitationList references={citationReferences} users={displayUsers} active={active && tab === 'citations'} infinite={false} showEnd unreadTargetUuids={unreadCitationNodes} onExplore={(reference) => { markCitationRead(reference); onOpenNode(reference.target, 'expression') }} onOpenSource={(reference) => { markCitationRead(reference); onOpenNode(reference.source, 'expression') }} renderContext={citationContext} renderTrailing={renderCitationTrailing} />}</TabsContent>
+      <TabsContent value="citations" keepMounted className="pt-2">{loading(citations) ?? <CitationList references={citationReferences} users={displayUsers} active={active && tab === 'citations'} infinite={false} showEnd unreadTargetUuids={unreadCitationKeys} highlightCitedUserUuid={scope} onExplore={(reference) => { markCitationRead(reference); onOpenNode(reference.target, 'expression') }} onOpenSource={(reference) => { markCitationRead(reference); onOpenNode(reference.source, 'expression') }} renderContext={citationContext} renderTrailing={renderCitationTrailing} />}</TabsContent>
       <TabsContent value="graphs" keepMounted className="pt-2">{loading(graphsQuery) ?? <FollowedDirectory kind="graphs" graphs={graphsQuery.data?.items ?? []} users={followedUsers} actions={expressionActions} onOpenGraph={onOpenGraph} onSetGraphFollow={onSetGraphFollow} onSetUserFollow={onSetUserFollow} followingGraphUuids={source.graphUuids} followingUserUuids={source.userUuids} />}</TabsContent>
       <TabsContent value="users" keepMounted className="pt-2">{loading(usersQuery) ?? <FollowedDirectory kind="users" graphs={graphsQuery.data?.items ?? []} users={followedUsers} actions={expressionActions} onOpenGraph={onOpenGraph} onSetGraphFollow={onSetGraphFollow} onSetUserFollow={onSetUserFollow} followingGraphUuids={source.graphUuids} followingUserUuids={source.userUuids} />}</TabsContent>
       </div>

@@ -13,8 +13,8 @@ const (
 	UnusedMediaRetention = 7 * 24 * time.Hour
 	// DraftMediaRetention 从最后一次显式草稿续期保留七天。
 	DraftMediaRetention = 7 * 24 * time.Hour
-	// MediaCleanupInterval 是进程内清理扫描间隔。
-	MediaCleanupInterval = time.Hour
+	// MediaCleanupInterval 是进程内清理扫描间隔（每周一次）。
+	MediaCleanupInterval = 7 * 24 * time.Hour
 	// MediaRetryDelay 限制对象删除失败的重试频率。
 	MediaRetryDelay = 5 * time.Minute
 	// MediaCleanupBatch 限制一轮清理的候选数量。

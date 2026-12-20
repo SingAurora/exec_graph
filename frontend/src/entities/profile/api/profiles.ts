@@ -15,7 +15,14 @@ export type AccountProfile = UserProfile & { version: number }
 export type SessionView = { user: AccountProfile; token?: string }
 
 /** 个人资料卡与主页共用的账号统计。 */
-export type ProfileStats = { actions: number; expressions: number; citations: number }
+export type ProfileStats = {
+  actions: number
+  expressions: number
+  citations: number
+  adoptCitations?: number
+  doubtCitations?: number
+  rejectCitations?: number
+}
 
 /** 账号统计缓存键，按用户隔离。 */
 export const profileStatsKey = (userUuid: string) => ['profiles', userUuid, 'stats'] as const

@@ -93,7 +93,6 @@ type AuthorSummary struct {
 // ProblemTagSummary 表示表达挂接的问题摘要及核验结论。
 type ProblemTagSummary struct {
 	UUID                    string `json:"uuid"`
-	Kind                    string `json:"kind,omitempty"`
 	Title                   string `json:"title"`
 	RuleText                string `json:"ruleText,omitempty"`
 	ReviewSummary           string `json:"reviewSummary,omitempty"`
@@ -256,7 +255,6 @@ type CitationPremise struct {
 type ProblemPremise struct {
 	UUID      string
 	GraphUUID string
-	Kind      string
 	Title     string
 	RuleText  string
 }
@@ -330,7 +328,6 @@ type StoredGeneration struct {
 	ProblemUUID          *string
 	ProblemRuleSatisfied bool
 	ProblemRuleFeedback  string
-	PromoteAsBest        bool
 	GraphPromptFeedback  string
 	Model                string
 	GeneratedTitle       string

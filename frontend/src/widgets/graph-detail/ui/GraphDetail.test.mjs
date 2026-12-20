@@ -194,12 +194,9 @@ describe('GraphDetail split layout (fixed left graph + scrollable right tabs)', 
       graphTitle: graph.title,
       authorUuid: 'user-1',
       author: { uuid: 'user-1', name: '乔', avatar: '' },
-      kind: 'define',
       title: '如何稳定炒出浓郁番茄底',
       ruleText: '请结合真实下锅记录说明关键变量。',
-      bestNodeUuid: 'node-2',
       answerCount: 2,
-      bestGeneration: 2,
       version: 1,
       createdAt: '2026-12-01T09:00:00+08:00',
       updatedAt: '2026-12-01T09:15:00+08:00',
@@ -223,8 +220,6 @@ describe('GraphDetail split layout (fixed left graph + scrollable right tabs)', 
           reviewSummary: '实操细节更完整',
           reviewReasoningMarkdown: '通过实操对比给出控火节点。',
           reviewModel: 'deepseek-chat',
-          bestGeneration: 2,
-          isCurrentBest: true,
           createdAt: '2026-12-01T09:10:00+08:00',
         },
         {
@@ -243,8 +238,6 @@ describe('GraphDetail split layout (fixed left graph + scrollable right tabs)', 
           reviewSummary: '步骤清晰',
           reviewReasoningMarkdown: '提供了基础出汁步骤。',
           reviewModel: 'deepseek-chat',
-          bestGeneration: 1,
-          isCurrentBest: false,
           createdAt: '2026-12-01T08:30:00+08:00',
         },
       ],
@@ -292,17 +285,17 @@ describe('GraphDetail split layout (fixed left graph + scrollable right tabs)', 
     expect(html).toContain('title="编辑问题"')
     expect(html).not.toContain('回应此问题')
     expect(html).not.toContain('role="tablist"')
-    // 左侧节点图应自动进入问题演进高亮态：展示高亮条、置顶最佳回答为焦点，并将无关节点降噪
+    // 左侧节点图应自动进入问题高亮态：展示高亮条、定位最新回答为焦点，并将无关节点降噪
     expect(html).toContain('data-problem-graph-highlight="prob-1"')
     expect(html).toContain('· 2 条回答')
-    expect(html).toContain('title="定位当前最佳回答"')
+    expect(html).toContain('title="定位最新回答"')
     expect(html).toMatch(/data-action-id="node-2"[^>]*data-highlight-tip="true"[^>]*data-selected="true"/)
     expect(html).toMatch(/data-action-id="node-unrelated"[^>]*data-outside="true"/)
-    // 无本图引用连线的孤立观点不会出现在关系图画布中
-    expect(html).not.toContain('data-action-id="node-isolated"')
+    // 暂未在本图连线的孤立观点也会显示在关系图画布中，并在问题聚焦时作为无关节点柔和降噪
+    expect(html).toMatch(/data-action-id="node-isolated"[^>]*data-outside="true"/)
   })
 
-  test('replaces graph canvas with informative empty state when expressions exist without in-graph citation links', () => {
+  test('renders graph canvas even when expressions have no in-graph citation links, and shows empty state only with zero expressions', () => {
     const client = new QueryClient()
     client.setQueryData(expressionKeys.graphNetwork(graph.uuid), {
       graphUuid: graph.uuid,
@@ -350,9 +343,46 @@ describe('GraphDetail split layout (fixed left graph + scrollable right tabs)', 
       ),
     ))
 
-    expect(html).toContain('暂无本图内的节点关系')
-    expect(html).toContain('当前已有 1 条观点展示在右侧列表')
-    expect(html).not.toContain('data-action-id="node-only"')
+    expect(html).toContain('data-action-id="node-only"')
+    expect(html).not.toContain('data-graph-network-empty')
+
+    const emptyClient = new QueryClient()
+    emptyClient.setQueryData(expressionKeys.graphNetwork(graph.uuid), {
+      graphUuid: graph.uuid,
+      expressions: [],
+      citations: [],
+    })
+    const emptyHtml = renderToStaticMarkup(createElement(
+      QueryClientProvider,
+      { client: emptyClient },
+      createElement(
+        ToastProvider,
+        null,
+        createElement(
+          TooltipProvider,
+          null,
+          createElement(GraphDetail, {
+            graph,
+            active: true,
+            currentUserUuid: 'user-1',
+            users,
+            actions: [],
+            following: false,
+            onCreateAction() {},
+            onContinueAction() {},
+            onOpenActionArchive() {},
+            onUpdateGraph() {},
+            onEditExpression() {},
+            onDeleteNode: async () => {},
+            onDeleteGraph: async () => true,
+            onSetGraphFollow: () => true,
+          }),
+        ),
+      ),
+    ))
+
+    expect(emptyHtml).toContain('data-graph-network-empty')
+    expect(emptyHtml).toContain('引文网络尚未生长')
   })
 
   test('expression detail highlights current node plus 1-hop directly cited and citing nodes, dimming 2-hop ancestors and downstream', () => {

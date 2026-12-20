@@ -100,7 +100,7 @@ func (r *fakeToolRepo) LoadGraphOverviewForTool(_ context.Context, graphUUID str
 	var probs []GraphOverviewProblem
 	for _, p := range r.problems {
 		if p.GraphUUID == graphUUID {
-			probs = append(probs, GraphOverviewProblem{UUID: p.UUID, Kind: p.Kind, Title: p.Title, RuleExcerpt: p.RuleText})
+			probs = append(probs, GraphOverviewProblem{UUID: p.UUID, Title: p.Title, RuleExcerpt: p.RuleText})
 		}
 	}
 	var exprs []StoredExpression

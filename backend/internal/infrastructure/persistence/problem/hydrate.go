@@ -11,45 +11,22 @@ import (
 	"gorm.io/gorm"
 )
 
-func hydrateProblems(db *gorm.DB, rows []model.GraphProblem, includeCitations bool) ([]app.ProblemView, error) {
+func hydrateProblems(db *gorm.DB, rows []model.GraphProblem) ([]app.ProblemView, error) {
 	if len(rows) == 0 {
 		return []app.ProblemView{}, nil
 	}
-	userIDs := make([]string, 0, len(rows)*2)
-	bestAnswerIDs := make([]string, 0, len(rows))
+	userIDs := make([]string, 0, len(rows))
+	graphIDs := make([]string, 0, len(rows))
+	problemIDs := make([]string, 0, len(rows))
 	for _, row := range rows {
 		userIDs = append(userIDs, row.AuthorUUID)
-		if row.BestAnswerUUID != nil && *row.BestAnswerUUID != "" {
-			bestAnswerIDs = append(bestAnswerIDs, *row.BestAnswerUUID)
-		}
-	}
-
-	bestByID := map[string]app.AnswerView{}
-	if len(bestAnswerIDs) > 0 {
-		var bestRows []model.ProblemAnswer
-		if err := db.Where("uuid IN ?", bestAnswerIDs).Find(&bestRows).Error; err != nil {
-			return nil, err
-		}
-		hydratedBest, err := hydrateAnswers(db, bestRows, map[string]string{}, includeCitations)
-		if err != nil {
-			return nil, err
-		}
-		for _, item := range hydratedBest {
-			item.IsCurrentBest = true
-			bestByID[item.UUID] = item
-		}
+		graphIDs = append(graphIDs, row.GraphUUID)
+		problemIDs = append(problemIDs, row.UUID)
 	}
 
 	profiles, err := loadProfiles(db, userIDs)
 	if err != nil {
 		return nil, err
-	}
-
-	graphIDs := make([]string, 0, len(rows))
-	problemIDs := make([]string, 0, len(rows))
-	for _, row := range rows {
-		graphIDs = append(graphIDs, row.GraphUUID)
-		problemIDs = append(problemIDs, row.UUID)
 	}
 	graphTitleByID, err := loadGraphTitles(db, graphIDs)
 	if err != nil {
@@ -62,43 +39,26 @@ func hydrateProblems(db *gorm.DB, rows []model.GraphProblem, includeCitations bo
 
 	out := make([]app.ProblemView, 0, len(rows))
 	for _, row := range rows {
-		kind := row.Kind
-		if kind != app.KindDiscuss {
-			kind = app.KindDefine
-		}
-		view := app.ProblemView{
+		out = append(out, app.ProblemView{
 			UUID:           row.UUID,
 			GraphUUID:      row.GraphUUID,
 			GraphTitle:     graphTitleByID[row.GraphUUID],
 			AuthorUUID:     row.AuthorUUID,
 			Author:         profiles[row.AuthorUUID],
-			Kind:           kind,
 			Title:          row.Title,
 			RuleText:       row.RuleText,
-			BestGeneration: row.BestGeneration,
 			AnswerCount:    row.AnswerCount,
 			FollowerCount:  followerCounts[row.UUID],
 			Version:        row.Version,
 			LastActivityAt: timezone.InChina(row.LastActivityAt),
 			CreatedAt:      timezone.InChina(row.CreatedAt),
 			UpdatedAt:      timezone.InChina(row.UpdatedAt),
-		}
-		if row.BestAnswerUUID != nil {
-			view.BestAnswerUUID = *row.BestAnswerUUID
-			if best, ok := bestByID[*row.BestAnswerUUID]; ok {
-				copyBest := best
-				view.BestAnswer = &copyBest
-			}
-		}
-		if row.BestNodeUUID != nil {
-			view.BestNodeUUID = *row.BestNodeUUID
-		}
-		out = append(out, view)
+		})
 	}
 	return out, nil
 }
 
-func hydrateAnswers(db *gorm.DB, rows []model.ProblemAnswer, bestByProblem map[string]string, includeCitations bool) ([]app.AnswerView, error) {
+func hydrateAnswers(db *gorm.DB, rows []model.ProblemAnswer, includeCitations bool) ([]app.AnswerView, error) {
 	if len(rows) == 0 {
 		return []app.AnswerView{}, nil
 	}
@@ -139,10 +99,6 @@ func hydrateAnswers(db *gorm.DB, rows []model.ProblemAnswer, bestByProblem map[s
 		if cites == nil {
 			cites = []app.CitationSummary{}
 		}
-		compared := ""
-		if row.ComparedBestAnswerUUID != nil {
-			compared = *row.ComparedBestAnswerUUID
-		}
 		out = append(out, app.AnswerView{
 			UUID:                    row.UUID,
 			ProblemUUID:             row.ProblemUUID,
@@ -157,9 +113,6 @@ func hydrateAnswers(db *gorm.DB, rows []model.ProblemAnswer, bestByProblem map[s
 			ReviewSummary:           row.ReviewSummary,
 			ReviewReasoningMarkdown: row.ReviewReasoningMarkdown,
 			ReviewModel:             row.ReviewModel,
-			ComparedBestAnswerUUID:  compared,
-			BestGeneration:          row.BestGeneration,
-			IsCurrentBest:           bestByProblem[row.ProblemUUID] == row.UUID,
 			CreatedAt:               timezone.InChina(row.CreatedAt),
 		})
 	}

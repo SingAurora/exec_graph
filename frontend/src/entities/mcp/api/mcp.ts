@@ -1,18 +1,12 @@
 import { getAPI, postAPI } from '../../../shared/api/client'
 import type { PersonalActionView } from '../../personal-action/model/types'
-import type { ProblemKind } from '../../problem/model/types'
 
 export type McpTokenView = {
   uuid: string
-  name: string
   tokenPrefix: string
+  value: string
   lastUsedAt?: string
   createdAt: string
-}
-
-export type CreateMcpTokenResult = {
-  token: McpTokenView
-  value: string
 }
 
 export type McpDraftKind = 'action' | 'expression'
@@ -61,11 +55,9 @@ export type McpDraftCitationPreview = {
 
 export type McpDraftProblemPreview = {
   uuid: string
-  kind: ProblemKind
   title: string
   ruleText: string
   ruleFeedback: string
-  beatsCurrentBest: boolean
 }
 
 export type McpDraftExpressionPreview = {
@@ -94,25 +86,21 @@ export type PublishMcpDraftResult = {
 }
 
 export const mcpKeys = {
-  tokens: (scope: string) => ['mcp', 'tokens', scope] as const,
+  token: (scope: string) => ['mcp', 'token', scope] as const,
   drafts: (scope: string) => ['mcp', 'drafts', scope] as const,
   draftDetail: (draftUuid: string) => ['mcp', 'draft', draftUuid] as const,
 }
 
-/** 读取当前账号已签发的有效 MCP 个人访问令牌列表。 */
-export async function readMcpTokens(signal?: AbortSignal): Promise<McpTokenView[]> {
-  const data = await getAPI<{ items: McpTokenView[] }>('/api/commands/mcp/token/getList', {}, { signal })
-  return data.items ?? []
+/** 读取当前账号唯一有效的 MCP 个人访问令牌（首次访问自动签发）。 */
+export async function readMcpToken(signal?: AbortSignal): Promise<McpTokenView> {
+  const data = await getAPI<{ token: McpTokenView }>('/api/commands/mcp/token/getInfo', {}, { signal })
+  return data.token
 }
 
-/** 签发一枚新的 MCP 个人访问令牌（仅本次响应返回完整明文）。 */
-export function createMcpToken(name: string): Promise<CreateMcpTokenResult> {
-  return postAPI<CreateMcpTokenResult, { name: string }>('/api/commands/mcp/token/create', { name })
-}
-
-/** 吊销当前账号下指定 UUID 的 MCP 访问令牌。 */
-export function revokeMcpToken(tokenUuid: string): Promise<{ revoked: boolean }> {
-  return postAPI<{ revoked: boolean }, { tokenUuid: string }>('/api/commands/mcp/token/revoke', { tokenUuid })
+/** 重置当前账号的 MCP 个人访问令牌（原令牌立即失效，返回新令牌）。 */
+export async function resetMcpToken(): Promise<McpTokenView> {
+  const data = await postAPI<{ token: McpTokenView }, Record<string, never>>('/api/commands/mcp/token/create', {})
+  return data.token
 }
 
 /** 读取当前账号等待网页只读预览与确认发布的 MCP 草稿列表。 */

@@ -46,10 +46,10 @@ func (r *Repository) List(ctx context.Context, recipient, filter string, page, s
 	}
 	for _, row := range unreadByType {
 		switch row.Type {
-		case app.ProblemAnswerAccepted:
-			out.UnreadExpressionCount = row.Count
-		case "citation_created":
-			out.UnreadCitationCount = row.Count
+		case app.ExpressionPublished, app.ProblemAnswerAccepted:
+			out.UnreadExpressionCount += row.Count
+		case app.CitationCreated:
+			out.UnreadCitationCount += row.Count
 		}
 	}
 	var rows []model.Notification
@@ -115,7 +115,13 @@ func (r *Repository) SetRead(ctx context.Context, recipient, notificationUUID st
 
 // ReadAll 将当前用户指定类型的未读通知标记为已读。
 func (r *Repository) ReadAll(ctx context.Context, recipient, notificationType string) error {
-	return r.db.WithContext(ctx).Model(&model.Notification{}).Where("recipient_uuid = ? AND type = ? AND read_at IS NULL", recipient, notificationType).Update("read_at", time.Now().UTC()).Error
+	query := r.db.WithContext(ctx).Model(&model.Notification{}).Where("recipient_uuid = ? AND read_at IS NULL", recipient)
+	if notificationType == app.ExpressionPublished || notificationType == app.ProblemAnswerAccepted {
+		query = query.Where("type IN ?", []string{app.ExpressionPublished, app.ProblemAnswerAccepted})
+	} else {
+		query = query.Where("type = ?", notificationType)
+	}
+	return query.Update("read_at", time.Now().UTC()).Error
 }
 
 // ReadProblem 将当前接收者指定截止点及之前的话题更新标为已读。
@@ -134,11 +140,11 @@ func (r *Repository) ReadProblem(ctx context.Context, recipient string, input ap
 		recipient, input.ProblemUUID, updates, through.ID).Update("read_at", time.Now().UTC()).Error
 }
 
-// WriteProblemAnswer 通知关注话题的其他用户有新有效回答。
+// WriteProblemAnswer 通知关注问题的其他用户有新有效回答。
 func WriteProblemAnswer(tx *gorm.DB, problem model.GraphProblem, answer model.ProblemAnswer) error {
 	return writeProblemUpdate(tx, problem, answer.AuthorUUID, model.Notification{
 		Type: app.ProblemAnswerAccepted, NodeUUID: &answer.NodeUUID,
-		Excerpt: limit(excerpt(answer.ExpressionSnapshot), 240), DedupeKey: "problem_answer:" + answer.UUID,
+		Excerpt: limit(excerpt(answer.ExpressionSnapshot), 240), DedupeKey: "expr:" + answer.NodeUUID,
 	})
 }
 
@@ -198,50 +204,113 @@ func limit(value string, max int) string {
 	return string(runes)
 }
 
-// WriteCitationsPublished 把一次新节点的引用通知给关注引用作者的用户。
-func WriteCitationsPublished(tx *gorm.DB, nodeID string) error {
-	var target model.ActionNode
-	if err := tx.Select("uuid", "graph_uuid", "author_uuid").Where("uuid = ?", nodeID).Take(&target).Error; err != nil {
+// WriteExpressionPublished 通知关注作者或关注引文图的用户有新观点发布；使用与问题回答一致的去重键避免重复红点。
+func WriteExpressionPublished(tx *gorm.DB, expr model.Expression) error {
+	var userFollowers []string
+	if err := tx.Model(&model.UserFollow{}).
+		Where("followed_user_uuid = ? AND follower_uuid <> ?", expr.AuthorUUID, expr.AuthorUUID).
+		Pluck("follower_uuid", &userFollowers).Error; err != nil {
 		return err
 	}
-	var refs []model.ActionReference
-	if err := tx.Where("target_node_uuid = ? AND kind = 'citation'", nodeID).Order("id").Find(&refs).Error; err != nil {
+	var graphFollowers []string
+	if err := tx.Model(&model.GraphFollow{}).
+		Where("graph_uuid = ? AND user_uuid <> ?", expr.GraphUUID, expr.AuthorUUID).
+		Pluck("user_uuid", &graphFollowers).Error; err != nil {
 		return err
 	}
-	if len(refs) == 0 {
+	recipients := uniqueRecipientIDs(expr.AuthorUUID, userFollowers, graphFollowers)
+	if len(recipients) == 0 {
 		return nil
 	}
-	var recipients []string
-	if err := tx.Raw("SELECT follower_uuid FROM user_follows WHERE followed_user_uuid = ?", target.AuthorUUID).Scan(&recipients).Error; err != nil {
+	title := strings.TrimSpace(expr.Title)
+	if title == "" {
+		title = firstLine(expr.Markdown)
+	}
+	if title == "" {
+		title = "发布了新观点"
+	}
+	nodeID := expr.UUID
+	summary := excerpt(expr.Markdown)
+	for _, recipient := range recipients {
+		if err := create(tx, model.Notification{
+			RecipientUUID: recipient,
+			ActorUUID:     expr.AuthorUUID,
+			Type:          app.ExpressionPublished,
+			GraphUUID:     expr.GraphUUID,
+			NodeUUID:      &nodeID,
+			Title:         limit(title, 120),
+			Excerpt:       limit(summary, 240),
+			DedupeKey:     "expr:" + expr.UUID,
+		}); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// WriteExpressionCitations 将观点发出的引用通知给：① 被引用观点的作者（无论是否互关）；② 关注引用方作者的用户（跳过自引）。
+func WriteExpressionCitations(tx *gorm.DB, expr model.Expression, cites []model.ExpressionCitation) error {
+	if len(cites) == 0 {
+		return nil
+	}
+	sourceIDs := make([]string, 0, len(cites))
+	seenSrc := make(map[string]struct{}, len(cites))
+	for _, cite := range cites {
+		if _, ok := seenSrc[cite.SourceExpressionUUID]; !ok {
+			seenSrc[cite.SourceExpressionUUID] = struct{}{}
+			sourceIDs = append(sourceIDs, cite.SourceExpressionUUID)
+		}
+	}
+	var sources []model.Expression
+	if err := tx.Select("uuid", "author_uuid", "title", "markdown").
+		Where("uuid IN ? AND deleted_at IS NULL", sourceIDs).
+		Find(&sources).Error; err != nil {
 		return err
 	}
-	for _, ref := range refs {
-		var source model.ActionNode
-		if err := tx.Select("uuid", "expression_title", "objective_markdown").Where("uuid = ?", ref.SourceNodeUUID).Take(&source).Error; err != nil {
+	sourceByID := make(map[string]model.Expression, len(sources))
+	for _, src := range sources {
+		sourceByID[src.UUID] = src
+	}
+	var followers []string
+	if err := tx.Model(&model.UserFollow{}).
+		Where("followed_user_uuid = ? AND follower_uuid <> ?", expr.AuthorUUID, expr.AuthorUUID).
+		Pluck("follower_uuid", &followers).Error; err != nil {
+		return err
+	}
+	nodeID := expr.UUID
+	for _, cite := range cites {
+		src, ok := sourceByID[cite.SourceExpressionUUID]
+		if !ok || src.AuthorUUID == expr.AuthorUUID {
 			continue
 		}
-		title := strings.TrimSpace(source.ExpressionTitle)
-		if title == "" {
-			title = firstLine(source.ObjectiveMarkdown)
+		recipients := uniqueRecipientIDs(expr.AuthorUUID, []string{src.AuthorUUID}, followers)
+		if len(recipients) == 0 {
+			continue
 		}
-		summary := ""
-		if ref.Opinion != nil {
-			summary = excerpt(*ref.Opinion)
+		srcTitle := strings.TrimSpace(src.Title)
+		if srcTitle == "" {
+			srcTitle = firstLine(src.Markdown)
 		}
+		if srcTitle == "" {
+			srcTitle = "引用了观点"
+		}
+		summary := strings.TrimSpace(cite.Opinion)
 		if summary == "" {
-			summary = excerpt(ref.Snapshot)
+			summary = excerpt(src.Markdown)
 		}
-		if title == "" {
-			title = "引用了观点"
-		}
+		sourceNodeID := cite.SourceExpressionUUID
+		dedupeKey := "citation:" + expr.UUID + ":" + cite.SourceExpressionUUID
 		for _, recipient := range recipients {
-			if recipient == target.AuthorUUID {
-				continue
-			}
 			if err := create(tx, model.Notification{
-				RecipientUUID: recipient, ActorUUID: target.AuthorUUID, Type: "citation_created",
-				GraphUUID: target.GraphUUID, NodeUUID: &target.UUID, SourceNodeUUID: &ref.SourceNodeUUID,
-				Title: limit("引用："+title, 120), Excerpt: limit(summary, 240), DedupeKey: "citation:" + ref.UUID,
+				RecipientUUID:  recipient,
+				ActorUUID:      expr.AuthorUUID,
+				Type:           app.CitationCreated,
+				GraphUUID:      expr.GraphUUID,
+				NodeUUID:       &nodeID,
+				SourceNodeUUID: &sourceNodeID,
+				Title:          limit("引用："+srcTitle, 120),
+				Excerpt:        limit(summary, 240),
+				DedupeKey:      dedupeKey,
 			}); err != nil {
 				return err
 			}
@@ -250,26 +319,20 @@ func WriteCitationsPublished(tx *gorm.DB, nodeID string) error {
 	return nil
 }
 
-// WriteProblemBestReplaced 当问题出现新一代最佳回答时通知原擂主（本人自刷不发）。
-func WriteProblemBestReplaced(tx *gorm.DB, recipientID, actorID, graphID, problemID, nodeID, problemTitle, summary string, generation uint32) error {
-	if recipientID == "" || recipientID == actorID {
-		return nil
+func uniqueRecipientIDs(exclude string, groups ...[]string) []string {
+	seen := make(map[string]struct{})
+	var out []string
+	for _, group := range groups {
+		for _, id := range group {
+			if id == "" || id == exclude {
+				continue
+			}
+			if _, ok := seen[id]; ok {
+				continue
+			}
+			seen[id] = struct{}{}
+			out = append(out, id)
+		}
 	}
-	title := strings.TrimSpace(problemTitle)
-	if title == "" {
-		title = "问题最佳回答已更新"
-	} else {
-		title = "问题新最佳：" + title
-	}
-	return create(tx, model.Notification{
-		RecipientUUID: recipientID,
-		ActorUUID:     actorID,
-		Type:          "problem_best_replaced",
-		GraphUUID:     graphID,
-		NodeUUID:      &nodeID,
-		ProblemUUID:   &problemID,
-		Title:         limit(title, 120),
-		Excerpt:       limit(strings.TrimSpace(summary), 240),
-		DedupeKey:     fmt.Sprintf("problem_best:%s:%d", problemID, generation),
-	})
+	return out
 }

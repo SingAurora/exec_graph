@@ -20,7 +20,6 @@ type CreateDirectInput struct {
 	Citations           []CitationInput `json:"citations"`
 	ProblemUUID         string          `json:"problemUuid,omitempty"`
 	ProblemRuleFeedback string          `json:"problemRuleFeedback,omitempty"`
-	BeatsCurrentBest    bool            `json:"beatsCurrentBest,omitempty"`
 	ClientModel         string          `json:"clientModel,omitempty"`
 }
 
@@ -34,7 +33,6 @@ type UpdateDirectInput struct {
 	Citations           []CitationInput `json:"citations"`
 	ProblemUUID         string          `json:"problemUuid,omitempty"`
 	ProblemRuleFeedback string          `json:"problemRuleFeedback,omitempty"`
-	BeatsCurrentBest    bool            `json:"beatsCurrentBest,omitempty"`
 	ClientModel         string          `json:"clientModel,omitempty"`
 }
 
@@ -91,7 +89,6 @@ func (s *Service) CreateDirect(ctx context.Context, userUUID string, input Creat
 	if err != nil {
 		return ExpressionView{}, err
 	}
-	gen.PromoteAsBest = input.BeatsCurrentBest
 	created, err := s.repo.ConfirmCreate(ctx, gen, userUUID)
 	if err != nil {
 		return ExpressionView{}, err

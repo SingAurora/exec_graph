@@ -1,13 +1,11 @@
-import { AlertCircle, Clock, Pencil, Sparkles, Trophy } from 'lucide-react'
+import { AlertCircle, CheckCircle2, Pencil, Sparkles } from 'lucide-react'
 import { useMemo, type ReactNode } from 'react'
 import type { ActionDocumentMode, ActionNode } from '../../../entities/expression/model/node-types'
-import {
-  normalizeProblemKind,
-  type ProblemAnswerPage,
-  type ProblemAnswerView,
-  type ProblemView,
+import type {
+  ProblemAnswerPage,
+  ProblemAnswerView,
+  ProblemView,
 } from '../../../entities/problem/model/types'
-import { ProblemKindBadge } from '../../../entities/problem/ui/ProblemKindBadge'
 import { MarkdownContent } from '../../../shared/ui/MarkdownContent'
 import { Tooltip } from '../../../shared/ui/tooltip/Tooltip'
 import { ProblemAnswerCard } from './ProblemAnswerCard'
@@ -30,7 +28,7 @@ export type ProblemDetailContentProps = {
   onPageChange?: (page: number) => void
 }
 
-/** 纯展示型问题详情主视图：展示置顶最佳/最新回答、推理链、空态与拒绝提示。 */
+/** 纯展示型问题详情主视图：展示问题规则、全部有效回答列表与核验状态。 */
 export function ProblemDetailContent({
   problem,
   answers,
@@ -49,7 +47,6 @@ export function ProblemDetailContent({
   onPageChange,
 }: ProblemDetailContentProps) {
   const isProblemAuthor = Boolean(currentUserUuid && currentUserUuid === problem.authorUuid)
-  const isDiscussProblem = normalizeProblemKind(problem.kind) === 'discuss'
   const nodeTitleByUuid = useMemo(() => {
     const map = new Map<string, string>()
     for (const node of actions) {
@@ -75,7 +72,6 @@ export function ProblemDetailContent({
 
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
-            <ProblemKindBadge kind={problem.kind} />
             <span>发起人 {problem.author?.name ?? problem.authorUuid}</span>
             <span>·</span>
             <span>{problem.answerCount} 条有效回答</span>
@@ -100,9 +96,7 @@ export function ProblemDetailContent({
         </div>
 
         <div className="mt-4 rounded-lg border border-line/80 bg-paper px-4 py-3">
-          <div className="text-xs font-semibold text-ink">
-            {isDiscussProblem ? '交流准入规则' : '回应与评优标准'}
-          </div>
+          <div className="text-xs font-semibold text-ink">回应规则</div>
           <MarkdownContent markdown={problem.ruleText} className="mt-1 text-copy" />
         </div>
       </section>
@@ -110,7 +104,7 @@ export function ProblemDetailContent({
       {submittingReview && (
         <div className="flex items-center gap-3 rounded-xl border border-signal/35 bg-signal-soft/60 px-5 py-4 text-sm text-signal">
           <Sparkles size={16} />
-          <span>正在由 AI 对照问题规则与当前最佳回答执行评审，请稍候…</span>
+          <span>正在由 AI 对照问题规则执行核验，请稍候…</span>
         </div>
       )}
 
@@ -125,14 +119,8 @@ export function ProblemDetailContent({
 
       {latestResult && latestResult.reviewStatus === 'accepted' && (
         <div className="flex items-center gap-2.5 rounded-xl border border-emerald-600/35 bg-emerald-50/70 px-5 py-3.5 text-sm text-emerald-900">
-          {isDiscussProblem ? <Clock size={16} /> : <Trophy size={16} />}
-          <span>
-            {latestResult.isCurrentBest
-              ? (isDiscussProblem
-                  ? '你的回答已通过规则校验，现已展示为最新回答。'
-                  : '你的回答已通过校验，现已更新为当前最佳回答。')
-              : '你的回答已通过规则校验并收入全部有效回答。'}
-          </span>
+          <CheckCircle2 size={16} />
+          <span>你的回答已通过规则校验并收入全部有效回答。</span>
         </div>
       )}
 
@@ -163,57 +151,20 @@ export function ProblemDetailContent({
       )}
 
       <section className="grid gap-3">
-        <div className="flex items-center gap-2 text-sm font-semibold text-ink">
-          {isDiscussProblem ? (
-            <>
-              <Clock size={16} className="text-adopt" />
-              <span>最新回答</span>
-            </>
-          ) : (
-            <>
-              <Trophy size={16} className="text-signal" />
-              <span>当前最佳回答</span>
-            </>
-          )}
-        </div>
-        {problem.bestAnswer ? (
-          <ProblemAnswerCard
-            answer={problem.bestAnswer}
-            problemKind={problem.kind}
-            nodeTitleByUuid={nodeTitleByUuid}
-            isBestHighlight
-            onOpenNode={onOpenNode}
-            onHoverNode={onHoverNode}
-          />
-        ) : (
-          <div className="rounded-xl border border-dashed border-line bg-surface/60 px-6 py-8 text-center">
-            <p className="text-sm font-medium text-ink">
-              {isDiscussProblem ? '暂无回答' : '暂无最佳回答'}
-            </p>
-            <p className="mt-1 text-xs text-muted">
-              {isDiscussProblem
-                ? '第 1 条通过问题规则校验的回答会展示在这里。'
-                : '第 1 条通过问题规则校验的回答将自动成为当前最佳。'}
-            </p>
-          </div>
-        )}
-      </section>
-
-      <section className="grid gap-3">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-sm font-semibold text-ink">全部有效回答（{answers.total}）</h2>
         </div>
         {answers.items.length === 0 ? (
-          <p className="rounded-xl border border-line bg-surface/60 px-6 py-8 text-center text-sm text-muted">
-            尚无有效回答记录。
-          </p>
+          <div className="rounded-xl border border-dashed border-line bg-surface/60 px-6 py-8 text-center">
+            <p className="text-sm font-medium text-ink">暂无回答</p>
+            <p className="mt-1 text-xs text-muted">第 1 条通过问题规则校验的回答会展示在这里。</p>
+          </div>
         ) : (
           <div className="grid gap-3">
             {answers.items.map((answer) => (
               <ProblemAnswerCard
                 key={answer.uuid}
                 answer={answer}
-                problemKind={problem.kind}
                 nodeTitleByUuid={nodeTitleByUuid}
                 onOpenNode={onOpenNode}
                 onHoverNode={onHoverNode}

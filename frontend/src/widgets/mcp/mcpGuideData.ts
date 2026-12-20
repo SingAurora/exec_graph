@@ -9,9 +9,41 @@ export type McpPromptRecipe = {
   prompt: string
 }
 
+export const DEV_MCP_ENDPOINT_STORAGE_KEY = 'exec-graph:dev-mcp-endpoint'
+
+/**
+ * 解析当前页面展示给 AI 客户端的 MCP 服务地址：
+ * - 生产部署固定使用构建期 `VITE_MCP_ENDPOINT_URL` 或当前同源 `/mcp`，忽略任何本地自定义覆盖；
+ * - 本地开发允许自定义覆盖（例如直连 `http://127.0.0.1:8080/mcp` 或局域网/内网穿透地址）。
+ */
+export function resolveMcpEndpointUrl(options: {
+  isDev: boolean
+  origin?: string
+  envUrl?: string
+  devOverride?: string
+}): string {
+  const fixedUrl = options.envUrl?.trim() || (options.origin ? `${options.origin}/mcp` : '/mcp')
+  if (!options.isDev) return fixedUrl
+  const override = options.devOverride?.trim()
+  return override || fixedUrl
+}
+
+/** 将 MCP 访问令牌脱敏展示（保留前缀与后 4 位，中间隐藏）。 */
+export function maskMcpToken(tokenValue?: string, fallbackPrefix?: string): string {
+  const trimmed = tokenValue?.trim() ?? ''
+  if (trimmed.length >= 18) {
+    return `${trimmed.slice(0, 11)}••••••••••••${trimmed.slice(-4)}`
+  }
+  if (trimmed) {
+    return `${trimmed.slice(0, Math.min(8, trimmed.length))}••••`
+  }
+  const prefix = fallbackPrefix?.trim()
+  return prefix ? `${prefix}••••` : 'eg_mcp_••••••••••••'
+}
+
 /** 生成可直接粘贴到 WorkBuddy / Cherry Studio / Antigravity / Cursor / Claude Desktop 的 Streamable HTTP 配置 JSON。 */
 export function buildMcpClientConfigJson(endpointUrl: string, tokenValue?: string): string {
-  const bearer = tokenValue?.trim() || '<填入你生成的个人访问令牌>'
+  const bearer = tokenValue?.trim() || '<填入你的个人访问令牌>'
   return JSON.stringify(
     {
       mcpServers: {
@@ -54,7 +86,7 @@ export const mcpToolGroups: McpToolGroup[] = [
     subtitle: '观点由本地 AI 自核验问题规则并写入草稿确认发布；图与问题支持直接创建编辑',
     tools: [
       { name: 'save_expression_draft', summary: '基于行动与跨图引用保存或更新观点草稿，附本地 AI 规则核验说明' },
-      { name: 'list_problems / get_problem_detail', summary: '读取问题的回应规则、当前最佳回答与历史演进' },
+      { name: 'list_problems / get_problem_detail', summary: '读取问题的回应规则与合规回答列表' },
       { name: 'create_problem / update_problem / create_graph', summary: '直接创建或修改问题与引文图（网页端同样保留直接编辑弹窗）' },
     ],
   },

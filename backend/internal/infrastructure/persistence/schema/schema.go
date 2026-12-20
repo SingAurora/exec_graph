@@ -799,6 +799,27 @@ func Migrate(ctx context.Context, db *gorm.DB) error {
 				return fmt.Errorf("记录 MCP 待发布草稿迁移版本: %w", err)
 			}
 		}
+		if applied < 46 {
+			if conn.Migrator().HasConstraint(&model.Notification{}, "ck_notifications") {
+				if err := conn.Migrator().DropConstraint(&model.Notification{}, "ck_notifications"); err != nil {
+					return fmt.Errorf("移除旧通知类型约束: %w", err)
+				}
+			}
+			if err := conn.Exec("ALTER TABLE `notifications` ADD CONSTRAINT `ck_notifications` CHECK (type IN ('expression_published', 'problem_answer_accepted', 'problem_rule_updated', 'citation_created', 'problem_best_replaced'))").Error; err != nil {
+				return fmt.Errorf("扩展通知类型约束: %w", err)
+			}
+			if err := conn.Create(&model.SchemaVersion{Version: 46, AppliedAt: time.Now().UTC()}).Error; err != nil {
+				return fmt.Errorf("记录通知类型扩展迁移版本: %w", err)
+			}
+		}
+		if applied < 47 {
+			if err := conn.Session(&gorm.Session{NewDB: true}).AutoMigrate(&model.MCPToken{}); err != nil {
+				return fmt.Errorf("扩展 MCP 令牌可复制明文列: %w", err)
+			}
+			if err := conn.Create(&model.SchemaVersion{Version: 47, AppliedAt: time.Now().UTC()}).Error; err != nil {
+				return fmt.Errorf("记录 MCP 单令牌迁移版本: %w", err)
+			}
+		}
 		return Check(ctx, conn)
 	})
 }

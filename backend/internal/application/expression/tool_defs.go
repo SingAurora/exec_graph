@@ -9,7 +9,6 @@ import (
 // GraphOverviewProblem 是图概览工具返回的问题摘要。
 type GraphOverviewProblem struct {
 	UUID        string `json:"uuid"`
-	Kind        string `json:"kind"`
 	Title       string `json:"title"`
 	RuleExcerpt string `json:"ruleExcerpt"`
 	AnswerCount uint32 `json:"answerCount"`

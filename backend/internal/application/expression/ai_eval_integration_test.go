@@ -279,7 +279,6 @@ func TestExpressionLiveDeepSeekEval(t *testing.T) {
 		repo.problems[probID] = ProblemPremise{
 			UUID:      probID,
 			GraphUUID: graphID,
-			Kind:      "discuss",
 			Title:     "小明晚上几点做什么最合理？",
 			RuleText:  "回答中必须同时满足两条：1. 明确写出具体的晚上钟点时间（例如晚上8点）；2. 给出至少一条理由说明为什么这么安排。",
 		}

@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CheckCircle2, Footprints, Lightbulb, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import type { ExpressionDetailView } from '../../entities/expression/model/types'
-import { ExpressionProblemBanner, ExpressionRuleReviewSection } from '../../entities/expression/ui/ExpressionMetaBlocks'
+import { ExpressionProblemSection } from '../../entities/expression/ui/ExpressionMetaBlocks'
 import { GraphContextLink } from '../../entities/graph/ui/GraphContextLink'
 import {
   deleteMcpDraft,
@@ -91,20 +91,11 @@ export function McpDraftPreview({ userUuid, draftUuid, onBack, onPublished }: Mc
     <section className="flex min-h-0 flex-1 flex-col overflow-y-clip max-[800px]:overflow-visible">
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain list-scroll pt-6 pb-16 max-[800px]:mr-0 max-[800px]:pr-0">
         <article className="w-full">
-          {/* ── 对齐全站详情页的标题、回应问题条、元信息与操作区 ── */}
+          {/* ── 对齐全站详情页的标题、元信息与操作区 ── */}
           <header className="grid gap-3.5 border-b border-line/70 pb-5" data-mcp-draft-bar>
             <h2 className="text-2xl font-semibold leading-[1.45] tracking-[-.025em] wrap-break-word text-ink">
               {draftTitle}
             </h2>
-
-            {isExpression && draft.expression?.problem && (
-              <ExpressionProblemBanner
-                graphUuid={draft.expression.graphUuid}
-                problemUuid={draft.expression.problem.uuid}
-                title={draft.expression.problem.title}
-                beatsCurrentBest={draft.expression.problem.kind === 'define' && Boolean(draft.expression.problem.beatsCurrentBest)}
-              />
-            )}
 
             <div className="flex flex-wrap items-center justify-between gap-3 text-xs leading-5 text-muted">
               <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
@@ -224,12 +215,17 @@ export function McpDraftPreview({ userUuid, draftUuid, onBack, onPublished }: Mc
                   <MarkdownContent markdown={expr.markdown} />
                 </section>
 
-                {expr.problem && expr.problem.ruleFeedback && (
-                  <ExpressionRuleReviewSection summary={expr.problem.ruleFeedback} />
+                {expr.problem && (
+                  <ExpressionProblemSection
+                    graphUuid={expr.graphUuid}
+                    problemUuid={expr.problem.uuid}
+                    title={expr.problem.title}
+                    reviewSummary={expr.problem.ruleFeedback}
+                  />
                 )}
 
                 {hasTrace && (
-                  <div className="border-t border-line/70 pt-6">
+                  <div className={expr.problem ? '' : 'border-t border-line/70 pt-6'}>
                     <ExpressionTracePanel
                       detail={traceDetail}
                       showIsolatedHint={false}

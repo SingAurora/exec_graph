@@ -23,60 +23,46 @@ func New(db *gorm.DB) *Repository {
 	return &Repository{db: db}
 }
 
-// CountActiveByUser 统计用户当前未吊销的令牌数。
-func (r *Repository) CountActiveByUser(ctx context.Context, userUUID string) (int64, error) {
-	var total int64
-	err := r.db.WithContext(ctx).Model(&model.MCPToken{}).
+// FindLatestActiveByUser 读取用户当前最新一枚未吊销的 MCP 令牌；若不存在返回 nil。
+func (r *Repository) FindLatestActiveByUser(ctx context.Context, userUUID string) (*app.StoredToken, error) {
+	var row model.MCPToken
+	err := r.db.WithContext(ctx).
 		Where("user_uuid = ? AND revoked_at IS NULL", userUUID).
-		Count(&total).Error
-	return total, err
+		Order("created_at DESC, id DESC").
+		First(&row).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	stored := toStoredToken(row)
+	return &stored, nil
 }
 
-// Create 写入新令牌记录。
-func (r *Repository) Create(ctx context.Context, token app.StoredToken) (app.StoredToken, error) {
+// ReplaceActive 在同一事务中吊销用户原有全部活跃令牌并写入新令牌。
+func (r *Repository) ReplaceActive(ctx context.Context, userUUID string, token app.StoredToken, now time.Time) (app.StoredToken, error) {
 	row := model.MCPToken{
 		UUID:        token.UUID,
 		UserUUID:    token.UserUUID,
 		Name:        token.Name,
 		TokenPrefix: token.TokenPrefix,
+		TokenValue:  token.TokenValue,
 		TokenHash:   token.TokenHash,
 		CreatedAt:   token.CreatedAt,
 	}
-	if err := r.db.WithContext(ctx).Create(&row).Error; err != nil {
+	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := tx.Model(&model.MCPToken{}).
+			Where("user_uuid = ? AND revoked_at IS NULL", userUUID).
+			Update("revoked_at", now).Error; err != nil {
+			return err
+		}
+		return tx.Create(&row).Error
+	})
+	if err != nil {
 		return app.StoredToken{}, err
 	}
 	return toStoredToken(row), nil
-}
-
-// ListActiveByUser 按创建时间倒序读取用户所有未吊销令牌。
-func (r *Repository) ListActiveByUser(ctx context.Context, userUUID string) ([]app.StoredToken, error) {
-	var rows []model.MCPToken
-	err := r.db.WithContext(ctx).
-		Where("user_uuid = ? AND revoked_at IS NULL", userUUID).
-		Order("created_at DESC, id DESC").
-		Find(&rows).Error
-	if err != nil {
-		return nil, err
-	}
-	out := make([]app.StoredToken, 0, len(rows))
-	for _, row := range rows {
-		out = append(out, toStoredToken(row))
-	}
-	return out, nil
-}
-
-// Revoke 标记指定令牌为已吊销。
-func (r *Repository) Revoke(ctx context.Context, userUUID, tokenUUID string, now time.Time) error {
-	res := r.db.WithContext(ctx).Model(&model.MCPToken{}).
-		Where("uuid = ? AND user_uuid = ? AND revoked_at IS NULL", tokenUUID, userUUID).
-		Update("revoked_at", now)
-	if res.Error != nil {
-		return res.Error
-	}
-	if res.RowsAffected == 0 {
-		return fault.New(fault.NotFound, "令牌不存在或已吊销")
-	}
-	return nil
 }
 
 // FindActorByTokenHash 校验有效令牌并返回对应活跃用户身份。
@@ -135,6 +121,7 @@ func toStoredToken(row model.MCPToken) app.StoredToken {
 		UserUUID:    row.UserUUID,
 		Name:        row.Name,
 		TokenPrefix: row.TokenPrefix,
+		TokenValue:  row.TokenValue,
 		TokenHash:   row.TokenHash,
 		LastUsedAt:  row.LastUsedAt,
 		RevokedAt:   row.RevokedAt,

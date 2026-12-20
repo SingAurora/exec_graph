@@ -50,7 +50,6 @@ type SaveExpressionDraftInput struct {
 	Citations           []appexpression.CitationInput `json:"citations,omitempty"`
 	ProblemUUID         string                        `json:"problemUuid,omitempty"`
 	ProblemRuleFeedback string                        `json:"problemRuleFeedback,omitempty"`
-	BeatsCurrentBest    bool                          `json:"beatsCurrentBest,omitempty"`
 	ClientModel         string                        `json:"clientModel,omitempty"`
 }
 
@@ -116,12 +115,10 @@ type DraftCitationPreviewView struct {
 
 // DraftProblemPreviewView 为观点草稿提供水合后的关联问题与自核验预览。
 type DraftProblemPreviewView struct {
-	UUID             string `json:"uuid"`
-	Kind             string `json:"kind"`
-	Title            string `json:"title"`
-	RuleText         string `json:"ruleText"`
-	RuleFeedback     string `json:"ruleFeedback"`
-	BeatsCurrentBest bool   `json:"beatsCurrentBest"`
+	UUID         string `json:"uuid"`
+	Title        string `json:"title"`
+	RuleText     string `json:"ruleText"`
+	RuleFeedback string `json:"ruleFeedback"`
 }
 
 // DraftExpressionPreviewView 为观点草稿提供 1:1 只读预览。
@@ -159,6 +156,7 @@ type DraftRepository interface {
 	FindByUUID(ctx context.Context, userUUID, draftUUID string) (StoredDraft, error)
 	ListByUser(ctx context.Context, userUUID string) ([]StoredDraft, error)
 	Delete(ctx context.Context, userUUID, draftUUID string) error
+	DeleteAfterPublish(ctx context.Context, userUUID, draftUUID, targetType, targetUUID string) error
 }
 
 // DraftService 编排 MCP 待发布草稿的校验、水合只读预览与确认发布。
@@ -511,12 +509,10 @@ func (s *DraftService) GetDraft(ctx context.Context, actor identity.Actor, draft
 		if payload.ProblemUUID != "" {
 			if prob, err := s.problems.Get(ctx, payload.ProblemUUID); err == nil {
 				probView = &DraftProblemPreviewView{
-					UUID:             prob.UUID,
-					Kind:             prob.Kind,
-					Title:            prob.Title,
-					RuleText:         prob.RuleText,
-					RuleFeedback:     payload.ProblemRuleFeedback,
-					BeatsCurrentBest: payload.BeatsCurrentBest,
+					UUID:         prob.UUID,
+					Title:        prob.Title,
+					RuleText:     prob.RuleText,
+					RuleFeedback: payload.ProblemRuleFeedback,
 				}
 			}
 		}
@@ -587,7 +583,7 @@ func (s *DraftService) PublishDraft(ctx context.Context, actor identity.Actor, d
 		if err != nil {
 			return PublishDraftResult{}, err
 		}
-		_ = s.repo.Delete(ctx, actor.UserID, draftUUID)
+		_ = s.repo.DeleteAfterPublish(ctx, actor.UserID, draftUUID, "action", out.UUID)
 		return PublishDraftResult{
 			Kind:  DraftKindAction,
 			Mode:  row.Mode,
@@ -622,14 +618,13 @@ func (s *DraftService) PublishDraft(ctx context.Context, actor identity.Actor, d
 				Citations:           payload.Citations,
 				ProblemUUID:         payload.ProblemUUID,
 				ProblemRuleFeedback: payload.ProblemRuleFeedback,
-				BeatsCurrentBest:    payload.BeatsCurrentBest,
 				ClientModel:         payload.ClientModel,
 			})
 		}
 		if err != nil {
 			return PublishDraftResult{}, err
 		}
-		_ = s.repo.Delete(ctx, actor.UserID, draftUUID)
+		_ = s.repo.DeleteAfterPublish(ctx, actor.UserID, draftUUID, "expression", out.UUID)
 		return PublishDraftResult{
 			Kind:      DraftKindExpression,
 			Mode:      row.Mode,

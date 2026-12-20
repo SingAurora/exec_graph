@@ -4,6 +4,7 @@ import type { GraphView } from '../../graph/api/graphs'
 import type { UserProfile } from '../../profile/model/types'
 import type { FollowedProblemPage } from '../../problem/model/types'
 import type { ActionNode } from '../../expression/model/node-types'
+import type { ActionReference } from '../../expression/lib/references'
 import type { ExpressionCitationPage, ExpressionPage, ExpressionView } from '../../expression/model/types'
 
 /** Account-scoped subscription cache identity. */
@@ -18,6 +19,7 @@ export type FollowingActionPage = {
   items: ActionNode[]
   actions: ActionNode[]
   expressions?: ExpressionView[]
+  references?: ActionReference[]
   graphs: GraphView[]
   total: number
   hasMore: boolean
@@ -79,13 +81,16 @@ export async function readFollowingCitations(signal?: AbortSignal): Promise<Foll
   const actionsMap = new Map<string, ActionNode>()
   const graphMap = new Map<string, GraphView>()
   const targets: ActionNode[] = []
+  const references: ActionReference[] = []
   let seq = 1
   for (const cite of data.items) {
     const graphUuid = cite.graphUuid ?? ''
-    if (graphUuid && !graphMap.has(graphUuid)) {
-      graphMap.set(graphUuid, {
-        uuid: graphUuid,
-        ownerUuid: cite.sourceAuthor?.uuid ?? '',
+    const sourceGraphUuid = cite.sourceGraphUuid || graphUuid
+    const targetGraphUuid = cite.targetGraphUuid || graphUuid
+    if (targetGraphUuid && !graphMap.has(targetGraphUuid)) {
+      graphMap.set(targetGraphUuid, {
+        uuid: targetGraphUuid,
+        ownerUuid: cite.targetAuthor?.uuid ?? '',
         participantUuids: [],
         title: cite.graphTitle || '引文图',
         description: '',
@@ -94,10 +99,23 @@ export async function readFollowingCitations(signal?: AbortSignal): Promise<Foll
         updatedAt: cite.createdAt,
       })
     }
-    if (!actionsMap.has(cite.sourceExpressionUuid)) {
-      actionsMap.set(cite.sourceExpressionUuid, {
+    if (sourceGraphUuid && !graphMap.has(sourceGraphUuid)) {
+      graphMap.set(sourceGraphUuid, {
+        uuid: sourceGraphUuid,
+        ownerUuid: cite.sourceAuthor?.uuid ?? '',
+        participantUuids: [],
+        title: cite.sourceGraphTitle || cite.graphTitle || '引文图',
+        description: '',
+        version: 1,
+        createdAt: cite.createdAt,
+        updatedAt: cite.createdAt,
+      })
+    }
+    let sourceNode = actionsMap.get(cite.sourceExpressionUuid)
+    if (!sourceNode) {
+      sourceNode = {
         uuid: cite.sourceExpressionUuid,
-        graphUuid,
+        graphUuid: sourceGraphUuid,
         number: seq++,
         authorUuid: cite.sourceAuthor?.uuid ?? '',
         author: cite.sourceAuthor ? { uuid: cite.sourceAuthor.uuid, name: cite.sourceAuthor.name, email: '', gender: 'unknown', bio: '', avatar: cite.sourceAuthor.avatar, activeDays: 0 } : undefined,
@@ -107,7 +125,8 @@ export async function readFollowingCitations(signal?: AbortSignal): Promise<Foll
         images: [],
         createdAt: cite.createdAt,
         version: 1,
-      })
+      }
+      actionsMap.set(cite.sourceExpressionUuid, sourceNode)
     }
     const existingTarget = actionsMap.get(cite.targetExpressionUuid)
     const citationEntry = {
@@ -120,16 +139,18 @@ export async function readFollowingCitations(signal?: AbortSignal): Promise<Foll
       snapshot: cite.sourceMarkdownExcerpt ?? cite.sourceTitle,
       createdAt: cite.createdAt,
     }
+    let targetNode: ActionNode
     if (existingTarget) {
       const merged = existingTarget.mergedParentUuids ?? []
       if (!merged.includes(cite.sourceExpressionUuid)) {
         existingTarget.mergedParentUuids = [...merged, cite.sourceExpressionUuid]
       }
       existingTarget.citations = [...(existingTarget.citations ?? []), citationEntry]
+      targetNode = existingTarget
     } else {
-      const target: ActionNode = {
+      targetNode = {
         uuid: cite.targetExpressionUuid,
-        graphUuid,
+        graphUuid: targetGraphUuid,
         mergedParentUuids: [cite.sourceExpressionUuid],
         number: seq++,
         authorUuid: cite.targetAuthor?.uuid ?? '',
@@ -142,11 +163,23 @@ export async function readFollowingCitations(signal?: AbortSignal): Promise<Foll
         createdAt: cite.createdAt,
         version: 1,
       }
-      actionsMap.set(cite.targetExpressionUuid, target)
-      targets.push(target)
+      actionsMap.set(cite.targetExpressionUuid, targetNode)
+      targets.push(targetNode)
     }
+    references.push({
+      uuid: cite.uuid || `${sourceNode.uuid}:${targetNode.uuid}`,
+      source: sourceNode,
+      target: targetNode,
+      sameAuthor: sourceNode.authorUuid === targetNode.authorUuid,
+      incorporated: true,
+      isCitation: true,
+      stance: cite.stance,
+      opinion: cite.opinion,
+      snapshot: cite.sourceMarkdownExcerpt ?? cite.sourceTitle,
+      createdAt: cite.createdAt,
+    })
   }
-  return { items: targets, actions: [...actionsMap.values()], graphs: [...graphMap.values()], total: data.total, hasMore: data.hasMore }
+  return { items: targets, actions: [...actionsMap.values()], references, graphs: [...graphMap.values()], total: data.total, hasMore: data.hasMore }
 }
 
 export function readFollowingGraphs(signal?: AbortSignal): Promise<FollowingGraphPage> {

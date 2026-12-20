@@ -23,6 +23,8 @@ type AppShellProps = {
     graphTitle?: string
     /** 左侧边栏底部的上下文卡片（如引文图简介卡）；传入时替换默认个人资料卡。 */
     sidebarExtra?: ReactNode
+    /** 「关注」页未读消息数（观点 + 引用）；大于 0 时在左侧「关注」菜单显示未读数字角标。 */
+    followingUnreadCount?: number
     /** 当前业务页面；由 App 按路由决定具体内容。 */
     children: ReactNode
 }
@@ -74,6 +76,7 @@ export function AppShell({
                              backAction,
                              graphTitle,
                              sidebarExtra,
+                             followingUnreadCount = 0,
                              children
                          }: AppShellProps) {
     const theme = useAppearanceStore((state) => state.theme)
@@ -120,9 +123,17 @@ export function AppShell({
                 <a className="inline-flex w-max rounded-sm" href="#my" title="引序 我的"><Brand/></a>
                 <nav className="mt-7 shrink-0 grid gap-1.5">
                     {globalNavigation.map(({view, label, icon: Icon}) => <a
-                        className={'flex items-center gap-3 rounded-lg px-3 py-3 text-[15px] font-medium transition hover:bg-soft hover:text-ink ' + (globalView === view ? 'bg-soft font-semibold text-signal' : 'text-muted')}
+                        className={'flex items-center justify-between gap-3 rounded-lg px-3 py-3 text-[15px] font-medium transition hover:bg-soft hover:text-ink ' + (globalView === view ? 'bg-soft font-semibold text-signal' : 'text-muted')}
                         href={'#' + view} key={view}>
-                        <Icon size={19} strokeWidth={1.8}/>{label}
+                        <span className="inline-flex items-center gap-3"><Icon size={19} strokeWidth={1.8}/>{label}</span>
+                        {view === 'following' && followingUnreadCount > 0 && (
+                            <span
+                                className="inline-flex min-w-5 items-center justify-center rounded-full bg-coral/12 px-1.5 py-0.5 text-[11px] font-semibold leading-none text-coral tabular-nums"
+                                data-following-unread-badge
+                            >
+                                {followingUnreadCount > 99 ? '99+' : followingUnreadCount}
+                            </span>
+                        )}
                     </a>)}
                 </nav>
                 {/* 底部：传入上下文卡片时替换默认个人资料卡，超长时内部滚动不顶出操作栏。 */}

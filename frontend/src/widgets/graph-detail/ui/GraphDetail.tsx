@@ -1,4 +1,4 @@
-import { Lightbulb, Plus, Settings2, Target, X } from 'lucide-react'
+import { ArrowLeft, Lightbulb, Plus, Settings2, Target, X } from 'lucide-react'
 import { useRef, useState } from 'react'
 import type { ActionNode } from '../../../entities/expression/model/node-types'
 import { ExpressionSortFilter } from '../../../entities/expression/ui/ExpressionSortFilter'
@@ -87,6 +87,8 @@ export function GraphDetail({
   }
 
   const inDetailMode = Boolean(state.readingExprUuid || state.readingProblemUuid)
+  const previousDetail = state.detailHistory.at(-1)
+  const backPrevLabel = previousDetail?.kind === 'problem' ? '返回问题详情' : '返回上一观点'
   const backToListLabel = state.activeTab === 'problems' ? '返回问题列表' : state.activeTab === 'expressions' ? '返回观点列表' : '返回列表'
 
   return (
@@ -115,12 +117,10 @@ export function GraphDetail({
           error={state.networkQuery.isError ? state.networkQuery.error : null}
           actions={state.networkGraph.actions}
           users={state.networkGraph.users}
-          totalExpressionCount={state.networkExpressionCount}
           highlightedPath={state.highlightedPath}
           problemHighlight={state.problemHighlight}
           selectedId={state.readingExprUuid ?? undefined}
           hoveredNodeUuid={state.readingProblemOnly ? state.hoveredProblemNodeUuid : (!inDetailMode && state.activeTab === 'expressions' ? state.hoveredListExprUuid : null)}
-          readingExprIsolated={state.readingExprIsolatedInGraph}
           background={background}
           active={active}
           focusRequest={state.focusRequest}
@@ -138,13 +138,28 @@ export function GraphDetail({
           {inDetailMode ? (
             <div className="flex min-h-0 flex-1 flex-col overflow-y-clip">
               <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line/70 pb-2.5" data-graph-detail-bar>
-                <h2 className="inline-flex items-center gap-1.5 text-sm font-semibold leading-5 text-ink">
-                  {state.readingProblemUuid && !state.readingExprUuid ? (
-                    <><Target size={15} className="shrink-0 text-signal" />问题详情</>
-                  ) : (
-                    <><Lightbulb size={15} className="shrink-0 text-signal" />观点详情</>
+                <div className="flex min-w-0 items-center gap-1.5">
+                  {previousDetail && (
+                    <Tooltip content={backPrevLabel} side="bottom">
+                      <button
+                        type="button"
+                        title={backPrevLabel}
+                        onClick={state.goBackInDetail}
+                        data-graph-detail-back
+                        className="inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-muted transition-colors hover:bg-soft hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+                      >
+                        <ArrowLeft size={15} strokeWidth={1.9} />
+                      </button>
+                    </Tooltip>
                   )}
-                </h2>
+                  <h2 className="inline-flex items-center gap-1.5 text-sm font-semibold leading-5 text-ink">
+                    {state.readingProblemUuid && !state.readingExprUuid ? (
+                      <><Target size={15} className="shrink-0 text-signal" />问题详情</>
+                    ) : (
+                      <><Lightbulb size={15} className="shrink-0 text-signal" />观点详情</>
+                    )}
+                  </h2>
+                </div>
                 <Tooltip content={backToListLabel} side="bottom">
                   <button
                     type="button"

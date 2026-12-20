@@ -191,7 +191,7 @@ describe('ExpressionComposer standalone workbench', () => {
     expect(html).toContain('确认更新观点')
     expect(html).toContain('已关联：问题 1 · 行动 1 · 引用 2')
     expect(html).toContain('data-selected-problem="prob-1"')
-    expect(html).toContain('data-problem-kind="define"')
+    expect(html).not.toContain('data-problem-kind=')
     expect(html).toContain('如何让番茄汤底稳定出沙')
     expect(html).toContain('data-selected-problem-rule')
     expect(html).toContain('<li>必须提供两组不同火候对照记录。</li>')

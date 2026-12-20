@@ -19,39 +19,28 @@ func newFakeTokenRepo() *fakeTokenRepo {
 	return &fakeTokenRepo{tokens: map[string]StoredToken{}}
 }
 
-func (f *fakeTokenRepo) CountActiveByUser(_ context.Context, userUUID string) (int64, error) {
-	var n int64
+func (f *fakeTokenRepo) FindLatestActiveByUser(_ context.Context, userUUID string) (*StoredToken, error) {
+	var latest *StoredToken
 	for _, t := range f.tokens {
 		if t.UserUUID == userUUID && t.RevokedAt == nil {
-			n++
+			copyTok := t
+			if latest == nil || copyTok.CreatedAt.After(latest.CreatedAt) {
+				latest = &copyTok
+			}
 		}
 	}
-	return n, nil
+	return latest, nil
 }
 
-func (f *fakeTokenRepo) Create(_ context.Context, token StoredToken) (StoredToken, error) {
+func (f *fakeTokenRepo) ReplaceActive(_ context.Context, userUUID string, token StoredToken, now time.Time) (StoredToken, error) {
+	for k, t := range f.tokens {
+		if t.UserUUID == userUUID && t.RevokedAt == nil {
+			t.RevokedAt = &now
+			f.tokens[k] = t
+		}
+	}
 	f.tokens[token.UUID] = token
 	return token, nil
-}
-
-func (f *fakeTokenRepo) ListActiveByUser(_ context.Context, userUUID string) ([]StoredToken, error) {
-	var out []StoredToken
-	for _, t := range f.tokens {
-		if t.UserUUID == userUUID && t.RevokedAt == nil {
-			out = append(out, t)
-		}
-	}
-	return out, nil
-}
-
-func (f *fakeTokenRepo) Revoke(_ context.Context, userUUID, tokenUUID string, now time.Time) error {
-	t, ok := f.tokens[tokenUUID]
-	if !ok || t.UserUUID != userUUID || t.RevokedAt != nil {
-		return fault.New(fault.NotFound, "令牌不存在")
-	}
-	t.RevokedAt = &now
-	f.tokens[tokenUUID] = t
-	return nil
 }
 
 func (f *fakeTokenRepo) FindActorByTokenHash(_ context.Context, tokenHash string) (AuthenticatedActor, error) {
@@ -80,18 +69,24 @@ func TestTokenLifecycleAndUploadTicket(t *testing.T) {
 	actor := identity.Actor{UserID: id.New(), AuthVersion: 2}
 	ctx := context.Background()
 
-	created, err := svc.Create(ctx, actor, CreateTokenInput{Name: "Mac Antigravity"})
+	first, err := svc.GetOrCreate(ctx, actor)
 	if err != nil {
-		t.Fatalf("create token failed: %v", err)
+		t.Fatalf("get or create token failed: %v", err)
 	}
-	if !strings.HasPrefix(created.Value, "eg_mcp_") {
-		t.Fatalf("unexpected token format: %s", created.Value)
-	}
-	if created.Token.Name != "Mac Antigravity" {
-		t.Fatalf("unexpected token name: %s", created.Token.Name)
+	if !strings.HasPrefix(first.Value, "eg_mcp_") {
+		t.Fatalf("unexpected token format: %s", first.Value)
 	}
 
-	authed, err := svc.Authenticate(ctx, created.Value)
+	// 再次读取返回同一枚有效令牌，不会重复签发
+	again, err := svc.GetOrCreate(ctx, actor)
+	if err != nil {
+		t.Fatalf("second get or create failed: %v", err)
+	}
+	if again.UUID != first.UUID || again.Value != first.Value {
+		t.Fatalf("expected same active token, got %+v vs %+v", again, first)
+	}
+
+	authed, err := svc.Authenticate(ctx, first.Value)
 	if err != nil || authed.UserID != actor.UserID {
 		t.Fatalf("authenticate failed: actor=%+v err=%v", authed, err)
 	}
@@ -108,10 +103,18 @@ func TestTokenLifecycleAndUploadTicket(t *testing.T) {
 		t.Fatalf("expected tampered upload ticket to fail")
 	}
 
-	if err := svc.Revoke(ctx, actor, RevokeTokenInput{TokenUUID: created.Token.UUID}); err != nil {
-		t.Fatalf("revoke failed: %v", err)
+	// 重置令牌后，旧令牌失效、新令牌生效
+	reset, err := svc.Reset(ctx, actor)
+	if err != nil {
+		t.Fatalf("reset failed: %v", err)
 	}
-	if _, err := svc.Authenticate(ctx, created.Value); err == nil {
-		t.Fatalf("expected revoked token to be rejected")
+	if reset.UUID == first.UUID || reset.Value == first.Value {
+		t.Fatalf("expected new token after reset")
+	}
+	if _, err := svc.Authenticate(ctx, first.Value); err == nil {
+		t.Fatalf("expected old token to be rejected after reset")
+	}
+	if authedNew, err := svc.Authenticate(ctx, reset.Value); err != nil || authedNew.UserID != actor.UserID {
+		t.Fatalf("expected new token to authenticate, got actor=%+v err=%v", authedNew, err)
 	}
 }

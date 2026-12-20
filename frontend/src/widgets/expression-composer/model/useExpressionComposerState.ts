@@ -74,7 +74,7 @@ export function useExpressionComposerState({
 
   const [selectedProblem, setSelectedProblem] = useState<SelectedProblemItem | null>(() => (
     revising?.problem
-      ? { uuid: revising.problem.uuid, kind: revising.problem.kind, title: revising.problem.title, ruleText: revising.problem.ruleText ?? '' }
+      ? { uuid: revising.problem.uuid, title: revising.problem.title, ruleText: revising.problem.ruleText ?? '' }
       : null
   ))
   const [selectedActions, setSelectedActions] = useState<EvidenceActionView[]>(() => revising?.evidenceActions ?? [])
@@ -104,7 +104,7 @@ export function useExpressionComposerState({
     hydratedRef.current = revising.uuid
     setSelectedProblem(
       revising.problem
-        ? { uuid: revising.problem.uuid, kind: revising.problem.kind, title: revising.problem.title, ruleText: revising.problem.ruleText ?? '' }
+        ? { uuid: revising.problem.uuid, title: revising.problem.title, ruleText: revising.problem.ruleText ?? '' }
         : null,
     )
     setSelectedActions(revising.evidenceActions)
@@ -187,7 +187,7 @@ export function useExpressionComposerState({
   const hasDraftContent = hasExpressionDraftContent(currentDraftPayload, baselineDraftPayload)
 
   const resetToBaseline = () => {
-    setSelectedProblem(revising?.problem ? { uuid: revising.problem.uuid, kind: revising.problem.kind, title: revising.problem.title, ruleText: revising.problem.ruleText ?? '' } : null)
+    setSelectedProblem(revising?.problem ? { uuid: revising.problem.uuid, title: revising.problem.title, ruleText: revising.problem.ruleText ?? '' } : null)
     setSelectedActions(revising?.evidenceActions ?? [])
     setSelectedCitations(revising?.citations.map((c) => toSelectedCitation(c, currentUserUuid)) ?? [])
     setConversationUuid(revising?.conversationUuid || undefined)
@@ -220,7 +220,7 @@ export function useExpressionComposerState({
       const mergedCitations = mergeResolvedDraftCitations(raw.citations, resolved.citations, currentUserUuid)
       dropped += mergedCitations.droppedCount
 
-      setSelectedProblem(resolved.problem ? { uuid: resolved.problem.uuid, kind: resolved.problem.kind, title: resolved.problem.title, ruleText: resolved.problem.ruleText ?? '' } : null)
+      setSelectedProblem(resolved.problem ? { uuid: resolved.problem.uuid, title: resolved.problem.title, ruleText: resolved.problem.ruleText ?? '' } : null)
       setSelectedActions(resolved.actions)
       setSelectedCitations(mergedCitations.items)
       if (resolved.conversationUuid) {

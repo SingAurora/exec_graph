@@ -100,7 +100,7 @@ describe('ExpressionDetailBody inline flow and trace panel', () => {
     })
 
     expect(html).toContain('先炒蛋再下番茄更稳')
-    expect(html).toContain('回应问题 ·')
+    expect(html).toContain('回应问题')
     expect(html).toContain('如何稳定炒出浓郁番茄底')
     expect(html).not.toContain('role="tablist"')
     expect(html).not.toContain('AI 对话')
@@ -118,10 +118,12 @@ describe('ExpressionDetailBody inline flow and trace panel', () => {
     expect(html).not.toContain('继续对话修改')
 
     const bodyPos = html.indexOf('蛋先盛出再炒番茄出汁')
+    const problemPos = html.indexOf('如何稳定炒出浓郁番茄底')
     const reviewPos = html.indexOf('规则核验')
     const evidencePos = html.indexOf('行动依据')
     const citePos = html.indexOf('引用观点')
-    expect(bodyPos).toBeLessThan(reviewPos)
+    expect(bodyPos).toBeLessThan(problemPos)
+    expect(problemPos).toBeLessThan(reviewPos)
     expect(reviewPos).toBeLessThan(evidencePos)
     expect(evidencePos).toBeLessThan(citePos)
   })

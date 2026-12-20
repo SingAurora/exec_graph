@@ -39,11 +39,7 @@ func (r *Repository) ListAnswers(ctx context.Context, problemID, viewerID string
 		return app.AnswerPage{}, err
 	}
 
-	bestMap := map[string]string{}
-	if prob.BestAnswerUUID != nil {
-		bestMap[prob.UUID] = *prob.BestAnswerUUID
-	}
-	items, err := hydrateAnswers(db, rows, bestMap, true)
+	items, err := hydrateAnswers(db, rows, true)
 	if err != nil {
 		return app.AnswerPage{}, err
 	}
@@ -62,7 +58,7 @@ func (r *Repository) ListAnswers(ctx context.Context, problemID, viewerID string
 			Order("created_at DESC, id DESC").
 			Take(&rejected).Error
 		if err == nil {
-			hydrated, err := hydrateAnswers(db, []model.ProblemAnswer{rejected}, bestMap, true)
+			hydrated, err := hydrateAnswers(db, []model.ProblemAnswer{rejected}, true)
 			if err == nil && len(hydrated) > 0 {
 				copyRejected := hydrated[0]
 				out.MyRejected = &copyRejected
@@ -72,7 +68,7 @@ func (r *Repository) ListAnswers(ctx context.Context, problemID, viewerID string
 	return out, nil
 }
 
-// LoadSubmissionCandidate 预读并校验问题、节点归属、非空表达以及对比擂主上下文。
+// LoadSubmissionCandidate 预读并校验问题、节点归属与非空表达上下文。
 func (t *problemTransaction) LoadSubmissionCandidate(actorID, problemID, nodeID string) (app.SubmissionCandidate, error) {
 	var zero app.SubmissionCandidate
 	prob, err := getProblemView(t.DB, problemID)
@@ -105,15 +101,6 @@ func (t *problemTransaction) LoadSubmissionCandidate(actorID, problemID, nodeID 
 		return zero, err
 	}
 
-	var bestNode *app.CandidateNode
-	if prob.BestNodeUUID != "" {
-		loadedBest, err := loadCandidateNode(t.DB, prob.BestNodeUUID)
-		if err != nil {
-			return zero, err
-		}
-		bestNode = &loadedBest
-	}
-
 	var latestAnswer *app.AnswerView
 	if prob.AnswerCount > 0 {
 		var latest model.ProblemAnswer
@@ -124,7 +111,7 @@ func (t *problemTransaction) LoadSubmissionCandidate(actorID, problemID, nodeID 
 		if err != nil {
 			return zero, err
 		}
-		views, err := hydrateAnswers(t.DB, []model.ProblemAnswer{latest}, nil, false)
+		views, err := hydrateAnswers(t.DB, []model.ProblemAnswer{latest}, false)
 		if err != nil {
 			return zero, err
 		}
@@ -133,14 +120,13 @@ func (t *problemTransaction) LoadSubmissionCandidate(actorID, problemID, nodeID 
 
 	return app.SubmissionCandidate{
 		Problem:      prob,
-		BestNode:     bestNode,
 		LatestAnswer: latestAnswer,
 		Candidate:    candidate,
 		Citations:    citations[nodeID],
 	}, nil
 }
 
-// CommitAnswer 锁住问题行写入 AI 评审结果，并在超越时推进最佳代数及发送通知。
+// CommitAnswer 锁住问题行写入评审结果，并在合规时累加回答计数及发送通知。
 func (t *problemTransaction) CommitAnswer(record app.SaveAnswerRecord) (app.AnswerView, error) {
 	if _, err := t.LockGraph(record.GraphID); err != nil {
 		return app.AnswerView{}, err
@@ -153,11 +139,7 @@ func (t *problemTransaction) CommitAnswer(record app.SaveAnswerRecord) (app.Answ
 	if err != nil {
 		return app.AnswerView{}, err
 	}
-	currentBest := ""
-	if prob.BestAnswerUUID != nil {
-		currentBest = *prob.BestAnswerUUID
-	}
-	if prob.Version != record.ProblemVersion || currentBest != record.ComparedBestAnswerUUID || prob.AnswerCount != record.PreviousAnswerCount {
+	if prob.Version != record.ProblemVersion || prob.AnswerCount != record.PreviousAnswerCount {
 		return app.AnswerView{}, fault.New(fault.Conflict, "评审期间规则或回答已更新，请重新提交评审")
 	}
 
@@ -166,29 +148,10 @@ func (t *problemTransaction) CommitAnswer(record app.SaveAnswerRecord) (app.Answ
 	}
 
 	status := app.ReviewStatusRejected
-	bestGen := uint32(0)
-	becomesBest := false
 	if record.Decision.Compliant {
 		status = app.ReviewStatusAccepted
-		becomesBest = prob.AnswerCount == 0 || prob.BestAnswerUUID == nil || record.Decision.BetterThanBest
-		if becomesBest {
-			bestGen = prob.BestGeneration + 1
-		}
 	}
 
-	var prevBestAuthor string
-	if becomesBest && prob.BestAnswerUUID != nil && *prob.BestAnswerUUID != "" {
-		var prev model.ProblemAnswer
-		if err := t.DB.Select("author_uuid").Where("uuid = ?", *prob.BestAnswerUUID).Take(&prev).Error; err == nil {
-			prevBestAuthor = prev.AuthorUUID
-		}
-	}
-
-	var comparedPtr *string
-	if record.ComparedBestAnswerUUID != "" {
-		value := record.ComparedBestAnswerUUID
-		comparedPtr = &value
-	}
 	row := model.ProblemAnswer{
 		UUID:                    record.AnswerID,
 		ProblemUUID:             record.ProblemID,
@@ -200,29 +163,17 @@ func (t *problemTransaction) CommitAnswer(record app.SaveAnswerRecord) (app.Answ
 		ReviewSummary:           record.Decision.Summary,
 		ReviewReasoningMarkdown: record.Decision.ReasoningMarkdown,
 		ReviewModel:             record.Decision.Model,
-		ComparedBestAnswerUUID:  comparedPtr,
-		BestGeneration:          bestGen,
 		CreatedAt:               record.Now,
 	}
 	if err := t.DB.Create(&row).Error; err != nil {
 		return app.AnswerView{}, err
 	}
 
-	bestMap := map[string]string{}
-	if prob.BestAnswerUUID != nil {
-		bestMap[prob.UUID] = *prob.BestAnswerUUID
-	}
 	if status == app.ReviewStatusAccepted {
 		updates := map[string]any{
 			"answer_count":     prob.AnswerCount + 1,
 			"last_activity_at": record.Now,
 			"updated_at":       record.Now,
-		}
-		if becomesBest {
-			updates["best_answer_uuid"] = record.AnswerID
-			updates["best_node_uuid"] = record.NodeID
-			updates["best_generation"] = bestGen
-			bestMap[prob.UUID] = record.AnswerID
 		}
 		if err := t.DB.Model(&model.GraphProblem{}).Where("uuid = ?", prob.UUID).Updates(updates).Error; err != nil {
 			return app.AnswerView{}, err
@@ -230,24 +181,9 @@ func (t *problemTransaction) CommitAnswer(record app.SaveAnswerRecord) (app.Answ
 		if err := notificationpersist.WriteProblemAnswer(t.DB, prob, row); err != nil {
 			return app.AnswerView{}, err
 		}
-		if becomesBest && prevBestAuthor != "" {
-			if err := notificationpersist.WriteProblemBestReplaced(
-				t.DB,
-				prevBestAuthor,
-				record.ActorID,
-				record.GraphID,
-				prob.UUID,
-				record.NodeID,
-				prob.Title,
-				record.Decision.Summary,
-				bestGen,
-			); err != nil {
-				return app.AnswerView{}, err
-			}
-		}
 	}
 
-	views, err := hydrateAnswers(t.DB, []model.ProblemAnswer{row}, bestMap, true)
+	views, err := hydrateAnswers(t.DB, []model.ProblemAnswer{row}, true)
 	if err != nil {
 		return app.AnswerView{}, err
 	}

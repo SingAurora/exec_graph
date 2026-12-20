@@ -180,11 +180,7 @@ func buildPromptMessages(
 	}
 
 	if problem != nil {
-		kindLabel := "定义型"
-		if problem.Kind == "discuss" {
-			kindLabel = "交流型"
-		}
-		sys.WriteString(fmt.Sprintf("\n4. 关联问题与规则（%s）：\n", kindLabel))
+		sys.WriteString("\n4. 关联问题与规则：\n")
 		sys.WriteString("- 问题标题：" + strings.TrimSpace(problem.Title) + "\n")
 		sys.WriteString("- 问题规则：\n" + strings.TrimSpace(problem.RuleText) + "\n")
 		sys.WriteString("- 核验说明：仅对照上述规则字面要求检查当前有效草稿、行动依据与引文。全部满足则 problemRuleSatisfied=true，并在 problemRuleFeedback 中只写满足的具体理由（不复述规则原文）；否则为 false 并说明缺口。\n")

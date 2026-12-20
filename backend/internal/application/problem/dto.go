@@ -20,26 +20,19 @@ const (
 	FeedSortAnswers = "answers"
 	// FeedSortRecent 按最新演进时间排序。
 	FeedSortRecent = "recent"
-
-	// KindDefine 表示定义型问题：满足规则后由 AI 推理对比出当前最佳回答。
-	KindDefine = "define"
-	// KindDiscuss 表示交流型问题：符合规则的最新回答即为当前最佳回答。
-	KindDiscuss = "discuss"
 )
 
-// CreateInput 发起一个行动图下的问题。
+// CreateInput 发起一个引文图下的问题。
 type CreateInput struct {
 	GraphID  string `json:"graphUuid"`
-	Kind     string `json:"kind"`
 	Title    string `json:"title"`
 	RuleText string `json:"ruleText"`
 }
 
-// UpdateInput 允许问题发起人更新标题、类型与演进规则。
+// UpdateInput 允许问题发起人更新标题与规则。
 type UpdateInput struct {
 	ProblemID       string `json:"problemUuid"`
 	ExpectedVersion uint32 `json:"expectedVersion"`
-	Kind            string `json:"kind"`
 	Title           string `json:"title"`
 	RuleText        string `json:"ruleText"`
 }
@@ -79,29 +72,21 @@ type AnswerView struct {
 	ReviewSummary           string                 `json:"reviewSummary"`
 	ReviewReasoningMarkdown string                 `json:"reviewReasoningMarkdown"`
 	ReviewModel             string                 `json:"reviewModel"`
-	ComparedBestAnswerUUID  string                 `json:"comparedBestAnswerUuid,omitempty"`
-	BestGeneration          uint32                 `json:"bestGeneration"`
-	IsCurrentBest           bool                   `json:"isCurrentBest"`
 	CreatedAt               time.Time              `json:"createdAt"`
 }
 
-// ProblemView 展示问题规则与当前最佳快照。
+// ProblemView 展示问题规则与回答统计。
 type ProblemView struct {
 	UUID           string                 `json:"uuid"`
 	GraphUUID      string                 `json:"graphUuid"`
 	GraphTitle     string                 `json:"graphTitle,omitempty"`
 	AuthorUUID     string                 `json:"authorUuid"`
 	Author         *catalogue.ProfileView `json:"author,omitempty"`
-	Kind           string                 `json:"kind"`
 	Title          string                 `json:"title"`
 	RuleText       string                 `json:"ruleText"`
-	BestAnswerUUID string                 `json:"bestAnswerUuid,omitempty"`
-	BestNodeUUID   string                 `json:"bestNodeUuid,omitempty"`
-	BestGeneration uint32                 `json:"bestGeneration"`
 	AnswerCount    uint32                 `json:"answerCount"`
 	FollowerCount  int64                  `json:"followerCount"`
 	Version        uint32                 `json:"version"`
-	BestAnswer     *AnswerView            `json:"bestAnswer,omitempty"`
 	LastActivityAt time.Time              `json:"lastActivityAt"`
 	CreatedAt      time.Time              `json:"createdAt"`
 	UpdatedAt      time.Time              `json:"updatedAt"`
@@ -116,11 +101,10 @@ type ProblemPage struct {
 	HasMore  bool          `json:"hasMore"`
 }
 
-// FollowedProblemView 是关注中的话题及其未读更新。
+// FollowedProblemView 是关注中的问题及其未读更新。
 type FollowedProblemView struct {
 	ProblemView
 	UnreadAnswerCount int64  `json:"unreadAnswerCount"`
-	BestUpdated       bool   `json:"bestUpdated"`
 	RuleUpdated       bool   `json:"ruleUpdated"`
 	LatestUpdateUUID  string `json:"latestUpdateUuid,omitempty"`
 }
@@ -156,10 +140,9 @@ type CandidateNode struct {
 	ExpressionMarkdown string
 }
 
-// SubmissionCandidate 聚合评审所需的问题规则、实际引用及已有回答的对照信息。
+// SubmissionCandidate 聚合评审所需的问题规则、实际引用及已有回答上下文。
 type SubmissionCandidate struct {
 	Problem      ProblemView
-	BestNode     *CandidateNode
 	LatestAnswer *AnswerView
 	Candidate    CandidateNode
 	Citations    []CitationSummary
@@ -168,7 +151,6 @@ type SubmissionCandidate struct {
 // ReviewDecision 是 AI 评审的结构化结果。
 type ReviewDecision struct {
 	Compliant         bool   `json:"compliant"`
-	BetterThanBest    bool   `json:"betterThanBest"`
 	Summary           string `json:"summary"`
 	ReasoningMarkdown string `json:"reasoningMarkdown"`
 	Model             string `json:"-"`
@@ -179,7 +161,6 @@ type CreateRecord struct {
 	ID       string
 	GraphID  string
 	ActorID  string
-	Kind     string
 	Title    string
 	RuleText string
 	Now      time.Time
@@ -190,25 +171,23 @@ type UpdateRecord struct {
 	ProblemID       string
 	ActorID         string
 	ExpectedVersion uint32
-	Kind            string
 	Title           string
 	RuleText        string
 	Now             time.Time
 }
 
-// SaveAnswerRecord 是写入评审记录及刷新最佳状态的数据。
+// SaveAnswerRecord 是写入评审记录的数据。
 type SaveAnswerRecord struct {
-	AnswerID               string
-	ProblemID              string
-	GraphID                string
-	NodeID                 string
-	ActorID                string
-	ExpressionSnapshot     string
-	ComparedBestAnswerUUID string
-	ProblemVersion         uint32
-	PreviousAnswerCount    uint32
-	Decision               ReviewDecision
-	Now                    time.Time
+	AnswerID            string
+	ProblemID           string
+	GraphID             string
+	NodeID              string
+	ActorID             string
+	ExpressionSnapshot  string
+	ProblemVersion      uint32
+	PreviousAnswerCount uint32
+	Decision            ReviewDecision
+	Now                 time.Time
 }
 
 // ReviewMessage 表示送入模型评审的一条角色消息。

@@ -144,12 +144,10 @@ func New(auth *identity.Handler, read *catalogue.Handler, drafts *draft.Handler,
 	group.POST("/profiles/highlights-set", profiles.Highlights)
 	// 显式设置用户或图的关注状态。
 	group.POST("/following/set", follows.Set)
-	// 读取当前登录用户的有效 MCP 个人访问令牌列表。
-	group.GET("/mcp/token/getList", mcpHandler.ListTokens)
-	// 为当前登录用户签发新的 MCP 个人访问令牌。
-	group.POST("/mcp/token/create", mcpHandler.CreateToken)
-	// 吊销当前登录用户的指定 MCP 个人访问令牌。
-	group.POST("/mcp/token/revoke", mcpHandler.RevokeToken)
+	// 读取当前登录用户唯一有效的 MCP 个人访问令牌（首次访问自动签发）。
+	group.GET("/mcp/token/getInfo", mcpHandler.GetToken)
+	// 重置当前登录用户的 MCP 个人访问令牌（原令牌立即失效）。
+	group.POST("/mcp/token/create", mcpHandler.ResetToken)
 	// 读取当前登录用户等待网页端只读预览与确认发布的 MCP 草稿列表。
 	group.GET("/mcp/draft/getList", mcpHandler.ListDrafts)
 	// 读取单条待发布 MCP 草稿的水合只读预览详情。

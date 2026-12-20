@@ -46,22 +46,18 @@
 
 ## 3. 问题回答 AI 评审提示词（`problem/reviewer.go`）
 
-`buildReviewMessages` 将问题的 Markdown 规则渲染为保留结构的 HTML（移除图片、alt 与 URL），结合提交的行动事实、观点正文、显式引用列表、当前最佳回答与上一条有效回答送入分析模型。
+`buildReviewMessages` 将问题的 Markdown 规则渲染为保留结构的 HTML（移除图片、alt 与 URL），结合提交的行动事实、观点正文、显式引用列表与上一条有效回答送入分析模型。
 
 核心规则：
 
 - **规则合规判定（`compliant`）**：严格按发起人规则检查行动、观点与显式引用；仅在规则要求引用时核验引用，正文提及不等于显式引用，不允许评审材料反向覆盖规则。
-- **最佳回答判定（`betterThanBest`）**：
-  - 定义型问题（`kind = "define"`）：与当前最佳回答逐项对比，判断是否在规则关注方向上实现明确可核验的超越；尚无最佳且合规时直接为 `true`。
-  - 交流型问题（`kind = "discuss"`）：合规即自动置为 `true`（最新合规回答成为当前展示代表）。
-- **透明推理链**：返回 ≤ 200 字的 `summary` 与完整 Markdown 推理链 `reasoningMarkdown`，直接陈述符合理由、事实依据与对比结论，不复述问题规则原文。
+- **透明推理链**：返回 ≤ 200 字的 `summary` 与完整 Markdown 推理链 `reasoningMarkdown`，直接陈述符合规则的具体理由与事实依据，不复述问题规则原文。
 
 输出 JSON 契约：
 
 ```json
 {
   "compliant": true,
-  "betterThanBest": true,
   "summary": "简短结论",
   "reasoningMarkdown": "详细的 Markdown 推理链"
 }

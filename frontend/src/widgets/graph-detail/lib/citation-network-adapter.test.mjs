@@ -20,7 +20,20 @@ function makeExpression(uuid, overrides = {}) {
 }
 
 describe('adaptCitationNetworkForGraph', () => {
-  it('单个节点或无本图引用连线时不返回画布节点，但保留总观点数', () => {
+  it('没有任何观点时返回空画布节点列表', () => {
+    const result = adaptCitationNetworkForGraph(
+      {
+        graphUuid: 'graph-1',
+        expressions: [],
+        citations: [],
+      },
+      [],
+    )
+    expect(result.actions).toEqual([])
+    expect(result.totalExpressionCount).toBe(0)
+  })
+
+  it('即使没有本图引用连线也展示全部观点节点，且忽略跨图引用连线', () => {
     const result = adaptCitationNetworkForGraph(
       {
         graphUuid: 'graph-1',
@@ -43,11 +56,13 @@ describe('adaptCitationNetworkForGraph', () => {
       },
       [],
     )
-    expect(result.actions).toEqual([])
+    expect(result.actions.map((node) => node.uuid)).toEqual(['e1', 'e2'])
+    expect(result.actions[0].citations).toBeUndefined()
+    expect(result.actions[1].citations).toBeUndefined()
     expect(result.totalExpressionCount).toBe(2)
   })
 
-  it('仅保留在本图内存在至少一条引用连线的节点，自动排除孤立节点', () => {
+  it('同时保留已连线节点和暂未连线的孤立观点节点', () => {
     const result = adaptCitationNetworkForGraph(
       {
         graphUuid: 'graph-1',
@@ -73,8 +88,9 @@ describe('adaptCitationNetworkForGraph', () => {
       },
       [],
     )
-    expect(result.actions.map((node) => node.uuid)).toEqual(['e1', 'e2'])
+    expect(result.actions.map((node) => node.uuid)).toEqual(['e1', 'e2', 'e3-isolated'])
     expect(result.actions[1].mergedParentUuids).toEqual(['e1'])
+    expect(result.actions[2].mergedParentUuids).toBeUndefined()
     expect(result.totalExpressionCount).toBe(3)
   })
 })

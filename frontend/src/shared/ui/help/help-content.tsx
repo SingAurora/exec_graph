@@ -44,6 +44,16 @@ export const HELP_CONTENT = {
     title: '观点的背景',
     content: <><p>对话会带入整条支链的行动事实与你在「引用观点」中选择的他人观点，其他无关分支不作为已知事实。</p><p>这里只改当前观点和本节点的正式引用关系，行动事实保持原样；修改引用后请让 AI 重新整理一轮再发布。</p></>,
   },
+  'following-sources': {
+    title: '关注动态来源',
+    content: (
+      <>
+        <p><strong className="font-medium text-ink">观点：</strong>汇总你关注的用户、关注的引文图和关注的问题下的新观点（排除自己发布，同一篇观点自动去重）。</p>
+        <p><strong className="font-medium text-ink">引用：</strong>汇总他人引用你观点的新动态（无论是否关注对方，标记「引用了你」），以及你关注的用户发出的引用（排除自引）。</p>
+        <p>以上两类新动态都会计入未读红点，点击阅读或使用「全部已读」后自动清除。</p>
+      </>
+    ),
+  },
 } satisfies Record<string, HelpEntry>
 
 export type HelpKey = keyof typeof HELP_CONTENT

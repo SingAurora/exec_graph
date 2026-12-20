@@ -86,7 +86,7 @@ type GenerateResult = {
 
 ### 问题回答 AI 评审
 
-`POST /problems/answer/create` 在提交观点回应问题时调用平台分析模型（`application/problem/reviewer.go`），核验行动事实、观点正文与显式引用是否符合问题 Markdown 规则，并对定义型问题执行当前最佳 1v1 对比，完整保存 `reviewSummary`、`reviewReasoningMarkdown` 与模型名。提示词细节见 [AI 提示词清单](prompt-inventory.md)。
+`POST /problems/answer/create` 在提交观点回应问题时调用平台分析模型（`application/problem/reviewer.go`），核验行动事实、观点正文与显式引用是否符合问题 Markdown 规则，完整保存 `reviewSummary`、`reviewReasoningMarkdown` 与模型名。提示词细节见 [AI 提示词清单](prompt-inventory.md)。
 
 ## 账号限流与用量配额
 

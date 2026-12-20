@@ -100,13 +100,9 @@ func (s *Service) ListAnswers(ctx context.Context, problemID, viewerID string, p
 	return s.store.ListAnswers(ctx, problemID, viewerID, page, size)
 }
 
-// Create 在公开行动图下创建新问题，支持幂等提交键。
+// Create 在公开引文图下创建新问题，支持幂等提交键。
 func (s *Service) Create(ctx context.Context, actor identity.Actor, key string, input CreateInput) (ProblemView, error) {
 	var out ProblemView
-	kind, err := normalizeProblemKind(input.Kind)
-	if err != nil {
-		return out, err
-	}
 	title, rule, err := validateProblemFields(input.Title, input.RuleText)
 	if err != nil || !id.Valid(input.GraphID) {
 		if err != nil {
@@ -126,7 +122,6 @@ func (s *Service) Create(ctx context.Context, actor identity.Actor, key string, 
 				ID:       problemID,
 				GraphID:  input.GraphID,
 				ActorID:  actor.UserID,
-				Kind:     kind,
 				Title:    title,
 				RuleText: rule,
 				Now:      now,
@@ -140,15 +135,11 @@ func (s *Service) Create(ctx context.Context, actor identity.Actor, key string, 
 	return out, err
 }
 
-// Update 允许问题发起人按版本更新问题内容、类型与规则。
+// Update 允许问题发起人按版本更新问题标题与规则。
 func (s *Service) Update(ctx context.Context, actor identity.Actor, input UpdateInput) (ProblemView, error) {
 	var out ProblemView
 	if !id.Valid(input.ProblemID) || input.ExpectedVersion == 0 {
 		return out, fault.New(fault.Invalid, "问题标识或版本号不合法")
-	}
-	kind, err := normalizeProblemKind(input.Kind)
-	if err != nil {
-		return out, err
 	}
 	title, rule, err := validateProblemFields(input.Title, input.RuleText)
 	if err != nil {
@@ -159,7 +150,6 @@ func (s *Service) Update(ctx context.Context, actor identity.Actor, input Update
 			ProblemID:       input.ProblemID,
 			ActorID:         actor.UserID,
 			ExpectedVersion: input.ExpectedVersion,
-			Kind:            kind,
 			Title:           title,
 			RuleText:        rule,
 			Now:             time.Now().UTC(),
@@ -171,17 +161,6 @@ func (s *Service) Update(ctx context.Context, actor identity.Actor, input Update
 		return err
 	})
 	return out, err
-}
-
-func normalizeProblemKind(raw string) (string, error) {
-	kind := strings.TrimSpace(raw)
-	if kind == "" {
-		return KindDefine, nil
-	}
-	if kind != KindDefine && kind != KindDiscuss {
-		return "", fault.New(fault.Invalid, "问题类型只能是 define 或 discuss")
-	}
-	return kind, nil
 }
 
 // SubmitAnswer 提交本图内含表达节点参与问题校验、AI 规则/擂台对比评审并记录推理链。
@@ -236,26 +215,20 @@ func (s *Service) SubmitAnswer(ctx context.Context, actor identity.Actor, key st
 		return out, err
 	}
 
-	comparedBestID := ""
-	if candidate.Problem.BestAnswerUUID != "" {
-		comparedBestID = candidate.Problem.BestAnswerUUID
-	}
-
 	err = s.store.Within(ctx, actor, func(tx Transaction) error {
 		var err error
 		out, err = submission.Run(tx, submitAnswerCommand, key, input, func() (AnswerView, error) {
 			return tx.CommitAnswer(SaveAnswerRecord{
-				AnswerID:               id.New(),
-				ProblemID:              candidate.Problem.UUID,
-				GraphID:                candidate.Problem.GraphUUID,
-				NodeID:                 candidate.Candidate.NodeID,
-				ActorID:                actor.UserID,
-				ExpressionSnapshot:     candidate.Candidate.ExpressionMarkdown,
-				ComparedBestAnswerUUID: comparedBestID,
-				ProblemVersion:         candidate.Problem.Version,
-				PreviousAnswerCount:    candidate.Problem.AnswerCount,
-				Decision:               decision,
-				Now:                    time.Now().UTC(),
+				AnswerID:            id.New(),
+				ProblemID:           candidate.Problem.UUID,
+				GraphID:             candidate.Problem.GraphUUID,
+				NodeID:              candidate.Candidate.NodeID,
+				ActorID:             actor.UserID,
+				ExpressionSnapshot:  candidate.Candidate.ExpressionMarkdown,
+				ProblemVersion:      candidate.Problem.Version,
+				PreviousAnswerCount: candidate.Problem.AnswerCount,
+				Decision:            decision,
+				Now:                 time.Now().UTC(),
 			})
 		})
 		return err
@@ -270,7 +243,7 @@ func validateProblemFields(rawTitle, rawRule string) (string, string, error) {
 		return "", "", fault.New(fault.Invalid, fmt.Sprintf("问题标题不能为空且不能超过 %d 字", constants.ProblemTitleLimit))
 	}
 	if rule == "" || utf8.RuneCountInString(rule) > constants.ProblemRuleLimit {
-		return "", "", fault.New(fault.Invalid, fmt.Sprintf("回应规则与评优标准不能为空且不能超过 %d 字", constants.ProblemRuleLimit))
+		return "", "", fault.New(fault.Invalid, fmt.Sprintf("回应规则不能为空且不能超过 %d 字", constants.ProblemRuleLimit))
 	}
 	return title, rule, nil
 }

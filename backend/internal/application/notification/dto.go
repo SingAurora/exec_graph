@@ -8,10 +8,14 @@ import (
 )
 
 const (
-	// ProblemAnswerAccepted 是已关注话题新增有效回答的通知类型。
+	// ExpressionPublished 是关注的用户或引文图发布新观点的通知类型。
+	ExpressionPublished = "expression_published"
+	// ProblemAnswerAccepted 是已关注问题新增有效回答的通知类型。
 	ProblemAnswerAccepted = "problem_answer_accepted"
-	// ProblemRuleUpdated 是已关注话题修改规则的通知类型。
+	// ProblemRuleUpdated 是已关注问题修改规则的通知类型。
 	ProblemRuleUpdated = "problem_rule_updated"
+	// CitationCreated 是他人引用我的观点或关注的用户发出引用的通知类型。
+	CitationCreated = "citation_created"
 )
 
 // ReadProblemInput 指定已看到的最后一条话题更新。

@@ -66,7 +66,7 @@ func (r *Repository) ListProblems(ctx context.Context, graphID, keyword, sort st
 	if err := query.Offset((page - 1) * size).Limit(size).Find(&rows).Error; err != nil {
 		return app.ProblemPage{}, err
 	}
-	views, err := hydrateProblems(db, rows, false)
+	views, err := hydrateProblems(db, rows)
 	if err != nil {
 		return app.ProblemPage{}, err
 	}
@@ -113,7 +113,7 @@ func (r *Repository) ListByAuthor(ctx context.Context, authorID, keyword, sort s
 	if err := query.Offset((page - 1) * size).Limit(size).Find(&rows).Error; err != nil {
 		return app.ProblemPage{}, err
 	}
-	views, err := hydrateProblems(db, rows, false)
+	views, err := hydrateProblems(db, rows)
 	if err != nil {
 		return app.ProblemPage{}, err
 	}
@@ -174,7 +174,7 @@ func (r *Repository) ListFeed(ctx context.Context, keyword, sort string, page, s
 	if err := query.Offset((page - 1) * size).Limit(size).Find(&rows).Error; err != nil {
 		return app.ProblemPage{}, err
 	}
-	views, err := hydrateProblems(db, rows, false)
+	views, err := hydrateProblems(db, rows)
 	if err != nil {
 		return app.ProblemPage{}, err
 	}
@@ -206,15 +206,11 @@ func (t *problemTransaction) CheckGraphExists(graphID string) error {
 }
 
 func (t *problemTransaction) CreateProblem(record app.CreateRecord) error {
-	kind := record.Kind
-	if kind == "" {
-		kind = app.KindDefine
-	}
 	row := model.GraphProblem{
 		UUID:           record.ID,
 		GraphUUID:      record.GraphID,
 		AuthorUUID:     record.ActorID,
-		Kind:           kind,
+		Kind:           "discuss",
 		Title:          record.Title,
 		RuleText:       record.RuleText,
 		Version:        1,
@@ -243,22 +239,13 @@ func (t *problemTransaction) UpdateProblem(record app.UpdateRecord) error {
 	if row.Version != record.ExpectedVersion {
 		return fault.New(fault.Conflict, "问题内容已变化，请刷新后重试")
 	}
-	kind := record.Kind
-	if kind == "" {
-		kind = app.KindDefine
-	}
-	currentKind := row.Kind
-	if currentKind == "" {
-		currentKind = app.KindDefine
-	}
 	ruleChanged := row.RuleText != record.RuleText
-	if !ruleChanged && row.Title == record.Title && currentKind == kind {
+	if !ruleChanged && row.Title == record.Title {
 		return nil
 	}
 	res := t.DB.Model(&model.GraphProblem{}).
 		Where("uuid = ? AND version = ?", record.ProblemID, record.ExpectedVersion).
 		Updates(map[string]any{
-			"kind":       kind,
 			"title":      record.Title,
 			"rule_text":  record.RuleText,
 			"version":    record.ExpectedVersion + 1,
@@ -289,7 +276,7 @@ func getProblemView(db *gorm.DB, problemID string) (app.ProblemView, error) {
 	if err != nil {
 		return app.ProblemView{}, err
 	}
-	views, err := hydrateProblems(db, []model.GraphProblem{row}, true)
+	views, err := hydrateProblems(db, []model.GraphProblem{row})
 	if err != nil {
 		return app.ProblemView{}, err
 	}

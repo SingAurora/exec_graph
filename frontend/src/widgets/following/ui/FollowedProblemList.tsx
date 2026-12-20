@@ -3,7 +3,6 @@ import { useInfiniteQuery } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
 import { followingTabKeys, readFollowingProblems } from '../../../entities/following/api/following'
 import { GraphContextLink } from '../../../entities/graph/ui/GraphContextLink'
-import { ProblemKindBadge } from '../../../entities/problem/ui/ProblemKindBadge'
 import { FollowButton } from '../../../features/follow/ui/FollowButton'
 import { getMarkdownSummary } from '../../../shared/lib/markdownSummary'
 import { firstLevelPageCache } from '../../../shared/lib/query-cache'
@@ -72,7 +71,6 @@ export function FollowedProblemList({ scope, active, followingProblemUuids = [],
                     <Target size={15} className="shrink-0 text-muted" />
                     <span className="min-w-0 truncate">{problem.title}</span>
                   </button>
-                  <ProblemKindBadge kind={problem.kind} />
                 </div>
                 <p className="truncate text-sm leading-6 text-copy">{rule || '暂无规则'}</p>
                 <div className="pt-0.5">

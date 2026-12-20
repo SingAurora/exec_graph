@@ -58,7 +58,6 @@ func (s *Service) ResolveDraft(ctx context.Context, userUUID string, input Draft
 		if prob, err := s.repo.FindProblemByUUID(ctx, input.GraphUUID, probID); err == nil {
 			out.Problem = &ProblemTagSummary{
 				UUID:     prob.UUID,
-				Kind:     prob.Kind,
 				Title:    prob.Title,
 				RuleText: prob.RuleText,
 			}

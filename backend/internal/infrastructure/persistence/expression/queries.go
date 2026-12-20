@@ -135,21 +135,25 @@ func (r *Repository) ListHighlights(ctx context.Context, userUUID string) ([]app
 	return r.hydrateExpressions(ctx, rows)
 }
 
-// ListFollowingExpressions 分页查询当前用户已关注问题下通过评审的表达。
+// ListFollowingExpressions 分页查询当前用户关注的用户、关注的引文图以及关注的问题下的最新观点（排除本人发布）。
 func (r *Repository) ListFollowingExpressions(ctx context.Context, userUUID string, offset, limit int) ([]app.StoredExpression, int64, error) {
 	base := r.db.WithContext(ctx).Table("expressions AS e").
 		Joins("INNER JOIN graphs AS g ON g.uuid = e.graph_uuid AND g.deleted_at IS NULL").
-		Where("e.deleted_at IS NULL").
-		Where(`EXISTS (
-			SELECT 1 FROM problem_answers AS pa
-			INNER JOIN graph_problems AS p ON p.uuid = pa.problem_uuid
-			INNER JOIN problem_follows AS pf ON pf.problem_uuid = p.uuid AND pf.user_uuid = ?
-			WHERE pa.node_uuid = e.uuid AND pa.review_status = 'accepted'
-		)`, userUUID)
+		Where("e.deleted_at IS NULL AND e.author_uuid <> ?", userUUID).
+		Where(`(
+			e.author_uuid IN (SELECT followed_user_uuid FROM user_follows WHERE follower_uuid = ?)
+			OR e.graph_uuid IN (SELECT graph_uuid FROM graph_follows WHERE user_uuid = ?)
+			OR EXISTS (
+				SELECT 1 FROM problem_answers AS pa
+				INNER JOIN graph_problems AS p ON p.uuid = pa.problem_uuid
+				INNER JOIN problem_follows AS pf ON pf.problem_uuid = p.uuid AND pf.user_uuid = ?
+				WHERE pa.node_uuid = e.uuid AND pa.review_status = 'accepted'
+			)
+		)`, userUUID, userUUID, userUUID)
 	return r.queryExpressionPage(ctx, base, "", "latest", offset, limit)
 }
 
-// ListFollowingCitations 分页查询他人引用当前用户表达或所关注用户发出的引文记录。
+// ListFollowingCitations 分页查询他人引用当前用户观点，或所关注用户发出的非自引引文记录。
 func (r *Repository) ListFollowingCitations(ctx context.Context, userUUID string, offset, limit int) ([]app.CitationView, int64, error) {
 	base := r.db.WithContext(ctx).Table("expression_citations AS ec").
 		Joins("INNER JOIN graphs AS g ON g.uuid = ec.graph_uuid AND g.deleted_at IS NULL").
@@ -157,8 +161,12 @@ func (r *Repository) ListFollowingCitations(ctx context.Context, userUUID string
 		Joins("INNER JOIN expressions AS te ON te.uuid = ec.target_expression_uuid AND te.deleted_at IS NULL").
 		Where(`(
 			(se.author_uuid = ? AND te.author_uuid <> ?)
-			OR te.author_uuid IN (SELECT followed_user_uuid FROM user_follows WHERE follower_uuid = ?)
-		)`, userUUID, userUUID, userUUID)
+			OR (
+				te.author_uuid IN (SELECT followed_user_uuid FROM user_follows WHERE follower_uuid = ?)
+				AND te.author_uuid <> ?
+				AND se.author_uuid <> te.author_uuid
+			)
+		)`, userUUID, userUUID, userUUID, userUUID)
 	var total int64
 	if err := base.Count(&total).Error; err != nil {
 		return nil, 0, err

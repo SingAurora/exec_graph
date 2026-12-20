@@ -9,7 +9,6 @@ import type {
   EvidenceActionView,
   ExpressionCitationStance,
 } from '../../../entities/expression/model/types'
-import { ProblemKindBadge } from '../../../entities/problem/ui/ProblemKindBadge'
 import { formatFullPublicationTime, formatPublicationTime } from '../../../shared/lib/date'
 import { getMarkdownSummary } from '../../../shared/lib/markdownSummary'
 import { MarkdownContent } from '../../../shared/ui/MarkdownContent'
@@ -106,7 +105,6 @@ export function ExpressionComposerRelationsTab({
               <div className="flex min-w-0 items-start gap-3 px-4 py-3.5">
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <ProblemKindBadge kind={selectedProblem.kind} />
                     <p className="min-w-0 flex-1 text-sm font-medium leading-6 wrap-break-word text-ink">
                       {selectedProblem.title}
                     </p>

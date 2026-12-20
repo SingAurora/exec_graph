@@ -19,6 +19,12 @@ import { firstLevelPageCache } from '../../../shared/lib/query-cache'
 import { observeListEnd } from '../../../shared/lib/useInfiniteList'
 import type { ProblemGraphHighlight } from '../../action-graph/lib/problemHighlight'
 import { adaptCitationNetworkForGraph } from '../lib/citation-network-adapter'
+import {
+  popGraphDetailHistory,
+  pushGraphDetailHistory,
+  type GraphDetailHistoryEntry,
+  type GraphDetailTarget,
+} from '../lib/detail-history'
 import { createGraphTabSearchState } from '../lib/tab-search'
 
 export type GraphTab = 'expressions' | 'problems' | 'settings'
@@ -57,6 +63,7 @@ export function useGraphDetailState({ graph, active, isAuthenticated, externalFo
       ? { submitNodeUuid: externalFocus.submitNodeUuid, throughUpdateUuid: externalFocus.throughUpdateUuid }
       : null,
   )
+  const [detailHistory, setDetailHistory] = useState<GraphDetailHistoryEntry[]>([])
   const [graphExpanded, setGraphExpanded] = useState(false)
   const [focusRequest, setFocusRequest] = useState(0)
   const [tabSearch, setTabSearch] = useState(createGraphTabSearchState)
@@ -168,19 +175,12 @@ export function useGraphDetailState({ graph, active, isAuthenticated, externalFo
     return {
       problemUuid: problem.uuid,
       title: problem.title,
-      kind: problem.kind,
-      focusNodeUuid: problem.bestAnswer?.nodeUuid ?? problem.bestNodeUuid ?? undefined,
+      focusNodeUuid: answerNodeUuids[0],
       answerNodeUuids,
     }
   }, [readingProblemOnly, readingProblemUuid, activeProblemQuery.data, activeProblemAnswersQuery.data?.items])
 
   const expressionTotal = expressionsQuery.data?.pages[0]?.total ?? graph.expressionCount ?? expressionItems.length
-  const networkExpressionCount = networkGraph.totalExpressionCount || expressionTotal
-  const readingExprIsolatedInGraph = Boolean(
-    readingExprUuid
-    && networkGraph.actions.length > 0
-    && !networkGraph.actions.some((node) => node.uuid === readingExprUuid),
-  )
   const participantUuids = useMemo(() => {
     const ids = new Set<string>(graph.participantUuids ?? [])
     for (const item of expressionItems) ids.add(item.authorUuid)
@@ -206,6 +206,7 @@ export function useGraphDetailState({ graph, active, isAuthenticated, externalFo
   useLayoutEffect(() => {
     if (!active || !externalFocus || externalFocus.requestId === handledExternalFocus.current) return
     handledExternalFocus.current = externalFocus.requestId
+    setDetailHistory([])
     if ('nodeUuid' in externalFocus) {
       setReadingProblemUuid(null)
       setProblemMeta(null)
@@ -242,10 +243,19 @@ export function useGraphDetailState({ graph, active, isAuthenticated, externalFo
     if (!readingExprUuid && !readingProblemUuid) setCurrentRouteTitle(graph.title)
   }, [active, graph.uuid, graph.title, readingExprUuid, readingProblemUuid])
 
+  const currentDetailTarget = (): GraphDetailTarget | null => {
+    if (readingExprUuid) return { kind: 'expression', uuid: readingExprUuid }
+    if (readingProblemUuid) return { kind: 'problem', uuid: readingProblemUuid }
+    return null
+  }
+
   const openExpressionDetail = (expressionUuid: string) => {
-    if (rightScrollRef.current && !readingExprUuid && !readingProblemUuid) {
-      tabScroll.current[activeTab] = rightScrollRef.current.scrollTop
+    const current = currentDetailTarget()
+    const scrollTop = rightScrollRef.current?.scrollTop ?? 0
+    if (!current && rightScrollRef.current) {
+      tabScroll.current[activeTab] = scrollTop
     }
+    setDetailHistory((stack) => pushGraphDetailHistory(stack, current, { kind: 'expression', uuid: expressionUuid }, scrollTop))
     setReadingProblemUuid(null)
     setHoveredProblemNodeUuid(null)
     setProblemMeta(null)
@@ -258,9 +268,12 @@ export function useGraphDetailState({ graph, active, isAuthenticated, externalFo
   }
 
   const openProblemDetail = (problemUuid: string) => {
-    if (rightScrollRef.current && !readingExprUuid && !readingProblemUuid) {
-      tabScroll.current[activeTab] = rightScrollRef.current.scrollTop
+    const current = currentDetailTarget()
+    const scrollTop = rightScrollRef.current?.scrollTop ?? 0
+    if (!current && rightScrollRef.current) {
+      tabScroll.current[activeTab] = scrollTop
     }
+    setDetailHistory((stack) => pushGraphDetailHistory(stack, current, { kind: 'problem', uuid: problemUuid }, scrollTop))
     setActiveTab('problems')
     setReadingExprUuid(null)
     setReadingProblemUuid(problemUuid)
@@ -270,6 +283,30 @@ export function useGraphDetailState({ graph, active, isAuthenticated, externalFo
     setFocusRequest((value) => value + 1)
     requestAnimationFrame(() => {
       if (rightScrollRef.current) rightScrollRef.current.scrollTop = 0
+    })
+  }
+
+  const goBackInDetail = () => {
+    const { entry, rest } = popGraphDetailHistory(detailHistory)
+    if (!entry) {
+      closeDetailToList()
+      return
+    }
+    setDetailHistory(rest)
+    setHoveredProblemNodeUuid(null)
+    setProblemMeta(null)
+    setGraphExpanded(false)
+    if (entry.kind === 'problem') {
+      setActiveTab('problems')
+      setReadingExprUuid(null)
+      setReadingProblemUuid(entry.uuid)
+    } else {
+      setReadingProblemUuid(null)
+      setReadingExprUuid(entry.uuid)
+    }
+    setFocusRequest((value) => value + 1)
+    requestAnimationFrame(() => {
+      if (rightScrollRef.current) rightScrollRef.current.scrollTop = entry.scrollTop
     })
   }
 
@@ -306,6 +343,7 @@ export function useGraphDetailState({ graph, active, isAuthenticated, externalFo
   }
 
   const closeDetailToList = () => {
+    setDetailHistory([])
     setReadingExprUuid(null)
     setReadingProblemUuid(null)
     setHoveredProblemNodeUuid(null)
@@ -320,6 +358,8 @@ export function useGraphDetailState({ graph, active, isAuthenticated, externalFo
     readingExprUuid,
     readingProblemUuid,
     readingProblemOnly,
+    detailHistory,
+    goBackInDetail,
     problemMeta,
     setProblemMeta,
     graphExpanded,
@@ -347,8 +387,6 @@ export function useGraphDetailState({ graph, active, isAuthenticated, externalFo
     networkQuery,
     expressionItems,
     expressionTotal,
-    networkExpressionCount,
-    readingExprIsolatedInGraph,
     hasMoreExpressions: Boolean(hasMoreExpressions),
     networkGraph,
     highlightedPath,

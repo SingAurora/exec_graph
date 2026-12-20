@@ -1,9 +1,6 @@
-import type { ProblemKind } from '../../../entities/problem/model/types'
-
 export type ProblemGraphHighlight = {
   problemUuid: string
   title: string
-  kind?: ProblemKind
   focusNodeUuid?: string
   answerNodeUuids: string[]
 }
@@ -26,7 +23,7 @@ export type ProblemHighlightResult = {
 
 /**
  * 计算问题详情聚焦态下的三层高亮集合：
- * 1. focusId（主焦点：定义型=当前最佳 / 交流型=最新回答）
+ * 1. focusId（主焦点：最新回答节点）
  * 2. answerIds + internalEdgeIds（本题全部有效回答及回答间演进引用边）
  * 3. upstreamContextIds + contextEdgeIds（回答直接引用的上游参考节点与连边），其余节点/边柔和降噪。
  */

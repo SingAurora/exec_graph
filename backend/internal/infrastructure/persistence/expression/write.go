@@ -9,6 +9,7 @@ import (
 
 	app "github.com/singaurora/exec-graph/backend/internal/application/expression"
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/model"
+	notificationpersist "github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/notification"
 	"github.com/singaurora/exec-graph/backend/internal/shared/fault"
 	"github.com/singaurora/exec-graph/backend/internal/shared/id"
 	"github.com/singaurora/exec-graph/backend/internal/shared/timezone"
@@ -125,10 +126,17 @@ func (r *Repository) ConfirmCreate(ctx context.Context, gen app.StoredGeneration
 		if err := replaceEvidenceActions(tx, exprUUID, gen.ActionUUIDs, now); err != nil {
 			return err
 		}
-		if err := replaceCitations(tx, gen.GraphUUID, exprUUID, gen.Citations, now); err != nil {
+		insertedCites, err := replaceCitations(tx, gen.GraphUUID, exprUUID, gen.Citations, now)
+		if err != nil {
 			return err
 		}
 		if err := syncProblemAnswer(tx, gen, exprUUID, authorUUID, now); err != nil {
+			return err
+		}
+		if err := notificationpersist.WriteExpressionPublished(tx, expr); err != nil {
+			return err
+		}
+		if err := notificationpersist.WriteExpressionCitations(tx, expr, insertedCites); err != nil {
 			return err
 		}
 		return markConfirmed(tx, gen.UUID, gen.ConversationUUID, exprUUID, gen.InputThroughSequence+1, now)
@@ -172,10 +180,16 @@ func (r *Repository) ConfirmUpdate(ctx context.Context, expressionUUID, authorUU
 		if err := replaceEvidenceActions(tx, expressionUUID, gen.ActionUUIDs, now); err != nil {
 			return err
 		}
-		if err := replaceCitations(tx, row.GraphUUID, expressionUUID, gen.Citations, now); err != nil {
+		insertedCites, err := replaceCitations(tx, row.GraphUUID, expressionUUID, gen.Citations, now)
+		if err != nil {
 			return err
 		}
 		if err := syncProblemAnswer(tx, gen, expressionUUID, authorUUID, now); err != nil {
+			return err
+		}
+		row.Title = gen.GeneratedTitle
+		row.Markdown = gen.GeneratedMarkdown
+		if err := notificationpersist.WriteExpressionCitations(tx, row, insertedCites); err != nil {
 			return err
 		}
 		return markConfirmed(tx, gen.UUID, gen.ConversationUUID, expressionUUID, gen.InputThroughSequence+1, now)
@@ -231,12 +245,12 @@ func replaceEvidenceActions(tx *gorm.DB, exprUUID string, actionIDs []string, no
 	return tx.Create(&rows).Error
 }
 
-func replaceCitations(tx *gorm.DB, graphUUID, targetExprUUID string, cites []app.CitationInput, now time.Time) error {
+func replaceCitations(tx *gorm.DB, graphUUID, targetExprUUID string, cites []app.CitationInput, now time.Time) ([]model.ExpressionCitation, error) {
 	if err := tx.Where("target_expression_uuid = ?", targetExprUUID).Delete(&model.ExpressionCitation{}).Error; err != nil {
-		return err
+		return nil, err
 	}
 	if len(cites) == 0 {
-		return nil
+		return nil, nil
 	}
 	rows := make([]model.ExpressionCitation, 0, len(cites))
 	for _, c := range cites {
@@ -250,7 +264,10 @@ func replaceCitations(tx *gorm.DB, graphUUID, targetExprUUID string, cites []app
 			CreatedAt:            now,
 		})
 	}
-	return tx.Create(&rows).Error
+	if err := tx.Create(&rows).Error; err != nil {
+		return nil, err
+	}
+	return rows, nil
 }
 
 func syncProblemAnswer(tx *gorm.DB, gen app.StoredGeneration, exprUUID, authorUUID string, now time.Time) error {
@@ -291,11 +308,6 @@ func syncProblemAnswer(tx *gorm.DB, gen app.StoredGeneration, exprUUID, authorUU
 	}
 
 	ansUUID := id.New()
-	promoteBest := prob.Kind == "discuss" || prob.BestAnswerUUID == nil || *prob.BestAnswerUUID == "" || gen.PromoteAsBest
-	var bestGen uint32
-	if promoteBest {
-		bestGen = prob.BestGeneration + 1
-	}
 	ans := model.ProblemAnswer{
 		UUID:                    ansUUID,
 		ProblemUUID:             problemUUID,
@@ -307,8 +319,6 @@ func syncProblemAnswer(tx *gorm.DB, gen app.StoredGeneration, exprUUID, authorUU
 		ReviewSummary:           summary,
 		ReviewReasoningMarkdown: summary,
 		ReviewModel:             reviewModel,
-		ComparedBestAnswerUUID:  prob.BestAnswerUUID,
-		BestGeneration:          bestGen,
 		CreatedAt:               now,
 	}
 	if err := tx.Create(&ans).Error; err != nil {
@@ -319,12 +329,10 @@ func syncProblemAnswer(tx *gorm.DB, gen app.StoredGeneration, exprUUID, authorUU
 		"last_activity_at": now,
 		"updated_at":       now,
 	}
-	if promoteBest {
-		updates["best_answer_uuid"] = ansUUID
-		updates["best_node_uuid"] = exprUUID
-		updates["best_generation"] = bestGen
+	if err := tx.Model(&model.GraphProblem{}).Where("id = ?", prob.ID).Updates(updates).Error; err != nil {
+		return err
 	}
-	return tx.Model(&model.GraphProblem{}).Where("id = ?", prob.ID).Updates(updates).Error
+	return notificationpersist.WriteProblemAnswer(tx, prob, ans)
 }
 
 func trimStringRunes(s string, max int) string {

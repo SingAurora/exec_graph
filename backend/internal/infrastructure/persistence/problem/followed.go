@@ -19,17 +19,14 @@ func (r *Repository) ListFollowed(ctx context.Context, user string, page, size i
 		return out, err
 	}
 	unread := db.Table("notifications AS n").
-		Joins("JOIN graph_problems p ON p.uuid = n.problem_uuid").
 		Select(`n.problem_uuid, MAX(n.id) AS latest_id,
 			SUM(CASE WHEN n.type = ? THEN 1 ELSE 0 END) AS unread_answer_count,
-			MAX(CASE WHEN n.type = ? AND n.node_uuid = p.best_node_uuid THEN 1 ELSE 0 END) AS best_updated,
-			MAX(CASE WHEN n.type = ? THEN 1 ELSE 0 END) AS rule_updated`, notify.ProblemAnswerAccepted, notify.ProblemAnswerAccepted, notify.ProblemRuleUpdated).
+			MAX(CASE WHEN n.type = ? THEN 1 ELSE 0 END) AS rule_updated`, notify.ProblemAnswerAccepted, notify.ProblemRuleUpdated).
 		Where("n.recipient_uuid = ? AND n.read_at IS NULL AND n.type IN ?", user, []string{notify.ProblemAnswerAccepted, notify.ProblemRuleUpdated}).
 		Group("n.problem_uuid")
 	var rows []struct {
 		model.GraphProblem
 		UnreadAnswerCount int64
-		BestUpdated       bool
 		RuleUpdated       bool
 		LatestUpdateUUID  string
 	}
@@ -37,7 +34,7 @@ func (r *Repository) ListFollowed(ctx context.Context, user string, page, size i
 		Joins("LEFT JOIN (?) u ON u.problem_uuid = p.uuid", unread).
 		Joins("LEFT JOIN notifications latest ON latest.id = u.latest_id").
 		Select(`p.*, COALESCE(u.unread_answer_count, 0) AS unread_answer_count,
-			COALESCE(u.best_updated, 0) AS best_updated, COALESCE(u.rule_updated, 0) AS rule_updated,
+			COALESCE(u.rule_updated, 0) AS rule_updated,
 			COALESCE(latest.uuid, '') AS latest_update_uuid`).
 		Order("u.latest_id DESC, GREATEST(p.last_activity_at, p.updated_at) DESC, p.id DESC").
 		Offset((page - 1) * size).Limit(size).Scan(&rows).Error
@@ -48,14 +45,14 @@ func (r *Repository) ListFollowed(ctx context.Context, user string, page, size i
 	for _, row := range rows {
 		problems = append(problems, row.GraphProblem)
 	}
-	views, err := hydrateProblems(db, problems, false)
+	views, err := hydrateProblems(db, problems)
 	if err != nil {
 		return out, err
 	}
 	for index, view := range views {
 		row := rows[index]
 		out.Items = append(out.Items, app.FollowedProblemView{
-			ProblemView: view, UnreadAnswerCount: row.UnreadAnswerCount, BestUpdated: row.BestUpdated,
+			ProblemView: view, UnreadAnswerCount: row.UnreadAnswerCount,
 			RuleUpdated: row.RuleUpdated, LatestUpdateUUID: row.LatestUpdateUUID,
 		})
 	}

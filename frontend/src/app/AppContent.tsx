@@ -1,5 +1,8 @@
+import { useQuery } from '@tanstack/react-query'
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react'
 import type { PublishMcpDraftResult } from '../entities/mcp/api/mcp'
+import { readNotifications } from '../entities/notification/api/notifications'
+import { firstLevelPageCache } from '../shared/lib/query-cache'
 import { useGraphContext } from './model/useGraphContext'
 import { useAppCommands } from './model/useAppCommands'
 import { ListSkeleton } from '../shared/ui/ListSkeleton'
@@ -46,6 +49,13 @@ export function AppContent({ profile, sources, profileStats, onLogout }: AppCont
   const imageAsset = useImageAssets()
   const { hash, revision, route, hasBackHistory, backLabel, navigate, goBack } = useAppNavigation(profile.uuid, 'my')
   const query = useMemo(() => new URLSearchParams(hash.split('?')[1]), [hash])
+  const unreadNotificationQuery = useQuery({
+    queryKey: ['notifications', 'unread'] as const,
+    queryFn: ({ signal }) => readNotifications('unread', 1, signal),
+    ...firstLevelPageCache,
+  })
+  const followingUnreadCount = (unreadNotificationQuery.data?.unreadExpressionCount ?? 0)
+    + (unreadNotificationQuery.data?.unreadCitationCount ?? 0)
   const selectedMcpDraftUuid = (route === 'drafts' || route === 'mcp') ? (query.get('draftUuid') || undefined) : undefined
   const followingIds = sources.userUuids
   const followingGraphUuids = sources.graphUuids
@@ -185,6 +195,7 @@ export function AppContent({ profile, sources, profileStats, onLogout }: AppCont
       activeView={viewingOwnProfile ? 'my' : route}
       graphTitle={selectedGraph?.title}
       sidebarExtra={route === 'graph' && selectedGraph ? <GraphDetailsAside graph={selectedGraph} users={users} /> : undefined}
+      followingUnreadCount={followingUnreadCount}
       backAction={
         route === 'graph-search' || route === 'graph' || route === 'action' || route === 'problem'
           ? { label: backLabel, onBack: goBack }

@@ -1,23 +1,17 @@
 import { useState, type RefObject } from 'react'
 import {
-  normalizeProblemKind,
-  PROBLEM_KIND_META,
   PROBLEM_RULE_LIMIT,
   PROBLEM_TITLE_LIMIT,
   validateProblemRuleText,
   validateProblemTitle,
-  type ProblemKind,
   type ProblemView,
 } from '../../../entities/problem/model/types'
 import { Dialog } from '../../../shared/ui/dialog/Dialog'
 
 export type ProblemFormValues = {
-  kind: ProblemKind
   title: string
   ruleText: string
 }
-
-const kindOptions: ProblemKind[] = ['define', 'discuss']
 
 type CreateProblemDialogProps = {
   problem?: ProblemView
@@ -29,7 +23,6 @@ type CreateProblemDialogProps = {
 /** 发起或编辑问题的纯表单主体。 */
 export function CreateProblemForm({ problem, onClose, onSubmit }: Omit<CreateProblemDialogProps, 'returnFocusRef'>) {
   const isEdit = Boolean(problem)
-  const [kind, setKind] = useState<ProblemKind>(() => normalizeProblemKind(problem?.kind))
   const [title, setTitle] = useState(problem?.title ?? '')
   const [ruleText, setRuleText] = useState(problem?.ruleText ?? '')
   const [saving, setSaving] = useState(false)
@@ -47,7 +40,6 @@ export function CreateProblemForm({ problem, onClose, onSubmit }: Omit<CreatePro
     setError('')
     try {
       await onSubmit({
-        kind,
         title: title.trim(),
         ruleText: ruleText.trim(),
       })
@@ -69,35 +61,6 @@ export function CreateProblemForm({ problem, onClose, onSubmit }: Omit<CreatePro
     >
       <fieldset className="contents" disabled={saving}>
         <div className="grid gap-1.5">
-          <span className="text-sm font-medium text-ink">问题类型</span>
-          <div className="grid grid-cols-2 gap-2.5">
-            {kindOptions.map((option) => {
-              const active = kind === option
-              const meta = PROBLEM_KIND_META[option]
-              return (
-                <button
-                  key={option}
-                  type="button"
-                  data-problem-kind-option={option}
-                  data-active={active ? 'true' : undefined}
-                  onClick={() => setKind(option)}
-                  className={`flex cursor-pointer flex-col items-start gap-1 rounded-lg border px-3.5 py-2.5 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal ${
-                    active
-                      ? option === 'discuss'
-                        ? 'border-adopt/60 bg-adopt/10 text-ink'
-                        : 'border-signal/60 bg-signal-soft/60 text-ink'
-                      : 'border-line bg-paper text-copy hover:border-signal/35'
-                  }`}
-                >
-                  <span className="text-xs font-semibold text-ink">{meta.label}</span>
-                  <span className="text-[11px] leading-4 text-muted">{meta.description}</span>
-                </button>
-              )
-            })}
-          </div>
-        </div>
-
-        <div className="grid gap-1.5">
           <div className="flex items-center justify-between text-sm font-medium">
             <label htmlFor="problem-title">问题标题</label>
             <span className={`text-xs tabular-nums ${titleError ? 'text-coral' : 'text-muted'}`}>
@@ -111,7 +74,7 @@ export function CreateProblemForm({ problem, onClose, onSubmit }: Omit<CreatePro
             autoFocus
             value={title}
             onChange={(event) => setTitle(event.target.value)}
-            placeholder={kind === 'discuss' ? '写明你想和大家交流的问题' : '写明你想界定或求解的问题'}
+            placeholder="写明你想提出或探讨的问题"
           />
           {titleError && <span className="text-xs text-coral">{titleError}</span>}
         </div>
@@ -130,11 +93,7 @@ export function CreateProblemForm({ problem, onClose, onSubmit }: Omit<CreatePro
             required
             value={ruleText}
             onChange={(event) => setRuleText(event.target.value)}
-            placeholder={
-              kind === 'discuss'
-                ? '写明参与交流需要具备哪些真实行动或经验前提，阻止空口灌水…'
-                : '写明回答必须基于哪些真实行动，以及按什么标准判断哪条答案更优…'
-            }
+            placeholder="写明回答需要满足哪些真实行动、事实依据或引用要求…"
           />
           {ruleError && <span className="text-xs text-coral">{ruleError}</span>}
         </div>
@@ -158,7 +117,7 @@ export function CreateProblemDialog({ problem, returnFocusRef, onClose, onSubmit
     <Dialog
       open
       title={isEdit ? '编辑问题' : '发起问题'}
-      description="选择问题类型并写明标题与规则，AI 会按规则核验本引文图内提交的回答。"
+      description="写明问题标题与回应规则，回答观点提交前会对照规则完成核验。"
       className="max-h-[min(86dvh,720px)] w-[min(calc(100%-32px),600px)] overflow-y-auto rounded-lg p-[26px]"
       returnFocusRef={returnFocusRef}
       onOpenChange={(open) => {

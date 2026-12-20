@@ -110,7 +110,6 @@ func (r *Repository) LoadGraphOverviewForTool(ctx context.Context, graphUUID str
 	for _, p := range probRows {
 		problems = append(problems, app.GraphOverviewProblem{
 			UUID:        p.UUID,
-			Kind:        p.Kind,
 			Title:       p.Title,
 			RuleExcerpt: excerptText(p.RuleText, 120),
 			AnswerCount: p.AnswerCount,

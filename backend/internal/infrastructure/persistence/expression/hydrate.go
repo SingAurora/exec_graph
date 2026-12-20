@@ -64,7 +64,6 @@ func (r *Repository) hydrateExpressions(ctx context.Context, rows []model.Expres
 	type probRow struct {
 		NodeUUID                string `gorm:"column:node_uuid"`
 		ProblemUUID             string `gorm:"column:problem_uuid"`
-		ProblemKind             string `gorm:"column:problem_kind"`
 		ProblemTitle            string `gorm:"column:problem_title"`
 		ProblemRuleText         string `gorm:"column:problem_rule_text"`
 		ReviewSummary           string `gorm:"column:review_summary"`
@@ -74,7 +73,7 @@ func (r *Repository) hydrateExpressions(ctx context.Context, rows []model.Expres
 	var probRows []probRow
 	if err := r.db.WithContext(ctx).
 		Table("problem_answers AS pa").
-		Select("pa.node_uuid, p.uuid AS problem_uuid, p.kind AS problem_kind, p.title AS problem_title, p.rule_text AS problem_rule_text, pa.review_summary, pa.review_reasoning_markdown, pa.review_model").
+		Select("pa.node_uuid, p.uuid AS problem_uuid, p.title AS problem_title, p.rule_text AS problem_rule_text, pa.review_summary, pa.review_reasoning_markdown, pa.review_model").
 		Joins("INNER JOIN graph_problems AS p ON p.uuid = pa.problem_uuid").
 		Where("pa.node_uuid IN ? AND pa.review_status = 'accepted'", exprIDs).
 		Order("pa.id DESC").
@@ -86,7 +85,6 @@ func (r *Repository) hydrateExpressions(ctx context.Context, rows []model.Expres
 		if _, exists := probMap[p.NodeUUID]; !exists {
 			probMap[p.NodeUUID] = &app.ProblemTagSummary{
 				UUID:                    p.ProblemUUID,
-				Kind:                    p.ProblemKind,
 				Title:                   p.ProblemTitle,
 				RuleText:                p.ProblemRuleText,
 				ReviewSummary:           p.ReviewSummary,

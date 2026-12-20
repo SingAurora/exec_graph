@@ -7,7 +7,7 @@ import {
   readExpressionDetail,
 } from '../../../entities/expression/api/expressions'
 import type { ExpressionDetailView } from '../../../entities/expression/model/types'
-import { ExpressionProblemBanner, ExpressionRuleReviewSection } from '../../../entities/expression/ui/ExpressionMetaBlocks'
+import { ExpressionProblemSection } from '../../../entities/expression/ui/ExpressionMetaBlocks'
 import { GraphContextLink } from '../../../entities/graph/ui/GraphContextLink'
 import { ProfilePreview } from '../../../entities/profile/ui/ProfilePreview'
 import { formatFullPublicationTime, formatPublicationTime } from '../../../shared/lib/date'
@@ -35,7 +35,7 @@ type Props = {
   onNavigateAway?: () => void
 }
 
-/** 观点详情主体：顶部固定标题、回应问题语境条与作者元信息，下方依次呈现正文、规则核验与关联（行动依据与引用）。 */
+/** 观点详情主体：顶部展示标题与作者元信息，下方依次呈现正文、回应问题与规则核验、行动依据与引用。 */
 export function ExpressionDetailBody({
   expressionUuid,
   currentUserUuid,
@@ -121,16 +121,6 @@ export function ExpressionDetailBody({
           </h1>
         )}
 
-        {data.problem && (
-          <ExpressionProblemBanner
-            graphUuid={data.graphUuid}
-            problemUuid={data.problem.uuid}
-            title={data.problem.title}
-            onOpenProblem={onOpenProblem}
-            onNavigateAway={onNavigateAway}
-          />
-        )}
-
         <div className="flex flex-wrap items-center justify-between gap-3 text-xs leading-5 text-muted">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             <ProfilePreview
@@ -209,12 +199,19 @@ export function ExpressionDetailBody({
           <MarkdownContent markdown={data.markdown} />
         </section>
 
-        {data.problem && problemReviewSummary && (
-          <ExpressionRuleReviewSection summary={problemReviewSummary} />
+        {data.problem && (
+          <ExpressionProblemSection
+            graphUuid={data.graphUuid}
+            problemUuid={data.problem.uuid}
+            title={data.problem.title}
+            reviewSummary={problemReviewSummary}
+            onOpenProblem={onOpenProblem}
+            onNavigateAway={onNavigateAway}
+          />
         )}
 
         {traceCount > 0 && (
-          <div className="border-t border-line/70 pt-6">
+          <div className={data.problem ? '' : 'border-t border-line/70 pt-6'}>
             <ExpressionTracePanel
               detail={data}
               onOpenExpression={onOpenExpression}

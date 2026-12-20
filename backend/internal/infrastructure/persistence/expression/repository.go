@@ -56,7 +56,6 @@ func (r *Repository) FindProblemByUUID(ctx context.Context, graphUUID, problemUU
 	return app.ProblemPremise{
 		UUID:      row.UUID,
 		GraphUUID: row.GraphUUID,
-		Kind:      row.Kind,
 		Title:     row.Title,
 		RuleText:  row.RuleText,
 	}, nil

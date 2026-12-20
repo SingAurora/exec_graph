@@ -24,6 +24,7 @@ type Props = {
   showTypeBadge?: boolean
   dividers?: boolean
   unreadTargetUuids?: Set<string>
+  highlightCitedUserUuid?: string
   onExplore: (reference: ActionReference) => void
   onOpenSource?: (reference: ActionReference) => void
   renderContext?: (reference: ActionReference) => ReactNode
@@ -38,7 +39,7 @@ const stanceBadgeClass = {
 } as const
 
 /** 引用栏目展示行为记录：首行突出“谁以何态度引用了谁的观点”，下方明确标注理由，并成对列出引用方与被引用观点。 */
-export function CitationList({ references, users, active, infinite = true, searchQuery, filtered = false, showEnd, showNodeCodes = false, showTypeBadge = false, dividers = true, unreadTargetUuids, onExplore, onOpenSource, renderContext, renderTrailing }: Props) {
+export function CitationList({ references, users, active, infinite = true, searchQuery, filtered = false, showEnd, showNodeCodes = false, showTypeBadge = false, dividers = true, unreadTargetUuids, highlightCitedUserUuid, onExplore, onOpenSource, renderContext, renderTrailing }: Props) {
   const citations = useMemo(() => references.filter((reference) => reference.isCitation), [references])
   const usersById = useMemo(() => new Map(users.map((user) => [user.uuid, user])), [users])
   const { visibleCount, endRef, hasMore } = useInfiniteList({ itemCount: citations.length, infinite, active })
@@ -70,6 +71,15 @@ export function CitationList({ references, users, active, infinite = true, searc
           const targetTitle = reference.target.expressionTitle?.trim() || ''
           const targetFallback = getMarkdownSummary(reference.target.expressionMarkdown ?? reference.target.markdown)
           const targetText = targetTitle || targetFallback
+          const citedCurrentUser = Boolean(
+            highlightCitedUserUuid
+            && reference.source.authorUuid === highlightCitedUserUuid
+            && reference.target.authorUuid !== highlightCitedUserUuid,
+          )
+          const unreadCitation = Boolean(
+            unreadTargetUuids?.has(`${reference.target.uuid}:${reference.source.uuid}`)
+            || unreadTargetUuids?.has(reference.target.uuid),
+          )
           return (
             <article className={`group relative isolate min-w-0 ${dividers ? 'py-4' : 'px-1 py-3.5'}`} key={reference.uuid} data-reference-id={reference.uuid}>
               <button
@@ -81,7 +91,7 @@ export function CitationList({ references, users, active, infinite = true, searc
               <div className="pointer-events-none relative">
                 <div className="flex items-start gap-2.5">
                   <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-1 text-sm leading-6">
-                    {unreadTargetUuids?.has(reference.target.uuid) && <span className="size-1.5 shrink-0 rounded-full bg-coral" title="未读通知" />}
+                    {unreadCitation && <span className="size-1.5 shrink-0 rounded-full bg-coral" title="未读通知" />}
                     <ProfileLink id={reference.target.authorUuid} profile={targetAuthor} />
                     {reference.stance && <span className={`rounded-full border px-2 py-0.5 text-[11px] font-medium leading-4 ${stanceBadgeClass[reference.stance]}`}>{stanceLabels[reference.stance]}</span>}
                     <span className="shrink-0 text-muted">了</span>
@@ -89,6 +99,14 @@ export function CitationList({ references, users, active, infinite = true, searc
                       <span className="truncate font-medium">{sourceAuthorName}</span>
                     </ProfilePreview>
                     <span className="shrink-0 text-muted">的观点</span>
+                    {citedCurrentUser && (
+                      <span
+                        className="rounded-full border border-signal/30 bg-signal-soft px-2 py-0.5 text-[11px] font-medium leading-4 text-signal"
+                        data-cited-me-badge
+                      >
+                        引用了你
+                      </span>
+                    )}
                   </div>
                   {renderTrailing && <div className="pointer-events-auto relative z-10 ml-auto shrink-0">{renderTrailing(reference)}</div>}
                 </div>

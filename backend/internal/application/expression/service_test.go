@@ -797,7 +797,7 @@ func TestResolveDraftFiltersDeletedAndRestoresLiveState(t *testing.T) {
 	citeDeleted := id.New()
 
 	repo.graphs[graphID] = GraphMeta{UUID: graphID, Title: "番茄面复盘"}
-	repo.problems[probID] = ProblemPremise{UUID: probID, GraphUUID: graphID, Kind: "discuss", Title: "提香技巧", RuleText: "写清用量"}
+	repo.problems[probID] = ProblemPremise{UUID: probID, GraphUUID: graphID, Title: "提香技巧", RuleText: "写清用量"}
 	repo.actions[actKeep] = ActionPremise{UUID: actKeep, AuthorUUID: alice, Title: "周二实测", Markdown: "放了半勺番茄膏", CreatedAt: time.Now()}
 	repo.exprs[citeKeep] = StoredExpression{UUID: citeKeep, GraphUUID: graphID, AuthorUUID: bob, Title: "他人观点", Markdown: "先炒蛋"}
 
@@ -828,7 +828,7 @@ func TestResolveDraftFiltersDeletedAndRestoresLiveState(t *testing.T) {
 	if resolved.Generation == nil || resolved.Generation.UUID != gen.GenerationUUID || resolved.Generation.Title != "实测观点" {
 		t.Fatalf("expected generation restored, got %+v", resolved.Generation)
 	}
-	if resolved.Problem == nil || resolved.Problem.Kind != "discuss" || resolved.Problem.Title != "提香技巧" {
+	if resolved.Problem == nil || resolved.Problem.Title != "提香技巧" {
 		t.Fatalf("expected live problem restored, got %+v", resolved.Problem)
 	}
 	if len(resolved.Actions) != 1 || resolved.Actions[0].UUID != actKeep {

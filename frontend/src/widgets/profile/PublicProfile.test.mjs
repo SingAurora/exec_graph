@@ -35,7 +35,7 @@ describe('PublicProfile', () => {
         graphs: [],
         actions: [],
         active: false,
-        stats: { expressions: 12, actions: 34, citations: 8 },
+        stats: { expressions: 12, actions: 34, citations: 8, adoptCitations: 5, doubtCitations: 2, rejectCitations: 1 },
         onSetUserFollow: () => false,
         onOpenGraph() {},
         onOpenNode() {},
@@ -45,7 +45,7 @@ describe('PublicProfile', () => {
     expect(html).toContain('福建省')
     expect(html).toContain('data-tooltip="12 条观点"')
     expect(html).toContain('data-tooltip="34 条行动"')
-    expect(html).toContain('data-tooltip="8 次被引用"')
+    expect(html).toContain('data-tooltip="8 次被引用（认可 5 · 质疑 2 · 反对 1）"')
     expect(html).not.toContain('</strong> 表达')
     expect(html).not.toContain('</strong> 行动')
     expect(html).not.toContain('</strong> 图')
@@ -54,7 +54,7 @@ describe('PublicProfile', () => {
     const locationIndex = headerHtml.indexOf('福建省')
     const exprIndex = headerHtml.indexOf('12 条观点')
     const actionIndex = headerHtml.indexOf('34 条行动')
-    const citationIndex = headerHtml.indexOf('8 次被引用')
+    const citationIndex = headerHtml.indexOf('8 次被引用（认可 5 · 质疑 2 · 反对 1）')
     const bioIndex = headerHtml.indexOf('认真吃饭')
 
     expect(locationIndex).toBeGreaterThan(-1)
@@ -62,6 +62,40 @@ describe('PublicProfile', () => {
     expect(actionIndex).toBeGreaterThan(exprIndex)
     expect(citationIndex).toBeGreaterThan(actionIndex)
     expect(bioIndex).toBeGreaterThan(citationIndex)
+
+    const partialZeroHtml = renderToStaticMarkup(
+      createElement(PublicProfile, {
+        profile: baseProfile,
+        currentUserUuid: 'user-1',
+        following: false,
+        users: [],
+        graphs: [],
+        actions: [],
+        active: false,
+        stats: { expressions: 2, actions: 3, citations: 5, adoptCitations: 5, doubtCitations: 0, rejectCitations: 0 },
+        onSetUserFollow: () => false,
+        onOpenGraph() {},
+        onOpenNode() {},
+      }),
+    )
+    expect(partialZeroHtml).toContain('data-tooltip="5 次被引用（认可 5 · 质疑 0 · 反对 0）"')
+
+    const zeroCitationsHtml = renderToStaticMarkup(
+      createElement(PublicProfile, {
+        profile: baseProfile,
+        currentUserUuid: 'user-1',
+        following: false,
+        users: [],
+        graphs: [],
+        actions: [],
+        active: false,
+        stats: { expressions: 1, actions: 1, citations: 0, adoptCitations: 0, doubtCitations: 0, rejectCitations: 0 },
+        onSetUserFollow: () => false,
+        onOpenGraph() {},
+        onOpenNode() {},
+      }),
+    )
+    expect(zeroCitationsHtml).toContain('data-tooltip="0 次被引用"')
   })
 
   test('uses two primary tabs (主页 and 内容), places profile header inside 主页 before highlights and boxed timeline', () => {

@@ -68,7 +68,7 @@ export function ActionGraphToolbar({
               <button
                 className="action-graph-icon-button border-0 text-signal"
                 type="button"
-                title={problemHighlight.kind === 'discuss' ? '定位最新回答' : '定位当前最佳回答'}
+                title="定位最新回答"
                 onClick={() => onLocateNode(problemFocusId)}
               >
                 <LocateFixed size={15} />

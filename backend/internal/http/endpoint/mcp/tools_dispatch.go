@@ -122,7 +122,6 @@ func (h *Handler) dispatchTool(ctx context.Context, actor identity.Actor, baseUR
 	case "create_problem":
 		var args struct {
 			GraphUUID string `json:"graphUuid"`
-			Kind      string `json:"kind"`
 			Title     string `json:"title"`
 			RuleText  string `json:"ruleText"`
 		}
@@ -131,7 +130,6 @@ func (h *Handler) dispatchTool(ctx context.Context, actor identity.Actor, baseUR
 		}
 		out, err := h.problems.Create(ctx, actor, id.New(), appproblem.CreateInput{
 			GraphID:  args.GraphUUID,
-			Kind:     args.Kind,
 			Title:    args.Title,
 			RuleText: args.RuleText,
 		})
@@ -141,7 +139,6 @@ func (h *Handler) dispatchTool(ctx context.Context, actor identity.Actor, baseUR
 		var args struct {
 			ProblemUUID     string `json:"problemUuid"`
 			ExpectedVersion uint32 `json:"expectedVersion"`
-			Kind            string `json:"kind"`
 			Title           string `json:"title"`
 			RuleText        string `json:"ruleText"`
 		}
@@ -151,7 +148,6 @@ func (h *Handler) dispatchTool(ctx context.Context, actor identity.Actor, baseUR
 		out, err := h.problems.Update(ctx, actor, appproblem.UpdateInput{
 			ProblemID:       args.ProblemUUID,
 			ExpectedVersion: args.ExpectedVersion,
-			Kind:            args.Kind,
 			Title:           args.Title,
 			RuleText:        args.RuleText,
 		})

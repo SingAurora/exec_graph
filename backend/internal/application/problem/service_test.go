@@ -105,7 +105,6 @@ func (m *memoryProblemStore) ListAnswers(_ context.Context, problemID, viewerID 
 		}
 		if ans.ReviewStatus == ReviewStatusAccepted {
 			copyAns := *ans
-			copyAns.IsCurrentBest = m.problems[problemID].BestAnswerUUID == ans.UUID
 			items = append(items, copyAns)
 		} else if rejected == nil && viewerID != "" && ans.AuthorUUID == viewerID {
 			copyRejected := *ans
@@ -116,15 +115,7 @@ func (m *memoryProblemStore) ListAnswers(_ context.Context, problemID, viewerID 
 }
 
 func (m *memoryProblemStore) hydrateView(p *ProblemView) ProblemView {
-	out := *p
-	if out.BestAnswerUUID != "" {
-		if best, ok := m.answers[out.BestAnswerUUID]; ok {
-			copyBest := *best
-			copyBest.IsCurrentBest = true
-			out.BestAnswer = &copyBest
-		}
-	}
-	return out
+	return *p
 }
 
 type memoryProblemTx struct{ store *memoryProblemStore }
@@ -151,7 +142,6 @@ func (t *memoryProblemTx) CreateProblem(r CreateRecord) error {
 		UUID:           r.ID,
 		GraphUUID:      r.GraphID,
 		AuthorUUID:     r.ActorID,
-		Kind:           r.Kind,
 		Title:          r.Title,
 		RuleText:       r.RuleText,
 		Version:        1,
@@ -172,7 +162,6 @@ func (t *memoryProblemTx) UpdateProblem(r UpdateRecord) error {
 	if p.Version != r.ExpectedVersion {
 		return fault.New(fault.Conflict, "问题内容已变化，请刷新后重试")
 	}
-	p.Kind = r.Kind
 	p.Title = r.Title
 	p.RuleText = r.RuleText
 	p.Version++
@@ -202,11 +191,6 @@ func (t *memoryProblemTx) LoadSubmissionCandidate(actorID, problemID, nodeID str
 			return SubmissionCandidate{}, fault.New(fault.Conflict, "该节点已作为有效回答提交过此问题")
 		}
 	}
-	var bestNode *CandidateNode
-	if prob.BestNodeUUID != "" {
-		bn := t.store.nodes[prob.BestNodeUUID]
-		bestNode = &bn
-	}
 	var latestAnswer *AnswerView
 	for i := len(t.store.order) - 1; i >= 0; i-- {
 		ans := t.store.answers[t.store.order[i]]
@@ -216,7 +200,7 @@ func (t *memoryProblemTx) LoadSubmissionCandidate(actorID, problemID, nodeID str
 		}
 	}
 	return SubmissionCandidate{
-		Problem: prob, BestNode: bestNode, LatestAnswer: latestAnswer,
+		Problem: prob, LatestAnswer: latestAnswer,
 		Candidate: node, Citations: t.store.citations[nodeID],
 	}, nil
 }
@@ -224,14 +208,8 @@ func (t *memoryProblemTx) LoadSubmissionCandidate(actorID, problemID, nodeID str
 func (t *memoryProblemTx) CommitAnswer(r SaveAnswerRecord) (AnswerView, error) {
 	p := t.store.problems[r.ProblemID]
 	status := ReviewStatusRejected
-	bestGen := uint32(0)
-	becomesBest := false
 	if r.Decision.Compliant {
 		status = ReviewStatusAccepted
-		becomesBest = p.AnswerCount == 0 || p.BestAnswerUUID == "" || r.Decision.BetterThanBest
-		if becomesBest {
-			bestGen = p.BestGeneration + 1
-		}
 	}
 	node := t.store.nodes[r.NodeID]
 	cites := t.store.citations[r.NodeID]
@@ -253,9 +231,6 @@ func (t *memoryProblemTx) CommitAnswer(r SaveAnswerRecord) (AnswerView, error) {
 		ReviewSummary:           r.Decision.Summary,
 		ReviewReasoningMarkdown: r.Decision.ReasoningMarkdown,
 		ReviewModel:             r.Decision.Model,
-		ComparedBestAnswerUUID:  r.ComparedBestAnswerUUID,
-		BestGeneration:          bestGen,
-		IsCurrentBest:           becomesBest,
 		CreatedAt:               r.Now,
 	}
 	t.store.answers[r.AnswerID] = ans
@@ -263,11 +238,6 @@ func (t *memoryProblemTx) CommitAnswer(r SaveAnswerRecord) (AnswerView, error) {
 	if status == ReviewStatusAccepted {
 		p.AnswerCount++
 		p.LastActivityAt = r.Now
-		if becomesBest {
-			p.BestAnswerUUID = r.AnswerID
-			p.BestNodeUUID = r.NodeID
-			p.BestGeneration = bestGen
-		}
 	}
 	return *ans, nil
 }
@@ -315,7 +285,7 @@ func TestAIReviewerReadsRuleWithoutImages(t *testing.T) {
 func TestAIReviewerParsesFenceAndEnforcesConsistency(t *testing.T) {
 	client := &fakeAIClient{
 		model: "deepseek-reasoner",
-		reply: "```json\n{\"compliant\": false, \"betterThanBest\": true, \"summary\": \"缺少对照实验\", \"reasoningMarkdown\": \"### 规则核验\\n- 未包含对照组数据\"}\n```",
+		reply: "```json\n{\"compliant\": false, \"summary\": \"缺少对照实验\", \"reasoningMarkdown\": \"### 规则核验\\n- 未包含对照组数据\"}\n```",
 	}
 	reviewer := NewAIReviewer(client)
 	decision, err := reviewer.Review(context.Background(), SubmissionCandidate{
@@ -325,21 +295,20 @@ func TestAIReviewerParsesFenceAndEnforcesConsistency(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected review error: %v", err)
 	}
-	if decision.Compliant || decision.BetterThanBest {
-		t.Fatalf("non-compliant review must force BetterThanBest=false: %+v", decision)
+	if decision.Compliant {
+		t.Fatalf("expected non-compliant review: %+v", decision)
 	}
 	if decision.Model != "deepseek-reasoner" || !strings.Contains(decision.ReasoningMarkdown, "规则核验") {
 		t.Fatalf("unexpected review metadata: %+v", decision)
 	}
 
-	// 首答合规必成第 1 代最佳（即使模型返回 betterThanBest=false）
-	client.reply = `{"compliant": true, "betterThanBest": false, "summary": "满足规则", "reasoningMarkdown": "全部符合"}`
+	client.reply = `{"compliant": true, "summary": "满足规则", "reasoningMarkdown": "全部符合"}`
 	first, err := reviewer.Review(context.Background(), SubmissionCandidate{
 		Problem:   ProblemView{Title: "测试命题", RuleText: "说明清楚即可"},
 		Candidate: CandidateNode{NodeCode: "Abc123", NodeNumber: 1, AuthorName: "甲", ActionMarkdown: "记录", ExpressionMarkdown: "表达"},
 	})
-	if err != nil || !first.Compliant || !first.BetterThanBest {
-		t.Fatalf("first compliant answer must be marked BetterThanBest=true: %+v err=%v", first, err)
+	if err != nil || !first.Compliant {
+		t.Fatalf("expected compliant answer: %+v err=%v", first, err)
 	}
 }
 
@@ -363,9 +332,9 @@ func TestProblemLifecycleUsesMarkdownForCitationReview(t *testing.T) {
 
 	// 1. 发起问题
 	prob, err := svc.Create(ctx, identity.Actor{UserID: aliceID}, "00000000-0000-4000-8000-000000000801", CreateInput{
-		GraphID: graphID, Title: "最佳煮蛋时间探索", RuleText: "后续回答须引用当前最佳，并给出实测时长与切开效果。",
+		GraphID: graphID, Title: "最佳煮蛋时间探索", RuleText: "后续回答须引用已有实践，并给出实测时长与切开效果。",
 	})
-	if err != nil || prob.Version != 1 || prob.BestGeneration != 0 {
+	if err != nil || prob.Version != 1 || prob.AnswerCount != 0 {
 		t.Fatalf("create problem failed: %+v err=%v", prob, err)
 	}
 
@@ -378,13 +347,13 @@ func TestProblemLifecycleUsesMarkdownForCitationReview(t *testing.T) {
 		t.Fatalf("expected forbidden, got %v", err)
 	}
 
-	// 2. 第 1 条合规回答自动成为第 1 代最佳（无需前置引用）
-	aiClient.reply = `{"compliant": true, "betterThanBest": true, "summary": "给出完整实测时长，成为首位基准", "reasoningMarkdown": "1. 有完整操作步骤\n2. 成为第 1 代基准"}`
+	// 2. 第 1 条合规回答通过审核
+	aiClient.reply = `{"compliant": true, "summary": "给出完整实测时长，符合规则", "reasoningMarkdown": "1. 有完整操作步骤\n2. 满足实测要求"}`
 	ans1, err := svc.SubmitAnswer(ctx, identity.Actor{UserID: aliceID}, "00000000-0000-4000-8000-000000000802", SubmitAnswerInput{
 		ProblemID: prob.UUID, NodeID: node1ID,
 	})
-	if err != nil || ans1.BestGeneration != 1 || !ans1.IsCurrentBest || ans1.ReviewStatus != ReviewStatusAccepted {
-		t.Fatalf("first answer should become gen 1 best: %+v err=%v", ans1, err)
+	if err != nil || ans1.ReviewStatus != ReviewStatusAccepted {
+		t.Fatalf("first answer should be accepted: %+v err=%v", ans1, err)
 	}
 
 	// 同一幂等键重放不重复调用 AI
@@ -397,41 +366,41 @@ func TestProblemLifecycleUsesMarkdownForCitationReview(t *testing.T) {
 	}
 
 	// 没有显式引用的后续回答也进入 AI，由模型按 Markdown 规则给出拒绝原因。
-	aiClient.reply = `{"compliant": false, "betterThanBest": false, "summary": "缺少对当前最佳的引用", "reasoningMarkdown": "实际引用为空，不符合规则"}`
+	aiClient.reply = `{"compliant": false, "summary": "缺少对已有实践的引用", "reasoningMarkdown": "实际引用为空，不符合规则"}`
 	ans2, err := svc.SubmitAnswer(ctx, identity.Actor{UserID: bobID}, "00000000-0000-4000-8000-000000000804", SubmitAnswerInput{
 		ProblemID: prob.UUID, NodeID: node2ID,
 	})
-	if err != nil || ans2.ReviewStatus != ReviewStatusRejected || ans2.BestGeneration != 0 {
+	if err != nil || ans2.ReviewStatus != ReviewStatusRejected {
 		t.Fatalf("expected rejected answer, got %+v err=%v", ans2, err)
 	}
 
 	prompt := aiClient.messages[1].Content
-	for _, expected := range []string{"后续回答须引用当前最佳", "未提交显式引用", "上一条有效回答", "N1a001"} {
+	for _, expected := range []string{"后续回答须引用已有实践", "未提交显式引用", "上一条有效回答", "N1a001"} {
 		if !strings.Contains(prompt, expected) {
 			t.Fatalf("评审没有收到必要上下文 %q", expected)
 		}
 	}
 
-	// ListAnswers 对作者展示 MyRejected，演进列表仍只有 1 条 accepted
+	// ListAnswers 对作者展示 MyRejected，列表仍只有 1 条 accepted
 	pageForBob, err := svc.ListAnswers(ctx, prob.UUID, bobID, 1, 20)
 	if err != nil || len(pageForBob.Items) != 1 || pageForBob.MyRejected == nil || pageForBob.MyRejected.NodeUUID != node2ID {
 		t.Fatalf("unexpected answer page for bob: %+v err=%v", pageForBob, err)
 	}
 
-	// 5. 甲用自己的新节点引用自己先前的第 1 代最佳，AI 判定超越 -> 刷新第 2 代最佳
+	// 5. 甲用自己的新节点引用已有实践，通过审核 -> answerCount 增至 2
 	store.citations[node3ID] = []CitationSummary{{SourceNodeUUID: node1ID, SourceNodeCode: "N1a001", Stance: "adopt", Opinion: "在初版基础上缩短并细化温控"}}
-	aiClient.reply = `{"compliant": true, "betterThanBest": true, "summary": "90 秒精准控温明显更稳定", "reasoningMarkdown": "对比第 1 代误差更小，升级为第 2 代最佳"}`
+	aiClient.reply = `{"compliant": true, "summary": "90 秒精准控温明显更稳定", "reasoningMarkdown": "包含引用与实测结果，符合规则"}`
 	ans3, err := svc.SubmitAnswer(ctx, identity.Actor{UserID: aliceID}, "00000000-0000-4000-8000-000000000805", SubmitAnswerInput{
 		ProblemID: prob.UUID, NodeID: node3ID,
 	})
-	if err != nil || ans3.BestGeneration != 2 || !ans3.IsCurrentBest || ans3.ComparedBestAnswerUUID != ans1.UUID {
-		t.Fatalf("expected gen 2 best, got %+v err=%v", ans3, err)
+	if err != nil || ans3.ReviewStatus != ReviewStatusAccepted {
+		t.Fatalf("expected accepted answer 3, got %+v err=%v", ans3, err)
 	}
 
-	// 检查问题最新视图：answerCount=2，bestGeneration=2
+	// 检查问题最新视图：answerCount=2
 	latestProb, err := svc.Get(ctx, prob.UUID)
-	if err != nil || latestProb.AnswerCount != 2 || latestProb.BestGeneration != 2 || latestProb.BestNodeUUID != node3ID {
-		t.Fatalf("unexpected problem view after gen 2: %+v err=%v", latestProb, err)
+	if err != nil || latestProb.AnswerCount != 2 {
+		t.Fatalf("unexpected problem view after 2nd accepted answer: %+v err=%v", latestProb, err)
 	}
 
 	// 同一个 accepted 节点不能重复提交同一问题
@@ -461,66 +430,5 @@ func TestServiceListFeedSortValidation(t *testing.T) {
 		if !errors.As(err, &fe) || fe.Code != fault.Invalid {
 			t.Fatalf("expected fault.Invalid for invalid sort %q, got %v", invalid, err)
 		}
-	}
-}
-
-func TestProblemKindCreateUpdateAndDiscussAutoBest(t *testing.T) {
-	graphID := "00000000-0000-4000-8000-000000000101"
-	aliceID := "00000000-0000-4000-8000-000000000201"
-	bobID := "00000000-0000-4000-8000-000000000202"
-	node1ID := "00000000-0000-4000-8000-000000000311"
-	node2ID := "00000000-0000-4000-8000-000000000312"
-
-	store := newMemoryProblemStore(graphID)
-	store.nodes[node1ID] = CandidateNode{NodeID: node1ID, NodeCode: "N1", NodeNumber: 1, AuthorID: aliceID, AuthorName: "甲", ActionMarkdown: "记录一", ExpressionTitle: "观点一", ExpressionMarkdown: "观点一正文"}
-	store.nodes[node2ID] = CandidateNode{NodeID: node2ID, NodeCode: "N2", NodeNumber: 2, AuthorID: bobID, AuthorName: "乙", ActionMarkdown: "记录二", ExpressionTitle: "观点二", ExpressionMarkdown: "观点二正文"}
-
-	aiClient := &fakeAIClient{model: "test-model"}
-	svc := New(store, NewAIReviewer(aiClient))
-	ctx := context.Background()
-
-	// 非法类型报错
-	if _, err := svc.Create(ctx, identity.Actor{UserID: aliceID}, "00000000-0000-4000-8000-000000000901", CreateInput{
-		GraphID:  graphID,
-		Kind:     "invalid",
-		Title:    "非法类型问题",
-		RuleText: "规则文本",
-	}); err == nil {
-		t.Fatal("expected invalid kind to be rejected")
-	}
-
-	// 空类型默认为定义型，随后可切换为交流型
-	prob, err := svc.Create(ctx, identity.Actor{UserID: aliceID}, "00000000-0000-4000-8000-000000000902", CreateInput{
-		GraphID:  graphID,
-		Title:    "长期实践中的真实体会",
-		RuleText: "须基于真实个人行动分享体会。",
-	})
-	if err != nil || prob.Kind != KindDefine {
-		t.Fatalf("expected default kind=define, got %+v err=%v", prob, err)
-	}
-	prob, err = svc.Update(ctx, identity.Actor{UserID: aliceID}, UpdateInput{
-		ProblemID:       prob.UUID,
-		ExpectedVersion: prob.Version,
-		Kind:            KindDiscuss,
-		Title:           prob.Title,
-		RuleText:        prob.RuleText,
-	})
-	if err != nil || prob.Kind != KindDiscuss {
-		t.Fatalf("expected updated kind=discuss, got %+v err=%v", prob, err)
-	}
-
-	// 交流型问题：即使 AI 返回 betterThanBest=false，只要 compliant=true，最新回答也直接刷新为当前最佳
-	aiClient.reply = `{"compliant": true, "betterThanBest": false, "summary": "符合行动分享规则", "reasoningMarkdown": "包含真实行动记录"}`
-	ans1, err := svc.SubmitAnswer(ctx, identity.Actor{UserID: aliceID}, "00000000-0000-4000-8000-000000000903", SubmitAnswerInput{
-		ProblemID: prob.UUID, NodeID: node1ID,
-	})
-	if err != nil || !ans1.IsCurrentBest || ans1.BestGeneration != 1 {
-		t.Fatalf("expected ans1 to be gen 1 best, got %+v err=%v", ans1, err)
-	}
-	ans2, err := svc.SubmitAnswer(ctx, identity.Actor{UserID: bobID}, "00000000-0000-4000-8000-000000000904", SubmitAnswerInput{
-		ProblemID: prob.UUID, NodeID: node2ID,
-	})
-	if err != nil || !ans2.IsCurrentBest || ans2.BestGeneration != 2 {
-		t.Fatalf("expected discuss mode to promote compliant latest answer to gen 2 best, got %+v err=%v", ans2, err)
 	}
 }

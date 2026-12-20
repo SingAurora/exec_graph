@@ -12,12 +12,10 @@ type Props = {
   error: unknown
   actions: ActionNode[]
   users: UserProfile[]
-  totalExpressionCount: number
   highlightedPath: ActionNode[]
   problemHighlight: ProblemGraphHighlight | null
   selectedId?: string
   hoveredNodeUuid: string | null
-  readingExprIsolated: boolean
   background: GraphBackgroundPreferences
   active: boolean
   focusRequest: number
@@ -28,18 +26,16 @@ type Props = {
   onClearHighlight: () => void
 }
 
-/** 引文图详情左侧节点关系面板：涵盖加载态、报错态、孤立节点空态提示与引文图谱画布。 */
+/** 引文图详情左侧节点关系面板：涵盖加载态、报错态、无观点空态提示与引文图谱画布。 */
 export function GraphNetworkPane({
   loading,
   error,
   actions,
   users,
-  totalExpressionCount,
   highlightedPath,
   problemHighlight,
   selectedId,
   hoveredNodeUuid,
-  readingExprIsolated,
   background,
   active,
   focusRequest,
@@ -70,22 +66,12 @@ export function GraphNetworkPane({
         <div className="grid flex-1 place-items-center p-6 text-center" data-graph-network-empty>
           <EmptyState
             compact
-            title={totalExpressionCount > 0 ? '暂无本图内的节点关系' : '引文网络尚未生长'}
-            description={totalExpressionCount > 0
-              ? `当前已有 ${totalExpressionCount} 条观点展示在右侧列表；当至少两条本图观点建立引用后，节点关系图会自动呈现。`
-              : '发布观点并在本图内建立引用关系后，节点关系图会呈现在这里。'}
+            title="引文网络尚未生长"
+            description="这张引文图还没有观点，发布观点后会呈现在这里。"
           />
         </div>
       ) : (
         <div className="flex min-h-0 flex-1 flex-col">
-          {readingExprIsolated && (
-            <div
-              data-isolated-expression-banner
-              className="shrink-0 border-b border-line/70 bg-soft/60 px-3.5 py-2 text-xs text-muted"
-            >
-              当前观点暂未与本图其他观点建立引用，未在关系图中显示
-            </div>
-          )}
           <div className="flex min-h-0 flex-1 flex-col [&>.action-graph-panel]:border-r-0">
             <ActionGraph
               actions={actions}

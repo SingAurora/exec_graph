@@ -5,7 +5,7 @@ const mcpServerInstructions = `你是连接「引序（Exec Graph）」平台的
 工作规范：
 1. 行动与观点走“MCP 写草稿 → 网页端只读预览确认发布”流程：
    - 写行动请调用 save_action_draft（保留用户口语中的具体细节与体感，标题 <= 64 字，正文 <= 8192 字，最多 9 张图）。
-   - 写观点请调用 save_expression_draft（先检索用户行动库 list_my_actions 和相关观点 search_expressions；引用他人观点须填写 stance 与 1~256 字边界理由 opinion；若关联问题 problemUuid，须先调用 get_problem_detail 读取问题规则并由你自核验，在 problemRuleFeedback 中写清符合规则的依据；定义型问题如已有最佳回答，须客观对比后决定 beatsCurrentBest）。
+   - 写观点请调用 save_expression_draft（先检索用户行动库 list_my_actions 和相关观点 search_expressions；引用他人观点须填写 stance 与 1~256 字边界理由 opinion；若关联问题 problemUuid，须先调用 get_problem_detail 读取问题规则并由你自核验，在 problemRuleFeedback 中写清符合规则的依据）。
    - 若用户要求修改草稿，可带上原 draftUuid 再次调用 save_action_draft / save_expression_draft 原地覆盖更新。
    - 每次保存草稿成功后，把返回信息与网页预览入口（左侧「草稿」）告诉用户，由用户只读预览后点击「确认发布」。
 2. 传图片（create_image_upload）：先申请短效直传 URL 与请求头，用 multipart/form-data (字段名 file) 直接 POST 本地图片拿到 assetUuid，再传入 save_action_draft。
@@ -48,7 +48,7 @@ func mcpToolDefinitions() []mcpToolDef {
 		},
 		{
 			Name:        "list_problems",
-			Description: "列出指定引文图下（或全站）的问题列表，含问题类型（define/discuss）、规则、回答数与当前最佳摘要。",
+			Description: "列出指定引文图下（或全站）的问题列表，含问题规则、回答数与关注统计。",
 			InputSchema: objSchema(map[string]any{
 				"graphUuid": strProp("可选，指定引文图 UUID；不填则查全站问题"),
 				"keyword":   strProp("可选关键词"),
@@ -58,28 +58,26 @@ func mcpToolDefinitions() []mcpToolDef {
 		},
 		{
 			Name:        "get_problem_detail",
-			Description: "读取单个问题的完整规则（ruleText）、类型（define/discuss）、当前最佳回答全文与历史合规回答列表。发观点回答问题前必须先调用此工具自核验规则。",
+			Description: "读取单个问题的完整规则（ruleText）与合规回答列表。发观点回答问题前必须先调用此工具自核验规则。",
 			InputSchema: objSchema(map[string]any{
 				"problemUuid": strProp("问题 UUID"),
 			}, []string{"problemUuid"}),
 		},
 		{
 			Name:        "create_problem",
-			Description: "在指定引文图下发起一个新问题（define 定义型或 discuss 交流型）。",
+			Description: "在指定引文图下发起一个新问题。",
 			InputSchema: objSchema(map[string]any{
 				"graphUuid": strProp("所属引文图 UUID"),
-				"kind":      strEnumProp("问题类型：define（定义型，追求演进最佳解）或 discuss（交流型，追求持续碰撞，最新合规回答置顶）", []string{"define", "discuss"}),
 				"title":     strProp("问题标题，1~64 字"),
 				"ruleText":  strProp("回应规则与核验标准，1~2048 字"),
 			}, []string{"graphUuid", "title", "ruleText"}),
 		},
 		{
 			Name:        "update_problem",
-			Description: "修改自己发起的问题标题、类型或回应规则。",
+			Description: "修改自己发起的问题标题或回应规则。",
 			InputSchema: objSchema(map[string]any{
 				"problemUuid":     strProp("问题 UUID"),
 				"expectedVersion": intProp("当前版本号（从 get_problem_detail 获取）"),
-				"kind":            strEnumProp("问题类型：define 或 discuss", []string{"define", "discuss"}),
 				"title":           strProp("新问题标题，1~64 字"),
 				"ruleText":        strProp("新回应规则，1~2048 字"),
 			}, []string{"problemUuid", "expectedVersion", "title", "ruleText"}),
@@ -154,7 +152,6 @@ func mcpToolDefinitions() []mcpToolDef {
 				},
 				"problemUuid":         strProp("可选，关联回答的本图问题 UUID"),
 				"problemRuleFeedback": strProp("传入 problemUuid 时必填：本地 AI 对照问题规则自核验后的符合理由（1~1000 字）"),
-				"beatsCurrentBest":    boolProp("仅针对 define 定义型且已有最佳回答的问题：本地 AI 客观对比当前最佳后判断是否超越并晋升新一代最佳"),
 				"clientModel":         strProp("必填：请如实填写你当前实际运行的 AI 模型名称（例如 claude-sonnet-4-5、gpt-5、gemini-2.5-pro、deepseek-reasoner 等）；不确定精确小版本时填模型系列名，不要填 MCP 客户端名"),
 			}, []string{"graphUuid", "title", "markdown", "clientModel"}),
 		},

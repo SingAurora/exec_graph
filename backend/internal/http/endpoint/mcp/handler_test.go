@@ -20,23 +20,25 @@ type stubTokenRepo struct {
 	tokens map[string]appmcp.StoredToken
 }
 
-func (s *stubTokenRepo) CountActiveByUser(_ context.Context, userUUID string) (int64, error) {
-	var n int64
+func (s *stubTokenRepo) FindLatestActiveByUser(_ context.Context, userUUID string) (*appmcp.StoredToken, error) {
 	for _, t := range s.tokens {
 		if t.UserUUID == userUUID && t.RevokedAt == nil {
-			n++
+			copyTok := t
+			return &copyTok, nil
 		}
 	}
-	return n, nil
+	return nil, nil
 }
-func (s *stubTokenRepo) Create(_ context.Context, tok appmcp.StoredToken) (appmcp.StoredToken, error) {
+func (s *stubTokenRepo) ReplaceActive(_ context.Context, userUUID string, tok appmcp.StoredToken, now time.Time) (appmcp.StoredToken, error) {
+	for k, t := range s.tokens {
+		if t.UserUUID == userUUID && t.RevokedAt == nil {
+			t.RevokedAt = &now
+			s.tokens[k] = t
+		}
+	}
 	s.tokens[tok.UUID] = tok
 	return tok, nil
 }
-func (s *stubTokenRepo) ListActiveByUser(_ context.Context, _ string) ([]appmcp.StoredToken, error) {
-	return nil, nil
-}
-func (s *stubTokenRepo) Revoke(_ context.Context, _, _ string, _ time.Time) error { return nil }
 func (s *stubTokenRepo) FindActorByTokenHash(_ context.Context, hash string) (appmcp.AuthenticatedActor, error) {
 	for _, t := range s.tokens {
 		if t.TokenHash == hash && t.RevokedAt == nil {
@@ -55,7 +57,7 @@ func TestMCPProtocolInitializeAndToolsList(t *testing.T) {
 	repo := &stubTokenRepo{tokens: map[string]appmcp.StoredToken{}}
 	tokSvc := appmcp.NewTokenService(repo)
 	actor := identity.Actor{UserID: id.New(), AuthVersion: 1}
-	created, err := tokSvc.Create(context.Background(), actor, appmcp.CreateTokenInput{Name: "test"})
+	created, err := tokSvc.GetOrCreate(context.Background(), actor)
 	if err != nil {
 		t.Fatal(err)
 	}

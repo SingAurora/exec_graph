@@ -26,7 +26,7 @@ type integrationReviewer struct{ compliant bool }
 
 func (*integrationReviewer) Model() string { return "test-reviewer" }
 func (r *integrationReviewer) Review(context.Context, appproblem.SubmissionCandidate) (appproblem.ReviewDecision, error) {
-	return appproblem.ReviewDecision{Compliant: r.compliant, BetterThanBest: r.compliant, Model: r.Model(), Summary: "测试评审", ReasoningMarkdown: "对照测试规则"}, nil
+	return appproblem.ReviewDecision{Compliant: r.compliant, Model: r.Model(), Summary: "测试评审", ReasoningMarkdown: "对照测试规则"}, nil
 }
 
 func TestFollowedProblemUpdates(t *testing.T) {
@@ -139,15 +139,17 @@ func TestFollowedProblemUpdates(t *testing.T) {
 	accepted := createExpression(4)
 	submit(accepted)
 	expressions(reader, accepted)
-	expressions(graphReader)
+	if rows, _, err := feed.ListFollowingExpressions(ctx, graphReader.UserID, 0, 20); err != nil || len(rows) == 0 {
+		t.Fatalf("关注引文图的用户应能看到该图下新发布的观点: rows=%d err=%v", len(rows), err)
+	}
 	first := topic()
-	if first.UnreadAnswerCount != 1 || !first.BestUpdated || first.RuleUpdated || first.LatestUpdateUUID == "" {
+	if first.UnreadAnswerCount != 1 || first.RuleUpdated || first.LatestUpdateUUID == "" {
 		t.Fatalf("新回答状态错误: %+v", first)
 	}
 	_, err = problems.Update(ctx, author, appproblem.UpdateInput{ProblemID: p.UUID, ExpectedVersion: 1, Title: p.Title, RuleText: "补充参数"})
 	requireOK(err)
 	both := topic()
-	if both.UnreadAnswerCount != 1 || !both.BestUpdated || !both.RuleUpdated || both.LatestUpdateUUID == first.LatestUpdateUUID {
+	if both.UnreadAnswerCount != 1 || !both.RuleUpdated || both.LatestUpdateUUID == first.LatestUpdateUUID {
 		t.Fatalf("话题进展合并错误: %+v", both)
 	}
 	requireOK(notifications.ReadProblem(ctx, graphReader, appnotification.ReadProblemInput{ProblemUUID: p.UUID, ThroughNotificationUUID: both.LatestUpdateUUID}))

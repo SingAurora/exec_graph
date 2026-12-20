@@ -67,8 +67,8 @@ func New(
 	}
 }
 
-// ListTokens 读取当前登录用户已签发的有效 MCP 个人访问令牌列表。
-func (h *Handler) ListTokens(c *gin.Context) {
+// GetToken 读取当前登录用户唯一有效的 MCP 个人访问令牌（若尚未生成则自动签发一枚）。
+func (h *Handler) GetToken(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), constants.HTTPRequestTimeout)
 	defer cancel()
 	actor, err := h.auth.Authorize(ctx, common.SessionToken(c))
@@ -76,16 +76,16 @@ func (h *Handler) ListTokens(c *gin.Context) {
 		common.Fail(c, err)
 		return
 	}
-	items, err := h.tokens.List(ctx, actor)
+	tok, err := h.tokens.GetOrCreate(ctx, actor)
 	if err != nil {
 		common.Fail(c, err)
 		return
 	}
-	common.Reply(c, gin.H{"items": items})
+	common.Reply(c, gin.H{"token": tok})
 }
 
-// CreateToken 为当前登录用户签发一枚新的 MCP 个人访问令牌（明文仅返回一次）。
-func (h *Handler) CreateToken(c *gin.Context) {
+// ResetToken 重置当前登录用户的 MCP 个人访问令牌（原有令牌立即失效）。
+func (h *Handler) ResetToken(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), constants.HTTPRequestTimeout)
 	defer cancel()
 	actor, err := h.auth.Authorize(ctx, common.SessionToken(c))
@@ -93,38 +93,12 @@ func (h *Handler) CreateToken(c *gin.Context) {
 		common.Fail(c, err)
 		return
 	}
-	var input appmcp.CreateTokenInput
-	if err := common.Bind(c, &input); err != nil {
-		common.Fail(c, err)
-		return
-	}
-	out, err := h.tokens.Create(ctx, actor, input)
+	tok, err := h.tokens.Reset(ctx, actor)
 	if err != nil {
 		common.Fail(c, err)
 		return
 	}
-	common.Reply(c, out)
-}
-
-// RevokeToken 吊销当前登录用户的一枚 MCP 令牌。
-func (h *Handler) RevokeToken(c *gin.Context) {
-	ctx, cancel := context.WithTimeout(c.Request.Context(), constants.HTTPRequestTimeout)
-	defer cancel()
-	actor, err := h.auth.Authorize(ctx, common.SessionToken(c))
-	if err != nil {
-		common.Fail(c, err)
-		return
-	}
-	var input appmcp.RevokeTokenInput
-	if err := common.Bind(c, &input); err != nil {
-		common.Fail(c, err)
-		return
-	}
-	if err := h.tokens.Revoke(ctx, actor, input); err != nil {
-		common.Fail(c, err)
-		return
-	}
-	common.Reply(c, gin.H{"revoked": true})
+	common.Reply(c, gin.H{"token": tok})
 }
 
 // ListDrafts 读取当前登录用户所有等待网页端确认发布的 MCP 草稿。
