@@ -1,4 +1,5 @@
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react'
+import type { PublishMcpDraftResult } from '../entities/mcp/api/mcp'
 import { useGraphContext } from './model/useGraphContext'
 import { useAppCommands } from './model/useAppCommands'
 import { ListSkeleton } from '../shared/ui/ListSkeleton'
@@ -22,6 +23,8 @@ const ProblemPage = lazy(() => import('../pages/ProblemPage').then((module) => (
 const PersonalActionPage = lazy(() => import('../pages/PersonalActionPage').then((module) => ({ default: module.PersonalActionPage })))
 const PersonalActionCreatePage = lazy(() => import('../pages/PersonalActionCreatePage').then((module) => ({ default: module.PersonalActionCreatePage })))
 const ExpressionComposePage = lazy(() => import('../pages/ExpressionComposePage').then((module) => ({ default: module.ExpressionComposePage })))
+const DraftsPage = lazy(() => import('../pages/DraftsPage').then((module) => ({ default: module.DraftsPage })))
+const McpPage = lazy(() => import('../pages/McpPage').then((module) => ({ default: module.McpPage })))
 const SettingsPanel = lazy(() => import('../widgets/settings/SettingsPanel').then((module) => ({ default: module.SettingsPanel })))
 
 function PageFallback() {
@@ -43,6 +46,7 @@ export function AppContent({ profile, sources, profileStats, onLogout }: AppCont
   const imageAsset = useImageAssets()
   const { hash, revision, route, hasBackHistory, backLabel, navigate, goBack } = useAppNavigation(profile.uuid, 'my')
   const query = useMemo(() => new URLSearchParams(hash.split('?')[1]), [hash])
+  const selectedMcpDraftUuid = (route === 'drafts' || route === 'mcp') ? (query.get('draftUuid') || undefined) : undefined
   const followingIds = sources.userUuids
   const followingGraphUuids = sources.graphUuids
 
@@ -139,6 +143,8 @@ export function AppContent({ profile, sources, profileStats, onLogout }: AppCont
     personal: personalAreaActive,
     home: route === 'home',
     following: route === 'following',
+    drafts: route === 'drafts',
+    mcp: route === 'mcp',
     settings: route === 'settings',
   }))
   useEffect(() => {
@@ -146,16 +152,20 @@ export function AppContent({ profile, sources, profileStats, onLogout }: AppCont
       const nextPersonal = prev.personal || personalAreaActive
       const nextHome = prev.home || route === 'home'
       const nextFollowing = prev.following || route === 'following'
+      const nextDrafts = prev.drafts || route === 'drafts'
+      const nextMcp = prev.mcp || route === 'mcp'
       const nextSettings = prev.settings || route === 'settings'
       if (
         nextPersonal === prev.personal
         && nextHome === prev.home
         && nextFollowing === prev.following
+        && nextDrafts === prev.drafts
+        && nextMcp === prev.mcp
         && nextSettings === prev.settings
       ) {
         return prev
       }
-      return { personal: nextPersonal, home: nextHome, following: nextFollowing, settings: nextSettings }
+      return { personal: nextPersonal, home: nextHome, following: nextFollowing, drafts: nextDrafts, mcp: nextMcp, settings: nextSettings }
     })
   }, [personalAreaActive, route])
   const personalActionUuid = (route === 'action' || route === 'action-edit') ? (query.get('actionUuid') ?? '') : ''
@@ -166,12 +176,6 @@ export function AppContent({ profile, sources, profileStats, onLogout }: AppCont
     if (personalActionFromMy) params.set('from', 'my')
     else if (personalActionFromUser) params.set('fromUser', personalActionFromUser)
     return 'action?' + params.toString()
-  }
-  const openPersonalActionEdit = (uuid: string) => {
-    const params = new URLSearchParams({ actionUuid: uuid })
-    if (personalActionFromMy) params.set('from', 'my')
-    else if (personalActionFromUser) params.set('fromUser', personalActionFromUser)
-    navigate('action-edit?' + params.toString())
   }
 
   return (
@@ -184,9 +188,11 @@ export function AppContent({ profile, sources, profileStats, onLogout }: AppCont
       backAction={
         route === 'graph-search' || route === 'graph' || route === 'action' || route === 'problem'
           ? { label: backLabel, onBack: goBack }
-          : route === 'profile' && (!viewingOwnProfile || hasBackHistory)
-            ? { label: backLabel, onBack: goBack }
-            : undefined
+          : (route === 'drafts' || route === 'mcp') && selectedMcpDraftUuid
+            ? { label: '返回草稿列表', onBack: () => navigate('drafts') }
+            : route === 'profile' && (!viewingOwnProfile || hasBackHistory)
+              ? { label: backLabel, onBack: goBack }
+              : undefined
       }
       onLogout={onLogout}
     >
@@ -336,7 +342,6 @@ export function AppContent({ profile, sources, profileStats, onLogout }: AppCont
               actionUuid={personalActionUuid}
               currentUserUuid={profile.uuid}
               onBack={goBack}
-              onEdit={openPersonalActionEdit}
               onOpenGraph={openGraph}
               onOpenExpression={(targetGraphUuid, expressionUuid) => openNode({ graphUuid: targetGraphUuid, uuid: expressionUuid }, 'expression')}
             />
@@ -349,6 +354,34 @@ export function AppContent({ profile, sources, profileStats, onLogout }: AppCont
         graphLoading
           ? <PageFallback />
           : <div className="empty-state"><p>引文图不存在或已删除</p><a className="quiet-button" href="#home">浏览发现</a></div>
+      )}
+      {visitedTabs.drafts && (
+        <div hidden={route !== 'drafts'} className={route === 'drafts' ? 'flex min-h-0 flex-1 flex-col overflow-y-clip max-[800px]:overflow-visible' : undefined}>
+          <Suspense fallback={<PageFallback />}>
+            <DraftsPage
+              userUuid={profile.uuid}
+              active={route === 'drafts'}
+              selectedDraftUuid={selectedMcpDraftUuid}
+              onSelectDraft={(draftUuid) => navigate(draftUuid ? 'drafts?draftUuid=' + encodeURIComponent(draftUuid) : 'drafts')}
+              onPublished={(res: PublishMcpDraftResult) => {
+                if (res.kind === 'action') {
+                  navigate('action?' + new URLSearchParams({ actionUuid: res.uuid, from: 'my' }).toString())
+                } else if (res.graphUuid) {
+                  openNode({ graphUuid: res.graphUuid, uuid: res.uuid }, 'expression')
+                } else {
+                  navigate('drafts')
+                }
+              }}
+            />
+          </Suspense>
+        </div>
+      )}
+      {visitedTabs.mcp && (
+        <div hidden={route !== 'mcp'} className={route === 'mcp' ? 'flex min-h-0 flex-1 flex-col overflow-y-clip max-[800px]:overflow-visible' : undefined}>
+          <Suspense fallback={<PageFallback />}>
+            <McpPage userUuid={profile.uuid} active={route === 'mcp'} />
+          </Suspense>
+        </div>
       )}
       {visitedTabs.settings && (
         <div hidden={route !== 'settings'} className={route === 'settings' ? 'flex min-h-0 flex-1 flex-col overflow-y-clip max-[800px]:overflow-visible' : undefined}>

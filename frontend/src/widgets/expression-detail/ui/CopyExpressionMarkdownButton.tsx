@@ -28,7 +28,7 @@ async function writeClipboardText(text: string): Promise<void> {
   }
 }
 
-/** 观点详情一键复制完整 Markdown 按钮（所有人可见，含正文、行动依据全文、引用观点、AI 对话与来源落款）。 */
+/** 观点详情一键复制完整 Markdown 按钮（所有人可见，含正文、行动依据全文、引用观点与来源落款）。 */
 export function CopyExpressionMarkdownButton({ detail }: Props) {
   const { showToast } = useToast()
   const [copied, setCopied] = useState(false)

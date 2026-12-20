@@ -10,6 +10,7 @@ import (
 	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/following"
 	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/graph"
 	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/identity"
+	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/mcp"
 	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/media"
 	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/notification"
 	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/personalaction"
@@ -21,7 +22,7 @@ import (
 )
 
 // New 注册当前阶段已实现的接口，不为未实现业务返回伪成功。
-func New(auth *identity.Handler, read *catalogue.Handler, drafts *draft.Handler, graphs *graph.Handler, personalActions *personalaction.Handler, expressions *expression.Handler, problems *problem.Handler, profiles *profile.Handler, follows *following.Handler, images *media.Handler, accounts *account.Handler, notifications *notification.Handler, origins []string, logger *slog.Logger, frontend fs.FS) *gin.Engine {
+func New(auth *identity.Handler, read *catalogue.Handler, drafts *draft.Handler, graphs *graph.Handler, personalActions *personalaction.Handler, expressions *expression.Handler, problems *problem.Handler, profiles *profile.Handler, follows *following.Handler, images *media.Handler, accounts *account.Handler, notifications *notification.Handler, mcpHandler *mcp.Handler, origins []string, logger *slog.Logger, frontend fs.FS) *gin.Engine {
 	gin.SetMode(gin.ReleaseMode)
 	engine := gin.New()
 	_ = engine.SetTrustedProxies(nil)
@@ -143,6 +144,24 @@ func New(auth *identity.Handler, read *catalogue.Handler, drafts *draft.Handler,
 	group.POST("/profiles/highlights-set", profiles.Highlights)
 	// 显式设置用户或图的关注状态。
 	group.POST("/following/set", follows.Set)
+	// 读取当前登录用户的有效 MCP 个人访问令牌列表。
+	group.GET("/mcp/token/getList", mcpHandler.ListTokens)
+	// 为当前登录用户签发新的 MCP 个人访问令牌。
+	group.POST("/mcp/token/create", mcpHandler.CreateToken)
+	// 吊销当前登录用户的指定 MCP 个人访问令牌。
+	group.POST("/mcp/token/revoke", mcpHandler.RevokeToken)
+	// 读取当前登录用户等待网页端只读预览与确认发布的 MCP 草稿列表。
+	group.GET("/mcp/draft/getList", mcpHandler.ListDrafts)
+	// 读取单条待发布 MCP 草稿的水合只读预览详情。
+	group.GET("/mcp/draft/getInfo", mcpHandler.GetDraft)
+	// 由用户在网页端只读预览确认后正式发布 MCP 行动或观点草稿。
+	group.POST("/mcp/draft/publish", mcpHandler.PublishDraft)
+	// 放弃一条待发布 MCP 草稿。
+	group.POST("/mcp/draft/delete", mcpHandler.DeleteDraft)
+	// 供外部 MCP 客户端按短效直传凭证或 Bearer PAT 上传单张图片。
+	group.POST("/mcp/upload", mcpHandler.UploadImage)
+	// 标准 Streamable HTTP MCP 协议入口（JSON-RPC 2.0，供外部本地 AI 客户端直接连接）。
+	engine.Any("/mcp", mcpHandler.ServeMCP)
 	// 业务接口优先匹配；其余请求仅提供前端首页和实际存在的构建资源。
 	engine.NoRoute(frontendOrNotFound(frontend))
 	return engine

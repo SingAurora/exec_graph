@@ -1,4 +1,4 @@
-import { BookOpen, Footprints, Lightbulb, Link2, Sparkles, Target } from 'lucide-react'
+import { BookOpen, Footprints, Lightbulb, Link2, MessageSquareHeart, Search, Sparkles, Target } from 'lucide-react'
 import { GRAPH_PROMPT_FEATURE_ENABLED } from '../../../entities/graph/model/limits'
 
 type Props = {
@@ -92,6 +92,16 @@ export function ExpressionComposerGuideTab({
               </div>
             </div>
 
+            <div className="flex items-start gap-3 rounded-xl border border-line/80 bg-surface px-4 py-3" data-composer-guide-retrieval>
+              <Search size={15} className="mt-0.5 shrink-0 text-signal" />
+              <div className="min-w-0 flex-1 text-xs leading-6">
+                <p className="font-medium text-ink">AI 可按需检索平台资料（只读，经你确认才加入关联）</p>
+                <p className="mt-0.5 text-muted">
+                  对话中 AI 可按需帮你翻找你本人的个人行动、按单图/跨图或你的 #私有标签 检索并深读观点、了解本图问题与高被引内容，以及查看目标作者公开主页与你们的共同点。所有检索均为只读且严格隔离隐私，找到的新素材只会作为推荐卡片弹出，由你点击确认后才加入关联。
+                </p>
+              </div>
+            </div>
+
             {GRAPH_PROMPT_FEATURE_ENABLED && (
               <div className="flex items-start gap-3 rounded-xl border border-line/80 bg-surface px-4 py-3">
                 <Lightbulb size={15} className="mt-0.5 shrink-0 text-signal" />
@@ -123,6 +133,42 @@ export function ExpressionComposerGuideTab({
               切到「观点」查看最终标题、正文及规则贴合说明，满意后点击右上角发布按钮。
             </li>
           </ol>
+        </section>
+
+        {/* 4. 如何借 AI 通过引用建立良好沟通 */}
+        <section className="grid gap-3 border-t border-line/70 pt-6" data-composer-guide-communication>
+          <div>
+            <h2 className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink">
+              <MessageSquareHeart size={15} className="text-signal" />
+              如何借 AI 通过引用建立良好沟通
+            </h2>
+            <p className="mt-1 text-xs leading-5 text-muted">
+              当你准备引用并回应他人观点时，无需记特殊指令，直接在「AI 对话」中像这样开口即可触发沟通建议与素材检索：
+            </p>
+          </div>
+
+          <div className="grid gap-2 text-xs leading-6">
+            <div className="rounded-xl border border-line/80 bg-surface px-4 py-3">
+              <p className="font-medium text-ink">找共同点与切入角度</p>
+              <p className="mt-0.5 text-muted">「帮我看看我和这位作者有什么共同点，怎么回应更容易聊到一块？」</p>
+            </div>
+            <div className="rounded-xl border border-line/80 bg-surface px-4 py-3">
+              <p className="font-medium text-ink">让质疑或反对更有对话感</p>
+              <p className="mt-0.5 text-muted">「我想质疑/反对这篇观点，帮我把理由落回具体事实和个人感受，别让人觉得我在扣帽子或抬杠。」</p>
+            </div>
+            <div className="rounded-xl border border-line/80 bg-surface px-4 py-3">
+              <p className="font-medium text-ink">理顺跨图引用的场景边界</p>
+              <p className="mt-0.5 text-muted">「我跨图引用了这篇观点，帮我看看怎么交代两个场景的相似点和边界差异更自然。」</p>
+            </div>
+            <div className="rounded-xl border border-line/80 bg-surface px-4 py-3">
+              <p className="font-medium text-ink">按需翻找行动或私有标签</p>
+              <p className="mt-0.5 text-muted">「帮我翻一下我之前记录的某某行动，或搜一下全站我打过 #标签 的观点。」</p>
+            </div>
+          </div>
+
+          <p className="text-xs leading-5 text-muted">
+            说明：AI 仅在你主动提问时提供沟通切入与表达优化建议，不会替你和稀泥或修改你的真实立场，也不会在未获要求时擅自生成正文。
+          </p>
         </section>
       </div>
     </div>

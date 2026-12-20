@@ -330,6 +330,7 @@ type StoredGeneration struct {
 	ProblemUUID          *string
 	ProblemRuleSatisfied bool
 	ProblemRuleFeedback  string
+	PromoteAsBest        bool
 	GraphPromptFeedback  string
 	Model                string
 	GeneratedTitle       string

@@ -149,25 +149,21 @@ export function GraphSettingsPanel({ id, graph, onSave, canEdit = true, deletion
             </header>
 
             <fieldset className="contents" disabled={saving || imageLoading}>
-              <div className="grid gap-4 rounded-lg border border-line/60 bg-paper/55 p-4">
-                <GraphImageField
-                  label="引文图头像"
-                  value={avatar}
-                  fallback={title}
-                  kind="avatar"
-                  onChange={setAvatar}
-                  onLoadingChange={setImageLoading}
-                />
-                <div className="border-t border-line/60 pt-4">
-                  <GraphImageField
-                    label="引文图头图"
-                    value={backgroundImage}
-                    kind="background"
-                    onChange={setBackgroundImage}
-                    onLoadingChange={setImageLoading}
-                  />
-                </div>
-              </div>
+              <GraphImageField
+                label="引文图头像"
+                value={avatar}
+                fallback={title}
+                kind="avatar"
+                onChange={setAvatar}
+                onLoadingChange={setImageLoading}
+              />
+              <GraphImageField
+                label="引文图头图"
+                value={backgroundImage}
+                kind="background"
+                onChange={setBackgroundImage}
+                onLoadingChange={setImageLoading}
+              />
 
               <div className="grid gap-1.5">
                 <div className="flex items-center justify-between gap-2">

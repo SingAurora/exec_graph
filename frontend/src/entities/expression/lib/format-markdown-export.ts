@@ -39,6 +39,9 @@ export function formatExpressionMarkdownExport(detail: ExpressionDetailView): st
   if (detail.problem?.title?.trim()) {
     metaLines.push(`> 回应问题：${detail.problem.title.trim()}`)
   }
+  if (detail.model?.trim()) {
+    metaLines.push(`> 生成模型：${detail.model.trim()}`)
+  }
 
   const sections: string[] = [
     `# ${title}\n\n${metaLines.join('  \n')}`,
@@ -71,25 +74,6 @@ export function formatExpressionMarkdownExport(detail: ExpressionDetailView): st
       return `${header}\n${formatBlockquote(opinion, '  ', '理由：')}`
     })
     sections.push(`---\n\n## 引用与回应\n\n${citationItems.join('\n\n')}`)
-  }
-
-  if (detail.messages.length > 0) {
-    const messageBlocks: string[] = []
-    if (detail.model?.trim()) {
-      messageBlocks.push(`> 生成模型：${detail.model.trim()}`)
-    }
-    for (const msg of detail.messages) {
-      const msgBody = msg.body?.trim() ?? ''
-      if (!msgBody) continue
-      if (msg.speaker === 'user') {
-        messageBlocks.push(`**${authorName}**：\n${formatBlockquote(msgBody)}`)
-      } else {
-        messageBlocks.push(`**AI**：\n\n${msgBody}`)
-      }
-    }
-    if (messageBlocks.length > 0) {
-      sections.push(`---\n\n## AI 协作推演过程\n\n${messageBlocks.join('\n\n')}`)
-    }
   }
 
   sections.push(`---\n\n${EXPORT_FOOTER}`)

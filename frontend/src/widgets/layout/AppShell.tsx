@@ -1,4 +1,4 @@
-import {Bookmark, Compass, Home, LogOut, Moon, Settings2, Sun, UserRound} from 'lucide-react'
+import {Bookmark, Compass, Home, Inbox, LogOut, Moon, Plug, Settings2, Sun, UserRound} from 'lucide-react'
 import type {ReactNode} from 'react'
 import type {AppView} from '../../shared/lib/navigation'
 import type {UserProfile} from '../../entities/profile/model/types'
@@ -32,6 +32,8 @@ const globalNavigation: { view: AppView; label: string; icon: typeof Home }[] = 
     {view: 'my', label: '我的', icon: UserRound},
     {view: 'home', label: '发现', icon: Compass},
     {view: 'following', label: '关注', icon: Bookmark},
+    {view: 'drafts', label: '草稿', icon: Inbox},
+    {view: 'mcp', label: 'MCP', icon: Plug},
     {view: 'settings', label: '设置', icon: Settings2},
 ]
 
@@ -88,6 +90,8 @@ export function AppShell({
         my: '我的',
         following: '关注',
         home: '发现',
+        drafts: '草稿',
+        mcp: 'MCP',
         settings: '设置',
         graph: graphTitle ?? '引文图',
         problem: '问题详情',
@@ -100,7 +104,7 @@ export function AppShell({
     }
 
     const isWorkbenchFullHeightView = activeView === 'graph' || activeView === 'expression-compose' || activeView === 'action-create' || activeView === 'action-edit'
-    const isListFullHeightView = activeView === 'my' || activeView === 'profile' || activeView === 'home' || activeView === 'following' || activeView === 'settings'
+    const isListFullHeightView = activeView === 'my' || activeView === 'profile' || activeView === 'home' || activeView === 'following' || activeView === 'drafts' || activeView === 'mcp' || activeView === 'settings'
 
     return (
         // 两栏布局：左侧固定导航，右侧为主内容区；全站保持统一的左右宽度，工作台及我的/主页/发现/关注/设置锁定视口高度以支持内部区域滚动。
@@ -117,7 +121,9 @@ export function AppShell({
                 <nav className="mt-7 shrink-0 grid gap-1.5">
                     {globalNavigation.map(({view, label, icon: Icon}) => <a
                         className={'flex items-center gap-3 rounded-lg px-3 py-3 text-[15px] font-medium transition hover:bg-soft hover:text-ink ' + (globalView === view ? 'bg-soft font-semibold text-signal' : 'text-muted')}
-                        href={'#' + view} key={view}><Icon size={19} strokeWidth={1.8}/>{label}</a>)}
+                        href={'#' + view} key={view}>
+                        <Icon size={19} strokeWidth={1.8}/>{label}
+                    </a>)}
                 </nav>
                 {/* 底部：传入上下文卡片时替换默认个人资料卡，超长时内部滚动不顶出操作栏。 */}
                 <div className="mt-4 flex min-h-0 flex-1 flex-col justify-end gap-3">
@@ -147,7 +153,7 @@ export function AppShell({
                     : 'pb-20')} id="top">
                 {activeView === 'graph' && backAction && <GraphBackButton action={backAction}/>}
                 {activeView !== 'graph' && activeView !== 'action-create' && activeView !== 'action-edit' && activeView !== 'expression-compose' &&
-                    <PageHeader title={pageTitle[activeView]} backAction={backAction}/>}
+                    <PageHeader title={activeView === 'drafts' && backAction ? '草稿详情' : pageTitle[activeView]} backAction={backAction}/>}
                 {/* 当前业务页面由 App 决定；这里只负责把它放进主内容区。 */}
                 {children}
             </main>

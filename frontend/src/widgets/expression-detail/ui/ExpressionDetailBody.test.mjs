@@ -6,7 +6,7 @@ import { expressionKeys } from '../../../entities/expression/api/expressions.ts'
 import { ToastProvider } from '../../../shared/ui/toast/Toast.tsx'
 import { TooltipProvider } from '../../../shared/ui/tooltip/Tooltip.tsx'
 import { ExpressionDetailBody } from './ExpressionDetailBody.tsx'
-import { ExpressionConversationPanel, ExpressionTracePanel } from './ExpressionTraceSection.tsx'
+import { ExpressionTracePanel } from './ExpressionTraceSection.tsx'
 
 const baseDetail = {
   uuid: 'expr-1',
@@ -89,18 +89,26 @@ function renderDetail(detailData, props = {}) {
   ))
 }
 
-describe('ExpressionDetailBody tabs, trace panel, and left-right AI chat bubbles', () => {
-  test('renders 3 tabs (正文 / 关联 / AI 对话) with icon-only edit/delete buttons in header metadata row', () => {
-    const html = renderDetail(baseDetail)
+describe('ExpressionDetailBody inline flow and trace panel', () => {
+  test('renders content, rule verification, evidence actions, and citations inline without a tab bar', () => {
+    const html = renderDetail({
+      ...baseDetail,
+      problem: {
+        ...baseDetail.problem,
+        reviewSummary: '基于真实下锅实测验证了先炒蛋再炒番茄的稳定性，符合问题规则。',
+      },
+    })
 
     expect(html).toContain('先炒蛋再下番茄更稳')
     expect(html).toContain('回应问题 ·')
     expect(html).toContain('如何稳定炒出浓郁番茄底')
-    expect(html).toContain('role="tablist"')
-    expect(html).toContain('正文')
-    expect(html).toContain('关联')
-    expect(html).not.toContain('依据与引用')
-    expect(html).toContain('AI 对话')
+    expect(html).not.toContain('role="tablist"')
+    expect(html).not.toContain('AI 对话')
+    expect(html).toContain('生成模型：gemini-2.5-pro')
+    expect(html).toContain('蛋先盛出再炒番茄出汁')
+    expect(html).toContain('规则核验')
+    expect(html).toContain('行动依据')
+    expect(html).toContain('引用观点')
     expect(html).toContain('title="复制 Markdown"')
     expect(html).toContain('data-expression-copy-markdown')
     expect(html).toContain('title="编辑观点"')
@@ -108,14 +116,14 @@ describe('ExpressionDetailBody tabs, trace panel, and left-right AI chat bubbles
     expect(html).not.toContain('>编辑<')
     expect(html).not.toContain('>删除<')
     expect(html).not.toContain('继续对话修改')
-    expect(html).not.toContain('模型：gemini-2.5-pro')
 
-    const copyPos = html.indexOf('title="复制 Markdown"')
-    const editPos = html.indexOf('title="编辑观点"')
-    const tablistPos = html.indexOf('role="tablist"')
-    expect(copyPos).toBeGreaterThan(-1)
-    expect(copyPos).toBeLessThan(editPos)
-    expect(editPos).toBeLessThan(tablistPos)
+    const bodyPos = html.indexOf('蛋先盛出再炒番茄出汁')
+    const reviewPos = html.indexOf('规则核验')
+    const evidencePos = html.indexOf('行动依据')
+    const citePos = html.indexOf('引用观点')
+    expect(bodyPos).toBeLessThan(reviewPos)
+    expect(reviewPos).toBeLessThan(evidencePos)
+    expect(evidencePos).toBeLessThan(citePos)
   })
 
   test('renders copy markdown button for non-author viewers while hiding edit and delete buttons', () => {
@@ -208,17 +216,5 @@ describe('ExpressionDetailBody tabs, trace panel, and left-right AI chat bubbles
     expect(defineHtml).not.toContain('评优依据')
     expect(defineHtml).toContain('补齐中小火 6 分钟出沙与厚底不粘锅防糊核心变量，符合问题规则要求。')
     expect(defineHtml).not.toContain('data-expression-problem-review-toggle')
-  })
-
-  test('ExpressionConversationPanel renders author messages as right bubbles and AI replies full-width without bubbles', () => {
-    const html = renderToStaticMarkup(createElement(ExpressionConversationPanel, {
-      detail: baseDetail,
-    }))
-    expect(html).toContain('生成模型：gemini-2.5-pro')
-    expect(html).toContain('data-chat-side="right" data-chat-bubble="true"')
-    expect(html).toContain('data-chat-side="left" data-chat-bubble="false"')
-    expect(html).not.toContain('rounded-bl-sm')
-    expect(html).toContain('请结合周末实测整理成一条清晰的火候观点。')
-    expect(html).toContain('已结合实测记录提炼出核心火候结论。')
   })
 })

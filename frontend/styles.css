@@ -229,7 +229,8 @@
   .chat-markdown th { background: var(--soft); font-weight: 600; }
   .chat-markdown-error, .chat-markdown-error a, .chat-markdown-error strong { color: var(--coral); }
   /* 文档图片保持比例且不超出容器；这里只定义外观，点击预览由组件逻辑处理。 */
-  .record-document-figure { display: block; margin: 0; }
+  .record-document-figure { position: relative; display: block; margin: 0; }
+  .record-document-media { position: relative; display: block; }
   .record-document-figure img { display: block; width: auto; max-width: 100%; height: auto; border-radius: 8px; cursor: zoom-in; transition: opacity .15s; }
   .record-markdown-compact .record-document-figure { overflow: hidden; border-radius: 8px; }
   .record-markdown-profile .record-document-figure img { max-width: min(100%, 480px); max-height: 320px; border-radius: 8px; object-fit: contain; }
@@ -261,12 +262,13 @@
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
 
-/* Markdown 图片加载失败时保留版式，避免破图标和无限空白。 */
-.record-document-figure-loading { min-height: 120px; }
+/* Markdown 图片加载中显示柔和骨架屏，加载失败时保留版式，避免破图标和无限空白。 */
+.record-document-figure-loading .record-document-media { min-height: 220px; }
 .record-document-figure-loading img { opacity: 0; }
-.record-document-loading { position: absolute; inset: 0; display: block; width: 100%; height: 100%; border-radius: 8px; background: var(--soft); }
+.record-document-loading { position: absolute; inset: 0; display: grid; place-items: center; width: 100%; height: 100%; border-radius: 8px; background: var(--soft); color: color-mix(in srgb, var(--muted) 55%, transparent); pointer-events: none; }
 .record-document-figure-error { display: grid; place-items: center; gap: 4px; min-height: 120px; border: 1px dashed var(--line); border-radius: 8px; background: var(--soft); padding: 16px; color: var(--muted); text-align: center; }
 .record-document-error-text { font-size: 13px; line-height: 1.6; color: var(--copy); }
 .record-document-error-hint { font-size: 11px; line-height: 1.5; }
-.profile-biography-compact .record-document-figure-loading { min-height: 96px; }
+.record-markdown-compact .record-document-figure-loading .record-document-media { min-height: 120px; }
+.profile-biography-compact .record-document-figure-loading .record-document-media { min-height: 96px; }
 .profile-biography-compact .record-document-figure-error { min-height: 96px; padding: 8px; }

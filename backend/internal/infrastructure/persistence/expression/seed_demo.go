@@ -18,7 +18,7 @@ import (
 	"gorm.io/gorm"
 )
 
-const idealSeedDatasetName = "exec-graph-ideal-v1"
+const idealSeedDatasetName = "exec-graph-switch-v1"
 const idealSeedDefaultPassword = "DemoPass123!"
 
 // SeedPaperDemoReport 记录理想产品演示数据重建结果。
@@ -563,8 +563,8 @@ func SeedPaperDemo(ctx context.Context, db *gorm.DB) (SeedPaperDemoReport, error
 			}
 		}
 		followGraphsByAccount := map[string][]string{
-			"qiao": {"g_ai", "g_noodle", "g_meal", "g_run"},
-			"miao": {"g_ai", "g_desk", "g_bike", "g_meal"},
+			"qiao": {"g_odyssey", "g_zelda", "g_splatoon", "g_metroid"},
+			"miao": {"g_odyssey", "g_zelda", "g_mk8", "g_fe"},
 		}
 		for userKey, gKeys := range followGraphsByAccount {
 			for _, gk := range gKeys {
@@ -578,8 +578,8 @@ func SeedPaperDemo(ctx context.Context, db *gorm.DB) (SeedPaperDemoReport, error
 			}
 		}
 		followProbsByAccount := map[string][]string{
-			"qiao": {"p_ai_define", "p_nd_define", "p_nd_discuss", "p_ml_define", "p_run_define"},
-			"miao": {"p_ai_define", "p_ai_discuss", "p_desk_define", "p_bk_define"},
+			"qiao": {"p_od_define", "p_od_discuss", "p_zd_define", "p_sp_define", "p_mt_define"},
+			"miao": {"p_zd_define", "p_zd_discuss", "p_od_define", "p_mk_define", "p_fe_define"},
 		}
 		for userKey, pKeys := range followProbsByAccount {
 			for _, pk := range pKeys {

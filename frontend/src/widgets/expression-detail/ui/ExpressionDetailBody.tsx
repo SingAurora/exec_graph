@@ -1,4 +1,4 @@
-import { ArrowUpRight, Pencil, Sparkles, Tag, Target, Trash2 } from 'lucide-react'
+import { Pencil, Tag, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -7,6 +7,7 @@ import {
   readExpressionDetail,
 } from '../../../entities/expression/api/expressions'
 import type { ExpressionDetailView } from '../../../entities/expression/model/types'
+import { ExpressionProblemBanner, ExpressionRuleReviewSection } from '../../../entities/expression/ui/ExpressionMetaBlocks'
 import { GraphContextLink } from '../../../entities/graph/ui/GraphContextLink'
 import { ProfilePreview } from '../../../entities/profile/ui/ProfilePreview'
 import { formatFullPublicationTime, formatPublicationTime } from '../../../shared/lib/date'
@@ -16,20 +17,16 @@ import { Dialog } from '../../../shared/ui/dialog/Dialog'
 import { EmptyState } from '../../../shared/ui/empty-state/EmptyState'
 import { ListSkeleton } from '../../../shared/ui/ListSkeleton'
 import { MarkdownContent } from '../../../shared/ui/MarkdownContent'
-import { TabsContent, TabsList, TabsRoot, TabsTrigger } from '../../../shared/ui/tabs/Tabs'
 import { Tooltip } from '../../../shared/ui/tooltip/Tooltip'
 import { useToast } from '../../../shared/ui/toast/useToast'
 import { CopyExpressionMarkdownButton } from './CopyExpressionMarkdownButton'
 import { ExpressionTagPopover } from './ExpressionTagPopover'
-import { ExpressionConversationPanel, ExpressionTracePanel } from './ExpressionTraceSection'
-
-export type ExpressionDetailTab = 'content' | 'trace' | 'conversation'
+import { ExpressionTracePanel } from './ExpressionTraceSection'
 
 type Props = {
   expressionUuid: string
   currentUserUuid: string
   showTitle?: boolean
-  initialTab?: ExpressionDetailTab
   onAfterDelete?: () => void
   onOpenExpression: (expressionUuid: string) => void
   onOpenProblem?: (problemUuid: string) => void
@@ -38,12 +35,11 @@ type Props = {
   onNavigateAway?: () => void
 }
 
-/** 观点详情主体：顶部固定标题、回应问题语境条与作者元信息，下方按需提供「正文 / 依据与引用 / AI 对话」三 Tab。 */
+/** 观点详情主体：顶部固定标题、回应问题语境条与作者元信息，下方依次呈现正文、规则核验与关联（行动依据与引用）。 */
 export function ExpressionDetailBody({
   expressionUuid,
   currentUserUuid,
   showTitle = false,
-  initialTab = 'content',
   onAfterDelete,
   onOpenExpression,
   onOpenProblem,
@@ -54,7 +50,6 @@ export function ExpressionDetailBody({
   const queryClient = useQueryClient()
   const { showToast } = useToast()
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false)
-  const [activeTab, setActiveTab] = useState<ExpressionDetailTab>(initialTab)
 
   const detail = useQuery({
     queryKey: expressionKeys.detail(expressionUuid),
@@ -115,40 +110,11 @@ export function ExpressionDetailBody({
   } : undefined
 
   const traceCount = data.evidenceActions.length + data.citations.length + data.citedBy.length
-  const conversationCount = data.messages.length
-  const hasExtraTabs = traceCount > 0 || conversationCount > 0
-  const resolvedTab: ExpressionDetailTab =
-    activeTab === 'trace' && traceCount > 0
-      ? 'trace'
-      : activeTab === 'conversation' && conversationCount > 0
-        ? 'conversation'
-        : 'content'
-
   const problemReviewSummary = data.problem?.reviewSummary?.trim() ?? ''
-  const showProblemReview = Boolean(data.problem && problemReviewSummary)
-
-  const contentBody = (
-    <div className="grid gap-5">
-      <section className="min-w-0 text-[15px] leading-[1.85] text-ink">
-        <MarkdownContent markdown={data.markdown} />
-      </section>
-      {showProblemReview && (
-        <section className="border-t border-line/70 pt-4" data-expression-problem-review>
-          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-copy">
-            <Sparkles size={13} className="shrink-0 text-signal/80" />
-            规则核验
-          </span>
-          <p className="mt-1.5 whitespace-pre-wrap break-words text-xs leading-6 text-copy" data-expression-problem-review-summary>
-            {problemReviewSummary}
-          </p>
-        </section>
-      )}
-    </div>
-  )
 
   return (
     <article className="grid gap-5 pb-4">
-      <header className={`grid gap-3.5 ${hasExtraTabs ? '' : 'border-b border-line/70 pb-4'}`}>
+      <header className="grid gap-3.5 border-b border-line/70 pb-4">
         {showTitle && (
           <h1 className="text-[22px] font-semibold leading-[1.45] tracking-[-.02em] wrap-break-word text-ink">
             {data.title || '无标题观点'}
@@ -156,37 +122,13 @@ export function ExpressionDetailBody({
         )}
 
         {data.problem && (
-          onOpenProblem ? (
-            <button
-              type="button"
-              onClick={() => onOpenProblem(data.problem!.uuid)}
-              className="group flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg border border-line/75 bg-soft/55 px-3 py-2 text-left text-xs transition hover:border-signal/40 hover:bg-signal-soft/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
-            >
-              <span className="flex min-w-0 items-center gap-1.5">
-                <Target size={13} className="shrink-0 text-signal" />
-                <span className="shrink-0 text-muted">回应问题 ·</span>
-                <span className="min-w-0 truncate font-medium text-ink transition-colors group-hover:text-signal">
-                  {data.problem.title}
-                </span>
-              </span>
-              <ArrowUpRight size={13} className="shrink-0 text-muted transition-colors group-hover:text-signal" />
-            </button>
-          ) : (
-            <a
-              href={`#graph?${new URLSearchParams({ graphUuid: data.graphUuid, problemUuid: data.problem.uuid }).toString()}`}
-              onClick={onNavigateAway}
-              className="group flex w-full items-center justify-between gap-2 rounded-lg border border-line/75 bg-soft/55 px-3 py-2 text-left text-xs transition hover:border-signal/40 hover:bg-signal-soft/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
-            >
-              <span className="flex min-w-0 items-center gap-1.5">
-                <Target size={13} className="shrink-0 text-signal" />
-                <span className="shrink-0 text-muted">回应问题 ·</span>
-                <span className="min-w-0 truncate font-medium text-ink transition-colors group-hover:text-signal">
-                  {data.problem.title}
-                </span>
-              </span>
-              <ArrowUpRight size={13} className="shrink-0 text-muted transition-colors group-hover:text-signal" />
-            </a>
-          )
+          <ExpressionProblemBanner
+            graphUuid={data.graphUuid}
+            problemUuid={data.problem.uuid}
+            title={data.problem.title}
+            onOpenProblem={onOpenProblem}
+            onNavigateAway={onNavigateAway}
+          />
         )}
 
         <div className="flex flex-wrap items-center justify-between gap-3 text-xs leading-5 text-muted">
@@ -202,6 +144,9 @@ export function ExpressionDetailBody({
             <time className="tabular-nums" dateTime={data.createdAt} title={formatFullPublicationTime(data.createdAt)}>
               发布于 {formatPublicationTime(data.createdAt)}
             </time>
+            {data.model && (
+              <span data-expression-model>生成模型：{data.model}</span>
+            )}
             {onOpenGraph && (
               <GraphContextLink id={data.graphUuid} title={data.graphTitle} onOpen={(gid) => { onNavigateAway?.(); onOpenGraph(gid) }} />
             )}
@@ -259,55 +204,25 @@ export function ExpressionDetailBody({
         )}
       </header>
 
-      {hasExtraTabs ? (
-        <TabsRoot
-          value={resolvedTab}
-          onValueChange={(next) => setActiveTab(next as ExpressionDetailTab)}
-          className="grid gap-5"
-        >
-          <TabsList flush compact>
-            <TabsTrigger value="content" compact>正文</TabsTrigger>
-            {traceCount > 0 && (
-              <TabsTrigger value="trace" compact>
-                <span className="inline-flex items-center gap-1.5">
-                  关联
-                  <span className="text-[11px] font-normal tabular-nums opacity-75">{traceCount}</span>
-                </span>
-              </TabsTrigger>
-            )}
-            {conversationCount > 0 && (
-              <TabsTrigger value="conversation" compact>
-                <span className="inline-flex items-center gap-1.5">
-                  AI 对话
-                  <span className="text-[11px] font-normal tabular-nums opacity-75">{conversationCount}</span>
-                </span>
-              </TabsTrigger>
-            )}
-          </TabsList>
+      <div className="grid gap-6">
+        <section className="min-w-0 text-[15px] leading-[1.85] text-ink">
+          <MarkdownContent markdown={data.markdown} />
+        </section>
 
-          <TabsContent value="content">
-            {contentBody}
-          </TabsContent>
+        {data.problem && problemReviewSummary && (
+          <ExpressionRuleReviewSection summary={problemReviewSummary} />
+        )}
 
-          {traceCount > 0 && (
-            <TabsContent value="trace">
-              <ExpressionTracePanel
-                detail={data}
-                onOpenExpression={onOpenExpression}
-                onNavigateAway={onNavigateAway}
-              />
-            </TabsContent>
-          )}
-
-          {conversationCount > 0 && (
-            <TabsContent value="conversation">
-              <ExpressionConversationPanel detail={data} />
-            </TabsContent>
-          )}
-        </TabsRoot>
-      ) : (
-        contentBody
-      )}
+        {traceCount > 0 && (
+          <div className="border-t border-line/70 pt-6">
+            <ExpressionTracePanel
+              detail={data}
+              onOpenExpression={onOpenExpression}
+              onNavigateAway={onNavigateAway}
+            />
+          </div>
+        )}
+      </div>
 
       {confirmDeleteOpen && (
         <Dialog

@@ -90,6 +90,6 @@ func (h *Handler) File(c *gin.Context) {
 		return
 	}
 	c.Header("X-Content-Type-Options", "nosniff")
-	c.Header("Cache-Control", "private, no-store")
+	c.Header("Cache-Control", "private, max-age=3600, immutable")
 	c.Data(http.StatusOK, mime, body)
 }

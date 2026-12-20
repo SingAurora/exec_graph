@@ -13,6 +13,7 @@ import (
 	appfollowing "github.com/singaurora/exec-graph/backend/internal/application/following"
 	appgraph "github.com/singaurora/exec-graph/backend/internal/application/graph"
 	appidentity "github.com/singaurora/exec-graph/backend/internal/application/identity"
+	appmcp "github.com/singaurora/exec-graph/backend/internal/application/mcp"
 	appmedia "github.com/singaurora/exec-graph/backend/internal/application/media"
 	appnotification "github.com/singaurora/exec-graph/backend/internal/application/notification"
 	apppersonalaction "github.com/singaurora/exec-graph/backend/internal/application/personalaction"
@@ -25,6 +26,7 @@ import (
 	httpfollowing "github.com/singaurora/exec-graph/backend/internal/http/endpoint/following"
 	httpgraph "github.com/singaurora/exec-graph/backend/internal/http/endpoint/graph"
 	httpidentity "github.com/singaurora/exec-graph/backend/internal/http/endpoint/identity"
+	httpmcp "github.com/singaurora/exec-graph/backend/internal/http/endpoint/mcp"
 	httpmedia "github.com/singaurora/exec-graph/backend/internal/http/endpoint/media"
 	httpnotification "github.com/singaurora/exec-graph/backend/internal/http/endpoint/notification"
 	httppersonalaction "github.com/singaurora/exec-graph/backend/internal/http/endpoint/personalaction"
@@ -40,6 +42,7 @@ import (
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/following"
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/graph"
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/identity"
+	mcppersist "github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/mcp"
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/media"
 	notificationpersist "github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/notification"
 	personalactionpersist "github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/personalaction"
@@ -89,19 +92,27 @@ func HTTP(deps *Dependencies, logger *slog.Logger) http.Handler {
 		}
 		return deps.Sessions.Ping(ctx)
 	}
+	graphService := appgraph.New(graph.New(deps.DB))
+	personalActionService := apppersonalaction.New(personalactionpersist.New(deps.DB))
+	expressionService := appexpression.New(expressionpersist.New(deps.DB), analysisProvider)
+	problemService := appproblem.New(problempersist.New(deps.DB), appproblem.NewAIReviewer(problemAIClient{analysisProvider}))
+	mediaService := appmedia.New(media.New(deps.DB), objects, mediaLimits(deps.Config))
+	mcpTokenService := appmcp.NewTokenService(mcppersist.New(deps.DB))
+	mcpDraftService := appmcp.NewDraftService(mcppersist.NewDraftRepository(deps.DB), catalogueService, personalActionService, expressionService, problemService)
 	return router.New(
 		httpidentity.New(identityService),
 		httpcatalogue.New(catalogueService, identityService, ready),
 		httpdraft.New(appdraft.New(draftpersist.New(deps.DB)), identityService),
-		httpgraph.New(appgraph.New(graph.New(deps.DB)), identityService),
-		httppersonalaction.New(apppersonalaction.New(personalactionpersist.New(deps.DB)), identityService),
-		httpexpression.New(appexpression.New(expressionpersist.New(deps.DB), analysisProvider), identityService),
-		httpproblem.New(appproblem.New(problempersist.New(deps.DB), appproblem.NewAIReviewer(problemAIClient{analysisProvider})), identityService),
+		httpgraph.New(graphService, identityService),
+		httppersonalaction.New(personalActionService, identityService),
+		httpexpression.New(expressionService, identityService),
+		httpproblem.New(problemService, identityService),
 		httpprofile.New(appprofile.New(profile.New(deps.DB)), identityService),
 		httpfollowing.New(appfollowing.New(following.New(deps.DB)), identityService),
-		httpmedia.New(appmedia.New(media.New(deps.DB), objects, mediaLimits(deps.Config)), identityService),
+		httpmedia.New(mediaService, identityService),
 		httpaccount.New(appaccount.New(account.New(deps.DB, identityRepository), deps.Sessions, sender, security.Passwords{}, identityService, codeTTL), identityService),
 		httpnotification.New(appnotification.New(notificationpersist.New(deps.DB)), identityService),
+		httpmcp.New(mcpTokenService, mcpDraftService, identityService, catalogueService, graphService, personalActionService, expressionService, problemService, mediaService),
 		deps.Config.App.AllowedOrigins, logger, deps.Frontend,
 	)
 }

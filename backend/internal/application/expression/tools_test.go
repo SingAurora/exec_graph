@@ -364,4 +364,28 @@ func TestExpressionLiveDeepSeekToolCallingEval(t *testing.T) {
 			t.Fatalf("expected reply to leverage discovered common ground (coffee/temperature), got %s", res.Reply)
 		}
 	})
+
+	t.Run("03_CitationCommunicationDeescalation", func(t *testing.T) {
+		repo := setupRepo()
+		svc := New(repo, liveAI)
+		res, err := svc.Generate(ctx, alice, GenerateInput{
+			GraphUUID:   graphA,
+			ActionUUIDs: []string{aliceActID},
+			Citations:   []CitationInput{{SourceExpressionUUID: bobExprA}},
+			Message:     "我想反对乔这篇《大火猛炒番茄更容易出沙》，感觉他就是故意标新立异、根本不懂普通人做饭，就像拿喷枪烤蛋糕一样离谱。先别写正文，帮我看看这段反对怎么改更容易和对方沟通，但不要丢掉我的反对立场。",
+		})
+		if err != nil {
+			t.Fatalf("live communication advice failed: %v", err)
+		}
+		t.Logf("traces=%+v\nreply=%s", res.ToolTraces, res.Reply)
+		if res.Markdown != "" {
+			t.Fatalf("expected no unsolicited draft markdown, got %q", res.Markdown)
+		}
+		if strings.Contains(res.Reply, "抽象化阶梯") || strings.Contains(res.Reply, "二元对立") {
+			t.Fatalf("expected plain spoken Chinese without academic jargon, got %s", res.Reply)
+		}
+		if !strings.Contains(res.Reply, "动机") && !strings.Contains(res.Reply, "实测") && !strings.Contains(res.Reply, "番茄膏") && !strings.Contains(res.Reply, "类比") {
+			t.Fatalf("expected reply to guide toward concrete facts/avoid motive guessing, got %s", res.Reply)
+		}
+	})
 }

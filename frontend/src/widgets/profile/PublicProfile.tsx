@@ -1,4 +1,3 @@
-import { Plus } from 'lucide-react'
 import { useEffect, type ComponentProps } from 'react'
 import { getProfileActivity } from '../../entities/profile/lib/profile-activity'
 import { getProfileHighlightCandidates } from '../../entities/profile/lib/profile-highlights'
@@ -205,15 +204,7 @@ export function PublicProfile({ profile, currentUserUuid, following, users, grap
             )}
           </div>
         )}
-        actionCreateAction={self && personalActions ? (
-          <a
-            href="#action-create"
-            className="pill-action-button"
-          >
-            <Plus size={14} />
-            记录行动
-          </a>
-        ) : undefined}
+        actionCreateAction={undefined}
         graphCreateAction={self && onCreateGraph ? <CreateGraphButton onCreate={onCreateGraph} /> : undefined}
         graphEmptyTitle={self && graphsLoaded ? '你还没有创建过引文图' : undefined}
         problemEmptyTitle={self && problemsLoaded ? '你还没有发起过问题' : undefined}

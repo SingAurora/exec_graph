@@ -1,5 +1,5 @@
 import { Dialog } from 'radix-ui'
-import { ImageOff } from 'lucide-react'
+import { Image as ImageIcon, ImageOff } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type ComponentPropsWithoutRef } from 'react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
@@ -74,22 +74,28 @@ function MarkdownImageInner({ src, alt, title, onOpen, showCaption, allowPreview
 
   return (
     <span className={figureClass}>
-      {status === 'loading' && <span className="record-document-loading" />}
-      {effectiveSrc && (
-        <img
-          src={effectiveSrc}
-          alt={alt ?? ''}
-          title={allowPreview ? (title ?? `查看图片：${alt || '文档图片'}`) : title}
-          loading="lazy"
-          decoding="async"
-          referrerPolicy="no-referrer"
-          tabIndex={allowPreview ? 0 : undefined}
-          onLoad={() => setStatus('loaded')}
-          onError={handleImageError}
-          onClick={allowPreview ? (event) => { event.preventDefault(); event.stopPropagation(); onOpen(event.currentTarget) } : undefined}
-          onKeyDown={allowPreview ? (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); event.stopPropagation(); onOpen(event.currentTarget) } } : undefined}
-        />
-      )}
+      <span className="record-document-media">
+        {status === 'loading' && (
+          <span className="record-document-loading motion-safe:animate-pulse">
+            <ImageIcon size={22} strokeWidth={1.6} />
+          </span>
+        )}
+        {effectiveSrc && (
+          <img
+            src={effectiveSrc}
+            alt={alt ?? ''}
+            title={allowPreview ? (title ?? `查看图片：${alt || '文档图片'}`) : title}
+            loading="lazy"
+            decoding="async"
+            referrerPolicy="no-referrer"
+            tabIndex={allowPreview ? 0 : undefined}
+            onLoad={() => setStatus('loaded')}
+            onError={handleImageError}
+            onClick={allowPreview ? (event) => { event.preventDefault(); event.stopPropagation(); onOpen(event.currentTarget) } : undefined}
+            onKeyDown={allowPreview ? (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); event.stopPropagation(); onOpen(event.currentTarget) } } : undefined}
+          />
+        )}
+      </span>
       {showCaption && alt && <span className="record-document-caption">{alt}</span>}
     </span>
   )

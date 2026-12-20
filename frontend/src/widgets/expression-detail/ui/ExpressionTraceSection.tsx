@@ -1,17 +1,13 @@
-import { ArrowUpRight, Footprints, Info, Link2, Sparkles, Waypoints } from 'lucide-react'
+import { ArrowUpRight, Footprints, Info, Link2, Waypoints } from 'lucide-react'
 import type { ExpressionCitationStance, ExpressionDetailView } from '../../../entities/expression/model/types'
 import { formatFullPublicationTime, formatPublicationTime } from '../../../shared/lib/date'
 import { getMarkdownSummary } from '../../../shared/lib/markdownSummary'
-import { MarkdownContent } from '../../../shared/ui/MarkdownContent'
 
 type TracePanelProps = {
   detail: ExpressionDetailView
+  showIsolatedHint?: boolean
   onOpenExpression: (expressionUuid: string) => void
   onNavigateAway?: () => void
-}
-
-type ConversationPanelProps = {
-  detail: ExpressionDetailView
 }
 
 const stanceMeta: Record<ExpressionCitationStance, { label: string; cls: string }> = {
@@ -28,9 +24,10 @@ function buildCrossGraphExpressionHref(graphUuid: string, expressionUuid: string
   }).toString()}`
 }
 
-/** 观点详情「关联」Tab 内容：按行动依据、引用观点、被引用分小节平铺展示，空小节自动隐藏。 */
+/** 观点详情关联区：按行动依据、引用观点、被引用分小节平铺展示，空小节自动隐藏。 */
 export function ExpressionTracePanel({
   detail,
+  showIsolatedHint = true,
   onOpenExpression,
   onNavigateAway,
 }: TracePanelProps) {
@@ -40,7 +37,7 @@ export function ExpressionTracePanel({
   const hasInGraphCitedBy = detail.citedBy.some(
     (cite) => !cite.targetGraphUuid || cite.targetGraphUuid === detail.graphUuid,
   )
-  const isIsolatedInGraph = !hasInGraphCitation && !hasInGraphCitedBy
+  const isIsolatedInGraph = showIsolatedHint && !hasInGraphCitation && !hasInGraphCitedBy
 
   return (
     <div className="grid gap-6" data-expression-trace-panel>
@@ -246,71 +243,6 @@ export function ExpressionTracePanel({
           <span>当前观点暂未与本引文图内其他观点建立引用连接，因此未在左侧关系图中展示。</span>
         </p>
       )}
-    </div>
-  )
-}
-
-/** 观点详情「AI 对话」Tab 内容：作者消息保留靠右气泡，AI 回复无气泡占满整行，便于舒适阅读长文与 Markdown。 */
-export function ExpressionConversationPanel({ detail }: ConversationPanelProps) {
-  const authorName = detail.author?.name ?? '作者'
-  return (
-    <div className="grid gap-5" data-expression-conversation-panel>
-      {detail.model && (
-        <div className="flex items-center justify-center">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-line/70 bg-soft/65 px-2.5 py-0.5 text-[11px] text-muted">
-            <Sparkles size={11} className="text-signal" />
-            生成模型：{detail.model}
-          </span>
-        </div>
-      )}
-
-      <div className="grid gap-5">
-        {detail.messages.map((msg) => {
-          const isUser = msg.speaker === 'user'
-          if (isUser) {
-            return (
-              <div
-                key={msg.uuid}
-                data-chat-side="right"
-                data-chat-bubble="true"
-                className="flex flex-col items-end gap-1"
-              >
-                <div className="flex flex-row-reverse items-center gap-1.5 px-1 text-[11px] text-muted">
-                  <span className="font-medium">{authorName}</span>
-                  <time className="tabular-nums opacity-80" dateTime={msg.createdAt} title={formatFullPublicationTime(msg.createdAt)}>
-                    {formatPublicationTime(msg.createdAt)}
-                  </time>
-                </div>
-                <div className="max-w-[82%] rounded-2xl rounded-br-sm border border-signal/20 bg-signal-soft/80 px-3.5 py-2.5 text-[13px] leading-6 text-ink">
-                  <MarkdownContent markdown={msg.body} />
-                </div>
-              </div>
-            )
-          }
-
-          return (
-            <div
-              key={msg.uuid}
-              data-chat-side="left"
-              data-chat-bubble="false"
-              className="grid w-full gap-1.5"
-            >
-              <div className="flex items-center gap-1.5 text-[11px] text-muted">
-                <span className="inline-flex items-center gap-1 font-medium text-copy">
-                  <Sparkles size={12} className="text-signal" />
-                  AI
-                </span>
-                <time className="tabular-nums opacity-80" dateTime={msg.createdAt} title={formatFullPublicationTime(msg.createdAt)}>
-                  {formatPublicationTime(msg.createdAt)}
-                </time>
-              </div>
-              <div className="min-w-0 w-full text-[14px] leading-[1.8] text-ink">
-                <MarkdownContent markdown={msg.body} />
-              </div>
-            </div>
-          )
-        })}
-      </div>
     </div>
   )
 }

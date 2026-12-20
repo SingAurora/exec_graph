@@ -75,13 +75,14 @@ const fullDetail = {
 }
 
 describe('formatExpressionMarkdownExport', () => {
-  test('formats full expression with evidence full text, citations, AI conversation, and source footer while excluding review and citedBy', () => {
+  test('formats full expression with evidence full text, citations, model metadata, and source footer while excluding review, citedBy, and AI conversation', () => {
     const md = formatExpressionMarkdownExport(fullDetail)
 
     expect(md).toContain('# 先炒蛋再下番茄更稳')
     expect(md).toContain('> 作者：乔 · 发布于 2026年12月8日 10:00')
     expect(md).toContain('> 引文图：一锅番茄面的复盘与引用')
     expect(md).toContain('> 回应问题：如何稳定炒出浓郁番茄底')
+    expect(md).toContain('> 生成模型：deepseek-flash')
     expect(md).toContain('蛋先盛出再炒番茄出汁，成品不容易散。')
 
     // 行动依据全文
@@ -94,11 +95,9 @@ describe('formatExpressionMarkdownExport', () => {
     expect(md).toContain('- **【质疑】《番茄切块大小对出汁的影响》**（作者：林深）')
     expect(md).toContain('  > 理由：切小块确实出汁快，\n  > 但火太猛容易糊底。')
 
-    // AI 对话过程
-    expect(md).toContain('## AI 协作推演过程')
-    expect(md).toContain('> 生成模型：deepseek-flash')
-    expect(md).toContain('**乔**：\n> 帮我基于周末实测整理观点。\n> 突出中小火 6 分钟的稳定性。')
-    expect(md).toContain('**AI**：\n\n已结合实测提炼出核心火候结论。')
+    // 不再附带 AI 对话过程
+    expect(md).not.toContain('## AI 协作推演过程')
+    expect(md).not.toContain('帮我基于周末实测整理观点')
 
     // 尾部来源落款
     expect(md.endsWith('---\n\n*整理自引序（Exec Graph）*')).toBe(true)
@@ -110,11 +109,12 @@ describe('formatExpressionMarkdownExport', () => {
     expect(md).not.toContain('不该被导出的他人评价')
   })
 
-  test('omits empty evidence, citation, and conversation sections cleanly', () => {
+  test('omits empty evidence, citation, and model metadata cleanly', () => {
     const md = formatExpressionMarkdownExport({
       ...fullDetail,
       graphTitle: undefined,
       problem: undefined,
+      model: '',
       evidenceActions: [],
       citations: [],
       citedBy: [],
@@ -124,6 +124,7 @@ describe('formatExpressionMarkdownExport', () => {
     expect(md).toContain('# 先炒蛋再下番茄更稳')
     expect(md).not.toContain('> 引文图：')
     expect(md).not.toContain('> 回应问题：')
+    expect(md).not.toContain('> 生成模型：')
     expect(md).not.toContain('## 行动依据')
     expect(md).not.toContain('## 引用与回应')
     expect(md).not.toContain('## AI 协作推演过程')

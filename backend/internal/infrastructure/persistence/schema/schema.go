@@ -31,6 +31,8 @@ func Models() []any {
 		&model.ExpressionMessage{},
 		&model.ExpressionGeneration{},
 		&model.ExpressionTag{},
+		&model.MCPToken{},
+		&model.MCPDraft{},
 	)
 }
 
@@ -779,6 +781,22 @@ func Migrate(ctx context.Context, db *gorm.DB) error {
 			}
 			if err := conn.Create(&model.SchemaVersion{Version: 43, AppliedAt: time.Now().UTC()}).Error; err != nil {
 				return fmt.Errorf("记录观点私有标签迁移版本: %w", err)
+			}
+		}
+		if applied < 44 {
+			if err := conn.Session(&gorm.Session{NewDB: true}).Set("gorm:table_options", "ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_as_cs").AutoMigrate(&model.MCPToken{}); err != nil {
+				return fmt.Errorf("创建 MCP 个人访问令牌表: %w", err)
+			}
+			if err := conn.Create(&model.SchemaVersion{Version: 44, AppliedAt: time.Now().UTC()}).Error; err != nil {
+				return fmt.Errorf("记录 MCP 个人访问令牌迁移版本: %w", err)
+			}
+		}
+		if applied < 45 {
+			if err := conn.Session(&gorm.Session{NewDB: true}).Set("gorm:table_options", "ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_as_cs").AutoMigrate(&model.MCPDraft{}); err != nil {
+				return fmt.Errorf("创建 MCP 待发布草稿表: %w", err)
+			}
+			if err := conn.Create(&model.SchemaVersion{Version: 45, AppliedAt: time.Now().UTC()}).Error; err != nil {
+				return fmt.Errorf("记录 MCP 待发布草稿迁移版本: %w", err)
 			}
 		}
 		return Check(ctx, conn)

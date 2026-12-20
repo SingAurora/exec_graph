@@ -291,7 +291,7 @@ func syncProblemAnswer(tx *gorm.DB, gen app.StoredGeneration, exprUUID, authorUU
 	}
 
 	ansUUID := id.New()
-	promoteBest := prob.Kind == "discuss" || prob.BestAnswerUUID == nil || *prob.BestAnswerUUID == ""
+	promoteBest := prob.Kind == "discuss" || prob.BestAnswerUUID == nil || *prob.BestAnswerUUID == "" || gen.PromoteAsBest
 	var bestGen uint32
 	if promoteBest {
 		bestGen = prob.BestGeneration + 1

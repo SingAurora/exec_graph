@@ -74,6 +74,12 @@ describe('GraphSettingsPanel & DeleteGraph rendering', () => {
     expect(html).not.toContain('观点提示词')
     expect(html).toContain('引文图头像')
     expect(html).toContain('引文图头图')
+    // 校验上下结构顺序：标题+重置行在前、预览居中、上传按钮在预览下方（与个人资料设置一致）
+    expect(html.indexOf('使用文字头像')).toBeGreaterThan(html.indexOf('引文图头像'))
+    expect(html.indexOf('上传头像')).toBeGreaterThan(html.indexOf('使用文字头像'))
+    expect(html.indexOf('引文图头图')).toBeGreaterThan(html.indexOf('上传头像'))
+    expect(html.indexOf('使用默认头图')).toBeGreaterThan(html.indexOf('引文图头图'))
+    expect(html.indexOf('上传头图')).toBeGreaterThan(html.indexOf('使用默认头图'))
     expect(html).toMatch(/<button[^>]*disabled=""[^>]*>.*使用文字头像<\/button>/)
     expect(html).toMatch(/<button[^>]*disabled=""[^>]*>.*使用默认头图<\/button>/)
     expect(html).toMatch(/<button[^>]*disabled=""[^>]*>重置<\/button>/)

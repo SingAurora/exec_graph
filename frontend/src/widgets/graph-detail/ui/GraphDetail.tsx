@@ -1,4 +1,4 @@
-import { Lightbulb, PenLine, Plus, Settings2, Target, X } from 'lucide-react'
+import { Lightbulb, Plus, Settings2, Target, X } from 'lucide-react'
 import { useRef, useState } from 'react'
 import type { ActionNode } from '../../../entities/expression/model/node-types'
 import { ExpressionSortFilter } from '../../../entities/expression/ui/ExpressionSortFilter'
@@ -63,7 +63,6 @@ export function GraphDetail({
   onSetProblemFollow,
   onEditExpressionForProblem,
   onConsumeProblemSubmitNode,
-  onComposeExpression,
   onRequireLogin,
 }: GraphDetailProps) {
   const createProblemButtonRef = useRef<HTMLButtonElement>(null)
@@ -78,14 +77,6 @@ export function GraphDetail({
   const deletionDisabledReason = canEditGraph && state.expressionTotal === 0
     ? undefined
     : (canEditGraph ? '当前引文图下已有观点，暂不可删除' : '仅创建者可删除引文图')
-
-  const openWriteExpression = () => {
-    if (!currentUserUuid) {
-      onRequireLogin?.()
-      return
-    }
-    onComposeExpression?.()
-  }
 
   const openCreateProblem = () => {
     if (!currentUserUuid) {
@@ -175,7 +166,6 @@ export function GraphDetail({
                     onAfterDelete={state.closeDetailToList}
                     onOpenExpression={state.openExpressionDetail}
                     onOpenProblem={state.openProblemDetail}
-                    onRevise={(detail) => onComposeExpression?.(detail.uuid)}
                   />
                 )}
                 {state.readingProblemUuid && !state.readingExprUuid && (
@@ -226,17 +216,6 @@ export function GraphDetail({
                       )}
                     </TabsList>
                   </div>
-                  {isAuthenticated && state.activeTab === 'expressions' && (
-                    <button
-                      type="button"
-                      title="结合个人行动依据与引用观点，与固定 AI 对话生成新观点"
-                      onClick={openWriteExpression}
-                      className="pill-action-button"
-                    >
-                      <PenLine size={13} />
-                      写观点
-                    </button>
-                  )}
                   {isAuthenticated && state.activeTab === 'problems' && (
                     <button
                       ref={createProblemButtonRef}

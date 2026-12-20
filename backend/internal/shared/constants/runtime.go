@@ -82,6 +82,12 @@ const (
 	ShutdownTimeout = 10 * time.Second
 	// MaxJSONBytes 限制单次 JSON 请求容量。
 	MaxJSONBytes = 1 << 20
+	// MCPTokenNameMaxRunes 限制单个 MCP 访问令牌备注名称的 Unicode 码点数。
+	MCPTokenNameMaxRunes = 40
+	// MCPMaxActiveTokens 限制单个账号同时有效的 MCP 访问令牌上限。
+	MCPMaxActiveTokens = 20
+	// MCPUploadTicketTTL 限制 MCP 图片直传短效凭证的有效期。
+	MCPUploadTicketTTL = 10 * time.Minute
 	// LatestSchemaVersion 是当前应用要求的迁移版本。
-	LatestSchemaVersion uint64 = 43
+	LatestSchemaVersion uint64 = 45
 )

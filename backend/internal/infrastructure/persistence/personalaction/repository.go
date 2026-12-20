@@ -284,7 +284,7 @@ func replaceImages(tx *gorm.DB, actionUUID, authorUUID string, images []app.Imag
 	}
 	if len(assetIDs) > 0 {
 		var assets []model.MediaAsset
-		if err := tx.Where("uuid IN ? AND uploader_uuid = ?", assetIDs, authorUUID).Find(&assets).Error; err != nil {
+		if err := tx.Where("uuid IN ? AND owner_uuid = ? AND status = 'ready' AND deleted_at IS NULL", assetIDs, authorUUID).Find(&assets).Error; err != nil {
 			return err
 		}
 		found := make(map[string]struct{}, len(assets))
@@ -295,6 +295,14 @@ func replaceImages(tx *gorm.DB, actionUUID, authorUUID string, images []app.Imag
 			if _, ok := found[id]; !ok {
 				return fault.New(fault.Forbidden, "只能使用本人上传的图片")
 			}
+		}
+		if err := tx.Model(&model.MediaAsset{}).
+			Where("uuid IN ? AND owner_uuid = ? AND deleted_at IS NULL", assetIDs, authorUUID).
+			Updates(map[string]any{
+				"attached_type": "action",
+				"attached_uuid": actionUUID,
+			}).Error; err != nil {
+			return err
 		}
 	}
 	rows := make([]model.PersonalActionImage, 0, len(images))
