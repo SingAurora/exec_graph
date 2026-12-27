@@ -1,8 +1,7 @@
 import { createPortal } from 'react-dom'
 import { Lightbulb, Link2, Target } from 'lucide-react'
-import type { ActionNode, CitationStance } from '../../../entities/expression/model/node-types'
+import type { ActionNode } from '../../../entities/expression/model/node-types'
 import type { ActionReference } from '../../../entities/expression/lib/references'
-import { CitationStanceBadge } from '../../../entities/expression/ui/CitationStanceBadge'
 import type { UserProfile } from '../../../entities/profile/model/types'
 import { Avatar } from '../../../shared/ui/Avatar'
 import { formatFullPublicationTime, formatPublicationTime } from '../../../shared/lib/date'
@@ -21,12 +20,6 @@ type CardProps = {
 type Props = CardProps & {
   id: string
   hover: GraphHover
-}
-
-const stanceMeta: Record<CitationStance, { label: string; cls: string }> = {
-  adopt: { label: '认可这条观点', cls: 'text-adopt' },
-  doubt: { label: '质疑这条观点', cls: 'text-warning' },
-  reject: { label: '反对这条观点', cls: 'text-coral' },
 }
 
 function getExpressionTitle(node: ActionNode): string {
@@ -75,17 +68,15 @@ export function GraphTooltipCard({ node, reference, users, citedByCount = 0 }: C
   }
 
   if (reference) {
-    const stance: CitationStance = reference.stance ?? 'adopt'
-    const meta = stanceMeta[stance]
     const sourceAuthor = (users.get(reference.source.authorUuid) ?? reference.source.author)?.name || reference.source.authorUuid
     const targetAuthor = (users.get(reference.target.authorUuid) ?? reference.target.author)?.name || reference.target.authorUuid
     const opinion = reference.opinion?.trim()
     return (
       <div className="space-y-2.5">
         <div className="flex items-center justify-between gap-2 text-xs font-medium">
-          <span className="inline-flex items-center gap-1.5">
-            <CitationStanceBadge stance={stance} />
-            <span className={meta.cls}>{meta.label}</span>
+          <span className="inline-flex items-center gap-1.5 text-signal">
+            <Link2 size={12} className="shrink-0" />
+            <span>引用了这条观点</span>
           </span>
           {reference.createdAt && (
             <time className="shrink-0 font-normal tabular-nums text-muted" dateTime={reference.createdAt} title={formatFullPublicationTime(reference.createdAt)}>
@@ -95,7 +86,7 @@ export function GraphTooltipCard({ node, reference, users, citedByCount = 0 }: C
         </div>
         {opinion && (
           <div className="space-y-1">
-            <p className="text-[11px] font-medium text-muted">引用理由</p>
+            <p className="text-[11px] font-medium text-muted">引用说明</p>
             <p className="whitespace-pre-wrap break-words rounded-md bg-soft/75 px-2.5 py-2 text-xs leading-5 text-copy">
               {opinion}
             </p>

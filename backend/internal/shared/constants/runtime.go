@@ -36,7 +36,7 @@ const (
 	ActionTitleLimit = 200
 	// ExpressionStanceOpinionLimit 限制表达下方轻表态说明的 Unicode 码点数。
 	ExpressionStanceOpinionLimit = 256
-	// SelfCitationFixedOpinion 是引用本人既有观点时的固定理由文案（立场固定为 adopt）。
+	// SelfCitationFixedOpinion 是引用本人既有观点时的固定理由文案。
 	SelfCitationFixedOpinion = "延续本人既有观点"
 	// ExpressionTitleLimit 限制表达标题的 Unicode 码点数。
 	ExpressionTitleLimit = 32
@@ -89,5 +89,5 @@ const (
 	// MCPUploadTicketTTL 限制 MCP 图片直传短效凭证的有效期。
 	MCPUploadTicketTTL = 10 * time.Minute
 	// LatestSchemaVersion 是当前应用要求的迁移版本。
-	LatestSchemaVersion uint64 = 49
+	LatestSchemaVersion uint64 = 50
 )

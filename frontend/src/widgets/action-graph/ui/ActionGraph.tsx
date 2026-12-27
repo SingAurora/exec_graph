@@ -9,7 +9,7 @@ import { GraphBackground } from '../../../shared/ui/graph-background/GraphBackgr
 import type { GraphBackgroundPreferences } from '../../../shared/ui/graph-background/model'
 import { createActionLayout } from '../lib/layout'
 import { computeProblemHighlightSets, type ProblemGraphHighlight } from '../lib/problemHighlight'
-import { getDoubtEdgeMarkers, getEdgeHitPaths, getExceptionEdgeMarkers, getSatisfiedEdgeMarkers, type EdgeHitPath, type EdgeMarker } from '../lib/edgeGeometry'
+import { getEdgeHitPaths, type EdgeHitPath } from '../lib/edgeGeometry'
 import { GRAPH_ZOOM } from '../lib/viewport'
 import { useGraphViewport } from '../model/useGraphViewport'
 import { createGraphStyles } from './graphStyles'
@@ -38,7 +38,7 @@ type Props = {
   onClearHighlight: () => void
 }
 
-/** Cytoscape 引文节点图：虚线与徽标表示观点引用立场；React 管理交互节点、工具栏与左下角悬浮图例。 */
+/** Cytoscape 引文节点图：虚线表示观点引用关系；React 管理交互节点、工具栏与左下角悬浮图例。 */
 export function ActionGraph({ actions, highlightedPath, problemHighlight = null, users, selectedId, hoveredNodeUuid = null, background, active = true, focusRequest = 0, locateRequest = 0, detailsVisible = true, extraControls, onSelect, onClearHighlight }: Props) {
   const container = useRef<HTMLDivElement>(null)
   const targets = useRef<HTMLDivElement>(null)
@@ -46,9 +46,6 @@ export function ActionGraph({ actions, highlightedPath, problemHighlight = null,
   const tooltipId = useId()
   const [hover, setHover] = useState<GraphHover | null>(null)
   const [hitPaths, setHitPaths] = useState<EdgeHitPath[]>([])
-  const [satisfiedMarkers, setSatisfiedMarkers] = useState<EdgeMarker[]>([])
-  const [exceptionMarkers, setExceptionMarkers] = useState<EdgeMarker[]>([])
-  const [doubtMarkers, setDoubtMarkers] = useState<EdgeMarker[]>([])
 
   const layout = useMemo(() => createActionLayout(actions, []), [actions])
   const graphNodeIds = useMemo(() => new Set(actions.map((node) => node.uuid)), [actions])
@@ -96,15 +93,6 @@ export function ActionGraph({ actions, highlightedPath, problemHighlight = null,
     for (const id of directChildIds) ids.add(id)
     return ids
   }, [focusExprNode, directSourceIds, directChildIds])
-  const outsideEdgeIds = useMemo(() => {
-    if (!selectedId && problemSets.active) return problemSets.outsideEdgeIds
-    const ids = new Set<string>()
-    if (!focusExprNode) return ids
-    for (const reference of layout.references) {
-      if (reference.target.uuid !== focusExprNode.uuid && reference.source.uuid !== focusExprNode.uuid) ids.add(reference.uuid)
-    }
-    return ids
-  }, [selectedId, problemSets, focusExprNode, layout.references])
 
   useEffect(() => {
     if (!container.current) return
@@ -135,9 +123,6 @@ export function ActionGraph({ actions, highlightedPath, problemHighlight = null,
     if (!graph) return
     graph.style(createGraphStyles(palette))
     setHitPaths(getEdgeHitPaths(graph))
-    setSatisfiedMarkers(getSatisfiedEdgeMarkers(graph))
-    setExceptionMarkers(getExceptionEdgeMarkers(graph))
-    setDoubtMarkers(getDoubtEdgeMarkers(graph))
   }, [palette, layout])
 
   const { zoom, changeZoom, locate, fit } = useGraphViewport({
@@ -278,24 +263,6 @@ export function ActionGraph({ actions, highlightedPath, problemHighlight = null,
               <path key={edge.id} d={edge.path} tabIndex={0}
                 onMouseEnter={(event) => showHover('reference', edge.id, event)} onMouseLeave={() => setHover(null)}
                 onFocus={(event) => showHover('reference', edge.id, event)} onBlur={() => setHover(null)} />
-            ))}
-            {satisfiedMarkers.map(({ id, x, y }) => (
-              <g key={id} transform={`translate(${x} ${y})`} opacity={outsideEdgeIds.has(id) ? 0.25 : 1} pointerEvents="none">
-                <circle r="8" fill="var(--surface)" stroke="var(--adopt)" strokeWidth="1.5" />
-                <path d="M-4 0 L-1 3 L5 -4" fill="none" stroke="var(--adopt)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-              </g>
-            ))}
-            {doubtMarkers.map(({ id, x, y }) => (
-              <g key={`doubt-${id}`} transform={`translate(${x} ${y})`} opacity={outsideEdgeIds.has(id) ? 0.25 : 1} pointerEvents="none">
-                <circle r="8" fill="var(--surface)" stroke="var(--warning)" strokeWidth="1.5" />
-                <path d="M-2 -4 C-2 -7 4 -7 4 -3 C4 -1 1 0 1 2 M1 5 L1 6" fill="none" stroke="var(--warning)" strokeWidth="1.8" strokeLinecap="round" />
-              </g>
-            ))}
-            {exceptionMarkers.map(({ id, x, y }) => (
-              <g key={`exception-${id}`} transform={`translate(${x} ${y})`} opacity={outsideEdgeIds.has(id) ? 0.25 : 1} pointerEvents="none">
-                <circle r="8" fill="var(--surface)" stroke="var(--coral)" strokeWidth="1.5" />
-                <path d="M-3.5 -3.5 L3.5 3.5 M3.5 -3.5 L-3.5 3.5" fill="none" stroke="var(--coral)" strokeWidth="2" strokeLinecap="round" />
-              </g>
             ))}
           </svg>
           {[...actions].sort((a, b) => b.number - a.number).map((node) => {

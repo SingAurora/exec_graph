@@ -56,7 +56,6 @@ export type McpDraftCitationPreview = {
   sourceAuthorName?: string
   sourceGraphUuid?: string
   sourceGraphTitle?: string
-  stance: 'adopt' | 'doubt' | 'reject'
   opinion: string
 }
 

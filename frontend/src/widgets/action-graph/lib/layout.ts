@@ -80,7 +80,6 @@ export function createActionLayout(actions: ActionNode[], mainPath: ActionNode[]
         reference.incorporated ? 'incorporated' : 'continuation',
         mainIds.has(reference.source.uuid) && mainIds.has(reference.target.uuid) && !reference.incorporated ? 'main'
           : contextIds.has(reference.source.uuid) && contextIds.has(reference.target.uuid) ? 'context' : 'branch',
-        reference.isCitation ? reference.stance === 'adopt' ? 'satisfied' : reference.stance === 'reject' ? 'exception' : 'doubt' : '',
       ].filter(Boolean).join(' '),
     })
   }

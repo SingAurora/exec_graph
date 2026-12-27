@@ -188,7 +188,6 @@ func (rt *toolRuntime) runGetExpressionDetail(ctx context.Context, rawArgs strin
 		UUID       string `json:"uuid"`
 		Title      string `json:"title"`
 		AuthorName string `json:"authorName,omitempty"`
-		Stance     string `json:"stance"`
 		Opinion    string `json:"opinion"`
 	}
 	outCites := make([]edgeSummary, 0, minInt(len(citations), 5))
@@ -198,7 +197,7 @@ func (rt *toolRuntime) runGetExpressionDetail(ctx context.Context, rawArgs strin
 		if c.SourceAuthor != nil {
 			author = c.SourceAuthor.Name
 		}
-		outCites = append(outCites, edgeSummary{UUID: c.SourceExpressionUUID, Title: c.SourceTitle, AuthorName: author, Stance: c.Stance, Opinion: truncateRunes(c.Opinion, 120)})
+		outCites = append(outCites, edgeSummary{UUID: c.SourceExpressionUUID, Title: c.SourceTitle, AuthorName: author, Opinion: truncateRunes(c.Opinion, 120)})
 	}
 	inCites := make([]edgeSummary, 0, minInt(len(citedBy), 5))
 	for i := 0; i < len(citedBy) && i < 5; i++ {
@@ -207,7 +206,7 @@ func (rt *toolRuntime) runGetExpressionDetail(ctx context.Context, rawArgs strin
 		if c.TargetAuthor != nil {
 			author = c.TargetAuthor.Name
 		}
-		inCites = append(inCites, edgeSummary{UUID: c.TargetExpressionUUID, Title: c.TargetTitle, AuthorName: author, Stance: c.Stance, Opinion: truncateRunes(c.Opinion, 120)})
+		inCites = append(inCites, edgeSummary{UUID: c.TargetExpressionUUID, Title: c.TargetTitle, AuthorName: author, Opinion: truncateRunes(c.Opinion, 120)})
 	}
 	authorName := ""
 	if expr.Author != nil {

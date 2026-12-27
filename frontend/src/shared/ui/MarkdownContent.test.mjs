@@ -80,7 +80,7 @@ describe('document images', () => {
       markdown: '风车在雨天转速明显加快[X1]，印证了前人观察[Y1]，但未命中[X9]保持原样。',
       citationRefs: {
         X1: { code: 'X1', kind: 'action', title: '风起地雨天观测', summary: '风车转速变快', targetId: 'ref-X1' },
-        Y1: { code: 'Y1', kind: 'citation', title: '天气联动分析', authorName: '林深', stance: 'adopt', summary: '延续观察', targetId: 'ref-Y1' },
+        Y1: { code: 'Y1', kind: 'citation', title: '天气联动分析', authorName: '林深', summary: '延续观察', targetId: 'ref-Y1' },
       },
     }))
     expect(html).toContain('data-inline-citation="X1"')

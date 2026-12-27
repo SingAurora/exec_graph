@@ -1,4 +1,4 @@
-import { ArrowUpRight, ChevronDown, ChevronUp, Sparkles } from 'lucide-react'
+import { ArrowUpRight, ChevronDown, ChevronUp, Link2, Sparkles } from 'lucide-react'
 import { useState } from 'react'
 import type { ActionDocumentMode } from '../../../entities/expression/model/node-types'
 import type {
@@ -9,12 +9,6 @@ import { formatFullPublicationTime, formatPublicationTime } from '../../../share
 import { getMarkdownSummary } from '../../../shared/lib/markdownSummary'
 import { Avatar } from '../../../shared/ui/Avatar'
 import { MarkdownContent } from '../../../shared/ui/MarkdownContent'
-
-const STANCE_META: Record<'adopt' | 'doubt' | 'reject', { label: string; cls: string }> = {
-  adopt: { label: '认可', cls: 'border-adopt/30 bg-adopt/10 text-adopt' },
-  doubt: { label: '质疑', cls: 'border-warning/30 bg-warning/10 text-warning' },
-  reject: { label: '反对', cls: 'border-coral/30 bg-coral/10 text-coral' },
-}
 
 function getCitationTitle(cite: ProblemCitationSummary, nodeTitleByUuid?: ReadonlyMap<string, string>): string {
   const title = cite.sourceTitle?.trim() || nodeTitleByUuid?.get(cite.sourceUuid)?.trim()
@@ -102,16 +96,13 @@ export function ProblemAnswerCard({
         {answer.citations.length > 0 && (
           <div className="mt-3.5 grid gap-2 border-l-2 border-line pl-3.5" data-answer-citations>
             {answer.citations.map((cite) => {
-              const stance = STANCE_META[cite.stance] ?? { label: cite.stance, cls: 'border-line bg-soft text-copy' }
               const sourceTitle = getCitationTitle(cite, nodeTitleByUuid)
               const sourceAuthorName = cite.sourceAuthor?.name?.trim()
               const opinionText = cite.opinion.trim()
               return (
                 <div key={cite.sourceUuid} className="grid gap-1 text-xs leading-5">
                   <div className="flex min-w-0 items-center gap-1.5">
-                    <span className={`inline-flex shrink-0 items-center rounded-full border px-1.5 py-px text-[11px] font-medium leading-4 ${stance.cls}`}>
-                      {stance.label}
-                    </span>
+                    <Link2 size={12} className="shrink-0 text-signal" />
                     <button
                       type="button"
                       className="pointer-events-auto relative z-10 min-w-0 cursor-pointer truncate border-0 bg-transparent p-0 text-left font-medium text-ink transition-colors hover:text-signal hover:underline"

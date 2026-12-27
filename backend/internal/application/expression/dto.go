@@ -3,10 +3,9 @@ package expression
 
 import "time"
 
-// CitationInput 表示作者勾选引用的一条既有表达及立场（支持同图与跨图引用）。
+// CitationInput 表示作者勾选引用的一条既有表达及引用说明（支持同图与跨图引用）。
 type CitationInput struct {
 	SourceExpressionUUID string `json:"sourceExpressionUuid"`
-	Stance               string `json:"stance"`
 	Opinion              string `json:"opinion,omitempty"`
 }
 
@@ -127,7 +126,6 @@ type CitationView struct {
 	TargetCode            string         `json:"targetCode,omitempty"`
 	TargetTitle           string         `json:"targetTitle,omitempty"`
 	TargetAuthor          *AuthorSummary `json:"targetAuthor,omitempty"`
-	Stance                string         `json:"stance"`
 	Opinion               string         `json:"opinion"`
 	CreatedAt             string         `json:"createdAt"`
 }
@@ -226,7 +224,6 @@ type CitationPremise struct {
 	AuthorName string
 	Title      string
 	Markdown   string
-	Stance     string
 	Opinion    string
 }
 

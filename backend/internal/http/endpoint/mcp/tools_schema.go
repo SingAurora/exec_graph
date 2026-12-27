@@ -8,7 +8,7 @@ const mcpServerInstructions = `你是连接「引序（Exec Graph）」平台的
    - 分析时紧扣真实行动细节，直白告诉用户：① 对方实际做过哪些事、偏好与在意什么；② 当前用户与对方之间具体有哪些可以交流的切入点（共同经历、互补做法、或有意思的分歧）；严禁贴空泛人设标签或说客套话。
 2. 沉淀行动与以观点交流（MCP 写草稿 → 网页端只读预览确认发布）：
    - 写行动请调用 save_action_draft（标题 <= 64 字，正文 <= 8192 字，最多 9 张图，可选 usedSkills 最多 8 个）。**关键定位**：观点主要是给人读的，而行动主要是**给后续 AI 扫描分析用户特质与可交流之处用的“高保真过程档案”**，不是给外人看的严谨结案报告。请结合本次对话的真实过程整理：保留**起因与原本想法 → 中途的尝试、卡点、拒绝/取舍、纠偏与临时插曲 → 用户的真实反应与较真点 → 当下落点**，去除无关噪音但严禁洗白成干巴巴的一句最终结果总结。若本次行动使用了本地 Skill，请通过 usedSkills 传入名称、简介与最新内容，发布时会自动沉淀到用户的个人 Skill 清单并轻量关联该行动（无需把完整 Skill 贴进每条行动正文）。
-   - 写观点或回应他人请调用 save_expression_draft（正文上限 16384 字；先检索用户行动库 list_my_actions 和相关观点 search_expressions；引用他人观点须填写 stance 与 1~256 字边界理由 opinion；若关联问题 problemUuid，须先调用 get_problem_detail 读取问题规则并由你自核验，在 problemRuleFeedback 中写清符合规则的依据）。
+   - 写观点或回应他人请调用 save_expression_draft（正文上限 16384 字；先检索用户行动库 list_my_actions 和相关观点 search_expressions；引用他人观点须填写 1~256 字引用说明 opinion；若关联问题 problemUuid，须先调用 get_problem_detail 读取问题规则并由你自核验，在 problemRuleFeedback 中写清符合规则的依据）。
    - 观点 AI 富文本能力与避坑规范（按表达需要克制选用，不要为炫技堆砌）：
      ① Mermaid 图示（围栏语言 mermaid）：支持 mindmap 思维导图、flowchart、sequenceDiagram、stateDiagram-v2 等；流程图/架构图节点文案若含括号或特殊符号须用双引号包裹（如 A["实测 (旧版)"]），避免语法报错。
      ② 沙盒交互卡片（围栏语言 html-widget）：直接写 HTML/CSS/SVG/JS 片段（无需写 html/head/body 外壳），运行在无同源权限、禁外网请求的严格 CSP 沙盒中；**严禁引入任何外链 JS/CSS/字体 CDN 或外网图片 URL**（会被直接拦截）；配色请优先使用平台自动注入的明暗主题变量（var(--paper)、var(--surface)、var(--soft)、var(--line)、var(--ink)、var(--copy)、var(--muted)、var(--signal)、var(--signal-soft)、var(--adopt)、var(--coral)、var(--warning)），避免写死浅色白底黑字导致深色主题不可读；如需在卡片内嵌实拍图，直接引用站内 /api/commands/media/file?assetUuid=...，服务端会在保存草稿时自动克隆为本观点独立副本。
@@ -166,10 +166,9 @@ func mcpToolDefinitions() []mcpToolDef {
 					"type":        "array",
 					"description": "引用的已有观点列表（支持跨图，最多 10 条）",
 					"items": objSchema(map[string]any{
-						"sourceExpressionUuid": strProp("被引用观点 UUID"),
-						"stance":               strEnumProp("立场：adopt（认可）、doubt（质疑）或 reject（反对）；自引固定为 adopt", []string{"adopt", "doubt", "reject"}),
-						"opinion":              strProp("引用边界理由，1~256 字"),
-					}, []string{"sourceExpressionUuid", "stance", "opinion"}),
+						"sourceExpressionUuid": strProp("被引用观点 UUID 或短编号（如 E38）"),
+						"opinion":              strProp("引用说明（1~256 字，说明补充、对照、启发、条件分歧或延展理由；引用本人观点时服务端自动填固定文案）"),
+					}, []string{"sourceExpressionUuid", "opinion"}),
 				},
 				"problemUuid":         strProp("可选，关联回答的本图问题 UUID"),
 				"problemRuleFeedback": strProp("传入 problemUuid 时必填：本地 AI 对照问题规则自核验后的符合理由（1~1000 字）"),

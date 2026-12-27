@@ -65,9 +65,9 @@ export function ExpressionComposerGuideTab({
             <div className="flex items-start gap-3 rounded-xl border border-line/80 bg-surface px-4 py-3">
               <Link2 size={15} className="mt-0.5 shrink-0 text-signal" />
               <div className="min-w-0 flex-1 text-xs leading-6">
-                <p className="font-medium text-ink">引用观点的态度与理由，由 AI 根据对话自动填满（发布必选项）</p>
+                <p className="font-medium text-ink">引用观点的说明，由 AI 根据对话自动填满（发布必选项）</p>
                 <p className="mt-0.5 text-muted">
-                  你在「关联」中只需勾选要引用的观点；对话里说明你对他人观点的看法后，AI 会判定「认可 / 质疑 / 反对」并提炼理由回填。所有引用都填满后才可发布（引用本人观点自动锁定为「认可 · 延续本人既有观点」）。
+                  你在「关联」中只需勾选要引用的观点；对话里说明你为什么引用对方观点后，AI 会提炼不超过 256 字的引用说明回填。所有引用都填满后才可发布（引用本人观点自动锁定为「延续本人既有观点」）。
                 </p>
               </div>
             </div>
@@ -126,7 +126,7 @@ export function ExpressionComposerGuideTab({
             </li>
             <li className="rounded-xl border border-line/70 bg-surface/70 px-4 py-2.5">
               <span className="font-semibold text-ink">2. 在 AI 对话中讨论并要求生成：</span>
-              先和 AI 探讨想法、说明你对所引用他人观点的态度和理由；理清思路后主动告诉 AI 帮你生成观点，如选了问题再按反馈完善至规则通过。
+              先和 AI 探讨想法、说明你对所引用他人观点的回应与理由；理清思路后主动告诉 AI 帮你生成观点，如选了问题再按反馈完善至规则通过。
             </li>
             <li className="rounded-xl border border-line/70 bg-surface/70 px-4 py-2.5">
               <span className="font-semibold text-ink">3. 核对成品并发布：</span>
@@ -135,15 +135,15 @@ export function ExpressionComposerGuideTab({
           </ol>
         </section>
 
-        {/* 4. 如何借 AI 通过引用建立良好沟通 */}
+        {/* 4. 如何借 AI 通过引用建立良好交流 */}
         <section className="grid gap-3 border-t border-line/70 pt-6" data-composer-guide-communication>
           <div>
             <h2 className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink">
               <MessageSquareHeart size={15} className="text-signal" />
-              如何借 AI 通过引用建立良好沟通
+              如何借 AI 通过引用建立良好交流
             </h2>
             <p className="mt-1 text-xs leading-5 text-muted">
-              当你准备引用并回应他人观点时，无需记特殊指令，直接在「AI 对话」中像这样开口即可触发沟通建议与素材检索：
+              当你准备引用并回应他人观点时，无需记特殊指令，直接在「AI 对话」中像这样开口即可触发交流建议与素材检索：
             </p>
           </div>
 
@@ -153,8 +153,8 @@ export function ExpressionComposerGuideTab({
               <p className="mt-0.5 text-muted">「帮我看看我和这位作者有什么共同点，怎么回应更容易聊到一块？」</p>
             </div>
             <div className="rounded-xl border border-line/80 bg-surface px-4 py-3">
-              <p className="font-medium text-ink">让质疑或反对更有对话感</p>
-              <p className="mt-0.5 text-muted">「我想质疑/反对这篇观点，帮我把理由落回具体事实和个人感受，别让人觉得我在扣帽子或抬杠。」</p>
+              <p className="font-medium text-ink">让不同看法更有对话感</p>
+              <p className="mt-0.5 text-muted">「我和这篇观点的体验不一样，帮我把引用说明落回具体事实和个人感受，别让人觉得我在扣帽子或抬杠。」</p>
             </div>
             <div className="rounded-xl border border-line/80 bg-surface px-4 py-3">
               <p className="font-medium text-ink">理顺跨图引用的场景边界</p>
@@ -167,7 +167,7 @@ export function ExpressionComposerGuideTab({
           </div>
 
           <p className="text-xs leading-5 text-muted">
-            说明：AI 仅在你主动提问时提供沟通切入与表达优化建议，不会替你和稀泥或修改你的真实立场，也不会在未获要求时擅自生成正文。
+            说明：AI 仅在你主动提问时提供交流切入与表达优化建议，不会替你和稀泥或修改你的真实看法，也不会在未获要求时擅自生成正文。
           </p>
         </section>
       </div>

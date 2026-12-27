@@ -43,14 +43,13 @@ type SubmitAnswerInput struct {
 	NodeID    string `json:"nodeUuid"`
 }
 
-// CitationSummary 展示回答节点发出的表达引用与态度快照。
+// CitationSummary 展示回答节点发出的表达引用与说明快照。
 type CitationSummary struct {
 	SourceNodeUUID   string                 `json:"sourceUuid"`
 	SourceTitle      string                 `json:"sourceTitle,omitempty"`
 	SourceNodeCode   string                 `json:"sourceCode"`
 	SourceNodeNumber uint32                 `json:"sourceNumber"`
 	SourceAuthor     *catalogue.ProfileView `json:"sourceAuthor,omitempty"`
-	Stance           string                 `json:"stance"`
 	Opinion          string                 `json:"opinion"`
 	Snapshot         string                 `json:"snapshot"`
 }

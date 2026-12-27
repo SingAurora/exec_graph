@@ -1,11 +1,5 @@
 import { getChinaDateKey } from '../../../shared/lib/date'
-import type { ExpressionCitationStance, ExpressionDetailView } from '../model/types'
-
-const STANCE_LABELS: Record<ExpressionCitationStance, string> = {
-  adopt: '认可',
-  doubt: '质疑',
-  reject: '反对',
-}
+import type { ExpressionDetailView } from '../model/types'
 
 const SECTION_DIVIDER = '────────'
 
@@ -141,14 +135,13 @@ export function formatExpressionPlainTextExport(detail: ExpressionDetailView): s
 
   if (detail.citations.length > 0) {
     const citationBlocks = detail.citations.map((cite, index) => {
-      const stance = STANCE_LABELS[cite.stance] ?? STANCE_LABELS.adopt
       const sourceTitle = cite.sourceTitle?.trim() || '无标题观点'
       const sourceCode = cite.sourceCode?.trim()
       const sourceAuthor = cite.sourceAuthor?.name?.trim() || '他人作者'
       const metaParts = [sourceCode, `作者：${sourceAuthor}`].filter(Boolean)
-      const header = `[Y${index + 1}] ${stance}｜《${sourceTitle}》（${metaParts.join(' · ')}）`
+      const header = `[Y${index + 1}] 《${sourceTitle}》（${metaParts.join(' · ')}）`
       const opinion = markdownToPlainText(cite.opinion ?? '')
-      return opinion ? `${header}\n理由：${opinion}` : header
+      return opinion ? `${header}\n说明：${opinion}` : header
     })
     sections.push(`${SECTION_DIVIDER}\n【引用与回应】\n\n${citationBlocks.join('\n\n')}`)
   }

@@ -41,7 +41,6 @@ const baseDetail = {
       targetExpressionUuid: 'expr-1',
       targetTitle: '先炒蛋再下番茄更稳',
       targetAuthor: { uuid: 'user-1', name: '乔', avatar: '' },
-      stance: 'doubt',
       opinion: '切小块确实出汁快，但火太猛容易糊底。',
       createdAt: '2026-12-08T10:00:00+08:00',
     },
@@ -165,7 +164,7 @@ describe('ExpressionDetailBody inline flow and trace panel', () => {
     expect(html).toContain('切小块确实出汁快，但火太猛容易糊底。')
     expect(html).not.toMatch(/line-clamp-2[^>]*>切小块确实出汁快/)
     expect(html).not.toContain('评语：')
-    expect(html).toContain('text-warning')
+    expect(html).not.toContain('质疑')
     expect(html).not.toContain('amber-500')
     // citedBy 为空，不渲染「被引用」小节标题
     expect(html).not.toContain('<span>被引用</span>')

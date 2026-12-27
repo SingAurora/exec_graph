@@ -23,7 +23,7 @@ describe('getExpressionPublishBlockers', () => {
 
     expect(blockers.map((item) => item.key)).toEqual(['draft', 'length', 'citations', 'problem'])
     expect(blockers[0]?.label).toBe('尚未生成观点正文')
-    expect(blockers[2]?.label).toBe('还有 2 条引用待补全态度与理由')
+    expect(blockers[2]?.label).toBe('还有 2 条引用待补全引用说明')
     expect(blockers[2]?.secondaryTab).toBe('relations')
     expect(blockers[3]?.detail).toContain('如何稳定炒出浓郁番茄底')
   })

@@ -193,13 +193,12 @@ func (r *Repository) FindCommonGround(ctx context.Context, viewerUUID, targetUse
 		SourceAuthorUUID string `gorm:"column:source_author_uuid"`
 		SourceTitle      string `gorm:"column:source_title"`
 		TargetTitle      string `gorm:"column:target_title"`
-		Stance           string `gorm:"column:stance"`
 		Opinion          string `gorm:"column:opinion"`
 	}
 	var mutual []citeRow
 	if err := r.db.WithContext(ctx).
 		Table("expression_citations AS ec").
-		Select("se.author_uuid AS source_author_uuid, se.title AS source_title, te.title AS target_title, ec.stance, ec.opinion").
+		Select("se.author_uuid AS source_author_uuid, se.title AS source_title, te.title AS target_title, ec.opinion").
 		Joins("INNER JOIN expressions AS se ON se.uuid = ec.source_expression_uuid AND se.deleted_at IS NULL").
 		Joins("INNER JOIN expressions AS te ON te.uuid = ec.target_expression_uuid AND te.deleted_at IS NULL").
 		Where("(se.author_uuid = ? AND te.author_uuid = ?) OR (se.author_uuid = ? AND te.author_uuid = ?)",
@@ -218,7 +217,6 @@ func (r *Repository) FindCommonGround(ctx context.Context, viewerUUID, targetUse
 			Direction:   dir,
 			SourceTitle: m.SourceTitle,
 			TargetTitle: m.TargetTitle,
-			Stance:      m.Stance,
 			Opinion:     excerptText(m.Opinion, 100),
 		})
 	}

@@ -10,7 +10,7 @@ export function buildExpressionRefId(refPrefix: string, code: string): string {
 /** 按提交顺序为观点的行动依据（X1…）与引用观点（Y1…）构建行内角标索引表。 */
 export function buildExpressionCitationRefs(
   evidenceActions: Pick<EvidenceActionView, 'uuid' | 'title' | 'markdown'>[],
-  citations: Pick<ExpressionCitationView, 'sourceTitle' | 'sourceAuthor' | 'stance' | 'opinion'>[],
+  citations: Pick<ExpressionCitationView, 'sourceTitle' | 'sourceAuthor' | 'opinion'>[],
   refPrefix: string,
 ): Record<string, InlineCitationRef> {
   const map: Record<string, InlineCitationRef> = {}
@@ -33,7 +33,6 @@ export function buildExpressionCitationRefs(
       kind: 'citation',
       title: cite.sourceTitle?.trim() || '被引用的观点',
       authorName: cite.sourceAuthor?.name?.trim() || undefined,
-      stance: cite.stance,
       summary: cite.opinion?.trim() || undefined,
       targetId: buildExpressionRefId(refPrefix, code),
     }

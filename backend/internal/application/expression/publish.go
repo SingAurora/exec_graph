@@ -177,16 +177,12 @@ func (s *Service) validateCitations(ctx context.Context, graphUUID, authorUUID s
 		if _, ok := seen[src]; ok {
 			continue
 		}
-		stance := strings.TrimSpace(item.Stance)
-		if stance != "" && stance != "adopt" && stance != "doubt" && stance != "reject" {
-			return nil, nil, fault.New(fault.Invalid, "引用立场只能是 adopt、doubt 或 reject")
-		}
 		opinion := strings.TrimSpace(item.Opinion)
 		if utf8.RuneCountInString(opinion) > constants.ExpressionStanceOpinionLimit {
-			return nil, nil, fault.New(fault.Invalid, "引用评语不能超过 256 字")
+			return nil, nil, fault.New(fault.Invalid, "引用说明不能超过 256 字")
 		}
 		seen[src] = struct{}{}
-		clean = append(clean, CitationInput{SourceExpressionUUID: src, Stance: stance, Opinion: opinion})
+		clean = append(clean, CitationInput{SourceExpressionUUID: src, Opinion: opinion})
 		sourceIDs = append(sourceIDs, src)
 	}
 	if len(clean) > maxExpressionCites {
@@ -207,10 +203,9 @@ func (s *Service) validateCitations(ctx context.Context, graphUUID, authorUUID s
 			return nil, nil, fault.New(fault.Invalid, "所选引用观点不存在或已删除")
 		}
 		if src.AuthorUUID == authorUUID {
-			clean[i].Stance = "adopt"
 			clean[i].Opinion = constants.SelfCitationFixedOpinion
-		} else if requireFilled && (clean[i].Stance == "" || clean[i].Opinion == "") {
-			return nil, nil, fault.New(fault.Conflict, "还有引用观点尚未由 AI 补全态度与理由，请先在 AI 对话中说明你的看法后再发布")
+		} else if requireFilled && clean[i].Opinion == "" {
+			return nil, nil, fault.New(fault.Conflict, "还有引用观点尚未补全引用说明，请先在 AI 对话中说明你的看法后再发布")
 		}
 		if existing != nil {
 			hasCycle, err := s.repo.HasCitationPath(ctx, existing.UUID, src.UUID)
@@ -221,7 +216,6 @@ func (s *Service) validateCitations(ctx context.Context, graphUUID, authorUUID s
 				return nil, nil, fault.New(fault.Invalid, "引用关系不能形成循环")
 			}
 		}
-		src.Stance = clean[i].Stance
 		src.Opinion = clean[i].Opinion
 		premises = append(premises, src)
 	}

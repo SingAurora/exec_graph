@@ -12,16 +12,10 @@ import {
 import { useEffect, useState, type ComponentPropsWithoutRef, type ReactNode } from 'react'
 import { readAuthToken } from '../../api/auth-token'
 import { getBlob } from '../../api/client'
-import type { InlineCitationRef, InlineCitationStance } from '../../lib/inline-citations'
+import type { InlineCitationRef } from '../../lib/inline-citations'
 import type { CalloutKind } from '../../lib/markdown-directives'
 import { isInternalMediaUrl, toMediaOriginalUrl, toMediaPreviewUrl } from '../../lib/media-url'
 import { Tooltip } from '../tooltip/Tooltip'
-
-const CITATION_STANCE_META: Record<InlineCitationStance, { label: string; cls: string }> = {
-  adopt: { label: '认可', cls: 'border-adopt/30 bg-adopt/10 text-adopt' },
-  doubt: { label: '质疑', cls: 'border-warning/30 bg-warning/10 text-warning' },
-  reject: { label: '反对', cls: 'border-coral/30 bg-coral/10 text-coral' },
-}
 
 const CALLOUT_META: Record<CalloutKind, { label: string; icon: ReactNode }> = {
   note: { label: '说明', icon: <Info size={14} /> },
@@ -39,7 +33,6 @@ export function InlineCitationBadge({
   onClick?: (code: string, ref: InlineCitationRef) => void
 }) {
   const isAction = citation.kind === 'action'
-  const stanceBadge = citation.stance ? CITATION_STANCE_META[citation.stance] : undefined
   const pillCls = isAction
     ? 'border-signal/30 bg-signal-soft/80 text-signal hover:border-signal hover:bg-signal hover:text-white'
     : 'border-line bg-soft/90 text-ink/85 hover:border-signal/60 hover:bg-signal-soft/60 hover:text-signal'
@@ -51,11 +44,6 @@ export function InlineCitationBadge({
           {isAction ? <Footprints size={11} /> : <Link2 size={11} />}
           <span>{citation.code} · {isAction ? '行动依据' : '引用观点'}</span>
         </span>
-        {stanceBadge && (
-          <span className={`rounded-full border px-1.5 py-0 text-[10px] font-medium leading-4 ${stanceBadge.cls}`}>
-            {stanceBadge.label}
-          </span>
-        )}
       </div>
       <div className="text-xs font-medium leading-5 text-ink">{citation.title}</div>
       {citation.authorName && (

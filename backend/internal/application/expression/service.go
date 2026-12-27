@@ -384,7 +384,7 @@ func (s *Service) hydrateSuggestedRelations(
 	return suggestedActions, suggestedCitations
 }
 
-// mergeAICitations 将 AI 依对话判定的他人引文态度与理由回填到本轮引用列表；本人自引始终锁定为认可与固定理由。
+// mergeAICitations 将 AI 依对话提炼的他人引用说明回填到本轮引用列表；本人自引始终锁定为固定说明。
 func mergeAICitations(base []CitationInput, premises []CitationPremise, authorUUID string, aiCites []CitationInput) []CitationInput {
 	if len(base) == 0 {
 		return base
@@ -401,12 +401,10 @@ func mergeAICitations(base []CitationInput, premises []CitationPremise, authorUU
 	copy(out, base)
 	for i := range out {
 		if authorBySource[out[i].SourceExpressionUUID] == authorUUID {
-			out[i].Stance = "adopt"
 			out[i].Opinion = constants.SelfCitationFixedOpinion
 			continue
 		}
 		if filled, ok := aiBySource[out[i].SourceExpressionUUID]; ok {
-			out[i].Stance = filled.Stance
 			out[i].Opinion = filled.Opinion
 		}
 	}

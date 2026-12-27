@@ -340,7 +340,6 @@ func replaceCitations(tx *gorm.DB, graphUUID, targetExprUUID string, cites []app
 			GraphUUID:            graphUUID,
 			SourceExpressionUUID: c.SourceExpressionUUID,
 			TargetExpressionUUID: targetExprUUID,
-			Stance:               c.Stance,
 			Opinion:              c.Opinion,
 			CreatedAt:            now,
 		})

@@ -16,7 +16,6 @@ export type ProblemCitationSummary = {
   sourceCode: string
   sourceNumber: number
   sourceAuthor?: ProblemAuthorSummary
-  stance: 'adopt' | 'doubt' | 'reject'
   opinion: string
   snapshot: string
 }

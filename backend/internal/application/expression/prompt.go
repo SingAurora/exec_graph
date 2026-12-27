@@ -16,7 +16,6 @@ const defaultVenuePrompt = "围绕作者的行动依据与引用观点，整理�
 type aiCitationOutput struct {
 	Ref                  string `json:"ref"`
 	SourceExpressionUUID string `json:"sourceExpressionUuid"`
-	Stance               string `json:"stance"`
 	Opinion              string `json:"opinion"`
 }
 
@@ -88,7 +87,7 @@ func buildPromptMessages(
 		ref := fmt.Sprintf("C%d", len(otherCitations)+1)
 		refToUUID[ref] = cit.UUID
 		otherCitations = append(otherCitations, otherCitationEntry{ref: ref, item: cit})
-		if strings.TrimSpace(cit.Stance) == "" || strings.TrimSpace(cit.Opinion) == "" {
+		if strings.TrimSpace(cit.Opinion) == "" {
 			title := strings.TrimSpace(cit.Title)
 			if title == "" {
 				title = "无标题观点"
@@ -103,12 +102,12 @@ func buildPromptMessages(
 
 	sys.WriteString("【核心协作准则】\n")
 	sys.WriteString("1. 辅助而非越俎代庖：当作者只是打招呼、聊思路、提问、询问还差哪些发布条件，或单纯补充对某条引文的看法而没有明确要求生成/改写观点时，只在 reply 中回复，必须将 title 和 markdown 都设为 \"\"（空字符串）。只有作者明确提出生成、整理、起草、总结成观点或修改草稿（如“帮我生成观点”“把标题改短”“按这个意思重写一版”）时，才输出新的 title 和 markdown。\n")
-	sys.WriteString("2. 宽容且诚实的推理链：你不是严苛的学术裁判。观点不需要达到绝对严密的科学或数学证明——只要作者对他人观点给出至少一层清晰、说得通的主观理由，就应尊重并如实提炼立场（adopt/doubt/reject）和理由。整段对话会随观点公开作为推理链，最终是否相信由后续读者自行判断。\n")
+	sys.WriteString("2. 宽容且诚实的推理链：你不是严苛的学术裁判。观点不需要达到绝对严密的科学或数学证明——只要作者对他人观点给出至少一层清晰、说得通的引用说明（如补充对照、启发、条件分歧或延展），就应尊重并如实提炼为 opinion。整段对话会随观点公开作为推理链，最终是否相信由后续读者自行判断。\n")
 	sys.WriteString("3. 三条底线：\n")
 	sys.WriteString("   - 绝不捏造作者未在「个人行动依据」中记录过的事实经历；\n")
-	sys.WriteString("   - 作者尚未表态的他人引文，绝不替作者编造态度或理由，该条不要硬填，可在 reply 中自然提醒作者补一句看法；\n")
+	sys.WriteString("   - 作者尚未说明引用理由的他人引文，绝不替作者编造理由，该条不要硬填，可在 reply 中自然提醒作者补一句看法；\n")
 	sys.WriteString("   - 若关联了问题，只按问题字面规则核验，不自行加码拔高门槛。\n")
-	sys.WriteString("4. 主动感知发布缺口：对照下方【当前发布就绪状态】，当作者询问“能否发布/还差什么”或在对话推进时，简明指出还缺哪些项（如尚未生成草稿、哪条他人引文还缺态度理由、问题规则缺什么），帮作者一步步达到发布条件。\n\n")
+	sys.WriteString("4. 主动感知发布缺口：对照下方【当前发布就绪状态】，当作者询问“能否发布/还差什么”或在对话推进时，简明指出还缺哪些项（如尚未生成草稿、哪条他人引文还缺引用说明、问题规则缺什么），帮作者一步步达到发布条件。\n\n")
 
 	if toolsEnabled {
 		sys.WriteString("【引序平台产品地图与按需检索工具】\n")
@@ -122,7 +121,7 @@ func buildPromptMessages(
 	sys.WriteString("- 先看语境与共同点：如工具可用，可按需查双方共同活跃图/互引史，或往回看 1 层上游引文确认原话题，避免顺着前人一起歪楼。\n")
 	sys.WriteString("- 落回具体事实与自身感受：若作者的初步想法夹杂贴标签、搬大词/典故压人或揣测对方动机，温和建议改为基于真实行动细节、具体适用条件或第一人称感受的表达。\n")
 	sys.WriteString("- 辨清类比边界：遇到跨图引用或跨场景类比时，提醒区分相似启发与前提差异，避免把「像」直接当成「等于」。\n")
-	sys.WriteString("- 守住立场、不劝和、不掉书袋：绝不和稀泥或磨平作者真实的认可/质疑/反对态度，只帮他把措辞从宣判对错转为留有对话入口的具体讨论，并给出克制清晰的 256 字引用理由建议；全程用自然大白话，绝不出现「抽象化阶梯」「二元对立」等学术术语。\n\n")
+	sys.WriteString("- 守住真实看法、不劝和、不掉书袋：绝不和稀泥或磨平作者真实的观点差异，只帮他把措辞从宣判对错转为留有交流入口的具体讨论，并给出克制清晰的 256 字引用说明建议；全程用自然大白话，绝不出现「抽象化阶梯」「二元对立」等学术术语。\n\n")
 
 	sys.WriteString("【观点富文本表现形式（按表达需要克制选用，不要强行堆砌）】\n")
 	sys.WriteString("- 除标准 GFM Markdown、表格与论文角标（[X1]/[Y1]）外，观点正文还支持以下 5 种块：\n")
@@ -158,7 +157,7 @@ func buildPromptMessages(
 		sys.WriteString("（未引用其他观点。）\n")
 	} else {
 		if len(selfCitations) > 0 {
-			sys.WriteString("3a) 引用自己的既有观点（作者本人的前序结论，平台已锁定为「认可」且理由固定，直接视为可顺延承接的前提，不需要追问态度或理由，也不要放入输出 JSON 的 citations 数组）：\n")
+			sys.WriteString("3a) 引用自己的既有观点（作者本人的前序结论，理由已固定，直接视为可顺延承接的前提，不需要追问理由，也不要放入输出 JSON 的 citations 数组）：\n")
 			for i, cit := range selfCitations {
 				crossNote := ""
 				if cit.GraphUUID != "" && cit.GraphUUID != graph.UUID {
@@ -169,12 +168,12 @@ func buildPromptMessages(
 			}
 		}
 		if hasOtherCitations {
-			sys.WriteString("3b) 引用他人的观点（他人主观判断，不能直接当客观事实照搬；每条必须依据作者在对话中的真实表态判定 stance=adopt/doubt/reject 并提炼不超过 256 字理由 opinion，使用对应短代号 ref 回填到输出 JSON 的 citations 数组）：\n")
+			sys.WriteString("3b) 引用他人的观点（他人主观判断，不能直接当客观事实照搬；每条必须依据作者在对话中的真实想法提炼不超过 256 字引用说明 opinion，使用对应短代号 ref 回填到输出 JSON 的 citations 数组）：\n")
 			for _, entry := range otherCitations {
 				cit := entry.item
-				status := "状态：待作者表态（尚未填写态度与理由）"
-				if strings.TrimSpace(cit.Stance) != "" && strings.TrimSpace(cit.Opinion) != "" {
-					status = fmt.Sprintf("当前已回填：%s｜理由：%s", stanceLabel(cit.Stance), strings.TrimSpace(cit.Opinion))
+				status := "状态：待作者补充引用说明"
+				if strings.TrimSpace(cit.Opinion) != "" {
+					status = fmt.Sprintf("当前已回填引用说明：%s", strings.TrimSpace(cit.Opinion))
 				}
 				crossNote := ""
 				if cit.GraphUUID != "" && cit.GraphUUID != graph.UUID {
@@ -215,11 +214,11 @@ func buildPromptMessages(
 		sys.WriteString("- 观点草稿：尚未生成（发布前需按作者要求生成）\n")
 	}
 	if !hasOtherCitations {
-		sys.WriteString("- 他人引文态度：无他人引文（已满足）\n")
+		sys.WriteString("- 他人引文说明：无他人引文（已满足）\n")
 	} else if len(missingOtherRefs) == 0 {
-		sys.WriteString("- 他人引文态度：全部已补全（已满足）\n")
+		sys.WriteString("- 他人引文说明：全部已补全（已满足）\n")
 	} else {
-		sys.WriteString(fmt.Sprintf("- 他人引文态度：尚缺 %d 条未表态：%s\n", len(missingOtherRefs), strings.Join(missingOtherRefs, "、")))
+		sys.WriteString(fmt.Sprintf("- 他人引文说明：尚缺 %d 条未说明：%s\n", len(missingOtherRefs), strings.Join(missingOtherRefs, "、")))
 	}
 	if problem == nil {
 		sys.WriteString("- 问题规则核验：未关联问题（已满足）\n")
@@ -231,12 +230,12 @@ func buildPromptMessages(
 
 	sys.WriteString("\n【输出格式】只返回一个严格合法的 JSON 对象（字符串内换行用 \\n，避免未转义英文双引号，建议优先使用中文引号「」），字段如下：\n")
 	fields := []string{
-		`"reply":"面向普通中文用户的自然回复：称呼立场只说「认可/质疑/反对」，提及引文直接说标题或作者，不要暴露 JSON 字段名、数组、adopt/doubt/reject 或 C1/C2 等内部代号"`,
+		`"reply":"面向普通中文用户的自然回复：提及引文直接说标题或作者，不要暴露 JSON 字段名、数组或 C1/C2 等内部代号"`,
 		fmt.Sprintf(`"title":"仅当作者明确要求生成或修改观点时填写精炼标题（不超过 %d 字）；其余轮次必须为 \"\""`, constants.ExpressionMaxTitleRunes),
 		fmt.Sprintf(`"markdown":"仅当作者明确要求生成或修改观点时填写完整 Markdown 正文（不超过 %d 字），直接从正文开始不要在开头重复写 # 标题，篇幅与结构应贴合素材体量、自然有人味儿；其余轮次必须为 \"\""`, constants.ExpressionMaxMarkdownRunes),
 	}
 	if hasOtherCitations {
-		fields = append(fields, `"citations":[{"ref":"C1等短代号","stance":"adopt或doubt或reject","opinion":"基于作者真实表态提炼的理由（不超过256字；作者未表态则不要输出该条或留空）"}]`)
+		fields = append(fields, `"citations":[{"ref":"C1等短代号","opinion":"基于作者真实想法提炼的引用说明（不超过256字；作者未说明则不要输出该条或留空）"}]`)
 	}
 	if problem != nil {
 		fields = append(fields,
@@ -377,17 +376,12 @@ func parseAIOutput(raw string, refToUUID map[string]string, hasProblem, hasCusto
 				src = mapped
 			}
 		}
-		stance := strings.ToLower(strings.TrimSpace(c.Stance))
 		opinion := trimRunes(strings.TrimSpace(c.Opinion), constants.ExpressionStanceOpinionLimit)
 		if src == "" || opinion == "" {
 			continue
 		}
-		if stance != "adopt" && stance != "doubt" && stance != "reject" {
-			continue
-		}
 		res.Citations = append(res.Citations, CitationInput{
 			SourceExpressionUUID: src,
-			Stance:               stance,
 			Opinion:              opinion,
 		})
 	}
@@ -426,17 +420,6 @@ func formatPromptBody(markdown string, toolsEnabled bool, detailTool, targetUUID
 		return markdown
 	}
 	return trimRunes(markdown, 500) + fmt.Sprintf("…（正文较长已截断；如需核对全文细节，可调用 %s 读取 uuid=%s）", detailTool, targetUUID)
-}
-
-func stanceLabel(stance string) string {
-	switch stance {
-	case "doubt":
-		return "质疑"
-	case "reject":
-		return "反对"
-	default:
-		return "认可"
-	}
 }
 
 func trimRunes(s string, max int) string {

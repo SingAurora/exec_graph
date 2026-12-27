@@ -19,9 +19,6 @@ export type ProfileStats = {
   actions: number
   expressions: number
   citations: number
-  adoptCitations?: number
-  doubtCitations?: number
-  rejectCitations?: number
 }
 
 /** 账号统计缓存键，按用户隔离。 */

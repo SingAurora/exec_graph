@@ -1,21 +1,17 @@
 import type { PostImage } from '../../../shared/model/content'
 import type { UserProfile } from '../../profile/model/types'
 
-/** 引用观点时的立场态度。 */
-export type CitationStance = 'adopt' | 'doubt' | 'reject'
-
 /** 观点关联的图下问题摘要标签。 */
 export type ActionProblemTag = {
   uuid: string
   title: string
 }
 
-/** 观点之间的有向引用关系；缺省态度是 adopt。 */
+/** 观点之间的有向引用关系。 */
 export type ActionCitation = {
   sourceUuid: string
   sourceVersion: number
   sourceExpressionVersionUuid: string
-  stance: CitationStance
   opinion?: string
   snapshot: string
   createdAt: string

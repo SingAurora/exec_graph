@@ -156,7 +156,6 @@ func loadNodeCitations(db *gorm.DB, nodeIDs []string) (map[string][]app.Citation
 			SourceNodeUUID: ref.SourceExpressionUUID,
 			SourceTitle:    src.Title,
 			SourceAuthor:   profiles[src.AuthorUUID],
-			Stance:         ref.Stance,
 			Opinion:        ref.Opinion,
 			Snapshot:       src.Markdown,
 		})

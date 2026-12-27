@@ -62,12 +62,9 @@ type GraphView struct {
 
 // ProfileStatsView 是个人资料卡与主页需要的统计信息。
 type ProfileStatsView struct {
-	Actions         int `json:"actions"`
-	Expressions     int `json:"expressions"`
-	Citations       int `json:"citations"`
-	AdoptCitations  int `json:"adoptCitations"`
-	DoubtCitations  int `json:"doubtCitations"`
-	RejectCitations int `json:"rejectCitations"`
+	Actions     int `json:"actions"`
+	Expressions int `json:"expressions"`
+	Citations   int `json:"citations"`
 }
 
 // FollowingView 是当前账户的显式关注集合。

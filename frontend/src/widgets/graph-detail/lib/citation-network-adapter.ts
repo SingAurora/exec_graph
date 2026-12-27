@@ -27,7 +27,6 @@ export function adaptCitationNetworkForGraph(
       sourceUuid: cite.sourceExpressionUuid,
       sourceVersion: 1,
       sourceExpressionVersionUuid: cite.sourceExpressionUuid,
-      stance: cite.stance,
       opinion: cite.opinion,
       snapshot: cite.sourceMarkdownExcerpt || cite.sourceTitle,
       createdAt: cite.createdAt,

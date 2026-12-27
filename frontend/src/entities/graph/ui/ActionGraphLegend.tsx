@@ -1,6 +1,5 @@
 import { Info, Pin } from 'lucide-react'
 import { HoverCard } from 'radix-ui'
-import { CitationStanceBadge } from '../../expression/ui/CitationStanceBadge'
 
 /** 引文图视觉图例与简短操作提示，供画布角落悬浮浮层展示。 */
 export function ActionGraphLegend() {
@@ -9,9 +8,6 @@ export function ActionGraphLegend() {
     <div className="space-y-2.5 text-xs text-muted">
       <div className="flex flex-wrap gap-x-3.5 gap-y-2 leading-4">
         <span className={itemClass}><i className="w-4 border-t-2 border-dashed border-muted" />引用观点</span>
-        <span className={itemClass}><CitationStanceBadge stance="adopt" />认可</span>
-        <span className={itemClass}><CitationStanceBadge stance="doubt" />质疑</span>
-        <span className={itemClass}><CitationStanceBadge stance="reject" />反对</span>
         <span className={itemClass}>
           <span className="inline-flex size-4 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink">
             <Pin size={9} strokeWidth={2.3} />

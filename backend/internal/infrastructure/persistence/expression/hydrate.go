@@ -200,7 +200,6 @@ func (r *Repository) hydrateCitations(ctx context.Context, rows []model.Expressi
 			TargetCode:            id.FormatCode('E', tgt.ID),
 			TargetTitle:           tgt.Title,
 			TargetAuthor:          authors[tgt.AuthorUUID],
-			Stance:                row.Stance,
 			Opinion:               row.Opinion,
 			CreatedAt:             timezone.InChina(row.CreatedAt).Format(time.RFC3339),
 		})

@@ -95,8 +95,8 @@ export function getExpressionPublishBlockers(input: PublishReadinessInput): Publ
   if (input.unfilledCitationCount > 0) {
     blockers.push({
       key: 'citations',
-      label: `还有 ${input.unfilledCitationCount} 条引用待补全态度与理由`,
-      detail: '请在对话中说明你对他人引文的看法，由 AI 自动回填；或在「关联」中移除。',
+      label: `还有 ${input.unfilledCitationCount} 条引用待补全引用说明`,
+      detail: '请在对话中说明你为什么引用对方观点，由 AI 自动提炼回填；或在「关联」中移除。',
       targetTab: 'chat',
       actionLabel: '去对话',
       secondaryTab: 'relations',

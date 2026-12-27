@@ -363,7 +363,6 @@ func SeedPaperDemo(ctx context.Context, db *gorm.DB) (SeedPaperDemoReport, error
 			for _, c := range sp.cites {
 				citeInputs = append(citeInputs, app.CitationInput{
 					SourceExpressionUUID: exprID[c.sourceKey],
-					Stance:               c.stance,
 					Opinion:              c.opinion,
 				})
 			}
@@ -433,7 +432,6 @@ func SeedPaperDemo(ctx context.Context, db *gorm.DB) (SeedPaperDemoReport, error
 					GraphUUID:            gid,
 					SourceExpressionUUID: cite.SourceExpressionUUID,
 					TargetExpressionUUID: uid,
-					Stance:               cite.Stance,
 					Opinion:              cite.Opinion,
 					CreatedAt:            ts,
 				}).Error; err != nil {

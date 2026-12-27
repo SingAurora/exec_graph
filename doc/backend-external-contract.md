@@ -53,13 +53,13 @@ type GenerateInput = {
   conversationUuid?: string
   requestKey: string
   actionUuids: string[]
-  citations: { sourceExpressionUuid: string; stance: 'adopt' | 'doubt' | 'reject'; opinion?: string }[]
+  citations: { sourceExpressionUuid: string; opinion?: string }[]
   problemUuid?: string
   message: string
 }
 ```
 
-- 服务端根据当前引文图提示词、勾选的个人行动依据、引用的本图观点（含本人自引固定态度与他人待判定引文）、可选问题规则及会话历史组装提示词；浏览器不能提交 system prompt、平台 key 或上游地址。
+- 服务端根据当前引文图提示词、勾选的个人行动依据、引用的既有观点（含本人自引固定说明与他人待提炼引文）、可选问题规则及会话历史组装提示词；浏览器不能提交 system prompt、平台 key 或上游地址。
 - 首次或续轮请求在账号锁内校验限额并登记，事务外调用平台模型（默认 `ai.analysis_model` = `deepseek-flash` 并开启 thinking），返回结构化 JSON 后短事务落库并回传 `GenerateResult`：
 
 ```ts
@@ -72,7 +72,7 @@ type GenerateResult = {
   markdown: string
   messages: { uuid: string; sequenceNumber: number; speaker: string; body: string; createdAt: string }[]
   actionUuids: string[]
-  citations: { sourceExpressionUuid: string; stance: 'adopt' | 'doubt' | 'reject'; opinion?: string }[]
+  citations: { sourceExpressionUuid: string; opinion?: string }[]
   problemUuid?: string
   problemRuleSatisfied: boolean
   problemRuleFeedback?: string

@@ -40,7 +40,7 @@ describe('expression composer helpers', () => {
     })
   })
 
-  test('mergeAIGeneratedCitations keeps self-citation locked and fills peer citation stance/opinion', () => {
+  test('mergeAIGeneratedCitations keeps self-citation locked and fills peer citation opinion', () => {
     const initial = [
       toSelectedCitation({
         uuid: 'c1',
@@ -48,7 +48,6 @@ describe('expression composer helpers', () => {
         sourceExpressionUuid: 'e-self',
         targetExpressionUuid: 'e-cur',
         sourceAuthor: { uuid: 'me', name: '我' },
-        stance: 'challenge',
         opinion: '不应覆盖',
       }, 'me'),
       toSelectedCitation({
@@ -57,19 +56,16 @@ describe('expression composer helpers', () => {
         sourceExpressionUuid: 'e-peer',
         targetExpressionUuid: 'e-cur',
         sourceAuthor: { uuid: 'other', name: '对方' },
-        stance: undefined,
         opinion: '',
       }, 'me'),
     ]
 
     const merged = mergeAIGeneratedCitations(initial, [
-      { sourceExpressionUuid: 'e-self', stance: 'oppose', opinion: 'AI尝试改写' },
-      { sourceExpressionUuid: 'e-peer', stance: 'adopt', opinion: '对方实测数据充分' },
+      { sourceExpressionUuid: 'e-self', opinion: 'AI尝试改写' },
+      { sourceExpressionUuid: 'e-peer', opinion: '对方实测数据充分' },
     ])
 
-    expect(merged[0].stance).toBe('adopt')
     expect(merged[0].opinion).toBe(SELF_CITATION_FIXED_OPINION)
-    expect(merged[1].stance).toBe('adopt')
     expect(merged[1].opinion).toBe('对方实测数据充分')
   })
 
@@ -110,7 +106,6 @@ describe('expression composer helpers', () => {
       isSelf: true,
     })
     expect(addedCite.added).toBe(true)
-    expect(addedCite.next[EXPRESSION_MAX_CITATIONS - 1].stance).toBe('adopt')
     expect(addedCite.next[EXPRESSION_MAX_CITATIONS - 1].opinion).toBe(SELF_CITATION_FIXED_OPINION)
 
     const citeOverflow = appendAdoptedCitation(addedCite.next, {

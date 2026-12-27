@@ -77,10 +77,10 @@ func TestExpressionCrossGraphToolsAndUserGraphIntegration(t *testing.T) {
 	requireOK(db.Create(&model.Expression{UUID: eA2, GraphUUID: graphA, AuthorUUID: bobID, Title: "鲍勃在番茄图补充", Markdown: "回应爱丽丝的慢炒实验", Model: "deepseek-flash", CreatedAt: now.Add(3 * time.Minute)}).Error)
 
 	// 跨图引用链：eA1 -> eB1 -> eC1；再加一条 bob 自引（eB1 -> eA2）测试用户图排除自引；加一条 eA1 -> eA2（bob 引用 alice）
-	requireOK(db.Create(&model.ExpressionCitation{UUID: id.New(), GraphUUID: graphB, SourceExpressionUUID: eA1, TargetExpressionUUID: eB1, Stance: "adopt", Opinion: "借鉴慢炒控温"}).Error)
-	requireOK(db.Create(&model.ExpressionCitation{UUID: id.New(), GraphUUID: graphC, SourceExpressionUUID: eB1, TargetExpressionUUID: eC1, Stance: "adopt", Opinion: "延伸到厚底锅"}).Error)
-	requireOK(db.Create(&model.ExpressionCitation{UUID: id.New(), GraphUUID: graphA, SourceExpressionUUID: eA1, TargetExpressionUUID: eA2, Stance: "adopt", Opinion: "本图呼应"}).Error)
-	requireOK(db.Create(&model.ExpressionCitation{UUID: id.New(), GraphUUID: graphA, SourceExpressionUUID: eB1, TargetExpressionUUID: eA2, Stance: "adopt", Opinion: "延续本人既有观点"}).Error)
+	requireOK(db.Create(&model.ExpressionCitation{UUID: id.New(), GraphUUID: graphB, SourceExpressionUUID: eA1, TargetExpressionUUID: eB1, Opinion: "借鉴慢炒控温"}).Error)
+	requireOK(db.Create(&model.ExpressionCitation{UUID: id.New(), GraphUUID: graphC, SourceExpressionUUID: eB1, TargetExpressionUUID: eC1, Opinion: "延伸到厚底锅"}).Error)
+	requireOK(db.Create(&model.ExpressionCitation{UUID: id.New(), GraphUUID: graphA, SourceExpressionUUID: eA1, TargetExpressionUUID: eA2, Opinion: "本图呼应"}).Error)
+	requireOK(db.Create(&model.ExpressionCitation{UUID: id.New(), GraphUUID: graphA, SourceExpressionUUID: eB1, TargetExpressionUUID: eA2, Opinion: "延续本人既有观点"}).Error)
 
 	exprRepo := expressionpersist.New(db)
 	catRepo := cataloguepersist.New(db)

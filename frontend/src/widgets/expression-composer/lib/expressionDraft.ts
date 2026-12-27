@@ -1,17 +1,13 @@
 import { SELF_CITATION_FIXED_OPINION } from '../../../entities/expression/model/limits'
-import type {
-  ExpressionCitationStance,
-  ExpressionDraftCitationItemView,
-} from '../../../entities/expression/model/types'
+import type { ExpressionDraftCitationItemView } from '../../../entities/expression/model/types'
 import { getMarkdownSummary } from '../../../shared/lib/markdownSummary'
 import type { SelectedCitationItem } from '../ui/ExpressionCitationPickerDialog'
 
 /** 写观点云端草稿协议版本；破坏性字段结构调整时递增此版本号以自动清空旧草稿。 */
-export const EXPRESSION_DRAFT_SCHEMA_VERSION = 1
+export const EXPRESSION_DRAFT_SCHEMA_VERSION = 2
 
 export type ExpressionCloudDraftCitation = {
   sourceExpressionUuid: string
-  stance?: ExpressionCitationStance
   opinion?: string
 }
 
@@ -25,10 +21,6 @@ export type ExpressionCloudDraftPayload = {
   generatedProblemUuid?: string
   generatedRelationsKey?: string
   chatInput: string
-}
-
-function isValidStance(value: unknown): value is ExpressionCitationStance {
-  return value === 'adopt' || value === 'doubt' || value === 'reject'
 }
 
 /** 严格校验云端草稿的 schemaVersion 与字段形态；版本或形态不匹配时返回 false 以触发自动清理。 */
@@ -48,7 +40,6 @@ export function isExpressionCloudDraftPayload(value: unknown): value is Expressi
     if (!item || typeof item !== 'object') return false
     const c = item as Record<string, unknown>
     if (typeof c.sourceExpressionUuid !== 'string' || !c.sourceExpressionUuid) return false
-    if (c.stance !== undefined && !isValidStance(c.stance)) return false
     if (c.opinion !== undefined && typeof c.opinion !== 'string') return false
   }
   return true
@@ -62,7 +53,6 @@ export function serializeExpressionDraftPayload(payload: ExpressionCloudDraftPay
     a: payload.actionUuids,
     c: payload.citations.map((item) => ({
       id: item.sourceExpressionUuid,
-      s: item.stance ?? '',
       o: item.opinion ?? '',
     })),
     cv: payload.conversationUuid ?? '',
@@ -81,7 +71,7 @@ export function hasExpressionDraftContent(
   return serializeExpressionDraftPayload(current) !== serializeExpressionDraftPayload(baseline)
 }
 
-/** 将草稿里暂存的引用立场/理由与后端实时返回的未删除观点合并，并统计已被删除的失效条数。 */
+/** 将草稿里暂存的引用说明与后端实时返回的未删除观点合并，并统计已被删除的失效条数。 */
 export function mergeResolvedDraftCitations(
   savedCitations: readonly ExpressionCloudDraftCitation[],
   resolvedItems: readonly ExpressionDraftCitationItemView[],
@@ -101,7 +91,6 @@ export function mergeResolvedDraftCitations(
     const summary = getMarkdownSummary(live.markdown)
     items.push({
       sourceExpressionUuid: live.uuid,
-      stance: isSelf ? 'adopt' : saved.stance,
       opinion: isSelf ? SELF_CITATION_FIXED_OPINION : (saved.opinion ?? ''),
       sourceTitle: live.title || summary.slice(0, 32) || '观点',
       sourceSummary: summary,

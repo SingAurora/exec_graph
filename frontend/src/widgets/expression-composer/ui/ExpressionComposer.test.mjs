@@ -101,8 +101,8 @@ describe('ExpressionComposer standalone workbench', () => {
         },
         {
           key: 'citations',
-          label: '还有 1 条引用待补全态度与理由',
-          detail: '请在对话中说明你对他人引文的看法，由 AI 自动回填；或在「关联」中移除。',
+          label: '还有 1 条引用待补全引用说明',
+          detail: '请在对话中说明你为什么引用对方观点，由 AI 自动提炼回填；或在「关联」中移除。',
           targetTab: 'chat',
           actionLabel: '去对话',
           secondaryTab: 'relations',
@@ -113,7 +113,7 @@ describe('ExpressionComposer standalone workbench', () => {
     }))
     expect(listHtml).toContain('发布前还需完成（2）')
     expect(listHtml).toContain('尚未生成观点正文')
-    expect(listHtml).toContain('还有 1 条引用待补全态度与理由')
+    expect(listHtml).toContain('还有 1 条引用待补全引用说明')
     expect(listHtml).toContain('去对话')
     expect(listHtml).toContain('看关联')
   })
@@ -156,7 +156,6 @@ describe('ExpressionComposer standalone workbench', () => {
           sourceMarkdownExcerpt: '提前去皮能显著减少番茄皮发硬。',
           sourceAuthor: { uuid: 'user-2', name: '林', avatar: '' },
           targetExpressionUuid: 'expr-1',
-          stance: 'adopt',
           opinion: '实测一致，去皮确实明显更顺滑。',
           createdAt: '2026-12-01T09:00:00+08:00',
         },
@@ -167,7 +166,6 @@ describe('ExpressionComposer standalone workbench', () => {
           sourceMarkdownExcerpt: '先控制火候再放盐。',
           sourceAuthor: { uuid: 'user-1', name: '乔', avatar: '' },
           targetExpressionUuid: 'expr-1',
-          stance: 'doubt',
           opinion: '会被强制替换为固定文案',
           createdAt: '2026-12-01T09:05:00+08:00',
         },
@@ -226,7 +224,7 @@ describe('ExpressionComposer standalone workbench', () => {
     expect(html).not.toContain('title="已生成新一版草稿"')
   })
 
-  test('prompts AI dialogue to fill pending citation attitude without rendering manual reason inputs', () => {
+  test('prompts AI dialogue to fill pending citation opinion without rendering manual reason inputs', () => {
     const client = new QueryClient()
     client.setQueryData(expressionKeys.detail('expr-pending-cite'), {
       uuid: 'expr-pending-cite',
@@ -251,7 +249,6 @@ describe('ExpressionComposer standalone workbench', () => {
           sourceMarkdownExcerpt: '摘要',
           sourceAuthor: { uuid: 'user-2', name: '林', avatar: '' },
           targetExpressionUuid: 'expr-pending-cite',
-          stance: 'doubt',
           opinion: '',
           createdAt: '2026-12-01T09:00:00+08:00',
         },
@@ -271,9 +268,9 @@ describe('ExpressionComposer standalone workbench', () => {
     expect(html).toContain('data-publish-readiness="blocked"')
     expect(html).toContain('不满足发布条件')
     // AI 对话输入框上方不再堆叠引用待补全横幅，由 Tab 栏右侧悬浮发布条件统一提示
-    expect(html).not.toContain('有 1 条引用观点待 AI 补全态度与理由')
+    expect(html).not.toContain('有 1 条引用观点待 AI 补全引用说明')
     expect(html).toContain('data-citation-pending-ai="true"')
-    expect(html).toContain('待在「AI 对话」中说明你的看法，由 AI 自动判定态度并填写理由')
+    expect(html).toContain('待在「AI 对话」中说明你的看法，由 AI 自动提炼引用说明')
     expect(html).not.toContain('<input type="text"')
   })
 

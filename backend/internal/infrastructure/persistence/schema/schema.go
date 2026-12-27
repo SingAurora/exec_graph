@@ -837,6 +837,26 @@ func Migrate(ctx context.Context, db *gorm.DB) error {
 				return fmt.Errorf("记录个人 Skill 清单迁移版本: %w", err)
 			}
 		}
+		if applied < 50 {
+			if conn.Migrator().HasTable(&model.ExpressionCitation{}) {
+				if conn.Migrator().HasConstraint(&model.ExpressionCitation{}, "ck_expression_citations") {
+					if err := conn.Migrator().DropConstraint(&model.ExpressionCitation{}, "ck_expression_citations"); err != nil {
+						return fmt.Errorf("移除旧引用表立场检查约束: %w", err)
+					}
+				}
+				if conn.Migrator().HasColumn(&model.ExpressionCitation{}, "stance") {
+					if err := conn.Migrator().DropColumn(&model.ExpressionCitation{}, "stance"); err != nil {
+						return fmt.Errorf("移除引用表 stance 列: %w", err)
+					}
+				}
+				if err := conn.Exec("ALTER TABLE `expression_citations` ADD CONSTRAINT `ck_expression_citations` CHECK (source_expression_uuid <> target_expression_uuid)").Error; err != nil {
+					return fmt.Errorf("重建引用表防自环检查约束: %w", err)
+				}
+			}
+			if err := conn.Create(&model.SchemaVersion{Version: 50, AppliedAt: time.Now().UTC()}).Error; err != nil {
+				return fmt.Errorf("记录移除引用三态立场迁移版本: %w", err)
+			}
+		}
 		return Check(ctx, conn)
 	})
 }

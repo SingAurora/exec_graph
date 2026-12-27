@@ -1,4 +1,4 @@
-import type { ActionCitation, ActionNode, CitationStance } from '../model/node-types'
+import type { ActionCitation, ActionNode } from '../model/node-types'
 import { getActionParentUuids } from './graph'
 
 /** 一条图边：target Paper 引用 source 表达；isCitation=false 表示行动接续。 */
@@ -9,13 +9,12 @@ export type ActionReference = {
   sameAuthor: boolean
   incorporated: boolean
   isCitation: boolean
-  stance?: CitationStance
   opinion?: string
   snapshot: string
   createdAt?: string
 }
 
-/** 从节点 citations 还原引用表达边；接续边没有引用态度。 */
+/** 从节点 citations 还原引用表达边。 */
 export function getActionReferences(actions: ActionNode[]): ActionReference[] {
   const byId = new Map(actions.map((node) => [node.uuid, node]))
   return actions.flatMap((target) => getActionParentUuids(target).flatMap((sourceUuid): ActionReference[] => {
@@ -29,7 +28,6 @@ export function getActionReferences(actions: ActionNode[]): ActionReference[] {
       sameAuthor: source.authorUuid === target.authorUuid,
       incorporated: source.uuid !== target.parentUuid,
       isCitation: Boolean(citation),
-      stance: citation?.stance,
       opinion: citation?.opinion,
       snapshot: citation?.snapshot ?? source.expressionMarkdown ?? '',
       createdAt: citation?.createdAt,

@@ -92,7 +92,7 @@ func buildReviewMessages(candidate SubmissionCandidate) ([]ReviewMessage, error)
 	if len(candidate.Citations) > 0 {
 		sb.WriteString("本观点实际提交的显式引用：\n")
 		for _, cite := range candidate.Citations {
-			fmt.Fprintf(&sb, "- 节点 %s / 第 %d 号（态度：%s）\n  引用理由：%s\n  被引观点快照：%s\n", cite.SourceNodeCode, cite.SourceNodeNumber, cite.Stance, cite.Opinion, cite.Snapshot)
+			fmt.Fprintf(&sb, "- 节点 %s / 第 %d 号\n  引用说明：%s\n  被引观点快照：%s\n", cite.SourceNodeCode, cite.SourceNodeNumber, cite.Opinion, cite.Snapshot)
 		}
 	} else {
 		sb.WriteString("本观点未提交显式引用。\n")

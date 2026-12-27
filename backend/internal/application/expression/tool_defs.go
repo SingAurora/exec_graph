@@ -41,7 +41,6 @@ type MutualCitationSummary struct {
 	Direction   string `json:"direction"`
 	SourceTitle string `json:"sourceTitle"`
 	TargetTitle string `json:"targetTitle"`
-	Stance      string `json:"stance"`
 	Opinion     string `json:"opinion"`
 }
 

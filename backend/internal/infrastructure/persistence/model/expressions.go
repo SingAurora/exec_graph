@@ -34,14 +34,13 @@ type ExpressionAction struct {
 // TableName 固定表名。
 func (ExpressionAction) TableName() string { return "expression_actions" }
 
-// ExpressionCitation 对应 expression_citations，记录同图内表达对他人表达的引用关系与立场。
+// ExpressionCitation 对应 expression_citations，记录观点之间的引用关系与引用说明。
 type ExpressionCitation struct {
-	ID                   uint64    `gorm:"column:id;type:bigint unsigned;primaryKey;autoIncrement;not null;check:ck_expression_citations,(source_expression_uuid <> target_expression_uuid) AND (stance IN ('adopt', 'doubt', 'reject'))"`
+	ID                   uint64    `gorm:"column:id;type:bigint unsigned;primaryKey;autoIncrement;not null;check:ck_expression_citations,(source_expression_uuid <> target_expression_uuid)"`
 	UUID                 string    `gorm:"column:uuid;type:char(36) CHARACTER SET ascii COLLATE ascii_bin;not null;uniqueIndex:uq_expression_citations_uuid,priority:1"`
 	GraphUUID            string    `gorm:"column:graph_uuid;type:char(36) CHARACTER SET ascii COLLATE ascii_bin;not null;index:ix_expression_citations_graph_time,priority:1"`
 	SourceExpressionUUID string    `gorm:"column:source_expression_uuid;type:char(36) CHARACTER SET ascii COLLATE ascii_bin;not null;uniqueIndex:uq_expression_citations_pair,priority:2;index:ix_expression_citations_source,priority:1"`
 	TargetExpressionUUID string    `gorm:"column:target_expression_uuid;type:char(36) CHARACTER SET ascii COLLATE ascii_bin;not null;uniqueIndex:uq_expression_citations_pair,priority:1;index:ix_expression_citations_target,priority:1"`
-	Stance               string    `gorm:"column:stance;type:varchar(8) CHARACTER SET ascii COLLATE ascii_bin;not null;default:'adopt'"`
 	Opinion              string    `gorm:"column:opinion;type:text;not null"`
 	CreatedAt            time.Time `gorm:"column:created_at;type:datetime(6);not null;default:CURRENT_TIMESTAMP(6);index:ix_expression_citations_graph_time,priority:2,sort:desc"`
 }

@@ -48,7 +48,6 @@ const fullDetail = {
       sourceTitle: '番茄切块大小对出汁的影响',
       sourceAuthor: { uuid: 'user-2', name: '林深', avatar: '' },
       targetExpressionUuid: 'expr-1',
-      stance: 'doubt',
       opinion: '切小块确实出汁快，\n但火太猛容易糊底。',
       createdAt: '2026-12-08T10:00:00+08:00',
     },
@@ -60,7 +59,6 @@ const fullDetail = {
       targetExpressionUuid: 'expr-2',
       targetTitle: '后续他人引用的观点',
       targetAuthor: { uuid: 'user-3', name: '阿明', avatar: '' },
-      stance: 'adopt',
       opinion: '不该被导出的他人评价',
       createdAt: '2026-12-09T10:00:00+08:00',
     },
@@ -86,8 +84,8 @@ describe('formatExpressionPlainTextExport', () => {
 
     // 引用与回应（标题后附 E12 永久编号）
     expect(text).toContain('【引用与回应】')
-    expect(text).toContain('[Y1] 质疑｜《番茄切块大小对出汁的影响》（E12 · 作者：林深）')
-    expect(text).toContain('理由：切小块确实出汁快，\n但火太猛容易糊底。')
+    expect(text).toContain('[Y1] 《番茄切块大小对出汁的影响》（E12 · 作者：林深）')
+    expect(text).toContain('说明：切小块确实出汁快，\n但火太猛容易糊底。')
 
     // 底部来源落款（最后一行显示观点编号 E38，无外链 URL、无站内元信息）
     expect(text.endsWith('整理自「引序」 · 引文图《一锅番茄面的复盘与引用》 · 编号 E38')).toBe(true)

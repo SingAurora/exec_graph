@@ -107,7 +107,6 @@ export function ExpressionCitationPickerDialog({
         ...curr,
         {
           sourceExpressionUuid: expr.uuid,
-          stance: isSelf ? 'adopt' : undefined,
           opinion: isSelf ? SELF_CITATION_FIXED_OPINION : '',
           sourceTitle: expr.title || summary.slice(0, 32) || '观点',
           sourceSummary: summary,

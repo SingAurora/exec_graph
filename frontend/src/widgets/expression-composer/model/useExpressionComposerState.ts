@@ -122,7 +122,7 @@ export function useExpressionComposerState({
   const draftTitleLength = [...draftTitle.trim()].length
   const draftMarkdownLength = [...draftMarkdown.trim()].length
   const relationCount = (selectedProblem ? 1 : 0) + selectedActions.length + selectedCitations.length
-  const unfilledCitationCount = selectedCitations.filter((c) => !c.isSelf && (!c.stance || !(c.opinion ?? '').trim())).length
+  const unfilledCitationCount = selectedCitations.filter((c) => !c.isSelf && !(c.opinion ?? '').trim()).length
 
   const problemRuleStatus: ProblemRuleStatus = !selectedProblem
     ? 'none'
@@ -163,7 +163,7 @@ export function useExpressionComposerState({
     actionUuids: (revising?.evidenceActions ?? []).map((a) => a.uuid),
     citations: (revising?.citations ?? []).map((c) => {
       const isSelf = Boolean(currentUserUuid && c.sourceAuthor?.uuid === currentUserUuid)
-      return { sourceExpressionUuid: c.sourceExpressionUuid, stance: isSelf ? 'adopt' : c.stance, opinion: isSelf ? SELF_CITATION_FIXED_OPINION : c.opinion }
+      return { sourceExpressionUuid: c.sourceExpressionUuid, opinion: isSelf ? SELF_CITATION_FIXED_OPINION : c.opinion }
     }),
     conversationUuid: revising?.conversationUuid || undefined,
     generationUuid: undefined,
@@ -176,7 +176,7 @@ export function useExpressionComposerState({
     schemaVersion: EXPRESSION_DRAFT_SCHEMA_VERSION,
     problemUuid: selectedProblem?.uuid,
     actionUuids: selectedActions.map((a) => a.uuid),
-    citations: selectedCitations.map(({ sourceExpressionUuid, stance, opinion }) => ({ sourceExpressionUuid, stance, opinion })),
+    citations: selectedCitations.map(({ sourceExpressionUuid, opinion }) => ({ sourceExpressionUuid, opinion })),
     conversationUuid,
     generationUuid: generationUuid || undefined,
     generatedProblemUuid: generatedProblemUuid || undefined,
@@ -251,7 +251,7 @@ export function useExpressionComposerState({
       expressionUuid: revising?.uuid,
       conversationUuid,
       actionUuids: selectedActions.map((a) => a.uuid),
-      citations: selectedCitations.map(({ sourceExpressionUuid, stance, opinion }) => ({ sourceExpressionUuid, stance, opinion })),
+      citations: selectedCitations.map(({ sourceExpressionUuid, opinion }) => ({ sourceExpressionUuid, opinion })),
       problemUuid: selectedProblem?.uuid,
       message,
     }, (event) => {
@@ -301,7 +301,7 @@ export function useExpressionComposerState({
     mutationFn: async () => {
       if (!generationUuid) throw new Error('请先通过与 AI 对话生成新一版观点后再发布')
       if (relationsStale) throw new Error('你在生成草稿后修改了关联内容，请先在 AI 对话中重新生成观点后再发布')
-      if (unfilledCitationCount > 0) throw new Error('还有引用观点尚未由 AI 补全态度与理由，请先在对话中说明你的看法')
+      if (unfilledCitationCount > 0) throw new Error('还有引用观点尚未由 AI 补全引用说明，请先在对话中说明你的看法')
       if (selectedProblem && (generatedProblemUuid !== selectedProblem.uuid || !problemRuleSatisfied)) {
         throw new Error('请先在 AI 对话中满足所选问题的规则后再发布')
       }

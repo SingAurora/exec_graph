@@ -1,6 +1,6 @@
 import { ArrowUpRight, Footprints, Info, Link2, Waypoints } from 'lucide-react'
 import { buildExpressionRefId } from '../../../entities/expression/lib/citation-refs'
-import type { ExpressionCitationStance, ExpressionDetailView } from '../../../entities/expression/model/types'
+import type { ExpressionDetailView } from '../../../entities/expression/model/types'
 import { formatFullPublicationTime, formatPublicationTime } from '../../../shared/lib/date'
 import { getMarkdownSummary } from '../../../shared/lib/markdownSummary'
 
@@ -11,12 +11,6 @@ type TracePanelProps = {
   highlightedRefCode?: string | null
   onOpenExpression: (expressionUuid: string) => void
   onNavigateAway?: () => void
-}
-
-const stanceMeta: Record<ExpressionCitationStance, { label: string; cls: string }> = {
-  adopt: { label: '认可', cls: 'border-adopt/30 bg-adopt/10 text-adopt' },
-  doubt: { label: '质疑', cls: 'border-warning/30 bg-warning/10 text-warning' },
-  reject: { label: '反对', cls: 'border-coral/30 bg-coral/10 text-coral' },
 }
 
 function buildCrossGraphExpressionHref(graphUuid: string, expressionUuid: string): string {
@@ -109,7 +103,6 @@ export function ExpressionTracePanel({
           </h3>
           <div className="grid gap-2.5">
             {detail.citations.map((cite, index) => {
-              const badge = stanceMeta[cite.stance] ?? stanceMeta.adopt
               const isCrossGraph = Boolean(cite.sourceGraphUuid && cite.sourceGraphUuid !== detail.graphUuid)
               const code = `Y${index + 1}`
               const isHighlighted = highlightedRefCode === code
@@ -130,9 +123,6 @@ export function ExpressionTracePanel({
                       </span>
                     </div>
                     <div className="flex shrink-0 items-center gap-1.5 pt-0.5">
-                      <span className={`rounded-full border px-2 py-0.5 text-[11px] font-medium leading-4 ${badge.cls}`}>
-                        {badge.label}
-                      </span>
                       <ArrowUpRight
                         size={14}
                         className="-translate-x-1 text-muted opacity-0 transition-all duration-200 group-hover:translate-x-0 group-hover:text-signal group-hover:opacity-100"
@@ -201,7 +191,6 @@ export function ExpressionTracePanel({
           </h3>
           <div className="grid gap-2.5">
             {detail.citedBy.map((cite) => {
-              const badge = stanceMeta[cite.stance] ?? stanceMeta.adopt
               const isCrossGraph = Boolean(cite.targetGraphUuid && cite.targetGraphUuid !== detail.graphUuid)
               const cardBody = (
                 <>
@@ -210,9 +199,6 @@ export function ExpressionTracePanel({
                       {cite.targetTitle || '查看引用方观点'}
                     </span>
                     <div className="flex shrink-0 items-center gap-1.5 pt-0.5">
-                      <span className={`rounded-full border px-2 py-0.5 text-[11px] font-medium leading-4 ${badge.cls}`}>
-                        {badge.label}
-                      </span>
                       <ArrowUpRight
                         size={14}
                         className="-translate-x-1 text-muted opacity-0 transition-all duration-200 group-hover:translate-x-0 group-hover:text-signal group-hover:opacity-100"

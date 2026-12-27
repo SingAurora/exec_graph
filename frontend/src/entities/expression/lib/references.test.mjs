@@ -11,17 +11,15 @@ describe('expression citations', () => {
     const target = node('a2', { parentUuid: 'a1' })
     const [reference] = getActionReferences([source, target])
     expect(reference.isCitation).toBe(false)
-    expect(reference.stance).toBeUndefined()
     expect(reference.snapshot).toBe('paper a1')
     expect(reference.incorporated).toBe(false)
   })
 
-  test('keeps stance, opinion and the cited expression snapshot', () => {
+  test('keeps opinion and the cited expression snapshot', () => {
     const source = node('a1')
-    const target = node('a2', { mergedParentUuids: ['a1'], citations: [{ sourceUuid: 'a1', sourceVersion: 2, sourceExpressionVersionUuid: 'expression-1', stance: 'reject', opinion: '样本太小，不能说明稳定', snapshot: '当时看到的旧版表达', createdAt: '2026-10-02T12:00:00+08:00' }] })
+    const target = node('a2', { mergedParentUuids: ['a1'], citations: [{ sourceUuid: 'a1', sourceVersion: 2, sourceExpressionVersionUuid: 'expression-1', opinion: '样本太小，不能说明稳定', snapshot: '当时看到的旧版表达', createdAt: '2026-10-02T12:00:00+08:00' }] })
     const [reference] = getActionReferences([source, target])
     expect(reference.isCitation).toBe(true)
-    expect(reference.stance).toBe('reject')
     expect(reference.opinion).toBe('样本太小，不能说明稳定')
     expect(reference.snapshot).toBe('当时看到的旧版表达')
     expect(reference.incorporated).toBe(true)
@@ -29,11 +27,10 @@ describe('expression citations', () => {
 
   test('returns only citations attached to the requested paper', () => {
     const source = node('a1')
-    const target = node('a2', { mergedParentUuids: ['a1'], citations: [{ sourceUuid: 'a1', sourceVersion: 1, sourceExpressionVersionUuid: 'expression-1', stance: 'doubt', opinion: '样本太小', snapshot: 'paper a1', createdAt: '2026-10-02T12:00:00+08:00' }] })
+    const target = node('a2', { mergedParentUuids: ['a1'], citations: [{ sourceUuid: 'a1', sourceVersion: 1, sourceExpressionVersionUuid: 'expression-1', opinion: '样本太小', snapshot: 'paper a1', createdAt: '2026-10-02T12:00:00+08:00' }] })
     const citations = getActionSourceCitations([source, target], 'a2')
     expect(citations).toHaveLength(1)
     expect(citations[0].source.uuid).toBe('a1')
-    expect(citations[0].stance).toBe('doubt')
     expect(citations[0].opinion).toBe('样本太小')
     expect(citations[0].incorporated).toBe(true)
   })

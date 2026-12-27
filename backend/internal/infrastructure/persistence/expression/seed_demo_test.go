@@ -129,10 +129,9 @@ func TestIdealSeedDatasetInvariants(t *testing.T) {
 		exprSet[e.key] = e
 	}
 
-	// 检查 DAG 严格时间先后无环、三态度合规、跨图引用与去中心化作者被引用分布
+	// 检查 DAG 严格时间先后无环、跨图引用与去中心化作者被引用分布
 	crossGraphCitations := 0
 	selfCitations := 0
-	stanceCounts := map[string]int{}
 	receivedByAuthor := map[string]int{}
 	actionGraphs := map[string]map[string]bool{}
 
@@ -151,9 +150,6 @@ func TestIdealSeedDatasetInvariants(t *testing.T) {
 			if src.hoursAgo <= e.hoursAgo {
 				t.Fatalf("citation %s(%dh) -> %s(%dh) violates strict chronological DAG", e.key, e.hoursAgo, src.key, src.hoursAgo)
 			}
-			if c.stance != "adopt" && c.stance != "doubt" && c.stance != "reject" {
-				t.Fatalf("expr %s invalid stance %q", e.key, c.stance)
-			}
 			if utf8.RuneCountInString(c.opinion) == 0 || utf8.RuneCountInString(c.opinion) > 256 {
 				t.Fatalf("expr %s citation opinion invalid length", e.key)
 			}
@@ -162,13 +158,12 @@ func TestIdealSeedDatasetInvariants(t *testing.T) {
 			}
 			if src.authorKey == e.authorKey {
 				selfCitations++
-				if c.stance != "adopt" || c.opinion != constants.SelfCitationFixedOpinion {
-					t.Fatalf("self-citation in %s must use adopt + fixed opinion", e.key)
+				if c.opinion != constants.SelfCitationFixedOpinion {
+					t.Fatalf("self-citation in %s must use fixed opinion", e.key)
 				}
 			} else {
 				receivedByAuthor[src.authorKey]++
 			}
-			stanceCounts[c.stance]++
 		}
 	}
 
@@ -177,11 +172,6 @@ func TestIdealSeedDatasetInvariants(t *testing.T) {
 	}
 	if selfCitations < 2 {
 		t.Fatalf("expected >= 2 self-citations, got %d", selfCitations)
-	}
-	for _, st := range []string{"adopt", "doubt", "reject"} {
-		if stanceCounts[st] == 0 {
-			t.Fatalf("missing citation stance %q", st)
-		}
 	}
 	for _, u := range users {
 		if receivedByAuthor[u.key] < 2 {

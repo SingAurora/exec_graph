@@ -43,7 +43,6 @@ type citationRefView struct {
 	Href       string
 	Title      string
 	AuthorName string
-	StanceText string
 	Opinion    string
 }
 
@@ -233,7 +232,7 @@ var (
       <h3>引用观点</h3>
       {{range .Citations}}
         <a class="card" href="{{.Href}}">
-          <div class="card-title"><span class="badge">{{.Code}}</span>{{.Title}}{{if .GlobalCode}}<span class="stance">{{.GlobalCode}}</span>{{end}}<span class="stance">{{.StanceText}}</span></div>
+          <div class="card-title"><span class="badge">{{.Code}}</span>{{.Title}}{{if .GlobalCode}}<span class="stance">{{.GlobalCode}}</span>{{end}}</div>
           {{if .AuthorName}}<div class="card-meta">作者：{{.AuthorName}}</div>{{end}}
           {{if .Opinion}}<p class="card-desc">理由：{{.Opinion}}</p>{{end}}
         </a>
@@ -245,7 +244,7 @@ var (
       <h3>被以下观点引用</h3>
       {{range .CitedBy}}
         <a class="card" href="{{.Href}}">
-          <div class="card-title">{{.Title}}<span class="stance">{{.StanceText}}</span></div>
+          <div class="card-title">{{.Title}}</div>
           {{if .AuthorName}}<div class="card-meta">作者：{{.AuthorName}}</div>{{end}}
           {{if .Opinion}}<p class="card-desc">理由：{{.Opinion}}</p>{{end}}
         </a>
@@ -288,7 +287,7 @@ var (
   <div class="meta">
     <span>{{.Stats.Actions}} 条行动</span>
     <span>{{.Stats.Expressions}} 篇观点</span>
-    <span>{{.Stats.Citations}} 次被引用{{if gt .Stats.Citations 0}}（认可 {{.Stats.AdoptCitations}} · 质疑 {{.Stats.DoubtCitations}} · 反对 {{.Stats.RejectCitations}}）{{end}}</span>
+    <span>{{.Stats.Citations}} 次被引用</span>
   </div>
   {{if .BioBlocks}}<div style="margin-top:16px">{{template "blocks" .BioBlocks}}</div>{{end}}
   {{if .Expressions}}

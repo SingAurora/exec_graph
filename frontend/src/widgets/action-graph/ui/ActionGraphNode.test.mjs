@@ -104,7 +104,6 @@ describe('ActionGraph node avatar, layout, tooltip and styles', () => {
       citations: [{
         sourceUuid: 'n-hub',
         sourceVersion: 1,
-        stance: 'adopt',
         opinion: '补充论据',
         snapshot: '摘要',
         createdAt: '2026-12-08T12:00:00+08:00',
@@ -120,7 +119,6 @@ describe('ActionGraph node avatar, layout, tooltip and styles', () => {
         {
           sourceUuid: 'n-hub',
           sourceVersion: 1,
-          stance: 'adopt',
           opinion: `支持点 ${idx + 1}`,
           snapshot: '摘要',
           createdAt: '2026-12-09T12:00:00+08:00',
@@ -128,7 +126,6 @@ describe('ActionGraph node avatar, layout, tooltip and styles', () => {
         ...(idx === 0 ? [{
           sourceUuid: 'n-mid',
           sourceVersion: 1,
-          stance: 'doubt',
           opinion: '对中档节点提出补充',
           snapshot: '摘要',
           createdAt: '2026-12-09T12:00:00+08:00',
@@ -194,7 +191,7 @@ describe('ActionGraph node avatar, layout, tooltip and styles', () => {
     expect(html).toContain('data-citation-tier="0"')
   })
 
-  test('GraphTooltipCard renders expression title and citation count for nodes, and stance + opinion + titles for edges', () => {
+  test('GraphTooltipCard renders expression title and citation count for nodes, and opinion + titles for edges', () => {
     const users = new Map([
       ['user-1', { uuid: 'user-1', name: '乔', avatar: '', backgroundImage: '', bio: '', gender: 'unknown' }],
       ['user-2', { uuid: 'user-2', name: '林深', avatar: '', backgroundImage: '', bio: '', gender: 'unknown' }],
@@ -225,15 +222,14 @@ describe('ActionGraph node avatar, layout, tooltip and styles', () => {
         sameAuthor: false,
         incorporated: true,
         isCitation: true,
-        stance: 'doubt',
         opinion: '火候偏大时蛋香更浓，但番茄容易糊底，建议拆开控温。',
         snapshot: '',
         createdAt: '2026-12-08T14:30:00+08:00',
       },
       users,
     }))
-    expect(edgeHtml).toContain('质疑这条观点')
-    expect(edgeHtml).toContain('引用理由')
+    expect(edgeHtml).toContain('引用了这条观点')
+    expect(edgeHtml).toContain('引用说明')
     expect(edgeHtml).toContain('火候偏大时蛋香更浓，但番茄容易糊底，建议拆开控温。')
     expect(edgeHtml).toContain('<time')
     expect(edgeHtml).not.toContain('line-clamp-4')

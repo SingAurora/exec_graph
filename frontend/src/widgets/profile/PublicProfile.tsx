@@ -89,9 +89,6 @@ export function PublicProfile({ profile, currentUserUuid, following, users, grap
     expressions: expressionCount,
     actions: stats?.actions ?? authorActions.length,
     citations: stats?.citations ?? 0,
-    adoptCitations: stats?.adoptCitations,
-    doubtCitations: stats?.doubtCitations,
-    rejectCitations: stats?.rejectCitations,
   }
   const self = profile.uuid === currentUserUuid
   useEffect(() => {

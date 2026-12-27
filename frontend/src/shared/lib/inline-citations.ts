@@ -2,8 +2,6 @@ import type { Nodes, PhrasingContent, Root } from 'mdast'
 
 export type InlineCitationKind = 'action' | 'citation'
 
-export type InlineCitationStance = 'adopt' | 'doubt' | 'reject'
-
 /** 正文行内角标（如 [X1]、[Y1]）对应的参考条目元数据。 */
 export type InlineCitationRef = {
   code: string
@@ -11,7 +9,6 @@ export type InlineCitationRef = {
   title: string
   summary?: string
   authorName?: string
-  stance?: InlineCitationStance
   targetId: string
 }
 

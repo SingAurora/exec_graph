@@ -274,12 +274,11 @@ func TestExpressionGenerateCreateUpdateAndSelfCitation(t *testing.T) {
 	repo.exprs[bobExprID] = StoredExpression{UUID: bobExprID, GraphUUID: graphID, AuthorUUID: bob, Title: "前程压配速比热身更关键", Markdown: "直接慢跑起速即可。"}
 	repo.exprs[aliceOwnExprID] = StoredExpression{UUID: aliceOwnExprID, GraphUUID: graphID, AuthorUUID: alice, Title: "我自己的旧表达", Markdown: "旧内容"}
 
-	// 允许引用自己的既有观点，但立场强制固定为 adopt 且理由固定为 SelfCitationFixedOpinion
+	// 允许引用自己的既有观点，理由固定为 SelfCitationFixedOpinion
 	selfGen, err := svc.Generate(context.Background(), alice, GenerateInput{
 		GraphUUID: graphID,
 		Citations: []CitationInput{{
 			SourceExpressionUUID: aliceOwnExprID,
-			Stance:               "reject",
 			Opinion:              "前端试图自定义自引理由",
 		}},
 		Message: "延续我之前的旧观点继续补充",
@@ -287,8 +286,8 @@ func TestExpressionGenerateCreateUpdateAndSelfCitation(t *testing.T) {
 	if err != nil {
 		t.Fatalf("expected self-citation to succeed, got %v", err)
 	}
-	if len(selfGen.Citations) != 1 || selfGen.Citations[0].Stance != "adopt" || selfGen.Citations[0].Opinion != constants.SelfCitationFixedOpinion {
-		t.Fatalf("expected self-citation to lock stance=adopt and fixed opinion, got %+v", selfGen.Citations)
+	if len(selfGen.Citations) != 1 || selfGen.Citations[0].Opinion != constants.SelfCitationFixedOpinion {
+		t.Fatalf("expected self-citation to lock fixed opinion, got %+v", selfGen.Citations)
 	}
 	if !strings.Contains(ai.lastMessages[0].Content, "引用自己的既有观点") {
 		t.Fatalf("expected AI prompt to mark self-citation clearly")
@@ -317,8 +316,8 @@ func TestExpressionGenerateCreateUpdateAndSelfCitation(t *testing.T) {
 		}
 	}
 
-	// AI 依据对话通过短代号 C1 回填他人引用态度与理由 + 图提示词贴合说明后，允许正式发布
-	ai.replyJSON = `{"reply":"已按你的反驳意见回填引用态度，并整理好观点。","title":"热身延长 5 分钟可稳定前程心率","markdown":"结合实测数据，将动态热身从 3 分钟延长至 8 分钟后，前两公里心率波动下降明显。","citations":[{"ref":"C1","stance":"doubt","opinion":"单纯慢跑起速心率仍会陡升，热身时长才是关键变量"}],"graphPromptFeedback":"正文中给出了 3 分钟与 8 分钟热身时长及 145 心率定量变量，符合本图提示词要求。"}`
+	// AI 依据对话通过短代号 C1 回填他人引用说明 + 图提示词贴合说明后，允许正式发布
+	ai.replyJSON = `{"reply":"已按你的反驳意见回填引用说明，并整理好观点。","title":"热身延长 5 分钟可稳定前程心率","markdown":"结合实测数据，将动态热身从 3 分钟延长至 8 分钟后，前两公里心率波动下降明显。","citations":[{"ref":"C1","opinion":"单纯慢跑起速心率仍会陡升，热身时长才是关键变量"}],"graphPromptFeedback":"正文中给出了 3 分钟与 8 分钟热身时长及 145 心率定量变量，符合本图提示词要求。"}`
 	gen, err := svc.Generate(context.Background(), alice, GenerateInput{
 		GraphUUID:   graphID,
 		ActionUUIDs: []string{actID},
@@ -328,8 +327,8 @@ func TestExpressionGenerateCreateUpdateAndSelfCitation(t *testing.T) {
 	if err != nil {
 		t.Fatalf("generate failed: %v", err)
 	}
-	if len(gen.Citations) != 1 || gen.Citations[0].Stance != "doubt" || !strings.Contains(gen.Citations[0].Opinion, "热身时长") {
-		t.Fatalf("expected AI to auto-fill citation stance and opinion, got %+v", gen.Citations)
+	if len(gen.Citations) != 1 || !strings.Contains(gen.Citations[0].Opinion, "热身时长") {
+		t.Fatalf("expected AI to auto-fill citation opinion, got %+v", gen.Citations)
 	}
 	if !strings.Contains(gen.GraphPromptFeedback, "心率定量变量") {
 		t.Fatalf("expected graphPromptFeedback to be populated, got %q", gen.GraphPromptFeedback)
@@ -348,7 +347,7 @@ func TestExpressionGenerateCreateUpdateAndSelfCitation(t *testing.T) {
 	if _, err := svc.Generate(context.Background(), alice, GenerateInput{
 		GraphUUID:      graphID,
 		ExpressionUUID: created.UUID,
-		Citations:      []CitationInput{{SourceExpressionUUID: created.UUID, Stance: "adopt"}},
+		Citations:      []CitationInput{{SourceExpressionUUID: created.UUID}},
 		Message:        "试图引用自身",
 	}); err == nil {
 		t.Fatalf("expected citing current expression itself to be rejected")
@@ -366,7 +365,7 @@ func TestExpressionGenerateCreateUpdateAndSelfCitation(t *testing.T) {
 		ExpressionUUID:   created.UUID,
 		ConversationUUID: gen.ConversationUUID,
 		ActionUUIDs:      []string{actID},
-		Citations:        []CitationInput{{SourceExpressionUUID: bobExprID, Stance: "doubt", Opinion: "补充温度变量"}},
+		Citations:        []CitationInput{{SourceExpressionUUID: bobExprID, Opinion: "补充温度变量"}},
 		Message:          "加上低温天气这个前提边界",
 	})
 	if err != nil {
@@ -550,15 +549,15 @@ func TestExpressionDraftCarryForwardAndReadinessContext(t *testing.T) {
 	if err != nil {
 		t.Fatalf("turn 1 failed: %v", err)
 	}
-	if !strings.Contains(ai.lastMessages[0].Content, "用简单日常推断练习推理链") || !strings.Contains(ai.lastMessages[0].Content, "尚缺 1 条未表态：[C1]") {
+	if !strings.Contains(ai.lastMessages[0].Content, "用简单日常推断练习推理链") || !strings.Contains(ai.lastMessages[0].Content, "尚缺 1 条未说明：[C1]") {
 		t.Fatalf("expected prompt to include graph description and live missing citation status")
 	}
 	if _, err := svc.Create(context.Background(), alice, CreateInput{GenerationUUID: gen1.GenerationUUID}); err == nil {
 		t.Fatalf("expected Create to fail while C1 is unfilled")
 	}
 
-	// 第 2 轮仅补全 C1 态度，不重写草稿；后端应把第 1 轮草稿送进上下文并自动沿用，补全后立刻可发布
-	ai.replyJSON = `{"reply":"收到，已按你的看法把 [C1] 标记为反对，当前草稿已可发布。","title":"","markdown":"","citations":[{"ref":"C1","stance":"reject","opinion":"小明下午在图书馆待太久累了，晚上不会夜跑"}]}`
+	// 第 2 轮仅补全 C1 引用说明，不重写草稿；后端应把第 1 轮草稿送进上下文并自动沿用，补全后立刻可发布
+	ai.replyJSON = `{"reply":"收到，已按你的看法补全 [C1] 引用说明，当前草稿已可发布。","title":"","markdown":"","citations":[{"ref":"C1","opinion":"小明下午在图书馆待太久累了，晚上不会夜跑"}]}`
 	gen2, err := svc.Generate(context.Background(), alice, GenerateInput{
 		GraphUUID:        graphID,
 		ConversationUUID: gen1.ConversationUUID,
@@ -574,8 +573,8 @@ func TestExpressionDraftCarryForwardAndReadinessContext(t *testing.T) {
 	if gen2.Title != "小明晚上大概率会早睡" || !strings.Contains(gen2.Markdown, "大概率早睡") {
 		t.Fatalf("expected turn 2 to carry forward existing draft, got title=%q markdown=%q", gen2.Title, gen2.Markdown)
 	}
-	if len(gen2.Citations) != 1 || gen2.Citations[0].Stance != "reject" {
-		t.Fatalf("expected C1 to be filled as reject, got %+v", gen2.Citations)
+	if len(gen2.Citations) != 1 || !strings.Contains(gen2.Citations[0].Opinion, "夜跑") {
+		t.Fatalf("expected C1 to be filled with opinion, got %+v", gen2.Citations)
 	}
 	if _, err := svc.Create(context.Background(), alice, CreateInput{GenerationUUID: gen2.GenerationUUID}); err != nil {
 		t.Fatalf("expected Create to succeed immediately after turn 2 carried forward draft and filled C1, got %v", err)
@@ -688,7 +687,7 @@ func TestCrossGraphCitationGenerateAndGlobalCycleCheck(t *testing.T) {
 	repo := newFakeExprRepo()
 	ai := &fakeAI{
 		model:     "deepseek-flash",
-		replyJSON: `{"reply":"已参考跨图观点整理结论。","title":"跨图借鉴结论","markdown":"结合咖啡萃取思路优化汤底浓稠度。","citations":[{"ref":"C1","stance":"adopt","opinion":"跨图的控温原理同样适用于番茄汤底"}]}`,
+		replyJSON: `{"reply":"已参考跨图观点整理结论。","title":"跨图借鉴结论","markdown":"结合咖啡萃取思路优化汤底浓稠度。","citations":[{"ref":"C1","opinion":"跨图的控温原理同样适用于番茄汤底"}]}`,
 	}
 	svc := New(repo, ai)
 

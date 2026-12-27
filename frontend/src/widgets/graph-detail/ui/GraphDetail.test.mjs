@@ -561,9 +561,9 @@ describe('GraphDetail split layout (fixed left graph + scrollable right tabs)', 
   test('ActionGraphLegend and hover trigger render citation semantics without legacy action tree labels', () => {
     const legendHtml = renderToStaticMarkup(createElement(ActionGraphLegend))
     expect(legendHtml).toContain('引用观点')
-    expect(legendHtml).toContain('认可')
-    expect(legendHtml).toContain('质疑')
-    expect(legendHtml).toContain('反对')
+    expect(legendHtml).not.toContain('认可')
+    expect(legendHtml).not.toContain('质疑')
+    expect(legendHtml).not.toContain('反对')
     expect(legendHtml).toContain('已钉住链路')
     expect(legendHtml).toContain('节点越大被引用越多')
     expect(legendHtml).toContain('拖拽空白处平移')

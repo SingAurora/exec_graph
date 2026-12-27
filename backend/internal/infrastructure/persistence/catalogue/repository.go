@@ -183,33 +183,17 @@ func (r *Repository) ProfileStats(ctx context.Context, userUUID string) (app.Pro
 		return out, err
 	}
 	out.Expressions = int(expressions)
-	type stanceCount struct {
-		Stance string `gorm:"column:stance"`
-		Total  int64  `gorm:"column:total"`
-	}
-	var stanceRows []stanceCount
+	var citations int64
 	if err := r.db.WithContext(ctx).Table("expression_citations AS ec").
 		Joins("JOIN graphs rg ON rg.uuid = ec.graph_uuid AND rg.deleted_at IS NULL").
 		Joins("JOIN expressions se ON se.uuid = ec.source_expression_uuid AND se.deleted_at IS NULL").
 		Joins("JOIN expressions te ON te.uuid = ec.target_expression_uuid AND te.deleted_at IS NULL").
 		Where("se.author_uuid = ?", userUUID).
-		Select("ec.stance AS stance, COUNT(DISTINCT ec.uuid) AS total").
-		Group("ec.stance").
-		Scan(&stanceRows).Error; err != nil {
+		Distinct("ec.uuid").
+		Count(&citations).Error; err != nil {
 		return out, err
 	}
-	for _, row := range stanceRows {
-		count := int(row.Total)
-		out.Citations += count
-		switch row.Stance {
-		case "adopt":
-			out.AdoptCitations += count
-		case "doubt":
-			out.DoubtCitations += count
-		case "reject":
-			out.RejectCitations += count
-		}
-	}
+	out.Citations = int(citations)
 	return out, nil
 }
 

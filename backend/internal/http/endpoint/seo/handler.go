@@ -293,7 +293,6 @@ func (h *Handler) ExpressionPage(c *gin.Context) {
 			Href:       "/e/" + cite.SourceExpressionUUID,
 			Title:      fallbackText(cite.SourceTitle, "被引用的观点"),
 			AuthorName: citeAuthor,
-			StanceText: stanceLabel(cite.Stance),
 			Opinion:    cite.Opinion,
 		})
 	}
@@ -306,7 +305,6 @@ func (h *Handler) ExpressionPage(c *gin.Context) {
 			Href:       "/e/" + cite.TargetExpressionUUID,
 			Title:      fallbackText(cite.TargetTitle, "引用该观点的文章"),
 			AuthorName: citeAuthor,
-			StanceText: stanceLabel(cite.Stance),
 			Opinion:    cite.Opinion,
 		})
 	}
@@ -630,17 +628,6 @@ func formatChinaDate(iso string) string {
 		return iso
 	}
 	return timezone.InChina(t).Format("2006-01-02")
-}
-
-func stanceLabel(stance string) string {
-	switch stance {
-	case "doubt":
-		return "质疑"
-	case "reject":
-		return "反对"
-	default:
-		return "认可"
-	}
 }
 
 func fallbackText(s, def string) string {

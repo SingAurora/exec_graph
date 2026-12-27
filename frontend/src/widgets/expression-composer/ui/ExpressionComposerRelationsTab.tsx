@@ -5,10 +5,7 @@ import {
   EXPRESSION_MAX_EVIDENCE_ACTIONS,
   SELF_CITATION_FIXED_OPINION,
 } from '../../../entities/expression/model/limits'
-import type {
-  EvidenceActionView,
-  ExpressionCitationStance,
-} from '../../../entities/expression/model/types'
+import type { EvidenceActionView } from '../../../entities/expression/model/types'
 import { formatFullPublicationTime, formatPublicationTime } from '../../../shared/lib/date'
 import { getMarkdownSummary } from '../../../shared/lib/markdownSummary'
 import { MarkdownContent } from '../../../shared/ui/MarkdownContent'
@@ -28,13 +25,7 @@ type Props = {
   onRemoveCitation: (sourceUuid: string) => void
 }
 
-const stanceMeta: Record<ExpressionCitationStance, { label: string; badgeCls: string }> = {
-  adopt: { label: '认可', badgeCls: 'border-adopt/50 bg-adopt/12 text-adopt' },
-  doubt: { label: '质疑', badgeCls: 'border-warning/50 bg-warning/12 text-warning' },
-  reject: { label: '反对', badgeCls: 'border-coral/50 bg-coral/12 text-coral' },
-}
-
-/** 写观点工作台「关联」Tab：展示已关联的问题（最多 1 个）、行动依据与引用观点；引文态度与理由只由 AI 依对话回填。 */
+/** 写观点工作台「关联」Tab：展示已关联的问题（最多 1 个）、行动依据与引用观点；引文说明只由 AI 依对话回填。 */
 export function ExpressionComposerRelationsTab({
   graphUuid,
   selectedProblem,
@@ -215,7 +206,7 @@ export function ExpressionComposerRelationsTab({
           )}
         </section>
 
-        {/* 3. 已选引用观点（态度与理由仅由 AI 依对话回填，本人观点固定为认可） */}
+        {/* 3. 已选引用观点（说明仅由 AI 依对话回填，本人观点固定为延续本人既有观点） */}
         <section className="grid gap-3 border-t border-line/70 pt-7">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
@@ -239,15 +230,14 @@ export function ExpressionComposerRelationsTab({
 
           {selectedCitations.length === 0 ? (
             <p className="rounded-xl border border-dashed border-line bg-surface/50 px-4 py-6 text-center text-xs leading-6 text-muted">
-              暂未引用观点，点击右上角「选择观点」从本图或其他引文图中挑选；他人观点的态度与理由将由 AI 根据你的对话自动判定回填。
+              暂未引用观点，点击右上角「选择观点」从本图或其他引文图中挑选；他人观点的引用说明将由 AI 根据你的对话自动提炼回填。
             </p>
           ) : (
             <div className="flex min-w-0 flex-col gap-2.5">
               {selectedCitations.map((item) => {
                 const opinionText = (item.opinion ?? '').trim()
-                const aiFilled = !item.isSelf && Boolean(item.stance && opinionText)
+                const aiFilled = !item.isSelf && Boolean(opinionText)
                 const pendingAI = !item.isSelf && !aiFilled
-                const stanceInfo = item.stance ? stanceMeta[item.stance] : null
                 const fullSourceMarkdown = (item.sourceMarkdown || item.sourceSummary || '').trim()
                 const expanded = expandedCitationIds.has(item.sourceExpressionUuid)
                 const isCrossGraph = Boolean(item.sourceGraphUuid && item.sourceGraphUuid !== graphUuid)
@@ -318,19 +308,13 @@ export function ExpressionComposerRelationsTab({
                     <div className="border-t border-line/60 px-4 py-3">
                       {item.isSelf ? (
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="inline-flex shrink-0 items-center rounded-full border border-adopt/50 bg-adopt/12 px-2.5 py-0.5 text-xs font-medium text-adopt">
-                            认可
-                          </span>
                           <span className="inline-flex min-h-8 min-w-[200px] flex-1 items-center gap-1.5 rounded-lg border border-line/70 bg-soft/60 px-3 py-1.5 text-xs text-muted select-none">
                             <Lock size={12} className="shrink-0 opacity-75" />
                             <span className="break-words">{SELF_CITATION_FIXED_OPINION}</span>
                           </span>
                         </div>
-                      ) : aiFilled && stanceInfo ? (
+                      ) : aiFilled ? (
                         <div className="flex flex-wrap items-start gap-2">
-                          <span className={`mt-1 inline-flex shrink-0 items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${stanceInfo.badgeCls}`}>
-                            {stanceInfo.label}
-                          </span>
                           <div className="flex min-h-8 min-w-[200px] flex-1 items-start gap-1.5 rounded-lg border border-line/70 bg-paper px-3 py-1.5 text-xs leading-5 text-copy">
                             <Sparkles size={12} className="mt-1 shrink-0 text-signal" />
                             <span className="min-w-0 flex-1 break-words">{opinionText}</span>
@@ -339,7 +323,7 @@ export function ExpressionComposerRelationsTab({
                       ) : (
                         <div className="flex items-center gap-2 rounded-lg border border-dashed border-signal/35 bg-signal-soft/30 px-3 py-2 text-xs text-copy">
                           <Sparkles size={13} className="shrink-0 text-signal" />
-                          <span>待在「AI 对话」中说明你的看法，由 AI 自动判定态度并填写理由</span>
+                          <span>待在「AI 对话」中说明你的看法，由 AI 自动提炼引用说明</span>
                         </div>
                       )}
                     </div>

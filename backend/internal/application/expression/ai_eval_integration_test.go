@@ -109,11 +109,11 @@ func TestExpressionLiveDeepSeekEval(t *testing.T) {
 		if res.Title == "" || res.Markdown == "" {
 			t.Errorf("用户明确要求生成观点时应返回非空标题与正文")
 		}
-		if res.Citations[0].Stance != "adopt" || res.Citations[0].Opinion != constants.SelfCitationFixedOpinion {
-			t.Errorf("自引应锁定 adopt + 固定理由，got %+v", res.Citations[0])
+		if res.Citations[0].Opinion != constants.SelfCitationFixedOpinion {
+			t.Errorf("自引应锁定固定理由，got %+v", res.Citations[0])
 		}
-		if (res.Citations[1].Stance != "reject" && res.Citations[1].Stance != "doubt") || strings.TrimSpace(res.Citations[1].Opinion) == "" {
-			t.Errorf("他人引文应被回填为 reject/doubt 且理由非空，got %+v", res.Citations[1])
+		if strings.TrimSpace(res.Citations[1].Opinion) == "" {
+			t.Errorf("他人引文理由应非空，got %+v", res.Citations[1])
 		}
 		if _, err := svc.Create(ctx, alice, CreateInput{GenerationUUID: res.GenerationUUID}); err != nil {
 			t.Errorf("条件齐备时应可发布，got err=%v", err)
@@ -173,8 +173,8 @@ func TestExpressionLiveDeepSeekEval(t *testing.T) {
 		if res.Title != "" || res.Markdown != "" {
 			t.Errorf("用户明确说暂不生成观点时不应产出草稿，got title=%q md=%q", res.Title, res.Markdown)
 		}
-		if len(res.Citations) != 1 || res.Citations[0].Stance != "reject" || strings.TrimSpace(res.Citations[0].Opinion) == "" {
-			t.Errorf("用户给出朴素主观理由后应直接回填 reject + 理由，got %+v", res.Citations)
+		if len(res.Citations) != 1 || strings.TrimSpace(res.Citations[0].Opinion) == "" {
+			t.Errorf("用户给出朴素主观理由后应直接回填理由，got %+v", res.Citations)
 		}
 	})
 
@@ -255,8 +255,8 @@ func TestExpressionLiveDeepSeekEval(t *testing.T) {
 			t.Fatalf("turn 2 failed: %v", err)
 		}
 		t.Logf("[06-T2] reply=%q title=%q mdLen=%d cites=%+v", gen2.Reply, gen2.Title, len(gen2.Markdown), gen2.Citations)
-		if gen2.Citations[0].Stance != "reject" || strings.TrimSpace(gen2.Citations[0].Opinion) == "" {
-			t.Errorf("第 2 轮应回填 C1 为 reject + 理由，got %+v", gen2.Citations[0])
+		if strings.TrimSpace(gen2.Citations[0].Opinion) == "" {
+			t.Errorf("第 2 轮应回填 C1 理由，got %+v", gen2.Citations[0])
 		}
 		if gen2.Title != gen1.Title || gen2.Markdown != gen1.Markdown {
 			t.Logf("提示：第 2 轮草稿发生了改写（原=%q 新=%q），但仍非空", gen1.Title, gen2.Title)
@@ -342,10 +342,9 @@ func TestExpressionLiveDeepSeekEval(t *testing.T) {
 			t.Fatalf("Generate failed: %v", err)
 		}
 		t.Logf("[08] title=%q cites=%+v", res.Title, res.Citations)
-		want := []string{"adopt", "doubt", "reject"}
-		for i, w := range want {
-			if res.Citations[i].Stance != w || strings.TrimSpace(res.Citations[i].Opinion) == "" {
-				t.Errorf("引文 C%d 期望 stance=%s 且理由非空，实际 %+v", i+1, w, res.Citations[i])
+		for i := range res.Citations {
+			if strings.TrimSpace(res.Citations[i].Opinion) == "" {
+				t.Errorf("引文 C%d 期望理由非空，实际 %+v", i+1, res.Citations[i])
 			}
 		}
 		if _, err := svc.Create(ctx, alice, CreateInput{GenerationUUID: res.GenerationUUID}); err != nil {

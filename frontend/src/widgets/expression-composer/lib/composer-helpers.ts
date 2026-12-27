@@ -14,12 +14,11 @@ import { getMarkdownSummary } from '../../../shared/lib/markdownSummary'
 import type { ComposerLiveProgress } from '../ui/ComposerAssistantEnhancements'
 import type { SelectedCitationItem } from '../ui/ExpressionCitationPickerDialog'
 
-/** 将详情接口返回的引用条目映射为工作台已选引用结构（本人观点锁定认可与固定理由）。 */
+/** 将详情接口返回的引用条目映射为工作台已选引用结构（本人观点锁定固定说明）。 */
 export function toSelectedCitation(c: ExpressionCitationView, currentUserUuid: string): SelectedCitationItem {
   const isSelf = Boolean(currentUserUuid && c.sourceAuthor?.uuid === currentUserUuid)
   return {
     sourceExpressionUuid: c.sourceExpressionUuid,
-    stance: isSelf ? 'adopt' : c.stance,
     opinion: isSelf ? SELF_CITATION_FIXED_OPINION : c.opinion,
     sourceTitle: c.sourceTitle || '观点',
     sourceSummary: c.sourceMarkdownExcerpt ?? '',
@@ -63,7 +62,7 @@ export function applyGenerateStreamEvent(
   return curr
 }
 
-/** 将 AI 回填的引用态度与理由合并回工作台已选引用清单（本人引用始终保持固定态度与理由）。 */
+/** 将 AI 回填的引用说明合并回工作台已选引用清单（本人引用始终保持固定说明）。 */
 export function mergeAIGeneratedCitations(
   curr: readonly SelectedCitationItem[],
   aiCitations: readonly CitationInput[],
@@ -71,11 +70,11 @@ export function mergeAIGeneratedCitations(
   const aiCiteMap = new Map(aiCitations.map((c) => [c.sourceExpressionUuid, c]))
   return curr.map((item) => {
     if (item.isSelf) {
-      return { ...item, stance: 'adopt', opinion: SELF_CITATION_FIXED_OPINION }
+      return { ...item, opinion: SELF_CITATION_FIXED_OPINION }
     }
     const filled = aiCiteMap.get(item.sourceExpressionUuid)
     if (!filled) return item
-    return { ...item, stance: filled.stance ?? item.stance, opinion: filled.opinion ?? item.opinion }
+    return { ...item, opinion: filled.opinion ?? item.opinion }
   })
 }
 
@@ -90,7 +89,7 @@ export function appendAdoptedAction(
   return { next: [...curr, action], added: true }
 }
 
-/** 一键采纳 AI 推荐的引用观点（去重、遵守 10 条上限，并区分本人/他人引用默认态度）。 */
+/** 一键采纳 AI 推荐的引用观点（去重、遵守 10 条上限，并区分本人/他人引用默认说明）。 */
 export function appendAdoptedCitation(
   curr: readonly SelectedCitationItem[],
   cite: SuggestedCitationView,
@@ -105,7 +104,6 @@ export function appendAdoptedCitation(
       ...curr,
       {
         sourceExpressionUuid: cite.uuid,
-        stance: cite.isSelf ? 'adopt' : undefined,
         opinion: cite.isSelf ? SELF_CITATION_FIXED_OPINION : '',
         sourceTitle: cite.title || summary.slice(0, 32) || '观点',
         sourceSummary: summary,

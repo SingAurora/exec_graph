@@ -288,7 +288,7 @@ func TestExpressionLiveDeepSeekToolCallingEval(t *testing.T) {
 				{GraphUUID: graphB, GraphTitle: "手冲咖啡实验"},
 			},
 			MutualCitations: []MutualCitationSummary{
-				{Direction: "they_cited_you", SourceTitle: "手冲闷蒸 30 秒记录", TargetTitle: "前段高温后段降温可避免焦苦", Stance: "adopt", Opinion: "你的闷蒸计时很细致，给了我分段控温灵感"},
+				{Direction: "they_cited_you", SourceTitle: "手冲闷蒸 30 秒记录", TargetTitle: "前段高温后段降温可避免焦苦", Opinion: "你的闷蒸计时很细致，给了我分段控温灵感"},
 			},
 		}
 		return repo

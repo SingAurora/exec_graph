@@ -47,10 +47,7 @@ func (r *Repository) FeedUsersPage(ctx context.Context, keyword, sort string, of
 	// 按作者预聚合三个派生子表，避免多个一对多表直接 JOIN 造成计数放大并满足 ONLY_FULL_GROUP_BY。
 	citationSub := `SELECT
 		se.author_uuid AS user_uuid,
-		COUNT(DISTINCT ec.uuid) AS citation_count,
-		COUNT(DISTINCT CASE WHEN ec.stance = 'adopt' THEN ec.uuid END) AS adopt_count,
-		COUNT(DISTINCT CASE WHEN ec.stance = 'doubt' THEN ec.uuid END) AS doubt_count,
-		COUNT(DISTINCT CASE WHEN ec.stance = 'reject' THEN ec.uuid END) AS reject_count
+		COUNT(DISTINCT ec.uuid) AS citation_count
 	FROM expression_citations ec
 	JOIN graphs rg ON rg.uuid = ec.graph_uuid AND rg.deleted_at IS NULL
 	JOIN expressions se ON se.uuid = ec.source_expression_uuid AND se.deleted_at IS NULL
@@ -90,7 +87,7 @@ func (r *Repository) FeedUsersPage(ctx context.Context, keyword, sort string, of
 	case "recent":
 		query = query.Order("COALESCE(e.recent_expression_at, u.created_at) DESC, COALESCE(c.citation_count, 0) DESC, COALESCE(e.expression_count, 0) DESC, u.uuid DESC")
 	default:
-		query = query.Order("COALESCE(c.citation_count, 0) DESC, COALESCE(c.adopt_count, 0) DESC, COALESCE(e.expression_count, 0) DESC, COALESCE(e.recent_expression_at, u.created_at) DESC, u.uuid DESC")
+		query = query.Order("COALESCE(c.citation_count, 0) DESC, COALESCE(e.expression_count, 0) DESC, COALESCE(e.recent_expression_at, u.created_at) DESC, u.uuid DESC")
 	}
 
 	var statsRows []feedUserStatsRow

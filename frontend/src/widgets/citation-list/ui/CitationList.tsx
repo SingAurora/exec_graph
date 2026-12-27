@@ -31,14 +31,7 @@ type Props = {
   renderTrailing?: (reference: ActionReference) => ReactNode
 }
 
-const stanceLabels = { adopt: '认可', doubt: '质疑', reject: '反对' } as const
-const stanceBadgeClass = {
-  adopt: 'border-adopt/30 text-adopt',
-  doubt: 'border-warning/30 text-warning',
-  reject: 'border-coral/30 text-coral',
-} as const
-
-/** 引用栏目展示行为记录：首行突出“谁以何态度引用了谁的观点”，下方明确标注理由，并成对列出引用方与被引用观点。 */
+/** 引用栏目展示行为记录：首行突出“谁引用了谁的观点”，下方明确标注说明，并成对列出引用方与被引用观点。 */
 export function CitationList({ references, users, active, infinite = true, searchQuery, filtered = false, showEnd, showNodeCodes = false, showTypeBadge = false, dividers = true, unreadTargetUuids, highlightCitedUserUuid, onExplore, onOpenSource, renderContext, renderTrailing }: Props) {
   const citations = useMemo(() => references.filter((reference) => reference.isCitation), [references])
   const usersById = useMemo(() => new Map(users.map((user) => [user.uuid, user])), [users])
@@ -93,8 +86,7 @@ export function CitationList({ references, users, active, infinite = true, searc
                   <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-1 text-sm leading-6">
                     {unreadCitation && <span className="size-1.5 shrink-0 rounded-full bg-coral" title="未读通知" />}
                     <ProfileLink id={reference.target.authorUuid} profile={targetAuthor} />
-                    {reference.stance && <span className={`rounded-full border px-2 py-0.5 text-[11px] font-medium leading-4 ${stanceBadgeClass[reference.stance]}`}>{stanceLabels[reference.stance]}</span>}
-                    <span className="shrink-0 text-muted">了</span>
+                    <span className="shrink-0 text-muted">引用了</span>
                     <ProfilePreview profile={sourceAuthor} userUuid={reference.source.authorUuid} className="pointer-events-auto relative z-10 inline-flex max-w-full items-center rounded-sm text-copy hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal">
                       <span className="truncate font-medium">{sourceAuthorName}</span>
                     </ProfilePreview>

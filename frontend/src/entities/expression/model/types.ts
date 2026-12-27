@@ -1,5 +1,3 @@
-export type ExpressionCitationStance = 'adopt' | 'doubt' | 'reject'
-
 export type ExpressionAuthorSummary = {
   uuid: string
   name: string
@@ -25,7 +23,6 @@ export type EvidenceActionView = {
 
 export type CitationInput = {
   sourceExpressionUuid: string
-  stance?: ExpressionCitationStance
   opinion?: string
 }
 
@@ -46,7 +43,6 @@ export type ExpressionCitationView = {
   targetCode?: string
   targetTitle?: string
   targetAuthor?: ExpressionAuthorSummary
-  stance: ExpressionCitationStance
   opinion: string
   createdAt: string
 }

@@ -112,7 +112,6 @@ type DraftCitationPreviewView struct {
 	SourceAuthorName     string `json:"sourceAuthorName,omitempty"`
 	SourceGraphUUID      string `json:"sourceGraphUuid,omitempty"`
 	SourceGraphTitle     string `json:"sourceGraphTitle,omitempty"`
-	Stance               string `json:"stance"`
 	Opinion              string `json:"opinion"`
 }
 
@@ -345,16 +344,11 @@ func (s *DraftService) SaveExpressionDraft(ctx context.Context, actor identity.A
 			return DraftSummaryView{}, fault.New(fault.Invalid, "不能引用当前观点自身")
 		}
 		if src.AuthorUUID == actor.UserID {
-			c.Stance = "adopt"
 			c.Opinion = constants.SelfCitationFixedOpinion
 		} else {
-			c.Stance = strings.TrimSpace(c.Stance)
 			c.Opinion = strings.TrimSpace(c.Opinion)
-			if c.Stance != "adopt" && c.Stance != "doubt" && c.Stance != "reject" {
-				return DraftSummaryView{}, fault.New(fault.Invalid, "引用立场只能是 adopt、doubt 或 reject")
-			}
 			if c.Opinion == "" || utf8.RuneCountInString(c.Opinion) > constants.ExpressionStanceOpinionLimit {
-				return DraftSummaryView{}, fault.New(fault.Invalid, "引用理由不能为空且不能超过 256 字")
+				return DraftSummaryView{}, fault.New(fault.Invalid, "引用说明不能为空且不能超过 256 字")
 			}
 		}
 	}
@@ -521,7 +515,6 @@ func (s *DraftService) GetDraft(ctx context.Context, actor identity.Actor, draft
 		for _, c := range payload.Citations {
 			item := DraftCitationPreviewView{
 				SourceExpressionUUID: c.SourceExpressionUUID,
-				Stance:               c.Stance,
 				Opinion:              c.Opinion,
 			}
 			if src, err := s.expressions.GetInfo(ctx, c.SourceExpressionUUID); err == nil {

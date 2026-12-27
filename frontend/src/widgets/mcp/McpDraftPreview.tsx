@@ -226,7 +226,6 @@ export function McpDraftPreview({ userUuid, draftUuid, onBack, onPublished }: Mc
                 sourceTitle: cite.sourceTitle,
                 sourceAuthor: cite.sourceAuthorName ? { uuid: '', name: cite.sourceAuthorName, avatar: '' } : undefined,
                 targetExpressionUuid: expr.expressionUuid || draft.uuid,
-                stance: cite.stance,
                 opinion: cite.opinion,
                 createdAt: draft.updatedAt,
               })),

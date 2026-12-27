@@ -388,7 +388,7 @@ func TestProblemLifecycleUsesMarkdownForCitationReview(t *testing.T) {
 	}
 
 	// 5. 甲用自己的新节点引用已有实践，通过审核 -> answerCount 增至 2
-	store.citations[node3ID] = []CitationSummary{{SourceNodeUUID: node1ID, SourceNodeCode: "N1a001", Stance: "adopt", Opinion: "在初版基础上缩短并细化温控"}}
+	store.citations[node3ID] = []CitationSummary{{SourceNodeUUID: node1ID, SourceNodeCode: "N1a001", Opinion: "在初版基础上缩短并细化温控"}}
 	aiClient.reply = `{"compliant": true, "summary": "90 秒精准控温明显更稳定", "reasoningMarkdown": "包含引用与实测结果，符合规则"}`
 	ans3, err := svc.SubmitAnswer(ctx, identity.Actor{UserID: aliceID}, "00000000-0000-4000-8000-000000000805", SubmitAnswerInput{
 		ProblemID: prob.UUID, NodeID: node3ID,
