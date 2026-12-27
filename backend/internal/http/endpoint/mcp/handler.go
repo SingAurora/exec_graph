@@ -26,7 +26,7 @@ import (
 
 const (
 	mcpServerName      = "exec-graph"
-	mcpServerVersion   = "1.0.0"
+	mcpServerVersion   = "0.2.0"
 	mcpProtocolVersion = "2025-03-26"
 	uploadTicketHeader = "X-MCP-Upload-Ticket"
 )

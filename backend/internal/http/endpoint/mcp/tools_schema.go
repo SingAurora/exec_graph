@@ -156,7 +156,7 @@ func mcpToolDefinitions() []mcpToolDef {
 				"version":        intProp("修订已发布观点时必填：目标观点当前版本号"),
 				"graphUuid":      strProp("目标引文图 UUID"),
 				"title":          strProp("观点标题，1~64 字"),
-				"markdown":       strProp("观点完整 Markdown 正文，1~16384 字；支持论文式角标 [X1]/[Y1]、mermaid（含 mindmap）、html-widget 沙盒交互卡片、Callout 提示块、KaTeX 公式与 :::details 折叠块；引用站内图片时服务端会自动克隆为观点独立副本"),
+				"markdown":       strProp("观点完整 Markdown 正文（1~16384 字）。支持论文角标 [X1]/[Y1]，以及 5 种富文本块（按需克制选用）：① mermaid（含 mindmap，节点含括号须加双引号如 A[\"实测(旧)\"]）；② html-widget 沙盒交互卡片（直接写 HTML/CSS/SVG/JS 片段，严禁任何外链 CDN 脚本/样式或外网图，配色用平台注入变量 var(--surface)/var(--soft)/var(--line)/var(--ink)/var(--copy)/var(--muted)/var(--signal)/var(--adopt)/var(--coral)/var(--warning)，图片仅可引用站内 /api/commands/media/file?assetUuid=... 且服务端会自动克隆独立副本）；③ Callout 提示块（> [!NOTE/TIP/IMPORTANT/WARNING/CAUTION]）；④ KaTeX 公式（$...$ / $$...$$）；⑤ 折叠块（禁用原始 HTML <details>，统一用独立行 :::details 标题 与 ::: 包裹）"),
 				"actionUuids": map[string]any{
 					"type":        "array",
 					"description": "依据的本人个人行动 UUID 列表（最多 10 条）",
