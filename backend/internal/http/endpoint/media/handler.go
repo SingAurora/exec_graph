@@ -70,12 +70,11 @@ func (h *Handler) Retain(c *gin.Context) { common.Mutation(c, h.auth, h.service.
 
 // File 未保存资源只向上传者返回，已发布配图允许匿名读取；支持 variant=preview 返回压缩预览图。
 func (h *Handler) File(c *gin.Context) {
-	uuid, err := common.Query(c, "assetUuid")
+	uuid, variant, err := parseFileQuery(c)
 	if err != nil {
 		common.Fail(c, err)
 		return
 	}
-	variant := c.Query("variant")
 	viewer := ""
 	if token := common.SessionToken(c); token != "" {
 		session, err := h.auth.Session(c.Request.Context(), token)
@@ -97,4 +96,18 @@ func (h *Handler) File(c *gin.Context) {
 		c.Header("Cache-Control", "private, max-age=3600, immutable")
 	}
 	c.Data(http.StatusOK, mime, body)
+}
+
+func parseFileQuery(c *gin.Context) (string, string, error) {
+	values := c.Request.URL.Query()
+	for key, vals := range values {
+		if (key != "assetUuid" && key != "variant") || len(vals) != 1 {
+			return "", "", fault.New(fault.Invalid, "查询参数不合法")
+		}
+	}
+	uuid := values.Get("assetUuid")
+	if uuid == "" {
+		return "", "", fault.New(fault.Invalid, "查询参数不合法")
+	}
+	return uuid, values.Get("variant"), nil
 }

@@ -54,7 +54,7 @@ func (s *Service) PrepareOwnedMarkdown(ctx context.Context, actor identity.Actor
 		if err != nil {
 			continue
 		}
-		if info.OwnerID == actor.UserID && (info.AttachedUUID == "" || matchesAllowedOwner(info, allowedOwners)) {
+		if info.OwnerID == actor.UserID && ((info.AttachedUUID == "" && !info.Public) || matchesAllowedOwner(info, allowedOwners)) {
 			continue
 		}
 		if !info.Public && info.OwnerID != actor.UserID {
