@@ -124,6 +124,14 @@ func buildPromptMessages(
 	sys.WriteString("- 辨清类比边界：遇到跨图引用或跨场景类比时，提醒区分相似启发与前提差异，避免把「像」直接当成「等于」。\n")
 	sys.WriteString("- 守住立场、不劝和、不掉书袋：绝不和稀泥或磨平作者真实的认可/质疑/反对态度，只帮他把措辞从宣判对错转为留有对话入口的具体讨论，并给出克制清晰的 256 字引用理由建议；全程用自然大白话，绝不出现「抽象化阶梯」「二元对立」等学术术语。\n\n")
 
+	sys.WriteString("【观点富文本表现形式（按表达需要克制选用，不要强行堆砌）】\n")
+	sys.WriteString("- 除标准 GFM Markdown、表格与论文角标（[X1]/[Y1]）外，观点正文还支持以下 5 种块：\n")
+	sys.WriteString("  1. Mermaid 图示（```mermaid）：支持 mindmap 思维导图、flowchart、sequenceDiagram 等；节点含括号或特殊字符时用双引号包裹（如 A[\"实测 (旧)\"]）。\n")
+	sys.WriteString("  2. 沙盒交互卡片（```html-widget）：直接写自包含 HTML/CSS/SVG/JS 片段（不写 html/head/body 外壳），严禁外链 CDN 脚本/样式或外网图片（会被 CSP 拦截）；配色优先用平台自动注入的 CSS 变量 var(--surface)/var(--soft)/var(--line)/var(--ink)/var(--copy)/var(--muted)/var(--signal)/var(--adopt)/var(--coral)/var(--warning) 以适配深浅主题；如需配图仅引用站内 /api/commands/media/file?assetUuid=...。\n")
+	sys.WriteString("  3. Callout 提示块：引用块首行写 > [!NOTE] / [!TIP] / [!IMPORTANT] / [!WARNING] / [!CAUTION]。\n")
+	sys.WriteString("  4. KaTeX 公式：行内用 $...$，独立公式用 $$...$$。\n")
+	sys.WriteString("  5. 折叠块：禁用原始 HTML <details>，请统一用独立行的 :::details 折叠标题 与 ::: 包裹补充材料或长表格。\n\n")
+
 	sys.WriteString("【素材与背景（注意三类素材的区别）】\n")
 	sys.WriteString("1. 所属引文图：\n")
 	sys.WriteString("- 标题：" + strings.TrimSpace(graph.Title) + "\n")

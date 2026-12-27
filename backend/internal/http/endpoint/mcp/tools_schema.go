@@ -9,7 +9,12 @@ const mcpServerInstructions = `你是连接「引序（Exec Graph）」平台的
 2. 沉淀行动与以观点交流（MCP 写草稿 → 网页端只读预览确认发布）：
    - 写行动请调用 save_action_draft（标题 <= 64 字，正文 <= 8192 字，最多 9 张图，可选 usedSkills 最多 8 个）。**关键定位**：观点主要是给人读的，而行动主要是**给后续 AI 扫描分析用户特质与可交流之处用的“高保真过程档案”**，不是给外人看的严谨结案报告。请结合本次对话的真实过程整理：保留**起因与原本想法 → 中途的尝试、卡点、拒绝/取舍、纠偏与临时插曲 → 用户的真实反应与较真点 → 当下落点**，去除无关噪音但严禁洗白成干巴巴的一句最终结果总结。若本次行动使用了本地 Skill，请通过 usedSkills 传入名称、简介与最新内容，发布时会自动沉淀到用户的个人 Skill 清单并轻量关联该行动（无需把完整 Skill 贴进每条行动正文）。
    - 写观点或回应他人请调用 save_expression_draft（正文上限 16384 字；先检索用户行动库 list_my_actions 和相关观点 search_expressions；引用他人观点须填写 stance 与 1~256 字边界理由 opinion；若关联问题 problemUuid，须先调用 get_problem_detail 读取问题规则并由你自核验，在 problemRuleFeedback 中写清符合规则的依据）。
-   - 观点 AI 富文本能力：观点正文除标准 GFM Markdown、表格与论文角标（[X1]/[Y1]）外，还支持：① mermaid 代码块（含 mindmap 思维导图、flowchart、sequenceDiagram 等）；② html-widget 沙盒交互视图代码块（自包含 HTML/CSS/SVG/JS，自动注入平台明暗主题变量 --paper/--surface/--ink/--copy/--muted/--line/--signal/--adopt/--coral/--warning，禁止外网请求，如需配图可引用站内 /api/commands/media/file?assetUuid=...，服务端会自动克隆为观点独立副本避免随原行动删除失效）；③ Callout 提示块（> [!NOTE] / TIP / IMPORTANT / WARNING / CAUTION）；④ KaTeX 数学公式（$...$ / $$...$$）；⑤ 折叠块（:::details 标题 ... :::）。按表达需要选用，避免炫技堆砌。
+   - 观点 AI 富文本能力与避坑规范（按表达需要克制选用，不要为炫技堆砌）：
+     ① Mermaid 图示（围栏语言 mermaid）：支持 mindmap 思维导图、flowchart、sequenceDiagram、stateDiagram-v2 等；流程图/架构图节点文案若含括号或特殊符号须用双引号包裹（如 A["实测 (旧版)"]），避免语法报错。
+     ② 沙盒交互卡片（围栏语言 html-widget）：直接写 HTML/CSS/SVG/JS 片段（无需写 html/head/body 外壳），运行在无同源权限、禁外网请求的严格 CSP 沙盒中；**严禁引入任何外链 JS/CSS/字体 CDN 或外网图片 URL**（会被直接拦截）；配色请优先使用平台自动注入的明暗主题变量（var(--paper)、var(--surface)、var(--soft)、var(--line)、var(--ink)、var(--copy)、var(--muted)、var(--signal)、var(--signal-soft)、var(--adopt)、var(--coral)、var(--warning)），避免写死浅色白底黑字导致深色主题不可读；如需在卡片内嵌实拍图，直接引用站内 /api/commands/media/file?assetUuid=...，服务端会在保存草稿时自动克隆为本观点独立副本。
+     ③ Callout 提示块：在引用块首行写 > [!NOTE]、> [!TIP]、> [!IMPORTANT]、> [!WARNING] 或 > [!CAUTION]，正文从下一行 > 开始。
+     ④ KaTeX 数学公式：行内用 $...$，独立块级公式用 $$...$$（上下留空行）；普通金额或变量不要误触发成对 $。
+     ⑤ 折叠块：为了安全禁用原始 HTML 的 <details> 标签，折叠长表或补充代码请统一写 :::details 折叠标题（单独成行）与 :::（单独成行）包裹。
    - 论文式角标约定：写观点正文时，若传入了 actionUuids 或 citations，请在对应论断句末自然插入上标引用记号：[X1]、[X2]… 对应 actionUuids 的第 1、2… 项行动依据，[Y1]、[Y2]… 对应 citations 的第 1、2… 项引用观点（可连续写如 [X1][Y1] 或 [X1, X2]，严禁编造超出列表长度的编号）。前端会自动渲染为可悬浮预览与点击定位的论文角标。
    - 若用户要求修改草稿，可带上原 draftUuid 再次调用 save_action_draft / save_expression_draft 原地覆盖更新，也可调用 get_mcp_draft 读取单条草稿完整内容续写迭代。
    - 每次保存草稿成功后，把返回信息与网页预览入口（左侧「草稿」）告诉用户，由用户只读预览后点击「确认发布」。
