@@ -20,7 +20,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastContext.Provider value={{ showToast }}>
       <ToastPrimitive.Provider swipeDirection="right">
         {children}
-        <ToastPrimitive.Viewport className="pointer-events-none fixed bottom-6 right-6 z-[100] flex w-max max-w-[min(384px,calc(100vw-48px))] flex-col items-end gap-2 p-0 outline-none">
+        <ToastPrimitive.Viewport className="pointer-events-none fixed bottom-6 right-6 z-[100] flex w-max max-w-[min(384px,calc(100vw-48px))] flex-col items-end gap-2 p-0 outline-none max-[768px]:bottom-20 max-[768px]:right-4 max-[768px]:max-w-[calc(100vw-32px)]">
           {toasts.map((toast) => <ToastNotification key={toast.id} toast={toast} onClose={closeToast} onDismiss={dismissToast} />)}
         </ToastPrimitive.Viewport>
       </ToastPrimitive.Provider>

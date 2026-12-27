@@ -1,6 +1,7 @@
 import { Compass, LogIn } from 'lucide-react'
 import { Suspense, lazy, useMemo } from 'react'
 import { AppBackdrop } from '../widgets/layout/AppBackdrop'
+import { GuestMobileTopBar } from '../widgets/layout/MobileChrome'
 import { Brand } from '../shared/ui/Brand'
 import { ListSkeleton } from '../shared/ui/ListSkeleton'
 import { BackButton } from '../shared/ui/navigation/BackButton'
@@ -60,14 +61,15 @@ export function GuestApp({ remoteFeed = false }: GuestAppProps) {
   const isListFullHeightRoute = isDiscoveryRoute || isProfileRoute
 
   return (
-    <div className={'relative isolate mx-auto grid w-[min(1360px,calc(100%-72px))] grid-cols-[224px_minmax(0,1040px)] gap-[52px] max-[1000px]:w-[min(960px,calc(100%-48px))] max-[1000px]:grid-cols-[190px_minmax(0,1fr)] max-[1000px]:gap-[36px] ' + (isGraphRoute
+    <div className={'relative isolate mx-auto grid w-[min(1360px,calc(100%-72px))] grid-cols-[224px_minmax(0,1040px)] gap-[52px] max-[1000px]:w-[min(960px,calc(100%-48px))] max-[1000px]:grid-cols-[190px_minmax(0,1fr)] max-[1000px]:gap-[36px] max-[768px]:block max-[768px]:w-full max-[768px]:px-4 ' + (isGraphRoute
       ? 'h-dvh min-h-[600px] overflow-y-clip max-[1000px]:h-auto max-[1000px]:min-h-screen max-[1000px]:overflow-visible'
       : isListFullHeightRoute
         ? 'h-dvh min-h-[600px] overflow-y-clip max-[800px]:h-auto max-[800px]:min-h-screen max-[800px]:overflow-visible'
         : 'min-h-screen')}>
       <AppBackdrop />
-      {/* ── 左侧固定栏：品牌、公开导航、轻量登录入口与站点备案 ── */}
-      <aside className="sticky top-0 flex h-screen flex-col py-[30px] pb-6">
+      <GuestMobileTopBar isDiscoveryRoute={isDiscoveryRoute} onLogin={login} />
+      {/* ── 左侧固定栏（桌面与平板）：品牌、公开导航、轻量登录入口与站点备案 ── */}
+      <aside className="sticky top-0 flex h-screen flex-col py-[30px] pb-6 max-[768px]:hidden">
         <a className="inline-flex w-max rounded-sm" href="#home" title="引序 公开内容"><Brand /></a>
         <nav className="mt-7 shrink-0 grid gap-1.5">
           <a
@@ -94,16 +96,16 @@ export function GuestApp({ remoteFeed = false }: GuestAppProps) {
         </div>
       </aside>
       {/* ── 主内容区 ── */}
-      <main className={'relative min-w-0 ' + (isGraphRoute
-        ? 'flex h-full min-h-0 flex-col overflow-y-clip pt-[30px] pb-4 max-[1000px]:h-auto max-[1000px]:overflow-visible'
+      <main className={'relative min-w-0 max-[768px]:pt-3 ' + (isGraphRoute
+        ? 'flex h-full min-h-0 flex-col overflow-y-clip pt-[30px] pb-4 max-[1000px]:h-auto max-[1000px]:overflow-visible max-[768px]:pb-10'
         : isDiscoveryRoute
-          ? 'flex h-full min-h-0 flex-col overflow-y-clip pt-[18px] pb-0 max-[800px]:h-auto max-[800px]:overflow-visible max-[800px]:pb-20'
+          ? 'flex h-full min-h-0 flex-col overflow-y-clip pt-[18px] pb-0 max-[800px]:h-auto max-[800px]:overflow-visible max-[800px]:pb-12'
           : isProfileRoute
-            ? 'flex h-full min-h-0 flex-col overflow-y-clip pt-[30px] pb-0 max-[800px]:h-auto max-[800px]:overflow-visible max-[800px]:pb-20'
-            : 'pt-[30px] pb-20')} id="top">
+            ? 'flex h-full min-h-0 flex-col overflow-y-clip pt-[30px] pb-0 max-[800px]:h-auto max-[800px]:overflow-visible max-[800px]:pb-12'
+            : 'pt-[30px] pb-20 max-[768px]:pb-12')} id="top">
         {isProfileRoute ? (
           <>
-            <div className="absolute -left-[42px] top-[30px] z-10">
+            <div className="absolute -left-[42px] top-[30px] z-10 max-[768px]:static max-[768px]:mb-2">
               <BackButton label={backLabel} onBack={goBack} />
             </div>
             <Suspense fallback={<GuestFallback />}>
@@ -120,7 +122,7 @@ export function GuestApp({ remoteFeed = false }: GuestAppProps) {
           </>
         ) : isActionRoute ? (
           <>
-            <div className="absolute -left-[42px] top-[30px] z-10">
+            <div className="absolute -left-[42px] top-[30px] z-10 max-[768px]:static max-[768px]:mb-2">
               <BackButton label={backLabel} onBack={goBack} />
             </div>
             <Suspense fallback={<GuestFallback />}>
@@ -136,7 +138,7 @@ export function GuestApp({ remoteFeed = false }: GuestAppProps) {
         ) : isProblemRoute ? (
           <>
             {selectedGraph && (
-              <div className="absolute -left-[42px] top-[30px] z-10">
+              <div className="absolute -left-[42px] top-[30px] z-10 max-[768px]:static max-[768px]:mb-2">
                 <BackButton label={backLabel} onBack={goBack} />
               </div>
             )}
@@ -157,7 +159,7 @@ export function GuestApp({ remoteFeed = false }: GuestAppProps) {
           </>
         ) : isGraphRoute && selectedGraph ? (
           <>
-            <div className="absolute -left-[42px] top-[30px] z-10">
+            <div className="absolute -left-[42px] top-[30px] z-10 max-[768px]:static max-[768px]:mb-2">
               <BackButton label={backLabel} onBack={goBack} />
             </div>
             <Suspense fallback={<GuestFallback />}>
@@ -193,6 +195,9 @@ export function GuestApp({ remoteFeed = false }: GuestAppProps) {
           />
         )}
       </main>
+      <div className="hidden border-t border-line/70 py-5 max-[768px]:block">
+        <SiteFooter />
+      </div>
     </div>
   )
 }

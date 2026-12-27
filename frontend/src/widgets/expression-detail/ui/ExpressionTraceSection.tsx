@@ -39,7 +39,7 @@ export function ExpressionTracePanel({
   const isIsolatedInGraph = showIsolatedHint && !hasInGraphCitation && !hasInGraphCitedBy
 
   return (
-    <div className="grid gap-6" data-expression-trace-panel>
+    <div className="grid min-w-0 grid-cols-1 gap-6" data-expression-trace-panel>
       {detail.evidenceActions.length > 0 && (
         <section className="grid gap-2.5">
           <h3 className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted">

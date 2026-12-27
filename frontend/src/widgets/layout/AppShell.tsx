@@ -6,6 +6,7 @@ import {BackButton} from '../../shared/ui/navigation/BackButton'
 import {Brand} from '../../shared/ui/Brand'
 import {SidebarProfileCard, type SidebarProfileStats} from './SidebarProfileCard'
 import {AppBackdrop} from './AppBackdrop'
+import {MobileBottomNav, MobileTopBar} from './MobileChrome'
 import {useAppearanceStore} from '../../features/appearance/model/appearance-store'
 
 type AppShellProps = {
@@ -41,26 +42,26 @@ const globalNavigation: { view: AppView; label: string; icon: typeof Home }[] = 
 
 type BackAction = { label: string; onBack: () => void }
 
-/** 图详情使用自己的 GraphHeader，返回按钮单独放在主内容区左侧，与普通页 PageHeader 保持同一水平对齐线。 */
+/** 图详情使用自己的 GraphHeader，返回按钮单独放在主内容区左侧，移动端转为流式行内按钮避免越界。 */
 function GraphBackButton({action}: { action: BackAction }) {
     return (
-        <div className="absolute -left-[42px] top-[30px] z-10">
+        <div className="absolute -left-[42px] top-[30px] z-10 max-[768px]:static max-[768px]:mb-2">
             <BackButton label={action.label} onBack={action.onBack}/>
         </div>
     )
 }
 
-/** 普通页面共用标题栏；返回按钮绝对定位在标题左侧，不挤压页面标题。 */
+/** 普通页面共用标题栏；桌面端返回按钮外挂标题左侧，移动端行内排列不越界。 */
 function PageHeader({title, backAction}: { title: string; backAction?: BackAction }) {
     return (
-        <header className="flex min-h-[66px] shrink-0 items-center border-b border-line">
-            <div className="relative min-w-0">
+        <header className="flex min-h-[66px] shrink-0 items-center border-b border-line max-[768px]:min-h-[52px]">
+            <div className="relative min-w-0 max-[768px]:flex max-[768px]:items-center max-[768px]:gap-2">
                 {backAction && (
-                    <div className="absolute right-full top-1/2 mr-2.5 flex -translate-y-1/2">
+                    <div className="absolute right-full top-1/2 mr-2.5 flex -translate-y-1/2 max-[768px]:static max-[768px]:mr-0 max-[768px]:shrink-0 max-[768px]:translate-y-0">
                         <BackButton label={backAction.label} onBack={backAction.onBack}/>
                     </div>
                 )}
-                <h1 className="text-[22px] font-semibold tracking-tight">{title}</h1>
+                <h1 className="text-[22px] font-semibold tracking-tight max-[768px]:truncate max-[768px]:text-lg">{title}</h1>
             </div>
         </header>
     )
@@ -110,16 +111,17 @@ export function AppShell({
     const isListFullHeightView = activeView === 'my' || activeView === 'profile' || activeView === 'home' || activeView === 'following' || activeView === 'drafts' || activeView === 'mcp' || activeView === 'settings'
 
     return (
-        // 两栏布局：左侧固定导航，右侧为主内容区；全站保持统一的左右宽度，工作台及我的/主页/发现/关注/设置锁定视口高度以支持内部区域滚动。
+        // 两栏布局：桌面端左侧固定导航、右侧主内容区；移动端（≤768px）切换为单栏 + 吸顶精简栏 + 底部固定 Tab 导航。
         <div
-            className={'relative isolate mx-auto grid w-[min(1360px,calc(100%-72px))] grid-cols-[224px_minmax(0,1040px)] gap-[52px] max-[1000px]:w-[min(960px,calc(100%-48px))] max-[1000px]:grid-cols-[190px_minmax(0,1fr)] max-[1000px]:gap-[36px] ' + (isWorkbenchFullHeightView
+            className={'relative isolate mx-auto grid w-[min(1360px,calc(100%-72px))] grid-cols-[224px_minmax(0,1040px)] gap-[52px] max-[1000px]:w-[min(960px,calc(100%-48px))] max-[1000px]:grid-cols-[190px_minmax(0,1fr)] max-[1000px]:gap-[36px] max-[768px]:block max-[768px]:w-full max-[768px]:px-4 ' + (isWorkbenchFullHeightView
                 ? 'h-dvh min-h-[600px] overflow-y-clip max-[1000px]:h-auto max-[1000px]:min-h-screen max-[1000px]:overflow-visible'
                 : isListFullHeightView
                     ? 'h-dvh min-h-[600px] overflow-y-clip max-[800px]:h-auto max-[800px]:min-h-screen max-[800px]:overflow-visible'
                     : 'min-h-screen')}>
             <AppBackdrop/>
-            {/* ── 左侧栏：品牌、全局导航、资料与账户操作 ── */}
-            <aside className="sticky top-0 flex h-screen flex-col py-[30px] pb-6">
+            <MobileTopBar theme={theme} loading={loading} onToggleTheme={toggleTheme} onLogout={onLogout}/>
+            {/* ── 左侧栏（桌面与平板）：品牌、全局导航、资料与账户操作 ── */}
+            <aside className="sticky top-0 flex h-screen flex-col py-[30px] pb-6 max-[768px]:hidden">
                 <a className="inline-flex w-max rounded-sm" href="#my" title="引序 我的"><Brand/></a>
                 <nav className="mt-7 shrink-0 grid gap-1.5">
                     {globalNavigation.map(({view, label, icon: Icon}) => <a
@@ -157,17 +159,18 @@ export function AppShell({
                 </div>
             </aside>
             {/* ── 主内容区 ── */}
-            <main className={'relative min-w-0 pt-[30px] ' + (isWorkbenchFullHeightView
-                ? 'flex h-full min-h-0 flex-col overflow-y-clip pb-4 max-[1000px]:h-auto max-[1000px]:overflow-visible'
+            <main className={'relative min-w-0 pt-[30px] max-[768px]:pt-3 ' + (isWorkbenchFullHeightView
+                ? 'flex h-full min-h-0 flex-col overflow-y-clip pb-4 max-[1000px]:h-auto max-[1000px]:overflow-visible max-[768px]:pb-24'
                 : isListFullHeightView
-                    ? 'flex h-full min-h-0 flex-col overflow-y-clip pb-0 max-[800px]:h-auto max-[800px]:overflow-visible max-[800px]:pb-20'
-                    : 'pb-20')} id="top">
+                    ? 'flex h-full min-h-0 flex-col overflow-y-clip pb-0 max-[800px]:h-auto max-[800px]:overflow-visible max-[800px]:pb-20 max-[768px]:pb-24'
+                    : 'pb-20 max-[768px]:pb-24')} id="top">
                 {activeView === 'graph' && backAction && <GraphBackButton action={backAction}/>}
                 {activeView !== 'graph' && activeView !== 'action-create' && activeView !== 'action-edit' && activeView !== 'expression-compose' &&
                     <PageHeader title={activeView === 'drafts' && backAction ? '草稿详情' : pageTitle[activeView]} backAction={backAction}/>}
                 {/* 当前业务页面由 App 决定；这里只负责把它放进主内容区。 */}
                 {children}
             </main>
+            <MobileBottomNav items={globalNavigation} activeView={globalView} followingUnreadCount={followingUnreadCount}/>
         </div>
     )
 }

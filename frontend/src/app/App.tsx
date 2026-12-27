@@ -17,7 +17,7 @@ const emptySources: FollowedSources = { userUuids: [], graphUuids: [], problemUu
 
 function AuthLoading() {
   return (
-    <main className="mx-auto w-[min(1360px,calc(100%-72px))] pt-[30px] max-[1000px]:w-[min(960px,calc(100%-48px))]">
+    <main className="mx-auto w-[min(1360px,calc(100%-72px))] pt-[30px] max-[1000px]:w-[min(960px,calc(100%-48px))] max-[768px]:w-full max-[768px]:px-4 max-[768px]:pt-4">
       <div className="pt-6"><ListSkeleton rows={5} /></div>
     </main>
   )

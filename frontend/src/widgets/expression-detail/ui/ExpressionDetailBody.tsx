@@ -123,8 +123,8 @@ export function ExpressionDetailBody({
   const problemReviewSummary = data.problem?.reviewSummary?.trim() ?? ''
 
   return (
-    <article className="grid gap-5 pb-4">
-      <header className="grid gap-3.5 border-b border-line/70 pb-4">
+    <article className="grid min-w-0 grid-cols-1 gap-5 pb-4">
+      <header className="grid min-w-0 grid-cols-1 gap-3.5 border-b border-line/70 pb-4">
         {showTitle && (
           <h1 className="text-[22px] font-semibold leading-[1.45] tracking-[-.02em] wrap-break-word text-ink">
             {data.title || '无标题观点'}

@@ -201,12 +201,12 @@ export function PersonalActionDetail({
           </div>
 
           {linked.length > 0 ? (
-            <ul className="grid gap-2.5">
+            <ul className="grid min-w-0 grid-cols-1 gap-2.5">
               {linked.map((expr) => {
                 const exprTitle = expr.title?.trim() || '无标题观点'
                 return (
-                  <li key={expr.uuid}>
-                    <div className="group relative isolate flex items-start gap-3 rounded-xl border border-line/80 bg-surface px-4 py-3.5 transition-all duration-200 hover:-translate-y-[1px] hover:border-signal/35 hover:bg-signal-soft/25 hover:shadow-[0_6px_18px_-10px_color-mix(in_srgb,var(--signal)_28%,transparent)]">
+                  <li key={expr.uuid} className="min-w-0">
+                    <div className="group relative isolate flex min-w-0 items-start gap-3 overflow-hidden rounded-xl border border-line/80 bg-surface px-4 py-3.5 transition-all duration-200 hover:-translate-y-[1px] hover:border-signal/35 hover:bg-signal-soft/25 hover:shadow-[0_6px_18px_-10px_color-mix(in_srgb,var(--signal)_28%,transparent)]">
                       <button
                         type="button"
                         onClick={() => handleOpenExpression(expr.graphUuid, expr.uuid)}

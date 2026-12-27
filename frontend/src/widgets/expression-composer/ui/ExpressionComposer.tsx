@@ -66,12 +66,12 @@ export function ExpressionComposer({
 
   return (
     <section className="flex h-full min-h-0 w-full flex-col overflow-y-clip max-[1000px]:h-auto max-[1000px]:overflow-visible">
-      <header className="flex min-h-[66px] shrink-0 flex-wrap items-center justify-between gap-3 border-b border-line">
-        <div className="relative flex min-w-0 items-center">
-          <div className="absolute right-full top-1/2 mr-2.5 flex -translate-y-1/2">
+      <header className="flex min-h-[66px] shrink-0 flex-wrap items-center justify-between gap-3 border-b border-line max-[768px]:min-h-[52px] max-[768px]:py-2">
+        <div className="relative flex min-w-0 items-center max-[768px]:gap-2">
+          <div className="absolute right-full top-1/2 mr-2.5 flex -translate-y-1/2 max-[768px]:static max-[768px]:mr-0 max-[768px]:shrink-0 max-[768px]:translate-y-0">
             <BackButton label="返回引文图" onBack={state.handleRequestBack} />
           </div>
-          <h1 className="text-[22px] font-semibold tracking-tight text-ink">
+          <h1 className="text-[22px] font-semibold tracking-tight text-ink max-[768px]:text-lg">
             {expressionUuid ? '修改观点' : '写观点'}
           </h1>
         </div>

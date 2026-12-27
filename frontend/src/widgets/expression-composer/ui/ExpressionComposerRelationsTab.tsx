@@ -308,14 +308,14 @@ export function ExpressionComposerRelationsTab({
                     <div className="border-t border-line/60 px-4 py-3">
                       {item.isSelf ? (
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="inline-flex min-h-8 min-w-[200px] flex-1 items-center gap-1.5 rounded-lg border border-line/70 bg-soft/60 px-3 py-1.5 text-xs text-muted select-none">
+                          <span className="inline-flex min-h-8 min-w-0 flex-1 items-center gap-1.5 rounded-lg border border-line/70 bg-soft/60 px-3 py-1.5 text-xs text-muted select-none sm:min-w-[200px]">
                             <Lock size={12} className="shrink-0 opacity-75" />
                             <span className="break-words">{SELF_CITATION_FIXED_OPINION}</span>
                           </span>
                         </div>
                       ) : aiFilled ? (
                         <div className="flex flex-wrap items-start gap-2">
-                          <div className="flex min-h-8 min-w-[200px] flex-1 items-start gap-1.5 rounded-lg border border-line/70 bg-paper px-3 py-1.5 text-xs leading-5 text-copy">
+                          <div className="flex min-h-8 min-w-0 flex-1 items-start gap-1.5 rounded-lg border border-line/70 bg-paper px-3 py-1.5 text-xs leading-5 text-copy sm:min-w-[200px]">
                             <Sparkles size={12} className="mt-1 shrink-0 text-signal" />
                             <span className="min-w-0 flex-1 break-words">{opinionText}</span>
                           </div>

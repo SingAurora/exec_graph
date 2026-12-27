@@ -266,12 +266,12 @@ export function ActionMarkdownEditor({
   return (
     <section className={fillHeight ? 'flex min-h-0 w-full flex-1 flex-col pb-2 max-[1000px]:block max-[1000px]:pb-12' : 'w-full pb-12'}>
       <form className={fillHeight ? 'flex min-h-0 flex-1 flex-col gap-4 max-[1000px]:grid' : 'grid gap-4'} onSubmit={submit}>
-        <header className="flex min-h-[66px] shrink-0 flex-wrap items-center justify-between gap-3 border-b border-line">
-          <div className="relative flex min-w-0 flex-wrap items-center gap-3">
-            <div className="absolute right-full top-1/2 mr-2.5 flex -translate-y-1/2">
+        <header className="flex min-h-[66px] shrink-0 flex-wrap items-center justify-between gap-3 border-b border-line max-[768px]:min-h-[52px] max-[768px]:py-2">
+          <div className="relative flex min-w-0 flex-wrap items-center gap-3 max-[768px]:gap-2">
+            <div className="absolute right-full top-1/2 mr-2.5 flex -translate-y-1/2 max-[768px]:static max-[768px]:mr-0 max-[768px]:shrink-0 max-[768px]:translate-y-0">
               <BackButton label={backLabel} onBack={onBack} />
             </div>
-            <h1 className="text-[22px] font-semibold tracking-tight text-ink">{title}</h1>
+            <h1 className="text-[22px] font-semibold tracking-tight text-ink max-[768px]:text-lg">{title}</h1>
             {badge && <span className="rounded-full bg-soft px-2.5 py-0.5 text-xs text-muted">{badge}</span>}
           </div>
           <div className="ml-auto flex flex-wrap items-center gap-3">

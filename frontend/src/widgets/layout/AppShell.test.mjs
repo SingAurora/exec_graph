@@ -32,4 +32,17 @@ describe('AppShell sidebar active navigation highlight', () => {
     const createActionHtml = renderShell('action-create')
     expect(createActionHtml).toContain('bg-soft font-semibold text-signal" href="#my"')
   })
+
+  test('renders mobile top bar and bottom tab navigation with unread badge for following', () => {
+    const html = renderToStaticMarkup(createElement(
+      AppShell,
+      { activeView: 'following', followingUnreadCount: 7 },
+      createElement('div', null, 'content'),
+    ))
+    expect(html).toContain('data-mobile-top-bar')
+    expect(html).toContain('data-mobile-bottom-nav')
+    expect(html).toContain('data-mobile-following-unread-badge')
+    expect(html).toContain('href="#following" data-active="true"')
+    expect(html).toContain('>7<')
+  })
 })
