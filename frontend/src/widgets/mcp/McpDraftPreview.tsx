@@ -244,6 +244,7 @@ export function McpDraftPreview({ userUuid, draftUuid, onBack, onPublished }: Mc
                 <section className="min-w-0 text-[15px] leading-[1.85] text-ink">
                   <MarkdownContent
                     markdown={expr.markdown}
+                    privateMedia
                     citationRefs={draftCitationRefs}
                     onCitationClick={handleCitationClick}
                   />
