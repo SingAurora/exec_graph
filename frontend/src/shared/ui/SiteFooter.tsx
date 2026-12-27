@@ -6,12 +6,11 @@ const ICP_FILING = {
   title: '工业和信息化部备案管理系统',
 }
 
-// 示例占位：获得正式公安备案后替换此处的 code、label（以及左侧图标）。
-const PUBLIC_SECURITY_CODE = '35020602000000'
+const PUBLIC_SECURITY_CODE = '35020602004103'
 const PUBLIC_SECURITY_FILING = {
-  label: `闽公网安备 ${PUBLIC_SECURITY_CODE}号`,
+  label: `闽公网安备${PUBLIC_SECURITY_CODE}号`,
   href: `https://beian.mps.gov.cn/#/query/webSearch?code=${PUBLIC_SECURITY_CODE}`,
-  title: '全国互联网安全管理服务平台（公安备案示例占位）',
+  title: '全国互联网安全管理服务平台',
 }
 
 /** 站点备案信息；同时展示 ICP 备案与公安备案入口，窄侧栏自动折行。 */

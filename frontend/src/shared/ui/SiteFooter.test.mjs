@@ -9,8 +9,8 @@ describe('SiteFooter', () => {
 
     expect(html).toContain('闽ICP备2026045101号')
     expect(html).toContain('href="https://beian.miit.gov.cn/"')
-    expect(html).toContain('闽公网安备 35020602000000号')
-    expect(html).toContain('href="https://beian.mps.gov.cn/#/query/webSearch?code=35020602000000"')
+    expect(html).toContain('闽公网安备35020602004103号')
+    expect(html).toContain('href="https://beian.mps.gov.cn/#/query/webSearch?code=35020602004103"')
     expect(html).toContain('whitespace-nowrap')
     expect(html).toContain('target="_blank"')
     expect(html).toContain('rel="noreferrer"')
