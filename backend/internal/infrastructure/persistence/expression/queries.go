@@ -91,30 +91,13 @@ func (r *Repository) LoadDetailExtras(ctx context.Context, expr app.StoredExpres
 	return evidence, citations, citedBy, msgs, nil
 }
 
-// ListByGraph 分页查询指定引文图（或 graphUUID 为空时全部未删除引文图）下的表达列表；支持本人私有标签精确或模糊筛选。
-func (r *Repository) ListByGraph(ctx context.Context, viewerUUID, graphUUID, keyword, tag, tagPrefix string, onlyTagged bool, sort string, offset, limit int) ([]app.StoredExpression, int64, error) {
+// ListByGraph 分页查询指定引文图（或 graphUUID 为空时全部未删除引文图）下的表达列表。
+func (r *Repository) ListByGraph(ctx context.Context, graphUUID, keyword, sort string, offset, limit int) ([]app.StoredExpression, int64, error) {
 	base := r.db.WithContext(ctx).Table("expressions AS e").
 		Joins("INNER JOIN graphs AS g ON g.uuid = e.graph_uuid AND g.deleted_at IS NULL").
 		Where("e.deleted_at IS NULL")
 	if graphUUID != "" {
 		base = base.Where("e.graph_uuid = ?", graphUUID)
-	}
-	if viewerUUID != "" && tag != "" {
-		base = base.Where(`EXISTS (
-			SELECT 1 FROM user_expression_tags AS uet
-			WHERE uet.user_uuid = ? AND uet.expression_uuid = e.uuid AND uet.tag = ?
-		)`, viewerUUID, tag)
-	} else if viewerUUID != "" && tagPrefix != "" {
-		like := "%" + escapeLike(tagPrefix) + "%"
-		base = base.Where(`EXISTS (
-			SELECT 1 FROM user_expression_tags AS uet
-			WHERE uet.user_uuid = ? AND uet.expression_uuid = e.uuid AND uet.tag LIKE ? ESCAPE '\\'
-		)`, viewerUUID, like)
-	} else if viewerUUID != "" && onlyTagged {
-		base = base.Where(`EXISTS (
-			SELECT 1 FROM user_expression_tags AS uet
-			WHERE uet.user_uuid = ? AND uet.expression_uuid = e.uuid
-		)`, viewerUUID)
 	}
 	return r.queryExpressionPage(ctx, base, keyword, sort, offset, limit)
 }

@@ -73,25 +73,9 @@ export type ExpressionView = {
   evidenceCount: number
   citationCount: number
   problem?: ExpressionProblemTag
-  myTags?: string[]
   version: number
   createdAt: string
   updatedAt: string
-}
-
-export type ExpressionTagsView = {
-  expressionUuid: string
-  tags: string[]
-}
-
-export type TagSummaryView = {
-  tag: string
-  count: number
-}
-
-export type UserTagListView = {
-  items: TagSummaryView[]
-  allTags: string[]
 }
 
 /** 表达详情页完整响应：首屏展示最终正文，次级按需展开依据行动、引文、被引用与 AI 推理对话。 */

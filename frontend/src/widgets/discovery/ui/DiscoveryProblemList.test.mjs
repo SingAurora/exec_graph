@@ -104,7 +104,7 @@ describe('DiscoveryProblemList', () => {
       ),
     )
     const tabsEnd = html.indexOf('问题</span></button>')
-    const searchPos = html.indexOf('data-citation-search-box')
+    const searchPos = html.indexOf('placeholder="搜索观点标题、正文或编号"')
     const sortPos = html.indexOf('title="观点排序"')
     expect(tabsEnd).toBeGreaterThan(-1)
     expect(searchPos).toBeGreaterThan(tabsEnd)

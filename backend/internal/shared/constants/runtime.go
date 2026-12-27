@@ -62,10 +62,6 @@ const (
 	ExpressionMaxEvidenceActions = 10
 	// ExpressionMaxCitations 限制单条观点引用的观点数量。
 	ExpressionMaxCitations = 10
-	// ExpressionMaxUserTags 限制单用户对单条观点可打的私有标签数量。
-	ExpressionMaxUserTags = 5
-	// ExpressionTagMaxRunes 限制单条观点私有标签的 Unicode 码点数。
-	ExpressionTagMaxRunes = 16
 	// PersonalActionTitleLimit 限制个人行动标题的 Unicode 码点数，与观点和问题标题保持一致。
 	PersonalActionTitleLimit = 64
 	// PersonalActionMarkdownLimit 限制个人行动正文 Markdown 的 Unicode 码点数。
@@ -85,5 +81,5 @@ const (
 	// MCPUploadTicketTTL 限制 MCP 图片直传短效凭证的有效期。
 	MCPUploadTicketTTL = 10 * time.Minute
 	// LatestSchemaVersion 是当前应用要求的迁移版本。
-	LatestSchemaVersion uint64 = 47
+	LatestSchemaVersion uint64 = 48
 )

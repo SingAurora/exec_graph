@@ -97,7 +97,7 @@ export function ExpressionComposerGuideTab({
               <div className="min-w-0 flex-1 text-xs leading-6">
                 <p className="font-medium text-ink">AI 可按需检索平台资料（只读，经你确认才加入关联）</p>
                 <p className="mt-0.5 text-muted">
-                  对话中 AI 可按需帮你翻找你本人的个人行动、按单图/跨图或你的 #私有标签 检索并深读观点、了解本图问题与高被引内容，以及查看目标作者公开主页与你们的共同点。所有检索均为只读且严格隔离隐私，找到的新素材只会作为推荐卡片弹出，由你点击确认后才加入关联。
+                  对话中 AI 可按需帮你翻找你本人的个人行动、按单图或跨图检索并深读观点、了解本图问题与高被引内容，以及查看目标作者公开主页与你们的共同点。所有检索均为只读且严格隔离隐私，找到的新素材只会作为推荐卡片弹出，由你点击确认后才加入关联。
                 </p>
               </div>
             </div>
@@ -161,8 +161,8 @@ export function ExpressionComposerGuideTab({
               <p className="mt-0.5 text-muted">「我跨图引用了这篇观点，帮我看看怎么交代两个场景的相似点和边界差异更自然。」</p>
             </div>
             <div className="rounded-xl border border-line/80 bg-surface px-4 py-3">
-              <p className="font-medium text-ink">按需翻找行动或私有标签</p>
-              <p className="mt-0.5 text-muted">「帮我翻一下我之前记录的某某行动，或搜一下全站我打过 #标签 的观点。」</p>
+              <p className="font-medium text-ink">按需翻找行动或跨图观点</p>
+              <p className="mt-0.5 text-muted">「帮我翻一下我之前记录的某某行动，或搜一下全站和某某主题相关的观点。」</p>
             </div>
           </div>
 

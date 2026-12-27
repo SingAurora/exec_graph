@@ -40,24 +40,17 @@ func (r *Repository) SearchUserActions(ctx context.Context, authorUUID, keyword 
 	return out, nil
 }
 
-// SearchExpressionsForTool 供写作 AI 按范围、关键词、作者名或当前用户私有标签检索公开观点。
+// SearchExpressionsForTool 供写作 AI 按范围、关键词或作者名检索公开观点。
 func (r *Repository) SearchExpressionsForTool(
 	ctx context.Context,
-	viewerUUID, graphUUID, keyword, tag, authorName string,
+	graphUUID, keyword, authorName string,
 	limit int,
-) ([]app.StoredExpression, map[string][]string, error) {
+) ([]app.StoredExpression, error) {
 	base := r.db.WithContext(ctx).Table("expressions AS e").
 		Joins("INNER JOIN graphs AS g ON g.uuid = e.graph_uuid AND g.deleted_at IS NULL").
 		Where("e.deleted_at IS NULL")
 	if graphUUID != "" {
 		base = base.Where("e.graph_uuid = ?", graphUUID)
-	}
-	if tag != "" && viewerUUID != "" {
-		like := "%" + escapeLike(tag) + "%"
-		base = base.Where(`EXISTS (
-			SELECT 1 FROM user_expression_tags AS uet
-			WHERE uet.user_uuid = ? AND uet.expression_uuid = e.uuid AND uet.tag LIKE ? ESCAPE '\\'
-		)`, viewerUUID, like)
 	}
 	if authorName != "" {
 		like := "%" + escapeLike(authorName) + "%"
@@ -73,23 +66,9 @@ func (r *Repository) SearchExpressionsForTool(
 		Order("(SELECT COUNT(*) FROM expression_citations AS ec INNER JOIN expressions AS te ON te.uuid = ec.target_expression_uuid AND te.deleted_at IS NULL WHERE ec.source_expression_uuid = e.uuid) DESC, e.created_at DESC, e.id DESC").
 		Limit(limit).
 		Find(&rows).Error; err != nil {
-		return nil, nil, err
+		return nil, err
 	}
-	items, err := r.hydrateExpressions(ctx, rows)
-	if err != nil {
-		return nil, nil, err
-	}
-	tagMap := map[string][]string{}
-	if viewerUUID != "" && len(items) > 0 {
-		ids := make([]string, len(items))
-		for i, item := range items {
-			ids[i] = item.UUID
-		}
-		if loaded, err := r.LoadUserTagsForExpressions(ctx, viewerUUID, ids); err == nil {
-			tagMap = loaded
-		}
-	}
-	return items, tagMap, nil
+	return r.hydrateExpressions(ctx, rows)
 }
 
 // LoadGraphOverviewForTool 读取单张引文图的元数据、问题、高被引核心观点与活跃作者摘要。
@@ -115,7 +94,7 @@ func (r *Repository) LoadGraphOverviewForTool(ctx context.Context, graphUUID str
 			AnswerCount: p.AnswerCount,
 		})
 	}
-	topExprs, _, err := r.ListByGraph(ctx, "", graphUUID, "", "", "", false, "citations", 0, 6)
+	topExprs, _, err := r.ListByGraph(ctx, graphUUID, "", "citations", 0, 6)
 	if err != nil {
 		return app.GraphOverviewSnapshot{}, err
 	}

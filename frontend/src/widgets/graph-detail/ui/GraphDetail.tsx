@@ -2,7 +2,6 @@ import { ArrowLeft, Lightbulb, Plus, Settings2, Target, X } from 'lucide-react'
 import { useRef, useState } from 'react'
 import type { ActionNode } from '../../../entities/expression/model/node-types'
 import { ExpressionSortFilter } from '../../../entities/expression/ui/ExpressionSortFilter'
-import { ExpressionTagSearchInput } from '../../../entities/expression/ui/ExpressionTagSearchInput'
 import type { Graph } from '../../../entities/graph/model/types'
 import { GraphHeader } from '../../../entities/graph/ui/GraphHeader'
 import { ProblemSortFilter } from '../../../entities/problem/ui/ProblemSortFilter'
@@ -69,7 +68,7 @@ export function GraphDetail({
   const [createProblemOpen, setCreateProblemOpen] = useState(false)
   const background = useAppearanceStore((state) => state.graphBackground)
   const isAuthenticated = Boolean(currentUserUuid)
-  const state = useGraphDetailState({ graph, active, isAuthenticated, externalFocus, users })
+  const state = useGraphDetailState({ graph, active, externalFocus, users })
 
   const canEditGraph = graph.ownerUuid === currentUserUuid
   const isParticipant = canEditGraph || state.participantUuids.includes(currentUserUuid)
@@ -250,18 +249,14 @@ export function GraphDetail({
                     {state.activeTab === 'expressions' && (
                       <>
                         <div className="min-w-0 flex-1">
-                          <ExpressionTagSearchInput
-                            rawInput={state.tabSearch.drafts.expressions}
-                            activeTag={state.activeExprTag}
-                            parsed={state.parsedExprSearch}
-                            tags={state.graphUserTags}
-                            canUseTags={isAuthenticated}
+                          <SearchInput
+                            label="观点"
+                            placeholder="搜索观点标题、正文或编号"
+                            value={state.tabSearch.drafts.expressions}
+                            onChange={(value) => state.setTabSearch((current) => updateGraphTabDraft(current, 'expressions', value))}
+                            onSubmit={() => state.setTabSearch((current) => submitGraphTabSearch(current, 'expressions'))}
+                            onClear={() => state.setTabSearch((current) => clearGraphTabSearch(current, 'expressions'))}
                             size="wide"
-                            onRawInputChange={(value) => state.setTabSearch((current) => updateGraphTabDraft(current, 'expressions', value))}
-                            onSelectTag={state.selectExprTag}
-                            onClearTag={state.clearExprTag}
-                            onClearAll={state.clearExprSearch}
-                            onSubmit={state.submitExprSearch}
                           />
                         </div>
                         <ExpressionSortFilter value={state.expressionSort} onChange={state.setExpressionSort} size="wide" />
@@ -290,8 +285,8 @@ export function GraphDetail({
               <div ref={state.rightScrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain list-scroll pb-6 max-[960px]:mr-0 max-[960px]:pr-0">
                 <TabsContent value="expressions" keepMounted>
                   <GraphExpressionsPane
-                    searchQuery={state.submittedExprFilter.keyword}
-                    hasFilter={Boolean(state.submittedExprFilter.keyword || state.submittedExprFilter.exactTag || state.submittedExprFilter.tagPrefix)}
+                    searchQuery={state.tabSearch.submitted.expressions}
+                    hasFilter={Boolean(state.tabSearch.submitted.expressions)}
                     items={state.expressionItems}
                     total={state.expressionTotal}
                     loading={state.expressionsQuery.isLoading}
@@ -302,7 +297,6 @@ export function GraphDetail({
                     onRetry={() => { void state.expressionsQuery.refetch() }}
                     onHoverChange={state.setHoveredListExprUuid}
                     onOpenExpression={state.openExpressionDetail}
-                    onSelectTag={isAuthenticated ? (tag) => state.selectExprTag(tag) : undefined}
                   />
                 </TabsContent>
 

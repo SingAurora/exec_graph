@@ -30,7 +30,6 @@ type SeedPaperDemoReport struct {
 	Expressions int
 	Citations   int
 	Problems    int
-	Tags        int
 }
 
 // SeedPaperDemo 彻底清理历史与测试脏数据，幂等重建覆盖全站核心能力的理想社区数据集；
@@ -56,7 +55,6 @@ func SeedPaperDemo(ctx context.Context, db *gorm.DB) (SeedPaperDemoReport, error
 		tablesToClear := []string{
 			"notifications",
 			"profile_highlights",
-			"user_expression_tags",
 			"problem_answers",
 			"problem_follows",
 			"graph_problems",
@@ -511,27 +509,7 @@ func SeedPaperDemo(ctx context.Context, db *gorm.DB) (SeedPaperDemoReport, error
 			report.Problems++
 		}
 
-		// 9. 预置私有标签（仅对标签拥有者可见）
-		for _, spec := range idealSeedPrivateTags() {
-			uUUID := userID[spec.userKey]
-			esp := exprSpecByKey[spec.exprKey]
-			eUUID := exprID[spec.exprKey]
-			gUUID := graphID[esp.graphKey]
-			for idx, tag := range spec.tags {
-				if err := tx.Create(&model.ExpressionTag{
-					UserUUID:       uUUID,
-					GraphUUID:      gUUID,
-					ExpressionUUID: eUUID,
-					Tag:            tag,
-					CreatedAt:      now.Add(-time.Duration(24-idx) * time.Hour),
-				}).Error; err != nil {
-					return err
-				}
-				report.Tags++
-			}
-		}
-
-		// 10. 为全部 12 位作者设置精选观点（主页扇形卡片饱满美观）
+		// 9. 为全部 12 位作者设置精选观点（主页扇形卡片饱满美观）
 		for userKey, exprKeys := range idealSeedHighlights() {
 			uUUID := userID[userKey]
 			for idx, ek := range exprKeys {

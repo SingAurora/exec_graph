@@ -155,34 +155,9 @@ type ExpressionView struct {
 	EvidenceCount int                `json:"evidenceCount"`
 	CitationCount int                `json:"citationCount"`
 	Problem       *ProblemTagSummary `json:"problem,omitempty"`
-	MyTags        []string           `json:"myTags,omitempty"`
 	Version       uint32             `json:"version"`
 	CreatedAt     string             `json:"createdAt"`
 	UpdatedAt     string             `json:"updatedAt"`
-}
-
-// SetTagsInput 设置当前登录用户对某篇观点的个人私有标签集合（全量覆盖）。
-type SetTagsInput struct {
-	ExpressionUUID string   `json:"expressionUuid"`
-	Tags           []string `json:"tags"`
-}
-
-// ExpressionTagsView 返回某篇观点更新后的个人私有标签列表。
-type ExpressionTagsView struct {
-	ExpressionUUID string   `json:"expressionUuid"`
-	Tags           []string `json:"tags"`
-}
-
-// TagSummaryView 表示当前用户在某张图或全局使用过的单个标签及命中观点数。
-type TagSummaryView struct {
-	Tag   string `json:"tag"`
-	Count int64  `json:"count"`
-}
-
-// UserTagListView 返回当前用户在指定范围的标签统计（items）及账号全局常用标签建议（allTags）。
-type UserTagListView struct {
-	Items   []TagSummaryView `json:"items"`
-	AllTags []string         `json:"allTags"`
 }
 
 // ExpressionDetailView 是表达详情页完整响应：默认突出最终文本，次级返回依据行动、引用与 AI 对话记录。

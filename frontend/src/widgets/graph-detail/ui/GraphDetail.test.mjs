@@ -80,14 +80,13 @@ describe('GraphDetail split layout (fixed left graph + scrollable right tabs)', 
 
     const exprTabPos = html.indexOf('role="tab"')
     const settingsPos = html.indexOf('设置')
-    const searchPos = html.indexOf('data-citation-search-box')
+    const searchPos = html.indexOf('placeholder="搜索观点标题、正文或编号"')
     const sortSelectPos = html.indexOf('title="观点排序"')
 
     expect(exprTabPos).toBeGreaterThan(-1)
     expect(settingsPos).toBeGreaterThan(exprTabPos)
     expect(searchPos).toBeGreaterThan(settingsPos)
     expect(sortSelectPos).toBeGreaterThan(searchPos)
-    expect(html).toContain('data-tag-dropdown-toggle')
     // 网页端「写观点」与「发起问题」按钮已暂行隐藏，改由 MCP 接入操作
     expect(html).not.toContain('写观点')
     expect(html).not.toContain('title="在这张引文图下发起新问题"')

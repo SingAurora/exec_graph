@@ -1,4 +1,4 @@
-import { Pencil, Tag, Trash2 } from 'lucide-react'
+import { Pencil, Trash2 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -22,7 +22,6 @@ import { MarkdownContent } from '../../../shared/ui/MarkdownContent'
 import { Tooltip } from '../../../shared/ui/tooltip/Tooltip'
 import { useToast } from '../../../shared/ui/toast/useToast'
 import { CopyExpressionMarkdownButton } from './CopyExpressionMarkdownButton'
-import { ExpressionTagPopover } from './ExpressionTagPopover'
 import { ExpressionTracePanel } from './ExpressionTraceSection'
 
 type Props = {
@@ -170,13 +169,6 @@ export function ExpressionDetailBody({
           </div>
 
           <div className="flex shrink-0 items-center gap-0.5">
-            {Boolean(currentUserUuid) && (
-              <ExpressionTagPopover
-                expressionUuid={data.uuid}
-                graphUuid={data.graphUuid}
-                tags={data.myTags ?? []}
-              />
-            )}
             <CopyExpressionMarkdownButton detail={data} />
             {isAuthor && onRevise && (
               <Tooltip content="编辑观点" side="bottom">
@@ -205,20 +197,6 @@ export function ExpressionDetailBody({
             )}
           </div>
         </div>
-
-        {Boolean(currentUserUuid) && (data.myTags?.length ?? 0) > 0 && (
-          <div className="flex flex-wrap items-center gap-1.5" data-expression-my-tags>
-            <Tag size={12} className="shrink-0 text-signal/80" />
-            {data.myTags!.map((tag) => (
-              <span
-                key={tag}
-                className="inline-flex items-center rounded-full border border-signal/25 bg-signal-soft/55 px-2 py-0.5 text-[11px] leading-4 text-signal"
-              >
-                #{tag}
-              </span>
-            ))}
-          </div>
-        )}
       </header>
 
       <div className="grid gap-6">

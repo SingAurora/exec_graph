@@ -72,7 +72,7 @@ type StreamEvent struct {
 // ToolRepository 定义 AI 写作助手按需调用的只读业务查询契约。
 type ToolRepository interface {
 	SearchUserActions(ctx context.Context, authorUUID, keyword string, limit int) ([]ActionPremise, error)
-	SearchExpressionsForTool(ctx context.Context, viewerUUID, graphUUID, keyword, tag, authorName string, limit int) ([]StoredExpression, map[string][]string, error)
+	SearchExpressionsForTool(ctx context.Context, graphUUID, keyword, authorName string, limit int) ([]StoredExpression, error)
 	LoadGraphOverviewForTool(ctx context.Context, graphUUID string) (GraphOverviewSnapshot, error)
 	FindPublicUserProfile(ctx context.Context, userUUID, userName string) (PublicUserSnapshot, error)
 	FindCommonGround(ctx context.Context, viewerUUID, targetUserUUID string) (CommonGroundSnapshot, error)
@@ -131,13 +131,12 @@ func expressionToolDefinitions() []appai.ToolDefinition {
 			Type: "function",
 			Function: appai.ToolFunction{
 				Name:        "search_expressions",
-				Description: "按范围（本引文图或全部引文图）、关键词、作者名或当前用户的私有标签（tag）检索可供引用的公开观点。",
+				Description: "按范围（本引文图或全部引文图）、关键词或作者名检索可供引用的公开观点。",
 				Parameters: map[string]any{
 					"type": "object",
 					"properties": map[string]any{
 						"scope":      map[string]any{"type": "string", "enum": []string{"graph", "all"}, "description": "检索范围：graph=当前引文图（默认），all=全部引文图"},
 						"keyword":    map[string]any{"type": "string", "description": "按标题或正文搜索的关键词"},
-						"tag":        map[string]any{"type": "string", "description": "按当前用户自己的私有标签筛选（不要带 # 或带 # 均可）"},
 						"authorName": map[string]any{"type": "string", "description": "按作者公开昵称筛选"},
 						"limit":      map[string]any{"type": "integer", "description": "返回条数上限（1~8，默认 5）"},
 					},

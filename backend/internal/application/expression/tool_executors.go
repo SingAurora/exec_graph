@@ -107,7 +107,6 @@ func (rt *toolRuntime) runSearchExpressions(ctx context.Context, rawArgs string)
 	var args struct {
 		Scope      string `json:"scope"`
 		Keyword    string `json:"keyword"`
-		Tag        string `json:"tag"`
 		AuthorName string `json:"authorName"`
 		Limit      int    `json:"limit"`
 	}
@@ -119,25 +118,23 @@ func (rt *toolRuntime) runSearchExpressions(ctx context.Context, rawArgs string)
 		graphID = ""
 		scopeLabel = "全站"
 	}
-	tag := strings.TrimSpace(strings.TrimLeft(strings.TrimSpace(args.Tag), "#"))
-	items, tagMap, err := rt.toolRepo.SearchExpressionsForTool(
-		ctx, rt.viewerUUID, graphID, strings.TrimSpace(args.Keyword), tag, strings.TrimSpace(args.AuthorName), limit,
+	items, err := rt.toolRepo.SearchExpressionsForTool(
+		ctx, graphID, strings.TrimSpace(args.Keyword), strings.TrimSpace(args.AuthorName), limit,
 	)
 	if err != nil {
 		return mustJSON(map[string]any{"error": "检索观点失败"}), ToolTraceView{Tool: "search_expressions", Label: "检索观点", Summary: "检索失败"}
 	}
 	type itemView struct {
-		UUID            string   `json:"uuid"`
-		GraphUUID       string   `json:"graphUuid"`
-		GraphTitle      string   `json:"graphTitle,omitempty"`
-		Title           string   `json:"title"`
-		Excerpt         string   `json:"excerpt"`
-		AuthorUUID      string   `json:"authorUuid"`
-		AuthorName      string   `json:"authorName"`
-		CitationCount   int      `json:"citationCount"`
-		MyTags          []string `json:"myTags,omitempty"`
-		IsSelf          bool     `json:"isSelf"`
-		AlreadySelected bool     `json:"alreadySelected"`
+		UUID            string `json:"uuid"`
+		GraphUUID       string `json:"graphUuid"`
+		GraphTitle      string `json:"graphTitle,omitempty"`
+		Title           string `json:"title"`
+		Excerpt         string `json:"excerpt"`
+		AuthorUUID      string `json:"authorUuid"`
+		AuthorName      string `json:"authorName"`
+		CitationCount   int    `json:"citationCount"`
+		IsSelf          bool   `json:"isSelf"`
+		AlreadySelected bool   `json:"alreadySelected"`
 	}
 	out := make([]itemView, 0, len(items))
 	for _, e := range items {
@@ -155,15 +152,11 @@ func (rt *toolRuntime) runSearchExpressions(ctx context.Context, rawArgs string)
 			AuthorUUID:      e.AuthorUUID,
 			AuthorName:      authorName,
 			CitationCount:   e.CitationCount,
-			MyTags:          tagMap[e.UUID],
 			IsSelf:          e.AuthorUUID == rt.viewerUUID,
 			AlreadySelected: selected,
 		})
 	}
 	parts := []string{scopeLabel}
-	if tag != "" {
-		parts = append(parts, "#"+truncateRunes(tag, 12))
-	}
 	if kw := strings.TrimSpace(args.Keyword); kw != "" {
 		parts = append(parts, "「"+truncateRunes(kw, 12)+"」")
 	}

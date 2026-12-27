@@ -43,15 +43,12 @@ type Repository interface {
 	SoftDelete(ctx context.Context, expressionUUID, authorUUID string) error
 	FindExpressionByUUID(ctx context.Context, expressionUUID string) (StoredExpression, error)
 	LoadDetailExtras(ctx context.Context, expr StoredExpression) ([]EvidenceActionView, []CitationView, []CitationView, []StoredMessage, error)
-	ListByGraph(ctx context.Context, viewerUUID, graphUUID, keyword, tag, tagPrefix string, onlyTagged bool, sort string, offset, limit int) ([]StoredExpression, int64, error)
+	ListByGraph(ctx context.Context, graphUUID, keyword, sort string, offset, limit int) ([]StoredExpression, int64, error)
 	ListByAuthor(ctx context.Context, authorUUID, keyword, sort string, offset, limit int) ([]StoredExpression, int64, error)
 	ListHighlights(ctx context.Context, userUUID string) ([]StoredExpression, error)
 	ListFollowingExpressions(ctx context.Context, userUUID string, offset, limit int) ([]StoredExpression, int64, error)
 	ListFollowingCitations(ctx context.Context, userUUID string, offset, limit int) ([]CitationView, int64, error)
 	LoadGraphNetwork(ctx context.Context, graphUUID string) ([]StoredExpression, []CitationView, error)
-	ReplaceUserTags(ctx context.Context, userUUID, graphUUID, expressionUUID string, tags []string) ([]string, error)
-	LoadUserTagsForExpressions(ctx context.Context, userUUID string, expressionUUIDs []string) (map[string][]string, error)
-	ListUserTags(ctx context.Context, userUUID, graphUUID string) ([]TagSummaryView, []string, error)
 }
 
 // RecordGenerationParams 封装单轮 AI 推理落库所需字段。

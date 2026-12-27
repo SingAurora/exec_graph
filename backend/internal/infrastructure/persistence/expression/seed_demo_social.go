@@ -21,12 +21,6 @@ type seedProblemSpec struct {
 	hoursAgo    int
 }
 
-type seedPrivateTagSpec struct {
-	userKey string
-	exprKey string
-	tags    []string
-}
-
 func idealSeedProblems() []seedProblemSpec {
 	return []seedProblemSpec{
 		// ── 图 1：《超级马里奥：奥德赛》探索与操作（1 定义型 + 1 交流型） ──
@@ -427,37 +421,6 @@ func idealSeedProblems() []seedProblemSpec {
 			},
 			hoursAgo: 146,
 		},
-	}
-}
-
-func idealSeedPrivateTags() []seedPrivateTagSpec {
-	return []seedPrivateTagSpec{
-		// 乔的私有标签（跨 6 张 Switch 游戏图，适合立即体验 #标签 搜索引用）
-		{userKey: "qiao", exprKey: "e_od1", tags: []string{"跳帽手感", "新手必看"}},
-		{userKey: "qiao", exprKey: "e_od2", tags: []string{"拿月路线"}},
-		{userKey: "qiao", exprKey: "e_od3", tags: []string{"箱庭设计", "任天堂引导"}},
-		{userKey: "qiao", exprKey: "e_od4", tags: []string{"反例警醒", "新手必看"}},
-		{userKey: "qiao", exprKey: "e_od5", tags: []string{"跳帽手感", "拿月路线"}},
-		{userKey: "qiao", exprKey: "e_od7", tags: []string{"箱庭设计", "跨作对比"}},
-		{userKey: "qiao", exprKey: "e_zd1", tags: []string{"新手必看", "任天堂引导"}},
-		{userKey: "qiao", exprKey: "e_zd6", tags: []string{"拿月路线", "开图节奏"}},
-		{userKey: "qiao", exprKey: "e_sp1", tags: []string{"手感调校"}},
-		{userKey: "qiao", exprKey: "e_sp4", tags: []string{"反例警醒", "鲑鱼跑"}},
-		{userKey: "qiao", exprKey: "e_sp5", tags: []string{"鲑鱼跑"}},
-		{userKey: "qiao", exprKey: "e_mk3", tags: []string{"反例警醒", "配车实测"}},
-		{userKey: "qiao", exprKey: "e_mk4", tags: []string{"配车实测"}},
-		{userKey: "qiao", exprKey: "e_mt1", tags: []string{"任天堂引导", "跨作对比"}},
-		{userKey: "qiao", exprKey: "e_mt4", tags: []string{"跨作对比", "待二周目测"}},
-
-		// 喵酱不熬夜的私有标签（独立隔离，仅本人可见）
-		{userKey: "miao", exprKey: "e_od3", tags: []string{"视觉引导", "关卡拆解"}},
-		{userKey: "miao", exprKey: "e_od7", tags: []string{"关卡拆解"}},
-		{userKey: "miao", exprKey: "e_zd1", tags: []string{"海拉鲁开荒", "视觉引导"}},
-		{userKey: "miao", exprKey: "e_zd2", tags: []string{"左纳乌逃课"}},
-		{userKey: "miao", exprKey: "e_zd4", tags: []string{"海拉鲁开荒", "避坑提醒"}},
-		{userKey: "miao", exprKey: "e_zd6", tags: []string{"海拉鲁开荒", "左纳乌逃课"}},
-		{userKey: "miao", exprKey: "e_fe4", tags: []string{"避坑提醒"}},
-		{userKey: "miao", exprKey: "e_mt1", tags: []string{"视觉引导", "关卡拆解"}},
 	}
 }
 

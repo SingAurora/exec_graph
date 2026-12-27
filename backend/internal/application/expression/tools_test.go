@@ -46,28 +46,13 @@ func (r *fakeToolRepo) SearchUserActions(_ context.Context, authorUUID, keyword 
 	return out, nil
 }
 
-func (r *fakeToolRepo) SearchExpressionsForTool(_ context.Context, viewerUUID, graphUUID, keyword, tag, authorName string, limit int) ([]StoredExpression, map[string][]string, error) {
+func (r *fakeToolRepo) SearchExpressionsForTool(_ context.Context, graphUUID, keyword, authorName string, limit int) ([]StoredExpression, error) {
 	kw := strings.ToLower(strings.TrimSpace(keyword))
-	tg := strings.ToLower(strings.TrimSpace(tag))
 	au := strings.ToLower(strings.TrimSpace(authorName))
 	var out []StoredExpression
-	tagMap := map[string][]string{}
 	for _, e := range r.exprs {
 		if graphUUID != "" && e.GraphUUID != graphUUID {
 			continue
-		}
-		userTags := r.tags[viewerUUID][e.UUID]
-		if tg != "" {
-			hit := false
-			for _, t := range userTags {
-				if strings.Contains(strings.ToLower(t), tg) {
-					hit = true
-					break
-				}
-			}
-			if !hit {
-				continue
-			}
 		}
 		if au != "" {
 			name := ""
@@ -82,14 +67,11 @@ func (r *fakeToolRepo) SearchExpressionsForTool(_ context.Context, viewerUUID, g
 			continue
 		}
 		out = append(out, e)
-		if len(userTags) > 0 {
-			tagMap[e.UUID] = userTags
-		}
 		if len(out) >= limit {
 			break
 		}
 	}
-	return out, tagMap, nil
+	return out, nil
 }
 
 func (r *fakeToolRepo) LoadGraphOverviewForTool(_ context.Context, graphUUID string) (GraphOverviewSnapshot, error) {
@@ -176,7 +158,6 @@ func TestExpressionToolLoopAndSuggestedRelationsPrivacy(t *testing.T) {
 		Title:      "分段控温保留甜感",
 		Markdown:   "前段高温后段降温可防止焦苦。",
 	}
-	repo.tags[alice] = map[string][]string{bobExpr: {"控温"}}
 	repo.profiles[bob] = PublicUserSnapshot{UUID: bob, Name: "乔", Bio: "爱做饭也爱研究咖啡萃取", RecentExpressions: []StoredExpression{repo.exprs[bobExpr]}}
 	repo.commonGrounds[alice+"->"+bob] = CommonGroundSnapshot{
 		SharedGraphs: []SharedGraphSummary{{GraphUUID: graphA, GraphTitle: "番茄面复盘"}},
@@ -295,7 +276,6 @@ func TestExpressionLiveDeepSeekToolCallingEval(t *testing.T) {
 			Markdown:      "手冲前段 92 度激发甜感，后段降到 86 度能显著压住尾部苦涩。",
 			CitationCount: 5,
 		}
-		repo.tags[alice] = map[string][]string{bobExprB: {"控温"}}
 		repo.profiles[bob] = PublicUserSnapshot{
 			UUID:              bob,
 			Name:              "乔",
@@ -314,12 +294,12 @@ func TestExpressionLiveDeepSeekToolCallingEval(t *testing.T) {
 		return repo
 	}
 
-	t.Run("01_FindMyActionAndPrivateTagAcrossGraphs", func(t *testing.T) {
+	t.Run("01_FindMyActionAndExpressionAcrossGraphs", func(t *testing.T) {
 		repo := setupRepo()
 		svc := New(repo, liveAI)
 		res, err := svc.Generate(ctx, alice, GenerateInput{
 			GraphUUID: graphA,
-			Message:   "先别写草稿。我记得之前记过一条加番茄膏的个人行动，帮我翻出来；顺便在全部引文图里帮我搜一下我打过 #控温 标签的观点，看看要不要加进关联。",
+			Message:   "先别写草稿。我记得之前记过一条加番茄膏的个人行动，帮我翻出来；顺便在全部引文图里帮我搜一下和“降温”有关的观点，看看要不要加进关联。",
 		})
 		if err != nil {
 			t.Fatalf("live tool call failed: %v", err)
@@ -335,7 +315,7 @@ func TestExpressionLiveDeepSeekToolCallingEval(t *testing.T) {
 			t.Fatalf("expected AI to suggest alice's tomato paste action, got %+v", res.SuggestedActions)
 		}
 		if len(res.SuggestedCitations) == 0 || res.SuggestedCitations[0].UUID != bobExprB {
-			t.Fatalf("expected AI to suggest #控温 tagged expression, got %+v", res.SuggestedCitations)
+			t.Fatalf("expected AI to suggest cross-graph expression, got %+v", res.SuggestedCitations)
 		}
 	})
 

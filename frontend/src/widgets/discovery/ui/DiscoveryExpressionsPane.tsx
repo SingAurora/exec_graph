@@ -25,7 +25,6 @@ type Props = {
   endRef: RefObject<HTMLParagraphElement | null>
   renderContext: (node: ActionNode) => ReactNode
   onRetry: () => void
-  onSelectTag?: (tag: string) => void
   onOpenExpression?: (graphUuid: string, nodeUuid: string) => void
   onOpenNode: (node: Pick<ActionNode, 'graphUuid' | 'uuid'>, mode: ActionDocumentMode) => void
   onOpenGraph: (id: string) => void
@@ -48,7 +47,6 @@ export function DiscoveryExpressionsPane({
   endRef,
   renderContext,
   onRetry,
-  onSelectTag,
   onOpenExpression,
   onOpenNode,
   onOpenGraph,
@@ -69,7 +67,7 @@ export function DiscoveryExpressionsPane({
   if (remoteFeed) {
     if (remoteItems.length === 0) {
       return hasFilter ? (
-        <EmptyState compact title="没有找到匹配的观点" description="换个关键词或私有标签试试" />
+        <EmptyState compact title="没有找到匹配的观点" description="换个关键词试试" />
       ) : (
         <EmptyState title="还没有公开的观点" />
       )
@@ -82,7 +80,6 @@ export function DiscoveryExpressionsPane({
               key={expr.uuid}
               expression={expr}
               searchQuery={searchQuery}
-              onSelectTag={onSelectTag}
               onOpen={(item) => {
                 if (onOpenExpression) onOpenExpression(item.graphUuid, item.uuid)
                 else onOpenNode({ graphUuid: item.graphUuid, uuid: item.uuid }, 'expression')

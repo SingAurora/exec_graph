@@ -96,7 +96,7 @@ func (s *Service) GetGraphPage(ctx context.Context, graphUUID string) (GraphPage
 		return GraphPageData{}, err
 	}
 	probs, _ := s.problems.List(ctx, graphUUID, "", "answers", 1, 30)
-	exprs, _ := s.expressions.ListByGraph(ctx, "", graphUUID, "", "", "", false, "citations", 1, 50)
+	exprs, _ := s.expressions.ListByGraph(ctx, graphUUID, "", "citations", 1, 50)
 	return GraphPageData{
 		Graph:       graph,
 		Problems:    probs.Items,
@@ -104,13 +104,13 @@ func (s *Service) GetGraphPage(ctx context.Context, graphUUID string) (GraphPage
 	}, nil
 }
 
-// GetExpressionPage 读取公开观点详情（不含任何私有标签）。
+// GetExpressionPage 读取公开观点详情。
 func (s *Service) GetExpressionPage(ctx context.Context, expressionUUID string) (ExpressionPageData, error) {
 	expressionUUID = strings.TrimSpace(expressionUUID)
 	if !id.Valid(expressionUUID) {
 		return ExpressionPageData{}, fault.New(fault.NotFound, "观点不存在")
 	}
-	detail, err := s.expressions.GetInfo(ctx, "", expressionUUID)
+	detail, err := s.expressions.GetInfo(ctx, expressionUUID)
 	if err != nil {
 		return ExpressionPageData{}, err
 	}
@@ -145,7 +145,7 @@ func (s *Service) GetUserPage(ctx context.Context, userUUID string) (UserPageDat
 		return UserPageData{}, err
 	}
 	stats, _ := s.catalogue.ProfileStats(ctx, userUUID)
-	exprs, _ := s.expressions.ListByAuthor(ctx, "", userUUID, "", "citations", 1, 30)
+	exprs, _ := s.expressions.ListByAuthor(ctx, userUUID, "", "citations", 1, 30)
 	actions, _ := s.actions.ListByAuthor(ctx, userUUID, "", "latest", 1, 20)
 	return UserPageData{
 		Profile:     profile,

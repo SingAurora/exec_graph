@@ -48,7 +48,6 @@
 | `/expressions/create` | `generationUuid` | 新发布的 `ExpressionDetailView` |
 | `/expressions/update` | `expressionUuid`、`generationUuid`、`version` | 更新后的 `ExpressionDetailView` |
 | `/expressions/delete` | `expressionUuid` | `{ "deleted": true }` |
-| `/expressions/tag/set` | `expressionUuid`、`tags`（最多 5 个，单个 1～16 字） | `ExpressionTagsView`（当前登录用户的私有标签集合） |
 
 - 观点标题最多 64 字，正文最多 8192 字；前端不能直接传正文覆盖 AI 生成结果，必须提交服务端登记的 `generationUuid`。
 - **行动依据**：最多勾选 10 条本人有效个人行动。

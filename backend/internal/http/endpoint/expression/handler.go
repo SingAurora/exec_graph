@@ -119,23 +119,10 @@ func (h *Handler) Delete(c *gin.Context) {
 	})
 }
 
-func (h *Handler) optionalViewerUUID(c *gin.Context) string {
-	token := common.SessionToken(c)
-	if token == "" || h.auth == nil {
-		return ""
-	}
-	actor, err := h.auth.Authorize(c.Request.Context(), token)
-	if err != nil {
-		return ""
-	}
-	return actor.UserID
-}
-
-// GetInfo 读取单篇表达详情（最终文本 + 可展开的依据行动、引用、被引用、AI 推理对话与当前用户私有标签）。
+// GetInfo 读取单篇表达详情（最终文本 + 可展开的依据行动、引用、被引用与 AI 推理对话）。
 func (h *Handler) GetInfo(c *gin.Context) {
 	exprUUID := strings.TrimSpace(c.Query("expressionUuid"))
-	viewerUUID := h.optionalViewerUUID(c)
-	out, err := h.service.GetInfo(c.Request.Context(), viewerUUID, exprUUID)
+	out, err := h.service.GetInfo(c.Request.Context(), exprUUID)
 	if err != nil {
 		common.Fail(c, err)
 		return
@@ -143,41 +130,14 @@ func (h *Handler) GetInfo(c *gin.Context) {
 	common.Reply(c, out)
 }
 
-// List 分页读取指定图（或 graphUuid 省略时全站未删除引文图）下的表达列表，支持关键词与本人私有标签精确/前缀筛选。
+// List 分页读取指定图（或 graphUuid 省略时全站未删除引文图）下的表达列表，支持关键词筛选与排序。
 func (h *Handler) List(c *gin.Context) {
 	graphUUID := strings.TrimSpace(c.Query("graphUuid"))
 	keyword := c.Query("keyword")
-	tag := c.Query("tag")
-	tagPrefix := c.Query("tagPrefix")
-	onlyTagged := strings.EqualFold(strings.TrimSpace(c.Query("onlyTagged")), "true")
 	sort := c.Query("sort")
 	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
 	pageSize, _ := strconv.Atoi(c.DefaultQuery("pageSize", "20"))
-	viewerUUID := h.optionalViewerUUID(c)
-	out, err := h.service.ListByGraph(c.Request.Context(), viewerUUID, graphUUID, keyword, tag, tagPrefix, onlyTagged, sort, page, pageSize)
-	if err != nil {
-		common.Fail(c, err)
-		return
-	}
-	common.Reply(c, out)
-}
-
-// SetTags 设置当前登录用户对某篇观点的个人私有标签集合。
-func (h *Handler) SetTags(c *gin.Context) {
-	common.Mutation(c, h.auth, func(ctx context.Context, actor identity.Actor, input app.SetTagsInput) (app.ExpressionTagsView, error) {
-		return h.service.SetTags(ctx, actor.UserID, input)
-	})
-}
-
-// ListUserTags 读取当前登录用户在指定引文图（或全局）使用过的私有标签及常用建议。
-func (h *Handler) ListUserTags(c *gin.Context) {
-	actor, err := h.auth.Authorize(c.Request.Context(), common.SessionToken(c))
-	if err != nil {
-		common.Fail(c, err)
-		return
-	}
-	graphUUID := strings.TrimSpace(c.Query("graphUuid"))
-	out, err := h.service.ListUserTags(c.Request.Context(), actor.UserID, graphUUID)
+	out, err := h.service.ListByGraph(c.Request.Context(), graphUUID, keyword, sort, page, pageSize)
 	if err != nil {
 		common.Fail(c, err)
 		return
@@ -192,8 +152,7 @@ func (h *Handler) ProfileList(c *gin.Context) {
 	sort := c.Query("sort")
 	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
 	pageSize, _ := strconv.Atoi(c.DefaultQuery("pageSize", "20"))
-	viewerUUID := h.optionalViewerUUID(c)
-	out, err := h.service.ListByAuthor(c.Request.Context(), viewerUUID, userUUID, keyword, sort, page, pageSize)
+	out, err := h.service.ListByAuthor(c.Request.Context(), userUUID, keyword, sort, page, pageSize)
 	if err != nil {
 		common.Fail(c, err)
 		return
@@ -201,17 +160,13 @@ func (h *Handler) ProfileList(c *gin.Context) {
 	common.Reply(c, out)
 }
 
-// FeedList 分页读取发现页跨图表达流，支持关键词与本人私有标签精确/前缀筛选。
+// FeedList 分页读取发现页跨图表达流，支持关键词筛选与排序。
 func (h *Handler) FeedList(c *gin.Context) {
 	keyword := c.Query("keyword")
-	tag := c.Query("tag")
-	tagPrefix := c.Query("tagPrefix")
-	onlyTagged := strings.EqualFold(strings.TrimSpace(c.Query("onlyTagged")), "true")
 	sort := c.Query("sort")
 	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
 	pageSize, _ := strconv.Atoi(c.DefaultQuery("pageSize", "20"))
-	viewerUUID := h.optionalViewerUUID(c)
-	out, err := h.service.ListFeed(c.Request.Context(), viewerUUID, keyword, tag, tagPrefix, onlyTagged, sort, page, pageSize)
+	out, err := h.service.ListFeed(c.Request.Context(), keyword, sort, page, pageSize)
 	if err != nil {
 		common.Fail(c, err)
 		return

@@ -7,7 +7,6 @@ import (
 	"strings"
 	"time"
 
-	appexpression "github.com/singaurora/exec-graph/backend/internal/application/expression"
 	appgraph "github.com/singaurora/exec-graph/backend/internal/application/graph"
 	"github.com/singaurora/exec-graph/backend/internal/application/identity"
 	appmcp "github.com/singaurora/exec-graph/backend/internal/application/mcp"
@@ -55,7 +54,7 @@ func (h *Handler) dispatchTool(ctx context.Context, actor identity.Actor, baseUR
 			return errResult(err)
 		}
 		probs, _ := h.problems.List(ctx, args.GraphUUID, "", "answers", 1, 20)
-		exprs, _ := h.expressions.ListByGraph(ctx, actor.UserID, args.GraphUUID, "", "", "", false, "citations", 1, 20)
+		exprs, _ := h.expressions.ListByGraph(ctx, args.GraphUUID, "", "citations", 1, 20)
 		return map[string]any{
 			"graph":       graph,
 			"problems":    probs.Items,
@@ -270,14 +269,11 @@ func (h *Handler) dispatchTool(ctx context.Context, actor identity.Actor, baseUR
 
 	case "search_expressions":
 		var args struct {
-			GraphUUID  string `json:"graphUuid"`
-			Keyword    string `json:"keyword"`
-			Tag        string `json:"tag"`
-			TagPrefix  string `json:"tagPrefix"`
-			OnlyTagged bool   `json:"onlyTagged"`
-			Sort       string `json:"sort"`
-			Page       int    `json:"page"`
-			Limit      int    `json:"limit"`
+			GraphUUID string `json:"graphUuid"`
+			Keyword   string `json:"keyword"`
+			Sort      string `json:"sort"`
+			Page      int    `json:"page"`
+			Limit     int    `json:"limit"`
 		}
 		if err := json.Unmarshal(rawArgs, &args); err != nil {
 			return errResult(err)
@@ -288,7 +284,7 @@ func (h *Handler) dispatchTool(ctx context.Context, actor identity.Actor, baseUR
 		if args.Limit <= 0 || args.Limit > 40 {
 			args.Limit = 20
 		}
-		out, err := h.expressions.ListByGraph(ctx, actor.UserID, args.GraphUUID, args.Keyword, args.Tag, args.TagPrefix, args.OnlyTagged, args.Sort, args.Page, args.Limit)
+		out, err := h.expressions.ListByGraph(ctx, args.GraphUUID, args.Keyword, args.Sort, args.Page, args.Limit)
 		return wrapResult(out, err)
 
 	case "get_expression_detail":
@@ -298,25 +294,7 @@ func (h *Handler) dispatchTool(ctx context.Context, actor identity.Actor, baseUR
 		if err := json.Unmarshal(rawArgs, &args); err != nil {
 			return errResult(err)
 		}
-		out, err := h.expressions.GetInfo(ctx, actor.UserID, args.ExpressionUUID)
-		return wrapResult(out, err)
-
-	case "list_my_tags":
-		var args struct {
-			GraphUUID string `json:"graphUuid"`
-		}
-		if err := json.Unmarshal(rawArgs, &args); err != nil {
-			return errResult(err)
-		}
-		out, err := h.expressions.ListUserTags(ctx, actor.UserID, args.GraphUUID)
-		return wrapResult(out, err)
-
-	case "set_expression_tags":
-		var args appexpression.SetTagsInput
-		if err := json.Unmarshal(rawArgs, &args); err != nil {
-			return errResult(err)
-		}
-		out, err := h.expressions.SetTags(ctx, actor.UserID, args)
+		out, err := h.expressions.GetInfo(ctx, args.ExpressionUUID)
 		return wrapResult(out, err)
 
 	case "search_users":
@@ -347,24 +325,31 @@ func (h *Handler) dispatchTool(ctx context.Context, actor identity.Actor, baseUR
 		if err := json.Unmarshal(rawArgs, &args); err != nil {
 			return errResult(err)
 		}
+		targetUUID := strings.TrimSpace(args.UserUUID)
+		if targetUUID == "" {
+			targetUUID = actor.UserID
+		}
 		if args.ActionsLimit <= 0 || args.ActionsLimit > 30 {
 			args.ActionsLimit = 15
 		}
 		if args.ExpressionsLimit <= 0 || args.ExpressionsLimit > 30 {
 			args.ExpressionsLimit = 15
 		}
-		profile, err := h.catalogue.ProfileInfo(ctx, args.UserUUID)
+		profile, err := h.catalogue.ProfileInfo(ctx, targetUUID)
 		if err != nil {
 			return errResult(err)
 		}
-		stats, _ := h.catalogue.ProfileStats(ctx, args.UserUUID)
-		actions, _ := h.actions.ListByAuthor(ctx, args.UserUUID, "", "latest", 1, args.ActionsLimit)
-		expressions, _ := h.expressions.ListByAuthor(ctx, actor.UserID, args.UserUUID, "", "citations", 1, args.ExpressionsLimit)
+		stats, _ := h.catalogue.ProfileStats(ctx, targetUUID)
+		actions, _ := h.actions.ListByAuthor(ctx, targetUUID, "", "latest", 1, args.ActionsLimit)
+		expressions, _ := h.expressions.ListByAuthor(ctx, targetUUID, "", "citations", 1, args.ExpressionsLimit)
+		citationNetwork, _ := h.catalogue.ProfileCitationNetwork(ctx, targetUUID)
 		return map[string]any{
-			"profile":     profile,
-			"stats":       stats,
-			"actions":     actions.Items,
-			"expressions": expressions.Items,
+			"isSelf":          targetUUID == actor.UserID,
+			"profile":         profile,
+			"stats":           stats,
+			"actions":         actions.Items,
+			"expressions":     expressions.Items,
+			"citationNetwork": citationNetwork,
 		}, false
 
 	case "list_following_feed":

@@ -132,22 +132,8 @@ describe('ExpressionDetailBody inline flow and trace panel', () => {
     const html = renderDetail(baseDetail, { currentUserUuid: 'other-user' })
     expect(html).toContain('title="复制纯文本"')
     expect(html).toContain('data-expression-copy-markdown')
-    expect(html).toContain('data-expression-tag-trigger')
     expect(html).not.toContain('title="编辑观点"')
     expect(html).not.toContain('title="删除观点"')
-  })
-
-  test('renders private tags for signed-in viewer and hides private tag trigger for guests', () => {
-    const signedInHtml = renderDetail({ ...baseDetail, myTags: ['火候', '待反驳'] }, { currentUserUuid: 'user-1' })
-    expect(signedInHtml).toContain('data-expression-tag-trigger')
-    expect(signedInHtml).toContain('data-tag-count="2"')
-    expect(signedInHtml).toContain('data-expression-my-tags')
-    expect(signedInHtml).toContain('#火候')
-    expect(signedInHtml).toContain('#待反驳')
-
-    const guestHtml = renderDetail({ ...baseDetail, myTags: ['火候'] }, { currentUserUuid: '' })
-    expect(guestHtml).not.toContain('data-expression-tag-trigger')
-    expect(guestHtml).not.toContain('data-expression-my-tags')
   })
 
   test('omits tab bar when both trace data and AI conversation are empty', () => {

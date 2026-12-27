@@ -15,7 +15,7 @@ import (
 	"github.com/singaurora/exec-graph/backend/internal/shared/id"
 )
 
-func TestExpressionTagsCrossGraphToolsAndUserGraphIntegration(t *testing.T) {
+func TestExpressionCrossGraphToolsAndUserGraphIntegration(t *testing.T) {
 	if os.Getenv("EXEC_GRAPH_INTEGRATION") != "1" {
 		t.Skip("显式启用 EXEC_GRAPH_INTEGRATION=1 后才连接真实 MySQL")
 	}
@@ -48,7 +48,6 @@ func TestExpressionTagsCrossGraphToolsAndUserGraphIntegration(t *testing.T) {
 		&model.Expression{},
 		&model.ExpressionAction{},
 		&model.ExpressionCitation{},
-		&model.ExpressionTag{},
 		&model.ExpressionGeneration{},
 		&model.GraphProblem{},
 		&model.ProblemAnswer{},
@@ -98,38 +97,16 @@ func TestExpressionTagsCrossGraphToolsAndUserGraphIntegration(t *testing.T) {
 		t.Fatalf("expected no reverse path eC1 -> eA1")
 	}
 
-	// 2. 私有标签隔离 + 跨图精确/模糊筛选 + 普通关键词不混搜标签
-	savedTags, err := exprRepo.ReplaceUserTags(ctx, aliceID, graphB, eB1, []string{"核心控温", "跨图灵感"})
-	requireOK(err)
-	if len(savedTags) != 2 {
-		t.Fatalf("expected 2 saved tags, got %+v", savedTags)
-	}
-	byPrefix, total, err := exprRepo.ListByGraph(ctx, aliceID, "", "", "", "控温", false, "citations", 0, 20)
-	requireOK(err)
-	if total != 1 || len(byPrefix) != 1 || byPrefix[0].UUID != eB1 {
-		t.Fatalf("expected cross-graph tagPrefix='控温' to match eB1 for alice, got total=%d items=%+v", total, byPrefix)
-	}
-	bobByPrefix, bobTotal, err := exprRepo.ListByGraph(ctx, bobID, "", "", "", "控温", false, "citations", 0, 20)
-	requireOK(err)
-	if bobTotal != 0 || len(bobByPrefix) != 0 {
-		t.Fatalf("expected bob not to see alice's private tags, got %+v", bobByPrefix)
-	}
-	plainKeyword, plainTotal, err := exprRepo.ListByGraph(ctx, aliceID, "", "跨图灵感", "", "", false, "citations", 0, 20)
-	requireOK(err)
-	if plainTotal != 0 || len(plainKeyword) != 0 {
-		t.Fatalf("expected plain keyword not to match private tag text, got %+v", plainKeyword)
-	}
-
-	// 3. AI 只读工具持久化查询（权限隔离 + 共同点聚合）
+	// 2. AI 只读工具持久化查询（权限隔离 + 共同点聚合）
 	aliceActions, err := exprRepo.SearchUserActions(ctx, aliceID, "番茄膏", 5)
 	requireOK(err)
 	if len(aliceActions) != 1 || aliceActions[0].UUID != actAlice {
 		t.Fatalf("expected SearchUserActions to return only alice's action, got %+v", aliceActions)
 	}
-	toolExprs, toolTags, err := exprRepo.SearchExpressionsForTool(ctx, aliceID, "", "", "控温", "鲍勃", 5)
+	toolExprs, err := exprRepo.SearchExpressionsForTool(ctx, "", "控温", "鲍勃", 5)
 	requireOK(err)
-	if len(toolExprs) != 1 || toolExprs[0].UUID != eB1 || len(toolTags[eB1]) != 2 {
-		t.Fatalf("expected SearchExpressionsForTool to match eB1 with alice tags, got exprs=%+v tags=%+v", toolExprs, toolTags)
+	if len(toolExprs) != 1 || toolExprs[0].UUID != eB1 {
+		t.Fatalf("expected SearchExpressionsForTool to match eB1, got exprs=%+v", toolExprs)
 	}
 	profile, err := exprRepo.FindPublicUserProfile(ctx, "", "鲍勃")
 	requireOK(err)

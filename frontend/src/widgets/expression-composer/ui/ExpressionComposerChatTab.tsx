@@ -120,8 +120,8 @@ export function ExpressionComposerChatTab({
               <p className="text-sm font-medium text-ink">说说你想表达的想法</p>
               <p className="text-xs leading-6 text-muted">
                 {hasAnyRelation
-                  ? '已选的关联内容会自动带入对话；也可以直接让 AI 帮你翻找行动、搜 #标签 或分析对方共同点，准备好后再让它生成观点。'
-                  : '先和 AI 聊聊你的想法，也可以直接让它帮你翻找行动记录、搜 #私有标签 或查看作者共同点；准备好后再让它生成观点。'}
+                  ? '已选的关联内容会自动带入对话；也可以直接让 AI 帮你翻找行动、检索跨图观点或分析对方共同点，准备好后再让它生成观点。'
+                  : '先和 AI 聊聊你的想法，也可以直接让它帮你翻找行动记录、检索跨图观点或查看作者共同点；准备好后再让它生成观点。'}
               </p>
             </div>
           </div>

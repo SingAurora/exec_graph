@@ -34,7 +34,6 @@ type fakeExprRepo struct {
 	genOrder []string
 	msgs     map[string][]StoredMessage
 	cycles   map[string]bool
-	tags     map[string]map[string][]string // userUUID -> exprUUID -> []tag
 }
 
 func newFakeExprRepo() *fakeExprRepo {
@@ -46,7 +45,6 @@ func newFakeExprRepo() *fakeExprRepo {
 		gens:     map[string]StoredGeneration{},
 		msgs:     map[string][]StoredMessage{},
 		cycles:   map[string]bool{},
-		tags:     map[string]map[string][]string{},
 	}
 }
 
@@ -224,37 +222,10 @@ func (r *fakeExprRepo) FindExpressionByUUID(_ context.Context, expressionUUID st
 func (r *fakeExprRepo) LoadDetailExtras(_ context.Context, expr StoredExpression) ([]EvidenceActionView, []CitationView, []CitationView, []StoredMessage, error) {
 	return nil, nil, nil, r.msgs[expr.ConversationUUID], nil
 }
-func (r *fakeExprRepo) ListByGraph(_ context.Context, viewerUUID, graphUUID, keyword, tag, tagPrefix string, onlyTagged bool, _ string, _, _ int) ([]StoredExpression, int64, error) {
+func (r *fakeExprRepo) ListByGraph(_ context.Context, graphUUID, keyword, _ string, _, _ int) ([]StoredExpression, int64, error) {
 	var out []StoredExpression
 	for _, e := range r.exprs {
 		if graphUUID != "" && e.GraphUUID != graphUUID {
-			continue
-		}
-		userTags := r.tags[viewerUUID][e.UUID]
-		if tag != "" {
-			matched := false
-			for _, t := range userTags {
-				if t == tag {
-					matched = true
-					break
-				}
-			}
-			if !matched {
-				continue
-			}
-		} else if tagPrefix != "" {
-			matched := false
-			tp := strings.ToLower(tagPrefix)
-			for _, t := range userTags {
-				if strings.Contains(strings.ToLower(t), tp) {
-					matched = true
-					break
-				}
-			}
-			if !matched {
-				continue
-			}
-		} else if onlyTagged && len(userTags) == 0 {
 			continue
 		}
 		if keyword != "" {
@@ -266,52 +237,6 @@ func (r *fakeExprRepo) ListByGraph(_ context.Context, viewerUUID, graphUUID, key
 		out = append(out, e)
 	}
 	return out, int64(len(out)), nil
-}
-func (r *fakeExprRepo) ReplaceUserTags(_ context.Context, userUUID, _, expressionUUID string, tags []string) ([]string, error) {
-	if r.tags[userUUID] == nil {
-		r.tags[userUUID] = map[string][]string{}
-	}
-	cp := append([]string(nil), tags...)
-	if len(cp) == 0 {
-		delete(r.tags[userUUID], expressionUUID)
-	} else {
-		r.tags[userUUID][expressionUUID] = cp
-	}
-	return cp, nil
-}
-func (r *fakeExprRepo) LoadUserTagsForExpressions(_ context.Context, userUUID string, exprUUIDs []string) (map[string][]string, error) {
-	out := map[string][]string{}
-	for _, uid := range exprUUIDs {
-		if list := r.tags[userUUID][uid]; len(list) > 0 {
-			out[uid] = append([]string(nil), list...)
-		}
-	}
-	return out, nil
-}
-func (r *fakeExprRepo) ListUserTags(_ context.Context, userUUID, graphUUID string) ([]TagSummaryView, []string, error) {
-	counts := map[string]int64{}
-	allSeen := map[string]struct{}{}
-	var allTags []string
-	for exprID, list := range r.tags[userUUID] {
-		expr, ok := r.exprs[exprID]
-		if !ok {
-			continue
-		}
-		for _, tag := range list {
-			if _, dup := allSeen[tag]; !dup {
-				allSeen[tag] = struct{}{}
-				allTags = append(allTags, tag)
-			}
-			if graphUUID == "" || expr.GraphUUID == graphUUID {
-				counts[tag]++
-			}
-		}
-	}
-	items := make([]TagSummaryView, 0, len(counts))
-	for tag, cnt := range counts {
-		items = append(items, TagSummaryView{Tag: tag, Count: cnt})
-	}
-	return items, allTags, nil
 }
 func (r *fakeExprRepo) ListByAuthor(_ context.Context, _, _, _ string, _, _ int) ([]StoredExpression, int64, error) {
 	return nil, 0, nil
@@ -598,86 +523,6 @@ func TestExpressionEvidenceAndCitationCountLimits(t *testing.T) {
 		Message:     "恰好达到上限",
 	}); err != nil {
 		t.Fatalf("expected exact limit (%d) to succeed, got %v", constants.ExpressionMaxEvidenceActions, err)
-	}
-}
-
-func TestExpressionPrivateUserTagsLifecycleAndIsolation(t *testing.T) {
-	repo := newFakeExprRepo()
-	svc := New(repo, nil)
-
-	graphID := id.New()
-	alice := id.New()
-	bob := id.New()
-	exprID := id.New()
-	exprOtherID := id.New()
-
-	repo.graphs[graphID] = GraphMeta{UUID: graphID, Title: "番茄面复盘"}
-	repo.exprs[exprID] = StoredExpression{UUID: exprID, GraphUUID: graphID, AuthorUUID: bob, Title: "中小火出沙更稳", Markdown: "正文"}
-	repo.exprs[exprOtherID] = StoredExpression{UUID: exprOtherID, GraphUUID: graphID, AuthorUUID: bob, Title: "大火快炒省时间", Markdown: "正文"}
-
-	// 设置私有标签：自动去掉前导 #、去重、保留原序
-	saved, err := svc.SetTags(context.Background(), alice, SetTagsInput{
-		ExpressionUUID: exprID,
-		Tags:           []string{" #火候 ", "待反驳", "火候", ""},
-	})
-	if err != nil {
-		t.Fatalf("SetTags failed: %v", err)
-	}
-	if len(saved.Tags) != 2 || saved.Tags[0] != "火候" || saved.Tags[1] != "待反驳" {
-		t.Fatalf("expected normalized tags [火候 待反驳], got %+v", saved.Tags)
-	}
-
-	// 超出 5 个标签或单个超 16 字应拒绝
-	if _, err := svc.SetTags(context.Background(), alice, SetTagsInput{
-		ExpressionUUID: exprID,
-		Tags:           []string{"1", "2", "3", "4", "5", "6"},
-	}); err == nil {
-		t.Fatalf("expected >5 tags to be rejected")
-	}
-	if _, err := svc.SetTags(context.Background(), alice, SetTagsInput{
-		ExpressionUUID: exprID,
-		Tags:           []string{strings.Repeat("标", 17)},
-	}); err == nil {
-		t.Fatalf("expected >16 rune tag to be rejected")
-	}
-
-	// 私有隔离：alice 详情与列表可见 myTags，bob 与匿名用户不可见
-	aliceDetail, err := svc.GetInfo(context.Background(), alice, exprID)
-	if err != nil || len(aliceDetail.MyTags) != 2 {
-		t.Fatalf("expected alice to see 2 myTags, got %+v err=%v", aliceDetail.MyTags, err)
-	}
-	bobDetail, err := svc.GetInfo(context.Background(), bob, exprID)
-	if err != nil || len(bobDetail.MyTags) != 0 {
-		t.Fatalf("expected bob not to see alice's private tags, got %+v err=%v", bobDetail.MyTags, err)
-	}
-	anonDetail, err := svc.GetInfo(context.Background(), "", exprID)
-	if err != nil || len(anonDetail.MyTags) != 0 {
-		t.Fatalf("expected anonymous viewer not to see private tags, got %+v err=%v", anonDetail.MyTags, err)
-	}
-
-	// 按标签精确筛选、按 #tagPrefix 模糊匹配、以及跨图检索（graphUUID 为空）
-	byTag, err := svc.ListByGraph(context.Background(), alice, graphID, "", "待反驳", "", false, "citations", 1, 20)
-	if err != nil || len(byTag.Items) != 1 || byTag.Items[0].UUID != exprID || len(byTag.Items[0].MyTags) != 2 {
-		t.Fatalf("expected exact tag filter to match exprID, got %+v err=%v", byTag, err)
-	}
-	byPrefix, err := svc.ListByGraph(context.Background(), alice, "", "", "", "#反驳", false, "citations", 1, 20)
-	if err != nil || len(byPrefix.Items) != 1 || byPrefix.Items[0].UUID != exprID {
-		t.Fatalf("expected cross-graph tagPrefix search to match private tag, got %+v err=%v", byPrefix, err)
-	}
-	// 普通关键词不混搜私有标签，避免正文与标签互相干扰
-	byPlainKeyword, err := svc.ListByGraph(context.Background(), alice, graphID, "反驳", "", "", false, "citations", 1, 20)
-	if err != nil || len(byPlainKeyword.Items) != 0 {
-		t.Fatalf("expected plain keyword not to match private tags, got %+v err=%v", byPlainKeyword, err)
-	}
-	// 匿名请求按标签筛选应返回未登录错误
-	if _, err := svc.ListByGraph(context.Background(), "", graphID, "", "待反驳", "", false, "citations", 1, 20); err == nil {
-		t.Fatalf("expected unauthenticated tag filter to fail")
-	}
-
-	// 标签列表汇总
-	tagList, err := svc.ListUserTags(context.Background(), alice, graphID)
-	if err != nil || len(tagList.Items) != 2 || len(tagList.AllTags) != 2 {
-		t.Fatalf("expected 2 graph tags and 2 global tags, got %+v err=%v", tagList, err)
 	}
 }
 

@@ -285,7 +285,7 @@ func (s *DraftService) SaveExpressionDraft(ctx context.Context, actor identity.A
 		if !id.ValidOrCode('E', exprUUID) || input.Version == 0 {
 			return DraftSummaryView{}, fault.New(fault.Invalid, "修订已有观点时必须提供合法的 expressionUuid（或观点编号如 E38）与当前 version")
 		}
-		existing, err := s.expressions.GetInfo(ctx, actor.UserID, exprUUID)
+		existing, err := s.expressions.GetInfo(ctx, exprUUID)
 		if err != nil {
 			return DraftSummaryView{}, err
 		}
@@ -325,7 +325,7 @@ func (s *DraftService) SaveExpressionDraft(ctx context.Context, actor identity.A
 	}
 	for i := range input.Citations {
 		c := &input.Citations[i]
-		src, err := s.expressions.GetInfo(ctx, actor.UserID, c.SourceExpressionUUID)
+		src, err := s.expressions.GetInfo(ctx, c.SourceExpressionUUID)
 		if err != nil {
 			return DraftSummaryView{}, err
 		}
@@ -501,7 +501,7 @@ func (s *DraftService) GetDraft(ctx context.Context, actor identity.Actor, draft
 				Stance:               c.Stance,
 				Opinion:              c.Opinion,
 			}
-			if src, err := s.expressions.GetInfo(ctx, actor.UserID, c.SourceExpressionUUID); err == nil {
+			if src, err := s.expressions.GetInfo(ctx, c.SourceExpressionUUID); err == nil {
 				item.SourceTitle = src.Title
 				item.SourceGraphUUID = src.GraphUUID
 				item.SourceGraphTitle = src.GraphTitle

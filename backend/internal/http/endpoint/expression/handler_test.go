@@ -60,10 +60,10 @@ func (stubPasswords) Verify(a, b string) bool         { return a == b }
 func (stubPasswords) Token() string                   { return "valid-token" }
 
 type stubExprRepo struct {
-	graphUUID string
-	userUUID  string
-	exprUUID  string
-	lastTag   string
+	graphUUID   string
+	userUUID    string
+	exprUUID    string
+	lastKeyword string
 }
 
 func (r *stubExprRepo) FindGraphMeta(_ context.Context, graphUUID string) (app.GraphMeta, error) {
@@ -116,15 +116,15 @@ func (r *stubExprRepo) FindExpressionByUUID(context.Context, string) (app.Stored
 func (r *stubExprRepo) LoadDetailExtras(context.Context, app.StoredExpression) ([]app.EvidenceActionView, []app.CitationView, []app.CitationView, []app.StoredMessage, error) {
 	return nil, nil, nil, nil, nil
 }
-func (r *stubExprRepo) ListByGraph(_ context.Context, _, _, _, tag, _ string, _ bool, _ string, _, _ int) ([]app.StoredExpression, int64, error) {
-	r.lastTag = tag
+func (r *stubExprRepo) ListByGraph(_ context.Context, _, keyword, _ string, _, _ int) ([]app.StoredExpression, int64, error) {
+	r.lastKeyword = keyword
 	return []app.StoredExpression{{
 		UUID:       r.exprUUID,
 		GraphUUID:  r.graphUUID,
 		GraphTitle: "测试引文图",
 		AuthorUUID: r.userUUID,
 		Author:     &app.AuthorSummary{UUID: r.userUUID, Name: "测试作者"},
-		Title:      "带私有标签的观点",
+		Title:      "火候实测观点",
 		Markdown:   "正文",
 	}}, 1, nil
 }
@@ -143,29 +143,13 @@ func (r *stubExprRepo) ListFollowingCitations(context.Context, string, int, int)
 func (r *stubExprRepo) LoadGraphNetwork(context.Context, string) ([]app.StoredExpression, []app.CitationView, error) {
 	return nil, nil, nil
 }
-func (r *stubExprRepo) ReplaceUserTags(context.Context, string, string, string, []string) ([]string, error) {
-	return nil, nil
-}
-func (r *stubExprRepo) LoadUserTagsForExpressions(_ context.Context, viewerUUID string, exprUUIDs []string) (map[string][]string, error) {
-	if viewerUUID != r.userUUID {
-		return map[string][]string{}, nil
-	}
-	out := make(map[string][]string, len(exprUUIDs))
-	for _, id := range exprUUIDs {
-		out[id] = []string{"火候"}
-	}
-	return out, nil
-}
-func (r *stubExprRepo) ListUserTags(context.Context, string, string) ([]app.TagSummaryView, []string, error) {
-	return nil, nil, nil
-}
 
 // 实现 ToolRepository 最小子集，验证 SSE 流式推送 tool_start / tool_done
 func (r *stubExprRepo) SearchUserActions(context.Context, string, string, int) ([]app.ActionPremise, error) {
 	return []app.ActionPremise{{UUID: "44444444-4444-4444-8444-444444444444", Title: "炒番茄记录", Markdown: "小火慢炒"}}, nil
 }
-func (r *stubExprRepo) SearchExpressionsForTool(context.Context, string, string, string, string, string, int) ([]app.StoredExpression, map[string][]string, error) {
-	return nil, nil, nil
+func (r *stubExprRepo) SearchExpressionsForTool(context.Context, string, string, string, int) ([]app.StoredExpression, error) {
+	return nil, nil
 }
 func (r *stubExprRepo) LoadGraphOverviewForTool(context.Context, string) (app.GraphOverviewSnapshot, error) {
 	return app.GraphOverviewSnapshot{}, nil
@@ -204,7 +188,7 @@ func (a *stubToolAI) CompleteWithTools(_ context.Context, _ []appai.Message, _ [
 	}, nil
 }
 
-func TestHandlerGenerateSSEAndFeedTagFilter(t *testing.T) {
+func TestHandlerGenerateSSEAndFeedKeyword(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	const (
 		userUUID  = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
@@ -254,37 +238,28 @@ func TestHandlerGenerateSSEAndFeedTagFilter(t *testing.T) {
 		}
 	}
 
-	// 3. 发现页访客传私有标签应返回 401
-	guestFeedReq := httptest.NewRequest(http.MethodGet, "/api/commands/feed/expression/getList?tag=火候", nil)
-	guestFeedRec := httptest.NewRecorder()
-	engine.ServeHTTP(guestFeedRec, guestFeedReq)
-	if guestFeedRec.Code != http.StatusUnauthorized {
-		t.Fatalf("expected 401 for guest tag filter, got %d", guestFeedRec.Code)
+	// 3. 发现页关键词筛选应返回 200 并透传 keyword
+	feedReq := httptest.NewRequest(http.MethodGet, "/api/commands/feed/expression/getList?keyword=火候", nil)
+	feedRec := httptest.NewRecorder()
+	engine.ServeHTTP(feedRec, feedReq)
+	if feedRec.Code != http.StatusOK {
+		t.Fatalf("expected 200 for feed keyword filter, got %d body=%s", feedRec.Code, feedRec.Body.String())
 	}
-
-	// 4. 发现页已登录用户传私有标签应返回 200 并回显 myTags
-	authFeedReq := httptest.NewRequest(http.MethodGet, "/api/commands/feed/expression/getList?tag=火候", nil)
-	authFeedReq.Header.Set("Authorization", "Bearer valid-token")
-	authFeedRec := httptest.NewRecorder()
-	engine.ServeHTTP(authFeedRec, authFeedReq)
-	if authFeedRec.Code != http.StatusOK {
-		t.Fatalf("expected 200 for auth feed tag filter, got %d body=%s", authFeedRec.Code, authFeedRec.Body.String())
-	}
-	if repo.lastTag != "火候" {
-		t.Fatalf("expected repo to receive tag 火候, got %q", repo.lastTag)
+	if repo.lastKeyword != "火候" {
+		t.Fatalf("expected repo to receive keyword 火候, got %q", repo.lastKeyword)
 	}
 	var env struct {
 		Code int `json:"code"`
 		Data struct {
 			Items []struct {
-				MyTags []string `json:"myTags"`
+				Title string `json:"title"`
 			} `json:"items"`
 		} `json:"data"`
 	}
-	if err := json.Unmarshal(authFeedRec.Body.Bytes(), &env); err != nil {
+	if err := json.Unmarshal(feedRec.Body.Bytes(), &env); err != nil {
 		t.Fatalf("unmarshal feed response: %v", err)
 	}
-	if env.Code != 0 || len(env.Data.Items) != 1 || len(env.Data.Items[0].MyTags) != 1 || env.Data.Items[0].MyTags[0] != "火候" {
-		t.Fatalf("expected hydrated myTags [火候], got %+v", env)
+	if env.Code != 0 || len(env.Data.Items) != 1 || env.Data.Items[0].Title != "火候实测观点" {
+		t.Fatalf("expected feed item, got %+v", env)
 	}
 }

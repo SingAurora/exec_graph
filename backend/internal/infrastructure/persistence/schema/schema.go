@@ -30,7 +30,6 @@ func Models() []any {
 		&model.ExpressionConversation{},
 		&model.ExpressionMessage{},
 		&model.ExpressionGeneration{},
-		&model.ExpressionTag{},
 		&model.MCPToken{},
 		&model.MCPDraft{},
 	)
@@ -776,9 +775,7 @@ func Migrate(ctx context.Context, db *gorm.DB) error {
 			}
 		}
 		if applied < 43 {
-			if err := conn.Session(&gorm.Session{NewDB: true}).Set("gorm:table_options", "ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_as_cs").AutoMigrate(&model.ExpressionTag{}); err != nil {
-				return fmt.Errorf("创建用户观点私有标签表: %w", err)
-			}
+			// 历史迁移版本 43 曾引入 user_expression_tags，该表已在版本 48 下线移除，新库仅保留版本记录以保持连续性。
 			if err := conn.Create(&model.SchemaVersion{Version: 43, AppliedAt: time.Now().UTC()}).Error; err != nil {
 				return fmt.Errorf("记录观点私有标签迁移版本: %w", err)
 			}
@@ -818,6 +815,16 @@ func Migrate(ctx context.Context, db *gorm.DB) error {
 			}
 			if err := conn.Create(&model.SchemaVersion{Version: 47, AppliedAt: time.Now().UTC()}).Error; err != nil {
 				return fmt.Errorf("记录 MCP 单令牌迁移版本: %w", err)
+			}
+		}
+		if applied < 48 {
+			if conn.Migrator().HasTable("user_expression_tags") {
+				if err := conn.Exec("DROP TABLE IF EXISTS `user_expression_tags`").Error; err != nil {
+					return fmt.Errorf("移除用户观点私有标签表: %w", err)
+				}
+			}
+			if err := conn.Create(&model.SchemaVersion{Version: 48, AppliedAt: time.Now().UTC()}).Error; err != nil {
+				return fmt.Errorf("记录下线观点私有标签迁移版本: %w", err)
 			}
 		}
 		return Check(ctx, conn)

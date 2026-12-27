@@ -70,27 +70,4 @@ describe('ExpressionListRow graph & problem ordering', () => {
     expect(html).not.toContain('次被引用')
     expect(html).not.toContain('条行动依据')
   })
-
-  test('renders private myTags pills when present and uses clickable buttons when onSelectTag is provided', () => {
-    const htmlWithSelect = renderToStaticMarkup(
-      createElement(
-        TooltipProvider,
-        null,
-        createElement(ExpressionListRow, {
-          expression: { ...baseExpression, myTags: ['火候', '复盘'] },
-          onOpen() {},
-          onSelectTag() {},
-        }),
-      ),
-    )
-    expect(htmlWithSelect).toContain('data-expression-my-tags')
-    expect(htmlWithSelect).toContain('data-expression-my-tag="火候"')
-    expect(htmlWithSelect).toContain('#火候')
-    expect(htmlWithSelect).toContain('#复盘')
-    expect(htmlWithSelect).toContain('title="按私有标签 #火候 筛选"')
-
-    const htmlReadOnly = renderRow({ myTags: ['火候'] })
-    expect(htmlReadOnly).toContain('data-expression-my-tag="火候"')
-    expect(htmlReadOnly).not.toContain('title="按私有标签 #火候 筛选"')
-  })
 })

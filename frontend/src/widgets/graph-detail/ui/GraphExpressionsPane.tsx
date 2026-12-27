@@ -18,7 +18,6 @@ type GraphExpressionsPaneProps = {
   onRetry: () => void
   onHoverChange: (uuid: string | null) => void
   onOpenExpression: (uuid: string) => void
-  onSelectTag?: (tag: string) => void
 }
 
 /** 引文图右侧「观点」列表 Tab 内容区。 */
@@ -35,7 +34,6 @@ export function GraphExpressionsPane({
   onRetry,
   onHoverChange,
   onOpenExpression,
-  onSelectTag,
 }: GraphExpressionsPaneProps) {
   if (loading) {
     return (
@@ -58,7 +56,7 @@ export function GraphExpressionsPane({
   }
   if (items.length === 0) {
     return hasFilter ? (
-      <EmptyState compact title="没有找到匹配的观点" description="换个关键词或私有标签试试" />
+      <EmptyState compact title="没有找到匹配的观点" description="换个关键词试试" />
     ) : (
       <EmptyState
         title="这张引文图还没有发布观点"
@@ -82,7 +80,6 @@ export function GraphExpressionsPane({
               expression={expr}
               searchQuery={searchQuery}
               showGraphLink={false}
-              onSelectTag={onSelectTag}
               onOpen={(item) => {
                 onHoverChange(null)
                 onOpenExpression(item.uuid)

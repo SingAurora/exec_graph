@@ -19,10 +19,9 @@ type Props = {
   trailing?: ReactNode
   onOpen: (expression: ExpressionView) => void
   onOpenGraph?: (graphUuid: string) => void
-  onSelectTag?: (tag: string) => void
 }
 
-/** 论文式表达列表条目：默认聚焦最终生成的观点标题与正文摘要，行动依据、引用计数与本人私有标签以轻指标展示。 */
+/** 论文式表达列表条目：默认聚焦最终生成的观点标题与正文摘要，行动依据与引用计数以轻指标展示。 */
 export function ExpressionListRow({
   expression,
   searchQuery,
@@ -32,7 +31,6 @@ export function ExpressionListRow({
   trailing,
   onOpen,
   onOpenGraph,
-  onSelectTag,
 }: Props) {
   const authorName = expression.author?.name || expression.authorUuid
   const summary = getMarkdownSummary(expression.markdown)
@@ -81,36 +79,6 @@ export function ExpressionListRow({
         <p className={`${expression.title ? 'mt-1.5' : 'mt-2.5'} line-clamp-3 text-sm leading-[1.85] text-copy transition-colors group-hover:text-ink`}>
           <HighlightedText text={excerpt} query={searchQuery} />
         </p>
-
-        {expression.myTags && expression.myTags.length > 0 && (
-          <div className="mt-2 flex flex-wrap items-center gap-1.5" data-expression-my-tags>
-            {expression.myTags.map((tag) => (
-              onSelectTag ? (
-                <button
-                  key={tag}
-                  type="button"
-                  data-expression-my-tag={tag}
-                  title={`按私有标签 #${tag} 筛选`}
-                  onClick={(event) => {
-                    event.stopPropagation()
-                    onSelectTag(tag)
-                  }}
-                  className="pointer-events-auto relative z-10 inline-flex cursor-pointer items-center rounded-full border border-signal/25 bg-signal-soft/55 px-2 py-0.5 text-[11px] font-medium leading-4 text-signal transition hover:border-signal/50 hover:bg-signal-soft"
-                >
-                  #{tag}
-                </button>
-              ) : (
-                <span
-                  key={tag}
-                  data-expression-my-tag={tag}
-                  className="inline-flex items-center rounded-full border border-signal/25 bg-signal-soft/55 px-2 py-0.5 text-[11px] font-medium leading-4 text-signal"
-                >
-                  #{tag}
-                </span>
-              )
-            ))}
-          </div>
-        )}
 
         {showGraphLink && onOpenGraph && expression.problem && (
           <div className="mt-2.5 flex items-center text-xs leading-5 text-muted">

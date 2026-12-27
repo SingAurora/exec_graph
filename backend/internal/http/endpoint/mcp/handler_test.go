@@ -82,6 +82,9 @@ func TestMCPProtocolInitializeAndToolsList(t *testing.T) {
 	if recInit.Code != http.StatusOK {
 		t.Fatalf("expected 200 on initialize, got %d: %s", recInit.Code, recInit.Body.String())
 	}
+	if !bytes.Contains(recInit.Body.Bytes(), []byte("可以交流")) {
+		t.Fatalf("expected initialize instructions to emphasize user-to-user exchange analysis: %s", recInit.Body.String())
+	}
 
 	// 3. tools/list 包含核心读写工具与图片直传工具
 	reqList := httptest.NewRequest(http.MethodPost, "/mcp", bytes.NewBufferString(`{"jsonrpc":"2.0","id":2,"method":"tools/list"}`))
@@ -113,7 +116,6 @@ func TestMCPProtocolInitializeAndToolsList(t *testing.T) {
 		"get_mcp_draft",
 		"get_problem_detail",
 		"search_expressions",
-		"list_my_tags",
 		"search_users",
 		"get_user_profile",
 		"list_following_feed",

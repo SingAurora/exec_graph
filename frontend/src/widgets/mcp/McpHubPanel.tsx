@@ -208,7 +208,7 @@ export function McpHubPanel({ userUuid, active = true }: McpHubPanelProps) {
               <div>
                 <h2 className="text-base font-semibold text-ink">连上后，本地 AI 可以帮你做什么</h2>
                 <p className="mt-1 text-xs leading-5 text-muted">
-                  行动与观点先进入左侧「草稿」确认发布；引文图、问题与私有标签直接生效。
+                  核心是拉取你与他人的行动、观点与引用关系，帮你看清对方做过什么、找到彼此可以交流之处；写入行动和观点先存「草稿」确认发布，引文图与问题直接生效。
                 </p>
               </div>
             </div>

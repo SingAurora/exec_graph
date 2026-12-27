@@ -17,7 +17,6 @@ func TestIdealSeedDatasetInvariants(t *testing.T) {
 	actions := idealSeedActions()
 	exprs := idealSeedExpressions()
 	probs := idealSeedProblems()
-	tags := idealSeedPrivateTags()
 	highlights := idealSeedHighlights()
 
 	if len(users) != 12 {
@@ -216,14 +215,6 @@ func TestIdealSeedDatasetInvariants(t *testing.T) {
 		}
 		if !foundBest {
 			t.Fatalf("problem %s bestExprKey %s not in answers", p.key, p.bestExprKey)
-		}
-	}
-	for _, tg := range tags {
-		if _, ok := userSet[tg.userKey]; !ok {
-			t.Fatalf("private tag unknown user %q", tg.userKey)
-		}
-		if _, ok := exprSet[tg.exprKey]; !ok {
-			t.Fatalf("private tag unknown expr %q", tg.exprKey)
 		}
 	}
 	for uk, list := range highlights {
