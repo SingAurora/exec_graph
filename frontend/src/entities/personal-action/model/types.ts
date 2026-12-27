@@ -1,3 +1,5 @@
+import type { ActionSkillRef } from '../../skill/model/types'
+
 /** 个人行动库中行动附带的图片项。 */
 export type PersonalActionImage = {
   assetUuid?: string
@@ -29,6 +31,7 @@ export type PersonalActionView = {
   title: string
   markdown: string
   images: PersonalActionImage[]
+  skills?: ActionSkillRef[]
   expressionCount: number
   linkedExpressions?: LinkedExpressionSummary[]
   version: number

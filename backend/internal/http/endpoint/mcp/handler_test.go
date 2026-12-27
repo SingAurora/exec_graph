@@ -62,7 +62,7 @@ func TestMCPProtocolInitializeAndToolsList(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	h := New(tokSvc, nil, nil, nil, nil, nil, nil, nil, nil, nil)
+	h := New(tokSvc, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil)
 	r := gin.New()
 	r.Any("/mcp", h.ServeMCP)
 

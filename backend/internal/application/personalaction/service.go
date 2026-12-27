@@ -28,8 +28,8 @@ const (
 
 // Repository 定义个人行动库所需的数据访问能力。
 type Repository interface {
-	Create(ctx context.Context, record Record, images []ImageInput) (Record, error)
-	Update(ctx context.Context, actionUUID, authorUUID, title, markdown string, expectedVersion uint32, images []ImageInput) (Record, error)
+	Create(ctx context.Context, record Record, images []ImageInput, skills []UsedSkillInput) (Record, error)
+	Update(ctx context.Context, actionUUID, authorUUID, title, markdown string, expectedVersion uint32, images []ImageInput, skills []UsedSkillInput) (Record, error)
 	SoftDelete(ctx context.Context, actionUUID, authorUUID string) error
 	FindByUUID(ctx context.Context, actionUUID string) (Record, error)
 	ListByAuthor(ctx context.Context, authorUUID, keyword, sort string, offset, limit int) ([]Record, int64, error)
@@ -55,6 +55,10 @@ func (s *Service) Create(ctx context.Context, authorUUID string, input CreateInp
 	if err != nil {
 		return ActionView{}, err
 	}
+	skills, err := ValidateUsedSkills(input.Skills)
+	if err != nil {
+		return ActionView{}, err
+	}
 	now := timezone.InChina(time.Now())
 	created, err := s.repo.Create(ctx, Record{
 		UUID:       id.New(),
@@ -64,7 +68,7 @@ func (s *Service) Create(ctx context.Context, authorUUID string, input CreateInp
 		Version:    1,
 		CreatedAt:  now,
 		UpdatedAt:  now,
-	}, images)
+	}, images, skills)
 	if err != nil {
 		return ActionView{}, err
 	}
@@ -86,7 +90,14 @@ func (s *Service) Update(ctx context.Context, authorUUID string, input UpdateInp
 	if err != nil {
 		return ActionView{}, err
 	}
-	updated, err := s.repo.Update(ctx, input.ActionUUID, authorUUID, title, markdown, input.Version, images)
+	var skills []UsedSkillInput
+	if input.Skills != nil {
+		skills, err = ValidateUsedSkills(input.Skills)
+		if err != nil {
+			return ActionView{}, err
+		}
+	}
+	updated, err := s.repo.Update(ctx, input.ActionUUID, authorUUID, title, markdown, input.Version, images, skills)
 	if err != nil {
 		return ActionView{}, err
 	}
@@ -201,6 +212,38 @@ func validateContent(rawTitle, rawMarkdown string, rawImages []ImageInput) (stri
 	return title, markdown, images, nil
 }
 
+// ValidateUsedSkills 校验并规范化行动关联的 Skill 列表（按名称去重，限制条数与字数上限）。
+func ValidateUsedSkills(raw []UsedSkillInput) ([]UsedSkillInput, error) {
+	if len(raw) == 0 {
+		return []UsedSkillInput{}, nil
+	}
+	if len(raw) > constants.ActionMaxSkills {
+		return nil, fault.New(fault.Invalid, fmt.Sprintf("单条行动最多关联 %d 个 Skill", constants.ActionMaxSkills))
+	}
+	seen := make(map[string]struct{}, len(raw))
+	out := make([]UsedSkillInput, 0, len(raw))
+	for _, item := range raw {
+		name := strings.TrimSpace(item.Name)
+		if name == "" || textinput.HasUnsafeCharacters(name) || utf8.RuneCountInString(name) > constants.UserSkillNameLimit {
+			return nil, fault.New(fault.Invalid, fmt.Sprintf("Skill 名称不能为空且不能超过 %d 字", constants.UserSkillNameLimit))
+		}
+		summary := strings.TrimSpace(item.Summary)
+		if utf8.RuneCountInString(summary) > constants.UserSkillSummaryLimit {
+			return nil, fault.New(fault.Invalid, fmt.Sprintf("Skill 简介不能超过 %d 字", constants.UserSkillSummaryLimit))
+		}
+		content := strings.TrimSpace(item.Content)
+		if utf8.RuneCountInString(content) > constants.UserSkillContentLimit {
+			return nil, fault.New(fault.Invalid, fmt.Sprintf("Skill 正文不能超过 %d 字", constants.UserSkillContentLimit))
+		}
+		if _, dup := seen[name]; dup {
+			continue
+		}
+		seen[name] = struct{}{}
+		out = append(out, UsedSkillInput{Name: name, Summary: summary, Content: content})
+	}
+	return out, nil
+}
+
 func toView(record Record, linked []LinkedExpressionSummary) ActionView {
 	images := record.Images
 	if images == nil {
@@ -214,6 +257,7 @@ func toView(record Record, linked []LinkedExpressionSummary) ActionView {
 		Title:             record.Title,
 		Markdown:          record.Markdown,
 		Images:            images,
+		Skills:            record.Skills,
 		ExpressionCount:   record.ExpressionCount,
 		LinkedExpressions: linked,
 		Version:           record.Version,

@@ -68,9 +68,15 @@ func (s *Objects) Key(uuid, format string) (string, error) {
 }
 
 func (s *Objects) managed(key string) bool {
+	if !strings.HasPrefix(key, s.prefix) {
+		return false
+	}
 	name := strings.TrimPrefix(key, s.prefix)
+	if strings.HasSuffix(name, ".preview.jpg") {
+		return id.Valid(strings.TrimSuffix(name, ".preview.jpg"))
+	}
 	ext := path.Ext(name)
-	return strings.HasPrefix(key, s.prefix) && (ext == ".jpg" || ext == ".png" || ext == ".webp") && id.Valid(strings.TrimSuffix(name, ext))
+	return (ext == ".jpg" || ext == ".png" || ext == ".webp") && id.Valid(strings.TrimSuffix(name, ext))
 }
 
 func (s *Objects) check(key string) error {

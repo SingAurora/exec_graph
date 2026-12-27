@@ -10,6 +10,7 @@ import (
 
 	app "github.com/singaurora/exec-graph/backend/internal/application/personalaction"
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/model"
+	skillpersist "github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/skill"
 	"github.com/singaurora/exec-graph/backend/internal/shared/fault"
 	"github.com/singaurora/exec-graph/backend/internal/shared/id"
 	"github.com/singaurora/exec-graph/backend/internal/shared/timezone"
@@ -27,8 +28,8 @@ func New(db *gorm.DB) *Repository {
 	return &Repository{db: db}
 }
 
-// Create 在事务内写入个人行动记录及其图片附件，并校验站内资产归属。
-func (r *Repository) Create(ctx context.Context, record app.Record, images []app.ImageInput) (app.Record, error) {
+// Create 在事务内写入个人行动记录、图片附件与关联 Skill，并校验站内资产归属。
+func (r *Repository) Create(ctx context.Context, record app.Record, images []app.ImageInput, skills []app.UsedSkillInput) (app.Record, error) {
 	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		row := model.PersonalAction{
 			UUID:       record.UUID,
@@ -42,7 +43,10 @@ func (r *Repository) Create(ctx context.Context, record app.Record, images []app
 		if err := tx.Create(&row).Error; err != nil {
 			return err
 		}
-		return replaceImages(tx, record.UUID, record.AuthorUUID, images)
+		if err := replaceImages(tx, record.UUID, record.AuthorUUID, images); err != nil {
+			return err
+		}
+		return replaceSkills(tx, record.UUID, record.AuthorUUID, skills)
 	})
 	if err != nil {
 		return app.Record{}, err
@@ -50,8 +54,8 @@ func (r *Repository) Create(ctx context.Context, record app.Record, images []app
 	return r.FindByUUID(ctx, record.UUID)
 }
 
-// Update 在事务内校验归属与版本号，更新行动内容并替换图片附件。
-func (r *Repository) Update(ctx context.Context, actionUUID, authorUUID, title, markdown string, expectedVersion uint32, images []app.ImageInput) (app.Record, error) {
+// Update 在事务内校验归属与版本号，更新行动内容并替换图片附件（传入非 nil skills 时同步更新关联 Skill）。
+func (r *Repository) Update(ctx context.Context, actionUUID, authorUUID, title, markdown string, expectedVersion uint32, images []app.ImageInput, skills []app.UsedSkillInput) (app.Record, error) {
 	now := timezone.InChina(time.Now())
 	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var row model.PersonalAction
@@ -79,7 +83,13 @@ func (r *Repository) Update(ctx context.Context, actionUUID, authorUUID, title, 
 			}).Error; err != nil {
 			return err
 		}
-		return replaceImages(tx, actionUUID, authorUUID, images)
+		if err := replaceImages(tx, actionUUID, authorUUID, images); err != nil {
+			return err
+		}
+		if skills != nil {
+			return replaceSkills(tx, actionUUID, authorUUID, skills)
+		}
+		return nil
 	})
 	if err != nil {
 		return app.Record{}, err
@@ -264,6 +274,42 @@ func (r *Repository) hydrate(ctx context.Context, rows []model.PersonalAction) (
 	for _, c := range counts {
 		countMap[c.ActionUUID] = c.Total
 	}
+	type skillRow struct {
+		ActionUUID    string     `gorm:"column:action_uuid"`
+		SkillUUID     string     `gorm:"column:skill_uuid"`
+		FallbackName  string     `gorm:"column:fallback_name"`
+		LiveName      *string    `gorm:"column:live_name"`
+		LiveSummary   *string    `gorm:"column:live_summary"`
+		LiveDeletedAt *time.Time `gorm:"column:live_deleted_at"`
+	}
+	var skillRows []skillRow
+	if err := r.db.WithContext(ctx).
+		Table("action_skills AS s").
+		Select("s.action_uuid, s.skill_uuid, s.skill_name AS fallback_name, u.name AS live_name, u.summary AS live_summary, u.deleted_at AS live_deleted_at").
+		Joins("LEFT JOIN user_skills AS u ON u.uuid = s.skill_uuid").
+		Where("s.action_uuid IN ?", actionIDs).
+		Order("s.position ASC, s.id ASC").
+		Scan(&skillRows).Error; err != nil {
+		return nil, err
+	}
+	skillMap := make(map[string][]app.SkillRefView, len(actionIDs))
+	for _, sr := range skillRows {
+		removed := sr.LiveName == nil || sr.LiveDeletedAt != nil
+		name := sr.FallbackName
+		summary := ""
+		if !removed {
+			name = *sr.LiveName
+			if sr.LiveSummary != nil {
+				summary = *sr.LiveSummary
+			}
+		}
+		skillMap[sr.ActionUUID] = append(skillMap[sr.ActionUUID], app.SkillRefView{
+			SkillUUID: sr.SkillUUID,
+			Name:      name,
+			Summary:   summary,
+			Removed:   removed,
+		})
+	}
 	out := make([]app.Record, 0, len(rows))
 	for _, row := range rows {
 		out = append(out, app.Record{
@@ -274,6 +320,7 @@ func (r *Repository) hydrate(ctx context.Context, rows []model.PersonalAction) (
 			Title:           row.Title,
 			Markdown:        row.Markdown,
 			Images:          imgMap[row.UUID],
+			Skills:          skillMap[row.UUID],
 			ExpressionCount: countMap[row.UUID],
 			Version:         row.Version,
 			CreatedAt:       row.CreatedAt,
@@ -281,6 +328,31 @@ func (r *Repository) hydrate(ctx context.Context, rows []model.PersonalAction) (
 		})
 	}
 	return out, nil
+}
+
+func replaceSkills(tx *gorm.DB, actionUUID, authorUUID string, skills []app.UsedSkillInput) error {
+	if err := tx.Where("action_uuid = ?", actionUUID).Delete(&model.ActionSkill{}).Error; err != nil {
+		return err
+	}
+	if len(skills) == 0 {
+		return nil
+	}
+	now := timezone.InChina(time.Now())
+	links := make([]model.ActionSkill, 0, len(skills))
+	for i, item := range skills {
+		saved, err := skillpersist.UpsertTx(tx, authorUUID, item.Name, item.Summary, item.Content)
+		if err != nil {
+			return err
+		}
+		links = append(links, model.ActionSkill{
+			ActionUUID: actionUUID,
+			SkillUUID:  saved.UUID,
+			SkillName:  saved.Name,
+			Position:   uint16(i + 1),
+			CreatedAt:  now,
+		})
+	}
+	return tx.Create(&links).Error
 }
 
 func replaceImages(tx *gorm.DB, actionUUID, authorUUID string, images []app.ImageInput) error {

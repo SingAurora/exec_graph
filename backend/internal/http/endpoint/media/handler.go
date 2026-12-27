@@ -68,13 +68,14 @@ func (h *Handler) Upload(c *gin.Context) {
 // Retain 是草稿显式续期入口，使用统一 JSON 和认证边界。
 func (h *Handler) Retain(c *gin.Context) { common.Mutation(c, h.auth, h.service.Retain) }
 
-// File 未保存资源只向上传者返回，已发布配图允许匿名读取；响应不套 JSON。
+// File 未保存资源只向上传者返回，已发布配图允许匿名读取；支持 variant=preview 返回压缩预览图。
 func (h *Handler) File(c *gin.Context) {
 	uuid, err := common.Query(c, "assetUuid")
 	if err != nil {
 		common.Fail(c, err)
 		return
 	}
+	variant := c.Query("variant")
 	viewer := ""
 	if token := common.SessionToken(c); token != "" {
 		session, err := h.auth.Session(c.Request.Context(), token)
@@ -84,12 +85,16 @@ func (h *Handler) File(c *gin.Context) {
 		}
 		viewer = session.User.ID
 	}
-	body, mime, err := h.service.File(c.Request.Context(), uuid, viewer)
+	body, mime, public, err := h.service.FileVariant(c.Request.Context(), uuid, viewer, variant)
 	if err != nil {
 		common.Fail(c, err)
 		return
 	}
 	c.Header("X-Content-Type-Options", "nosniff")
-	c.Header("Cache-Control", "private, max-age=3600, immutable")
+	if public {
+		c.Header("Cache-Control", "public, max-age=31536000, immutable")
+	} else {
+		c.Header("Cache-Control", "private, max-age=3600, immutable")
+	}
 	c.Data(http.StatusOK, mime, body)
 }

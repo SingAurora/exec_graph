@@ -21,4 +21,10 @@ const (
 	MediaCleanupBatch = 100
 	// MediaOperationTimeout 限制单次对象存储请求。
 	MediaOperationTimeout = 20 * time.Second
+	// ImagePreviewMaxSide 限制压缩预览图的长边最大像素。
+	ImagePreviewMaxSide = 1280
+	// ImagePreviewJPEGQuality 限制压缩预览图的 JPEG 质量。
+	ImagePreviewJPEGQuality = 82
+	// ImagePreviewMinBytes 低于该字节数且尺寸未超限的小图直接返回原图，避免无意义重压缩。
+	ImagePreviewMinBytes = 120 << 10
 )

@@ -6,6 +6,8 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/singaurora/exec-graph/backend/internal/application/identity"
+	appmedia "github.com/singaurora/exec-graph/backend/internal/application/media"
 	"github.com/singaurora/exec-graph/backend/internal/shared/constants"
 	"github.com/singaurora/exec-graph/backend/internal/shared/fault"
 	"github.com/singaurora/exec-graph/backend/internal/shared/id"
@@ -21,6 +23,7 @@ type CreateDirectInput struct {
 	ProblemUUID         string          `json:"problemUuid,omitempty"`
 	ProblemRuleFeedback string          `json:"problemRuleFeedback,omitempty"`
 	ClientModel         string          `json:"clientModel,omitempty"`
+	SourceDraftUUID     string          `json:"-"`
 }
 
 // UpdateDirectInput 允许外部 MCP 客户端直接更新作者已发布的观点。
@@ -34,6 +37,7 @@ type UpdateDirectInput struct {
 	ProblemUUID         string          `json:"problemUuid,omitempty"`
 	ProblemRuleFeedback string          `json:"problemRuleFeedback,omitempty"`
 	ClientModel         string          `json:"clientModel,omitempty"`
+	SourceDraftUUID     string          `json:"-"`
 }
 
 // CreateDirect 校验前提、行动归属、引用无环与本地 AI 问题规则自核验说明后，直接发布新观点。
@@ -63,6 +67,16 @@ func (s *Service) CreateDirect(ctx context.Context, userUUID string, input Creat
 	problemPtr, ruleFeedback, err := s.validateDirectProblem(ctx, input.GraphUUID, input.ProblemUUID, input.ProblemRuleFeedback)
 	if err != nil {
 		return ExpressionView{}, err
+	}
+	if s.media != nil {
+		var allowed []appmedia.OwnerRef
+		if id.Valid(input.SourceDraftUUID) {
+			allowed = append(allowed, appmedia.OwnerRef{Type: "draft", UUID: input.SourceDraftUUID})
+		}
+		markdown, err = s.media.PrepareOwnedMarkdown(ctx, identity.Actor{UserID: userUUID}, markdown, allowed...)
+		if err != nil {
+			return ExpressionView{}, err
+		}
 	}
 	convUUID, _, err := s.repo.EnsureConversation(ctx, input.GraphUUID, userUUID, "", nil)
 	if err != nil {
@@ -130,6 +144,16 @@ func (s *Service) UpdateDirect(ctx context.Context, userUUID string, input Updat
 	problemPtr, ruleFeedback, err := s.validateDirectProblem(ctx, existing.GraphUUID, input.ProblemUUID, input.ProblemRuleFeedback)
 	if err != nil {
 		return ExpressionView{}, err
+	}
+	if s.media != nil {
+		allowed := []appmedia.OwnerRef{{Type: "expression", UUID: existing.UUID}}
+		if id.Valid(input.SourceDraftUUID) {
+			allowed = append(allowed, appmedia.OwnerRef{Type: "draft", UUID: input.SourceDraftUUID})
+		}
+		markdown, err = s.media.PrepareOwnedMarkdown(ctx, identity.Actor{UserID: userUUID}, markdown, allowed...)
+		if err != nil {
+			return ExpressionView{}, err
+		}
 	}
 	existingConv := strings.TrimSpace(existing.ConversationUUID)
 	exprUUID := existing.UUID

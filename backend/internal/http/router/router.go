@@ -17,13 +17,14 @@ import (
 	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/problem"
 	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/profile"
 	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/seo"
+	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/skill"
 	"github.com/singaurora/exec-graph/backend/internal/http/middleware"
 	"io/fs"
 	"log/slog"
 )
 
 // New 注册当前阶段已实现的接口，不为未实现业务返回伪成功。
-func New(auth *identity.Handler, read *catalogue.Handler, drafts *draft.Handler, graphs *graph.Handler, personalActions *personalaction.Handler, expressions *expression.Handler, problems *problem.Handler, profiles *profile.Handler, follows *following.Handler, images *media.Handler, accounts *account.Handler, notifications *notification.Handler, mcpHandler *mcp.Handler, seoHandler *seo.Handler, origins []string, logger *slog.Logger, frontend fs.FS) *gin.Engine {
+func New(auth *identity.Handler, read *catalogue.Handler, drafts *draft.Handler, graphs *graph.Handler, personalActions *personalaction.Handler, expressions *expression.Handler, problems *problem.Handler, profiles *profile.Handler, follows *following.Handler, images *media.Handler, accounts *account.Handler, notifications *notification.Handler, skills *skill.Handler, mcpHandler *mcp.Handler, seoHandler *seo.Handler, origins []string, logger *slog.Logger, frontend fs.FS) *gin.Engine {
 	gin.SetMode(gin.ReleaseMode)
 	engine := gin.New()
 	_ = engine.SetTrustedProxies(nil)
@@ -79,6 +80,14 @@ func New(auth *identity.Handler, read *catalogue.Handler, drafts *draft.Handler,
 	group.GET("/profiles/expression/getList", expressions.ProfileList)
 	// 读取指定用户的公开个人行动库列表。
 	group.GET("/profiles/action/getList", personalActions.ProfileList)
+	// 读取指定用户的个人 Skill 清单（仅返回最新版摘要与关联行动数）。
+	group.GET("/profiles/skill/getList", skills.ProfileList)
+	// 读取单条个人 Skill 完整内容详情。
+	group.GET("/skills/getInfo", skills.GetInfo)
+	// 创建或覆盖更新当前登录用户的个人 Skill。
+	group.POST("/skills/upsert", skills.Upsert)
+	// 软删除当前登录用户的一条个人 Skill（历史行动保留名称兜底）。
+	group.POST("/skills/delete", skills.Delete)
 	// 读取用户发起的问题列表。
 	group.GET("/profiles/problem/getList", problems.ProfileList)
 	group.GET("/profiles/graph/getList", read.ProfileGraphList)

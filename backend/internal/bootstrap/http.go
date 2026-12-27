@@ -20,6 +20,7 @@ import (
 	appproblem "github.com/singaurora/exec-graph/backend/internal/application/problem"
 	appprofile "github.com/singaurora/exec-graph/backend/internal/application/profile"
 	appseo "github.com/singaurora/exec-graph/backend/internal/application/seo"
+	appskill "github.com/singaurora/exec-graph/backend/internal/application/skill"
 	httpaccount "github.com/singaurora/exec-graph/backend/internal/http/endpoint/account"
 	httpcatalogue "github.com/singaurora/exec-graph/backend/internal/http/endpoint/catalogue"
 	httpdraft "github.com/singaurora/exec-graph/backend/internal/http/endpoint/draft"
@@ -34,6 +35,7 @@ import (
 	httpproblem "github.com/singaurora/exec-graph/backend/internal/http/endpoint/problem"
 	httpprofile "github.com/singaurora/exec-graph/backend/internal/http/endpoint/profile"
 	httpseo "github.com/singaurora/exec-graph/backend/internal/http/endpoint/seo"
+	httpskill "github.com/singaurora/exec-graph/backend/internal/http/endpoint/skill"
 	"github.com/singaurora/exec-graph/backend/internal/http/router"
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/ai"
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/mail"
@@ -51,6 +53,7 @@ import (
 	problempersist "github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/problem"
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/profile"
 	seopersist "github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/seo"
+	skillpersist "github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/skill"
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/security"
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/storage"
 	"github.com/singaurora/exec-graph/backend/internal/shared/constants"
@@ -95,14 +98,15 @@ func HTTP(deps *Dependencies, logger *slog.Logger) http.Handler {
 		}
 		return deps.Sessions.Ping(ctx)
 	}
+	mediaService := appmedia.New(media.New(deps.DB), objects, mediaLimits(deps.Config))
 	graphService := appgraph.New(graph.New(deps.DB))
 	personalActionService := apppersonalaction.New(personalactionpersist.New(deps.DB))
-	expressionService := appexpression.New(expressionpersist.New(deps.DB), analysisProvider)
+	expressionService := appexpression.New(expressionpersist.New(deps.DB), analysisProvider).WithMedia(mediaService)
 	problemService := appproblem.New(problempersist.New(deps.DB), appproblem.NewAIReviewer(problemAIClient{analysisProvider}))
-	mediaService := appmedia.New(media.New(deps.DB), objects, mediaLimits(deps.Config))
 	notificationService := appnotification.New(notificationpersist.New(deps.DB))
+	skillService := appskill.New(skillpersist.New(deps.DB))
 	mcpTokenService := appmcp.NewTokenService(mcppersist.New(deps.DB))
-	mcpDraftService := appmcp.NewDraftService(mcppersist.NewDraftRepository(deps.DB), catalogueService, personalActionService, expressionService, problemService)
+	mcpDraftService := appmcp.NewDraftService(mcppersist.NewDraftRepository(deps.DB), catalogueService, personalActionService, expressionService, problemService, mediaService)
 	seoService := appseo.New(seopersist.New(deps.DB), catalogueService, expressionService, problemService, personalActionService)
 	return router.New(
 		httpidentity.New(identityService),
@@ -117,7 +121,8 @@ func HTTP(deps *Dependencies, logger *slog.Logger) http.Handler {
 		httpmedia.New(mediaService, identityService),
 		httpaccount.New(appaccount.New(account.New(deps.DB, identityRepository), deps.Sessions, sender, security.Passwords{}, identityService, codeTTL), identityService),
 		httpnotification.New(notificationService, identityService),
-		httpmcp.New(mcpTokenService, mcpDraftService, identityService, catalogueService, graphService, personalActionService, expressionService, problemService, mediaService, notificationService),
+		httpskill.New(skillService, identityService),
+		httpmcp.New(mcpTokenService, mcpDraftService, identityService, catalogueService, graphService, personalActionService, expressionService, problemService, mediaService, notificationService, skillService),
 		httpseo.New(seoService),
 		deps.Config.App.AllowedOrigins, logger, deps.Frontend,
 	)

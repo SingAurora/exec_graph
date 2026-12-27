@@ -501,6 +501,9 @@ func marshalJSONLD(payload any) template.JS {
 }
 
 var (
+	mdFenceRe   = regexp.MustCompile("(?s)```[^\\n]*\\n.*?```")
+	mdDetailsRe = regexp.MustCompile(`(?m)^:::details(?:[ \t]+(.+))?$|^:::$`)
+	mdCalloutRe = regexp.MustCompile(`(?i)\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*`)
 	mdImageRe   = regexp.MustCompile(`!\[[^\]]*\]\([^)]*\)`)
 	mdLinkRe    = regexp.MustCompile(`\[([^\]]+)\]\([^)]*\)`)
 	mdHeadingRe = regexp.MustCompile(`(?m)^#{1,6}\s+`)
@@ -509,10 +512,13 @@ var (
 )
 
 func summarizeMarkdown(raw string, maxRunes int) string {
-	s := strings.TrimSpace(raw)
+	s := strings.TrimSpace(strings.ReplaceAll(raw, "\r\n", "\n"))
 	if s == "" {
 		return ""
 	}
+	s = mdFenceRe.ReplaceAllString(s, " ")
+	s = mdDetailsRe.ReplaceAllString(s, "$1")
+	s = mdCalloutRe.ReplaceAllString(s, "")
 	s = mdImageRe.ReplaceAllString(s, " ")
 	s = mdLinkRe.ReplaceAllString(s, "$1")
 	s = mdHeadingRe.ReplaceAllString(s, "")
@@ -559,8 +565,16 @@ func parseSimpleBlocks(markdown string) []htmlBlock {
 		if inFence {
 			continue
 		}
-		if trimmed == "" || trimmed == "---" || trimmed == "***" {
+		if trimmed == "" || trimmed == "---" || trimmed == "***" || trimmed == ":::" {
 			flushPara()
+			continue
+		}
+		if strings.HasPrefix(trimmed, ":::details") {
+			flushPara()
+			heading := strings.TrimSpace(strings.TrimPrefix(trimmed, ":::details"))
+			if heading != "" {
+				blocks = append(blocks, htmlBlock{Tag: "h2", HTML: formatInlineSafe(heading)})
+			}
 			continue
 		}
 		if strings.HasPrefix(trimmed, "#") {
@@ -573,7 +587,7 @@ func parseSimpleBlocks(markdown string) []htmlBlock {
 		}
 		if strings.HasPrefix(trimmed, ">") {
 			flushPara()
-			quote := strings.TrimSpace(strings.TrimPrefix(trimmed, ">"))
+			quote := strings.TrimSpace(mdCalloutRe.ReplaceAllString(strings.TrimPrefix(trimmed, ">"), ""))
 			if quote != "" {
 				blocks = append(blocks, htmlBlock{Tag: "blockquote", HTML: formatInlineSafe(quote)})
 			}

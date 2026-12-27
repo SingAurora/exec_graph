@@ -12,6 +12,7 @@ import (
 	appcatalogue "github.com/singaurora/exec-graph/backend/internal/application/catalogue"
 	appexpression "github.com/singaurora/exec-graph/backend/internal/application/expression"
 	"github.com/singaurora/exec-graph/backend/internal/application/identity"
+	appmedia "github.com/singaurora/exec-graph/backend/internal/application/media"
 	apppersonalaction "github.com/singaurora/exec-graph/backend/internal/application/personalaction"
 	appproblem "github.com/singaurora/exec-graph/backend/internal/application/problem"
 	"github.com/singaurora/exec-graph/backend/internal/shared/constants"
@@ -29,13 +30,14 @@ const (
 
 // SaveActionDraftInput 保存或更新 MCP 个人行动草稿。
 type SaveActionDraftInput struct {
-	DraftUUID   string                         `json:"draftUuid,omitempty"`
-	ActionUUID  string                         `json:"actionUuid,omitempty"`
-	Version     uint32                         `json:"version,omitempty"`
-	Title       string                         `json:"title"`
-	Markdown    string                         `json:"markdown"`
-	Images      []apppersonalaction.ImageInput `json:"images,omitempty"`
-	ClientModel string                         `json:"clientModel,omitempty"`
+	DraftUUID   string                             `json:"draftUuid,omitempty"`
+	ActionUUID  string                             `json:"actionUuid,omitempty"`
+	Version     uint32                             `json:"version,omitempty"`
+	Title       string                             `json:"title"`
+	Markdown    string                             `json:"markdown"`
+	Images      []apppersonalaction.ImageInput     `json:"images,omitempty"`
+	UsedSkills  []apppersonalaction.UsedSkillInput `json:"usedSkills,omitempty"`
+	ClientModel string                             `json:"clientModel,omitempty"`
 }
 
 // SaveExpressionDraftInput 保存或更新 MCP 观点草稿。
@@ -95,11 +97,12 @@ type DraftImagePreviewView struct {
 
 // DraftActionPreviewView 为行动草稿提供 1:1 只读预览。
 type DraftActionPreviewView struct {
-	ActionUUID string                  `json:"actionUuid,omitempty"`
-	Version    uint32                  `json:"version,omitempty"`
-	Title      string                  `json:"title"`
-	Markdown   string                  `json:"markdown"`
-	Images     []DraftImagePreviewView `json:"images"`
+	ActionUUID string                             `json:"actionUuid,omitempty"`
+	Version    uint32                             `json:"version,omitempty"`
+	Title      string                             `json:"title"`
+	Markdown   string                             `json:"markdown"`
+	Images     []DraftImagePreviewView            `json:"images"`
+	UsedSkills []apppersonalaction.UsedSkillInput `json:"usedSkills,omitempty"`
 }
 
 // DraftCitationPreviewView 为观点草稿提供水合后的引文只读预览。
@@ -166,6 +169,7 @@ type DraftService struct {
 	actions     *apppersonalaction.Service
 	expressions *appexpression.Service
 	problems    *appproblem.Service
+	media       *appmedia.Service
 }
 
 // NewDraftService 创建 MCP 草稿服务。
@@ -175,6 +179,7 @@ func NewDraftService(
 	actions *apppersonalaction.Service,
 	expressions *appexpression.Service,
 	problems *appproblem.Service,
+	media *appmedia.Service,
 ) *DraftService {
 	return &DraftService{
 		repo:        repo,
@@ -182,6 +187,7 @@ func NewDraftService(
 		actions:     actions,
 		expressions: expressions,
 		problems:    problems,
+		media:       media,
 	}
 }
 
@@ -201,6 +207,11 @@ func (s *DraftService) SaveActionDraft(ctx context.Context, actor identity.Actor
 	if len(input.Images) > constants.PersonalActionImageLimit {
 		return DraftSummaryView{}, fault.New(fault.Invalid, fmt.Sprintf("单条行动最多附带 %d 张图片", constants.PersonalActionImageLimit))
 	}
+	validatedSkills, err := apppersonalaction.ValidateUsedSkills(input.UsedSkills)
+	if err != nil {
+		return DraftSummaryView{}, err
+	}
+	input.UsedSkills = validatedSkills
 	mode := DraftModeCreate
 	var targetPtr *string
 	actionUUID := strings.TrimSpace(input.ActionUUID)
@@ -379,6 +390,17 @@ func (s *DraftService) SaveExpressionDraft(ctx context.Context, actor identity.A
 		draftUUID = id.New()
 	}
 
+	if s.media != nil {
+		allowed := []appmedia.OwnerRef{{Type: "draft", UUID: draftUUID}}
+		if exprUUID != "" {
+			allowed = append(allowed, appmedia.OwnerRef{Type: "expression", UUID: exprUUID})
+		}
+		markdown, err = s.media.PrepareOwnedMarkdown(ctx, actor, markdown, allowed...)
+		if err != nil {
+			return DraftSummaryView{}, err
+		}
+	}
+
 	input.DraftUUID = draftUUID
 	input.ExpressionUUID = exprUUID
 	input.GraphUUID = graphUUID
@@ -476,6 +498,7 @@ func (s *DraftService) GetDraft(ctx context.Context, actor identity.Actor, draft
 				Title:      payload.Title,
 				Markdown:   payload.Markdown,
 				Images:     imgs,
+				UsedSkills: payload.UsedSkills,
 			},
 		}, nil
 
@@ -578,12 +601,14 @@ func (s *DraftService) PublishDraft(ctx context.Context, actor identity.Actor, d
 				Title:      payload.Title,
 				Markdown:   payload.Markdown,
 				Images:     payload.Images,
+				Skills:     payload.UsedSkills,
 			})
 		} else {
 			out, err = s.actions.Create(ctx, actor.UserID, apppersonalaction.CreateInput{
 				Title:    payload.Title,
 				Markdown: payload.Markdown,
 				Images:   payload.Images,
+				Skills:   payload.UsedSkills,
 			})
 		}
 		if err != nil {
@@ -614,6 +639,7 @@ func (s *DraftService) PublishDraft(ctx context.Context, actor identity.Actor, d
 				ProblemUUID:         payload.ProblemUUID,
 				ProblemRuleFeedback: payload.ProblemRuleFeedback,
 				ClientModel:         payload.ClientModel,
+				SourceDraftUUID:     draftUUID,
 			})
 		} else {
 			out, err = s.expressions.CreateDirect(ctx, actor.UserID, appexpression.CreateDirectInput{
@@ -625,6 +651,7 @@ func (s *DraftService) PublishDraft(ctx context.Context, actor identity.Actor, d
 				ProblemUUID:         payload.ProblemUUID,
 				ProblemRuleFeedback: payload.ProblemRuleFeedback,
 				ClientModel:         payload.ClientModel,
+				SourceDraftUUID:     draftUUID,
 			})
 		}
 		if err != nil {

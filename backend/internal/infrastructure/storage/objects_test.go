@@ -25,6 +25,9 @@ func TestManagedObjectBoundaryAndDisabledStorage(t *testing.T) {
 	if !s.managed("exec-graph/test/media/" + uuid + ".webp") {
 		t.Fatal("有效键被拒绝")
 	}
+	if !s.managed("exec-graph/test/media/" + uuid + ".preview.jpg") {
+		t.Fatal("有效预览图键被拒绝")
+	}
 	if _, err := s.Key(uuid, "png"); err == nil {
 		t.Fatal("禁用存储仍允许上传")
 	}

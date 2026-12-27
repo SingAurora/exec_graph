@@ -2,6 +2,8 @@
 export type PostImage = {
   assetUuid?: string
   url: string
+  /** Optional uncompressed original media URL (e.g. when `url` is a private preview blob). */
+  originalUrl?: string
   alt: string
 }
 

@@ -8,6 +8,8 @@ import (
 	"time"
 
 	app "github.com/singaurora/exec-graph/backend/internal/application/expression"
+	appmedia "github.com/singaurora/exec-graph/backend/internal/application/media"
+	mediapersist "github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/media"
 	"github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/model"
 	notificationpersist "github.com/singaurora/exec-graph/backend/internal/infrastructure/persistence/notification"
 	"github.com/singaurora/exec-graph/backend/internal/shared/fault"
@@ -132,6 +134,9 @@ func (r *Repository) ConfirmCreate(ctx context.Context, gen app.StoredGeneration
 		if err := tx.Create(&expr).Error; err != nil {
 			return err
 		}
+		if err := syncExpressionAssets(tx, authorUUID, exprUUID, gen.GeneratedMarkdown); err != nil {
+			return err
+		}
 		if err := replaceEvidenceActions(tx, exprUUID, gen.ActionUUIDs, now); err != nil {
 			return err
 		}
@@ -190,6 +195,9 @@ func (r *Repository) ConfirmUpdate(ctx context.Context, expressionUUID, authorUU
 		}).Error; err != nil {
 			return err
 		}
+		if err := syncExpressionAssets(tx, authorUUID, expressionUUID, gen.GeneratedMarkdown); err != nil {
+			return err
+		}
 		if err := replaceEvidenceActions(tx, expressionUUID, gen.ActionUUIDs, now); err != nil {
 			return err
 		}
@@ -239,8 +247,64 @@ func (r *Repository) SoftDelete(ctx context.Context, expressionUUID, authorUUID 
 		if err := tx.Where("target_expression_uuid = ?", expressionUUID).Delete(&model.ExpressionCitation{}).Error; err != nil {
 			return err
 		}
+		if err := markExpressionAssetsDeleted(tx, authorUUID, expressionUUID); err != nil {
+			return err
+		}
 		return tx.Where("user_uuid = ? AND node_uuid = ?", authorUUID, expressionUUID).Delete(&model.ProfileHighlight{}).Error
 	})
+}
+
+// syncExpressionAssets 在观点创建/更新事务内绑定归属本观点的图片，并回收编辑后不再引用的旧观点图。
+func syncExpressionAssets(tx *gorm.DB, authorUUID, exprUUID, markdown string) error {
+	referenced := appmedia.ExtractMarkdownAssetUUIDs(markdown)
+	refSet := make(map[string]struct{}, len(referenced))
+	for _, assetID := range referenced {
+		refSet[assetID] = struct{}{}
+	}
+	if len(referenced) > 0 {
+		var bindable []string
+		if err := tx.Model(&model.MediaAsset{}).
+			Where("owner_uuid = ? AND uuid IN ? AND status = 'ready' AND deleted_at IS NULL", authorUUID, referenced).
+			Where("attached_uuid IS NULL OR attached_type = 'draft' OR (attached_type = 'expression' AND attached_uuid = ?)", exprUUID).
+			Pluck("uuid", &bindable).Error; err != nil {
+			return err
+		}
+		if len(bindable) > 0 {
+			if err := mediapersist.BindAssets(tx, authorUUID, "expression", exprUUID, bindable); err != nil {
+				return err
+			}
+		}
+	}
+	var currentAssets []string
+	if err := tx.Model(&model.MediaAsset{}).
+		Where("owner_uuid = ? AND attached_type = 'expression' AND attached_uuid = ? AND status <> 'deleted'", authorUUID, exprUUID).
+		Pluck("uuid", &currentAssets).Error; err != nil {
+		return err
+	}
+	var removed []string
+	for _, assetID := range currentAssets {
+		if _, kept := refSet[assetID]; !kept {
+			removed = append(removed, assetID)
+		}
+	}
+	if len(removed) > 0 {
+		return mediapersist.MarkAssetsDeleted(tx, authorUUID, removed)
+	}
+	return nil
+}
+
+// markExpressionAssetsDeleted 在软删观点时标记其专属配图为待回收。
+func markExpressionAssetsDeleted(tx *gorm.DB, authorUUID, exprUUID string) error {
+	var ids []string
+	if err := tx.Model(&model.MediaAsset{}).
+		Where("owner_uuid = ? AND attached_type = 'expression' AND attached_uuid = ? AND status <> 'deleted'", authorUUID, exprUUID).
+		Pluck("uuid", &ids).Error; err != nil {
+		return err
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	return mediapersist.MarkAssetsDeleted(tx, authorUUID, ids)
 }
 
 func replaceEvidenceActions(tx *gorm.DB, exprUUID string, actionIDs []string, now time.Time) error {

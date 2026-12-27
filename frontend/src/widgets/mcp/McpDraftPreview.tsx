@@ -1,10 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CheckCircle2, Footprints, Lightbulb, Trash2 } from 'lucide-react'
+import { CheckCircle2, Footprints, Lightbulb, Sparkles, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { buildExpressionCitationRefs } from '../../entities/expression/lib/citation-refs'
 import type { ExpressionDetailView } from '../../entities/expression/model/types'
 import { ExpressionProblemSection } from '../../entities/expression/ui/ExpressionMetaBlocks'
 import { GraphContextLink } from '../../entities/graph/ui/GraphContextLink'
+import { skillKeys } from '../../entities/skill/api/skills'
 import {
   deleteMcpDraft,
   mcpKeys,
@@ -42,6 +43,7 @@ export function McpDraftPreview({ userUuid, draftUuid, onBack, onPublished }: Mc
     void client.invalidateQueries({ queryKey: mcpKeys.drafts(userUuid) })
     void client.invalidateQueries({ queryKey: ['profiles'] })
     void client.invalidateQueries({ queryKey: ['personal-actions'] })
+    void client.invalidateQueries({ queryKey: skillKeys.all })
     void client.invalidateQueries({ queryKey: ['expressions'] })
     void client.invalidateQueries({ queryKey: ['problems'] })
     void client.invalidateQueries({ queryKey: ['graphs'] })
@@ -161,17 +163,36 @@ export function McpDraftPreview({ userUuid, draftUuid, onBack, onPublished }: Mc
 
           {/* ── 正文区：通栏 1:1 渲染 ── */}
           {isAction && draft.action && (
-            <section className="mt-6 text-[15px] leading-[1.85] text-ink">
-              <MarkdownContent
-                markdown={draft.action.markdown}
-                privateMedia
-                images={draft.action.images.map((img, i) => ({
-                  assetUuid: img.assetUuid,
-                  url: img.url,
-                  alt: img.altText || `配图 ${i + 1}`,
-                }))}
-              />
-            </section>
+            <>
+              {draft.action.usedSkills && draft.action.usedSkills.length > 0 && (
+                <section className="mt-4 flex flex-wrap items-center gap-2" data-draft-skills="true">
+                  <span className="inline-flex items-center gap-1 text-xs font-medium text-muted">
+                    <Sparkles size={12} className="text-signal" />
+                    发布时将关联并同步 Skill：
+                  </span>
+                  {draft.action.usedSkills.map((skill) => (
+                    <span
+                      key={skill.name}
+                      title={skill.summary || skill.name}
+                      className="inline-flex items-center rounded-full border border-signal/25 bg-signal-soft/75 px-2.5 py-0.5 text-xs font-medium text-signal"
+                    >
+                      {skill.name}
+                    </span>
+                  ))}
+                </section>
+              )}
+              <section className="mt-6 text-[15px] leading-[1.85] text-ink">
+                <MarkdownContent
+                  markdown={draft.action.markdown}
+                  privateMedia
+                  images={draft.action.images.map((img, i) => ({
+                    assetUuid: img.assetUuid,
+                    url: img.url,
+                    alt: img.altText || `配图 ${i + 1}`,
+                  }))}
+                />
+              </section>
+            </>
           )}
 
           {isExpression && draft.expression && (() => {

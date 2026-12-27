@@ -1,6 +1,7 @@
 /* 全局样式入口：由 src/main.tsx 引入，统一主题、基础样式和公共组件外观。 */
 /* 引入 Tailwind CSS，让组件可以使用 flex、px-3、text-sm 等工具类。 */
 @import "tailwindcss";
+@import "katex/dist/katex.min.css";
 
 /* 根元素或祖先带有 data-theme="dark" 时，启用组件中的 dark: 工具类。 */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
@@ -240,6 +241,40 @@
   .record-document-figure-static img:hover { opacity: 1; }
   .record-document-figure img:focus-visible { outline: 2px solid var(--signal); outline-offset: 3px; }
   .record-document-caption { display: block; margin-top: 6px; color: var(--muted); font-size: 12px; line-height: 1.7; }
+
+  /* 观点 AI 富文本增强：Callout 提示块、折叠块、代码头、Mermaid / 交互卡片容器与公式滚动 */
+  .record-markdown .record-markdown-callout { margin: 12px 0; border: 1px solid var(--line); border-left-width: 3px; border-radius: 8px; background: color-mix(in srgb, var(--soft) 55%, var(--surface)); padding: 10px 14px; color: var(--copy); }
+  .record-markdown .record-markdown-callout[data-callout="note"] { border-left-color: var(--signal); }
+  .record-markdown .record-markdown-callout[data-callout="tip"] { border-left-color: var(--adopt); }
+  .record-markdown .record-markdown-callout[data-callout="important"] { border-left-color: var(--graph-purple); }
+  .record-markdown .record-markdown-callout[data-callout="warning"] { border-left-color: var(--warning); }
+  .record-markdown .record-markdown-callout[data-callout="caution"] { border-left-color: var(--coral); }
+  .record-markdown .record-markdown-callout-title { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; line-height: 1.4; margin-bottom: 6px; color: var(--ink); }
+  .record-markdown .record-markdown-callout[data-callout="note"] .record-markdown-callout-title { color: var(--signal); }
+  .record-markdown .record-markdown-callout[data-callout="tip"] .record-markdown-callout-title { color: var(--adopt); }
+  .record-markdown .record-markdown-callout[data-callout="important"] .record-markdown-callout-title { color: var(--graph-purple); }
+  .record-markdown .record-markdown-callout[data-callout="warning"] .record-markdown-callout-title { color: var(--warning); }
+  .record-markdown .record-markdown-callout[data-callout="caution"] .record-markdown-callout-title { color: var(--coral); }
+  .record-markdown .record-markdown-callout-body > :first-child { margin-top: 0; }
+  .record-markdown .record-markdown-callout-body > :last-child { margin-bottom: 0; }
+
+  .record-markdown .record-markdown-details { margin: 12px 0; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); overflow: hidden; }
+  .record-markdown .record-markdown-details-summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px; padding: 9px 14px; font-size: 13.5px; font-weight: 600; color: var(--ink); background: color-mix(in srgb, var(--soft) 55%, var(--surface)); user-select: none; }
+  .record-markdown .record-markdown-details-summary::-webkit-details-marker { display: none; }
+  .record-markdown .record-markdown-details-summary::before { content: "▸"; display: inline-block; font-size: 11px; color: var(--muted); transition: transform .15s ease; }
+  .record-markdown .record-markdown-details[open] > .record-markdown-details-summary::before { transform: rotate(90deg); }
+  .record-markdown .record-markdown-details-body { padding: 12px 14px; border-top: 1px solid var(--line); }
+  .record-markdown .record-markdown-details-body > :first-child { margin-top: 0; }
+  .record-markdown .record-markdown-details-body > :last-child { margin-bottom: 0; }
+
+  .record-markdown .record-markdown-code { margin: 12px 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--soft); }
+  .record-markdown .record-markdown-code-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 10px; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--paper) 60%, var(--soft)); }
+  .record-markdown .record-markdown-code pre { margin: 0; border-radius: 0; background: transparent; padding: 10px 12px; }
+
+  .record-markdown .record-markdown-rich-box { margin: 14px 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--surface); }
+  .record-markdown .record-markdown-rich-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 12px; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--soft) 55%, var(--surface)); }
+  .record-markdown .record-markdown-mermaid-stage svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+  .record-markdown .katex-display { overflow-x: auto; overflow-y: hidden; padding: 4px 0; }
 }
 
 /* 用户资料中的性别标记，通过附加 is-male／is-female 类区分颜色。 */

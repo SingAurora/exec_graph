@@ -1,4 +1,4 @@
-import { ArrowUpRight, Lightbulb, Pencil, Trash2 } from 'lucide-react'
+import { ArrowUpRight, Lightbulb, Pencil, Sparkles, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { GraphContextLink } from '../../../entities/graph/ui/GraphContextLink'
@@ -8,6 +8,7 @@ import {
   readPersonalAction,
 } from '../../../entities/personal-action/api/personal-actions'
 import { ProfilePreview } from '../../../entities/profile/ui/ProfilePreview'
+import { SkillDetailDialog } from '../../../entities/skill/ui/SkillDetailDialog'
 import { formatFullPublicationTime, formatPublicationTime } from '../../../shared/lib/date'
 import { setCurrentRouteTitle } from '../../../shared/lib/navigation'
 import { Avatar } from '../../../shared/ui/Avatar'
@@ -37,6 +38,7 @@ export function PersonalActionDetail({
   const queryClient = useQueryClient()
   const { showToast } = useToast()
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false)
+  const [activeSkillUuid, setActiveSkillUuid] = useState<string | null>(null)
 
   const detail = useQuery({
     queryKey: personalActionKeys.detail(actionUuid),
@@ -152,6 +154,36 @@ export function PersonalActionDetail({
         </div>
       </header>
 
+      {action.skills && action.skills.length > 0 && (
+        <section className="mt-4 flex flex-wrap items-center gap-2" data-action-skills="true">
+          <span className="inline-flex items-center gap-1 text-xs font-medium text-muted">
+            <Sparkles size={12} className="text-signal" />
+            使用 Skill：
+          </span>
+          {action.skills.map((skill) => (
+            skill.removed ? (
+              <span
+                key={`${skill.skillUuid}-${skill.name}`}
+                className="inline-flex items-center gap-1 rounded-full border border-dashed border-line bg-soft/60 px-2.5 py-0.5 text-xs text-muted"
+                title="该 Skill 已被作者从个人清单中移除"
+              >
+                曾使用 Skill：{skill.name}（已移除）
+              </span>
+            ) : (
+              <button
+                key={skill.skillUuid}
+                type="button"
+                onClick={() => setActiveSkillUuid(skill.skillUuid)}
+                title={skill.summary || `查看 Skill：${skill.name}`}
+                className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-signal/25 bg-signal-soft/75 px-2.5 py-0.5 text-xs font-medium text-signal transition hover:border-signal hover:bg-signal hover:text-on-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+              >
+                <span>{skill.name}</span>
+              </button>
+            )
+          ))}
+        </section>
+      )}
+
       <section className="mt-6 text-[15px] leading-[1.85] text-ink">
         <MarkdownContent markdown={action.markdown} images={action.images} />
       </section>
@@ -218,6 +250,14 @@ export function PersonalActionDetail({
             </div>
           )}
         </section>
+      )}
+
+      {activeSkillUuid && (
+        <SkillDetailDialog
+          skillUuid={activeSkillUuid}
+          currentUserUuid={currentUserUuid}
+          onClose={() => setActiveSkillUuid(null)}
+        />
       )}
 
       {confirmDeleteOpen && (

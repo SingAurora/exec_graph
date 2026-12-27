@@ -343,10 +343,17 @@ func (h *Handler) dispatchTool(ctx context.Context, actor identity.Actor, baseUR
 		actions, _ := h.actions.ListByAuthor(ctx, targetUUID, "", "latest", 1, args.ActionsLimit)
 		expressions, _ := h.expressions.ListByAuthor(ctx, targetUUID, "", "citations", 1, args.ExpressionsLimit)
 		citationNetwork, _ := h.catalogue.ProfileCitationNetwork(ctx, targetUUID)
+		var skillsList any = []any{}
+		if h.skills != nil {
+			if list, serr := h.skills.ListByUser(ctx, targetUUID); serr == nil {
+				skillsList = list.Items
+			}
+		}
 		return map[string]any{
 			"isSelf":          targetUUID == actor.UserID,
 			"profile":         profile,
 			"stats":           stats,
+			"skills":          skillsList,
 			"actions":         actions.Items,
 			"expressions":     expressions.Items,
 			"citationNetwork": citationNetwork,

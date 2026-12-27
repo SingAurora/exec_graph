@@ -103,3 +103,40 @@ func (r *Repository) File(ctx context.Context, uuid string) (app.File, error) {
 	}
 	return app.File{ObjectKey: asset.ObjectKey, MIMEType: *asset.MIMEType, OwnerID: asset.OwnerUUID, Public: public}, nil
 }
+
+// InspectAttachment 返回单个资产的绑定归属与公开状态，供跨内容自动拷贝判断使用。
+func (r *Repository) InspectAttachment(ctx context.Context, uuid string) (app.AttachmentInfo, error) {
+	db := r.db.WithContext(ctx)
+	var asset model.MediaAsset
+	err := db.Where("uuid = ? AND status = ? AND deleted_at IS NULL", uuid, "ready").Take(&asset).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return app.AttachmentInfo{}, fault.New(fault.NotFound, "图片不存在")
+	}
+	if err != nil {
+		return app.AttachmentInfo{}, err
+	}
+	var claimed int64
+	if err := db.Model(&model.MediaRetention{}).Where("asset_uuid = ? AND cleanup_started_at IS NOT NULL", uuid).Count(&claimed).Error; err != nil {
+		return app.AttachmentInfo{}, err
+	}
+	if claimed != 0 {
+		return app.AttachmentInfo{}, fault.New(fault.NotFound, "图片不存在")
+	}
+	public, err := references(db, uuid, true)
+	if err != nil {
+		return app.AttachmentInfo{}, err
+	}
+	out := app.AttachmentInfo{
+		AssetID: asset.UUID,
+		OwnerID: asset.OwnerUUID,
+		Status:  asset.Status,
+		Public:  public,
+	}
+	if asset.AttachedType != nil {
+		out.AttachedType = *asset.AttachedType
+	}
+	if asset.AttachedUUID != nil {
+		out.AttachedUUID = *asset.AttachedUUID
+	}
+	return out, nil
+}

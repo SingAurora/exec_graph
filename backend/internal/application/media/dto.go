@@ -45,6 +45,22 @@ type File struct {
 	Public    bool
 }
 
+// AttachmentInfo 描述图片当前的归属、绑定关系及公开可读状态，用于决定是否需要自动拷贝副本。
+type AttachmentInfo struct {
+	AssetID      string
+	OwnerID      string
+	Status       string
+	AttachedType string
+	AttachedUUID string
+	Public       bool
+}
+
+// OwnerRef 表示允许直接复用而不必拷贝的业务归属（例如当前草稿或当前正在修订的观点）。
+type OwnerRef struct {
+	Type string
+	UUID string
+}
+
 // CleanupTarget 是被清理任务持久化认领的对象。
 type CleanupTarget struct {
 	AssetID   string
@@ -65,6 +81,7 @@ type Store interface {
 	Complete(context.Context, identity.Actor, string) error
 	Retain(context.Context, identity.Actor, []string, time.Time) error
 	File(context.Context, string) (File, error)
+	InspectAttachment(context.Context, string) (AttachmentInfo, error)
 	Candidates(context.Context, time.Time) ([]string, error)
 	Claim(context.Context, string, time.Time) (*CleanupTarget, error)
 	FinishDelete(context.Context, string, time.Time) error

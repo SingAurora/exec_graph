@@ -31,12 +31,23 @@
 
 | 路径 | 请求 | 成功 data |
 | --- | --- | --- |
-| `/actions/create` | `title`（最多 64 字）、`markdown`（非空，最多 8192 字）、可选 `images`（最多 9 张） | `ActionView` |
-| `/actions/update` | `actionUuid`、`title`、`markdown`、`version`、可选 `images` | 更新后的 `ActionView` |
+| `/actions/create` | `title`（最多 64 字）、`markdown`（非空，最多 8192 字）、可选 `images`（最多 9 张）、可选 `usedSkills`（最多 8 个） | `ActionView` |
+| `/actions/update` | `actionUuid`、`title`、`markdown`、`version`、可选 `images`、可选 `usedSkills` | 更新后的 `ActionView` |
 | `/actions/delete` | `actionUuid` | `{ "deleted": true }` |
 
 - 仅作者本人可修改或删除自己的个人行动；修改必须匹配 `version`。
 - 行动配图接受本人已上传的 ready 资产 UUID 或受支持的外链结构，最多 9 张；绑定后由单 owner 图片生命周期保护。
+- 传入 `usedSkills` 时会在同一事务内按 `(userUuid, name)` 幂等更新作者个人 Skill 清单的最新版并建立 `action_skills` 轻量关联；编辑行动时若省略 `usedSkills` 则保留原有 Skill 关联。
+
+## 个人 Skill 清单
+
+| 路径 | 请求 | 成功 data |
+| --- | --- | --- |
+| `/skills/upsert` | `name`（1~64 字）、可选 `summary`（最多 256 字）、可选 `content`（最多 32768 字） | 最新版 `SkillView` |
+| `/skills/delete` | `skillUuid` | `{ "deleted": true }` |
+
+- 个人 Skill 清单只保存当前最新版（无修订历史表）；同名更新原地覆盖并递增 `version`。
+- 删除采用软删除：从个人主页清单与详情隐藏，但历史行动中的 `action_skills` 保留名称兜底（前端展示「曾使用 Skill：xxx（已移除）」）。
 
 ## 观点（表达）与引文网络
 
@@ -49,7 +60,8 @@
 | `/expressions/update` | `expressionUuid`、`generationUuid`、`version` | 更新后的 `ExpressionDetailView` |
 | `/expressions/delete` | `expressionUuid` | `{ "deleted": true }` |
 
-- 观点标题最多 64 字，正文最多 8192 字；前端不能直接传正文覆盖 AI 生成结果，必须提交服务端登记的 `generationUuid`。
+- 观点标题最多 64 字，正文最多 16384 字；前端不能直接传正文覆盖 AI 生成结果，必须提交服务端登记的 `generationUuid`（或通过 MCP 草稿由用户在网页端确认发布）。
+- **观点配图与单 owner 拷贝隔离**：观点正文（含 `html-widget`）引用已有站内图片（例如某条行动的配图）时，服务端会自动克隆一份全新独立资产并改写正文里的 `assetUuid`，使观点与原行动的图片生命周期彻底解耦；编辑或删除观点时同步回收不再引用的观点专属图片。
 - **行动依据**：最多勾选 10 条本人有效个人行动。
 - **正式引用**：最多引用 10 条未删除既有观点（**支持同图与跨图引用**），全局防循环引用且禁止引用当前观点自身。引用本人既有观点时，态度固定为 `adopt`（认可）且理由固定为系统文案；引用他人观点时，必须由 AI 根据对话内容回填态度（`adopt` / `doubt` / `reject`）与非空理由（最多 256 字），缺任一条均拒绝发布。节点关系图仅呈现本引文图内存在引用连线的节点，未与本图节点建立连线的观点完整展示在观点列表中。
 - **关联问题**：最多关联 1 个同图问题；关联后须在 AI 协作对话中通过规则核验（`problemRuleSatisfied === true`）才能发布，发布或更新时自动同步更新该问题的回答记录。

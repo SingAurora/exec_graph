@@ -55,7 +55,7 @@ const (
 	// ExpressionMaxTitleRunes 限制论文式表达标题的 Unicode 码点数。
 	ExpressionMaxTitleRunes = 64
 	// ExpressionMaxMarkdownRunes 限制论文式表达正文 Markdown 的 Unicode 码点数。
-	ExpressionMaxMarkdownRunes = 8192
+	ExpressionMaxMarkdownRunes = 16384
 	// ExpressionChatMessageLimit 限制写观点 AI 对话单条用户输入的 Unicode 码点数。
 	ExpressionChatMessageLimit = 4000
 	// ExpressionMaxEvidenceActions 限制单条观点关联的个人行动依据数量。
@@ -68,6 +68,14 @@ const (
 	PersonalActionMarkdownLimit = 8192
 	// PersonalActionImageLimit 限制单条个人行动附带图片数量。
 	PersonalActionImageLimit = 9
+	// UserSkillNameLimit 限制个人 Skill 名称的 Unicode 码点数。
+	UserSkillNameLimit = 64
+	// UserSkillSummaryLimit 限制个人 Skill 简介的 Unicode 码点数。
+	UserSkillSummaryLimit = 256
+	// UserSkillContentLimit 限制个人 Skill 正文内容的 Unicode 码点数。
+	UserSkillContentLimit = 32768
+	// ActionMaxSkills 限制单条行动最多关联的 Skill 数量。
+	ActionMaxSkills = 8
 	// DependencyTimeout 限制启动探测和数据库连接等待。
 	DependencyTimeout = 5 * time.Second
 	// HTTPHeaderTimeout 限制请求头等待。
@@ -81,5 +89,5 @@ const (
 	// MCPUploadTicketTTL 限制 MCP 图片直传短效凭证的有效期。
 	MCPUploadTicketTTL = 10 * time.Minute
 	// LatestSchemaVersion 是当前应用要求的迁移版本。
-	LatestSchemaVersion uint64 = 48
+	LatestSchemaVersion uint64 = 49
 )

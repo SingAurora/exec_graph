@@ -158,13 +158,14 @@ EXEC_GRAPH_DATABASE_SCHEMA=exec_graph EXEC_GRAPH_ADDR=127.0.0.1:8080 EXEC_GRAPH_
 | GET | `/problems/getList`、`/problems/getInfo`、`/problems/answer/getList` | 图下问题列表、问题详情与回答演进列表 |
 | POST | `/problems/create`、`/problems/update`、`/problems/answer/create` | 发起问题、更新规则与提交回答执行 AI 评审 |
 | GET | `/profiles/getInfo`、`/profiles/stats/getInfo`、`/profiles/citation-network/getInfo` | 用户资料、统计与引用互动网络 |
-| GET | `/profiles/highlight/getList`、`/profiles/expression/getList`、`/profiles/action/getList`、`/profiles/problem/getList`、`/profiles/graph/getList` | 主页精选、观点、个人行动、问题与引文图列表 |
+| GET | `/profiles/highlight/getList`、`/profiles/expression/getList`、`/profiles/action/getList`、`/profiles/skill/getList`、`/profiles/problem/getList`、`/profiles/graph/getList` | 主页精选、观点、个人行动、个人 Skill、问题与引文图列表 |
+| GET | `/skills/getInfo`、`POST /skills/upsert`、`POST /skills/delete` | 个人 Skill 详情读取、按名覆盖更新与软删除 |
 | POST | `/profiles/update`、`/profiles/highlights-set` | 保存公开资料、最多 5 个观点精选及顺序 |
 | GET | `/following/source/getList`、`/following/expression/getList`、`/following/problem/getList`、`/following/citation/getList`、`/following/graph/getList`、`/following/user/getList` | 关注集合及关注页各维度列表 |
 | POST | `/following/set` | 显式设置用户／引文图／问题关注状态 |
 | GET | `/feed/expression/getList`、`/feed/problem/getList`、`/feed/user/getList`、`/feed/user-graph/getInfo` | 发现页跨图观点流、问题流、用户流与全站用户引用星图 |
 | GET | `/notifications/getList`、`POST /notifications/set`、`/notifications/read-all`、`/notifications/problem/read` | 通知列表与已读操作 |
-| GET | `/media/file?assetUuid=...` | 已就绪图片；成功时返回二进制，不套 JSON |
+| GET | `/media/file?assetUuid=...(&variant=preview)` | 已就绪图片；默认返回原图，`variant=preview` 返回长边 ≤ 1280px 的压缩预览图（存量老图首次访问惰性补齐）；成功时返回二进制，不套 JSON |
 | POST | `/media/upload`、`/media/retain` | 图片上传登记与草稿图片续期 |
 | GET | `/ai/prompt-defaults` | 读取引文图默认提示词 |
 

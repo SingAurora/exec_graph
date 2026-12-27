@@ -7,6 +7,7 @@ import (
 	"unicode/utf8"
 
 	appai "github.com/singaurora/exec-graph/backend/internal/application/ai"
+	appmedia "github.com/singaurora/exec-graph/backend/internal/application/media"
 	"github.com/singaurora/exec-graph/backend/internal/shared/constants"
 	"github.com/singaurora/exec-graph/backend/internal/shared/fault"
 	"github.com/singaurora/exec-graph/backend/internal/shared/id"
@@ -76,13 +77,20 @@ type RecordGenerationParams struct {
 
 // Service 实现表达（论文）与固定 AI 推理的核心业务规则。
 type Service struct {
-	repo Repository
-	ai   AIProvider
+	repo  Repository
+	ai    AIProvider
+	media *appmedia.Service
 }
 
 // New 创建表达应用服务。
 func New(repo Repository, ai AIProvider) *Service {
 	return &Service{repo: repo, ai: ai}
+}
+
+// WithMedia 注入媒体服务以支持跨资源引图自动克隆为观点独立副本。
+func (s *Service) WithMedia(media *appmedia.Service) *Service {
+	s.media = media
+	return s
 }
 
 // Generate 校验前提并调用平台固定 AI 生成本轮推理回复与候选最终表达。

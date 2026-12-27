@@ -1,6 +1,7 @@
 import { Download, LoaderCircle } from 'lucide-react'
 import { useState } from 'react'
 import { getBlob } from '../api/client'
+import { toMediaOriginalUrl } from '../lib/media-url'
 import type { PostImage } from '../model/content'
 import { useToast } from './toast/useToast'
 
@@ -13,7 +14,7 @@ export function ImageDownloadButton({ image }: { image: PostImage }) {
     if (downloading) return
     setDownloading(true)
     try {
-      const blob = await getBlob(image.url)
+      const blob = await getBlob(toMediaOriginalUrl(image.originalUrl ?? image.url))
       if (!blob.type.startsWith('image/')) throw new Error('无法下载图片')
       const extension = blob.type.split('/')[1].split(';')[0].replace('jpeg', 'jpg').replace('svg+xml', 'svg')
       const filename = image.alt.replace(/[<>:"/\\|?*]/g, '').trim().slice(0, 100) || '图片'
@@ -33,7 +34,7 @@ export function ImageDownloadButton({ image }: { image: PostImage }) {
   }
 
   return (
-    <button type="button" className="icon-button shrink-0" title="下载图片" disabled={downloading} onClick={() => { void download() }}>
+    <button type="button" className="icon-button shrink-0" title="下载原图" disabled={downloading} onClick={() => { void download() }}>
       {downloading ? <LoaderCircle size={18} className="animate-spin" /> : <Download size={18} />}
     </button>
   )

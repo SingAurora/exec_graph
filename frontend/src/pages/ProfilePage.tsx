@@ -13,6 +13,7 @@ import type { PersonalActionSort } from '../entities/personal-action/ui/ActionSo
 import type { PersonalActionView } from '../entities/personal-action/model/types'
 import type { ProblemFeedSort } from '../entities/problem/model/types'
 import { profileCitationNetworkKey, profileStatsKey, profileTabKeys, readProfileCitationNetwork, readProfileGraphs, readProfileInfo, readProfileProblems, readProfileStats } from '../entities/profile/api/profiles'
+import { readProfileSkills, skillKeys } from '../entities/skill/api/skills'
 import { ListSkeleton } from '../shared/ui/ListSkeleton'
 import { firstLevelPageCache, useRefreshOnActivate } from '../shared/lib/query-cache'
 
@@ -102,6 +103,7 @@ function ProfileSlot({ userUuid, followingIds, request, active, ...props }: Prof
   const highlights = useQuery({ queryKey: expressionKeys.highlights(userUuid), queryFn: ({ signal }) => readProfileHighlightExpressions(userUuid, signal), enabled: active && Boolean(userUuid) && tab === 'home', ...firstLevelPageCache })
   const citationNetwork = useQuery({ queryKey: profileCitationNetworkKey(userUuid), queryFn: ({ signal }) => readProfileCitationNetwork(userUuid, signal), enabled: active && Boolean(userUuid) && tab === 'home', ...firstLevelPageCache })
   const homeActions = useQuery({ queryKey: ['profiles', userUuid, 'home-personal-actions'], queryFn: ({ signal }) => readProfilePersonalActions(userUuid, { page: 1, pageSize: 50, signal }), enabled: active && Boolean(userUuid) && tab === 'home', ...firstLevelPageCache })
+  const skills = useQuery({ queryKey: skillKeys.profileList(userUuid), queryFn: ({ signal }) => readProfileSkills(userUuid, signal), enabled: active && Boolean(userUuid) && tab === 'home', ...firstLevelPageCache })
 
   const expressions = useInfiniteQuery({
     queryKey: expressionKeys.profileList(userUuid, queries.expressions, expressionSort),
@@ -140,6 +142,7 @@ function ProfileSlot({ userUuid, followingIds, request, active, ...props }: Prof
     void client.invalidateQueries({ queryKey: ['profiles', userUuid] })
     void client.invalidateQueries({ queryKey: expressionKeys.all })
     void client.invalidateQueries({ queryKey: personalActionKeys.all })
+    void client.invalidateQueries({ queryKey: skillKeys.profileList(userUuid) })
   })
 
   const paperExpressions = useMemo(
@@ -280,6 +283,8 @@ function ProfileSlot({ userUuid, followingIds, request, active, ...props }: Prof
       citationNetwork={citationNetwork.data}
       citationNetworkLoading={tab === 'home' && citationNetwork.isLoading}
       homeActionsLoading={tab === 'home' && homeActions.isLoading}
+      skills={skills.data}
+      skillsLoading={tab === 'home' && skills.isLoading}
       stats={stats.data}
       submittedQueries={queries}
       onSearchSubmit={handleSearchSubmit}

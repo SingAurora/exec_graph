@@ -12,6 +12,7 @@ import type { PersonalActionSort } from '../../entities/personal-action/ui/Actio
 import type { ProblemFeedSort, ProblemView } from '../../entities/problem/model/types'
 import type { ProfileCitationNetwork as ProfileCitationNetworkData, ProfileStats } from '../../entities/profile/api/profiles'
 import type { UserProfile } from '../../entities/profile/model/types'
+import type { UserSkillView } from '../../entities/skill/model/types'
 import { ProfileCover } from '../../entities/profile/ui/ProfileCover'
 import { ProfileBiography } from '../../entities/profile/ui/ProfileBiography'
 import { ProfileStatsRow } from '../../entities/profile/ui/ProfileStatsRow'
@@ -29,9 +30,10 @@ import type { CreateGraphInput } from '../../features/graph/model/types'
 import { ProfileCitationNetwork } from './ProfileCitationNetwork'
 import { ProfileHome } from './ProfileHome'
 import { ProfileHighlights } from './ProfileHighlights'
+import { ProfileSkillsSection } from './ProfileSkillsSection'
 
 /** 本人与他人共用的公开主页，组织主页展示（精选观点、引用关系与时间线）以及内容明细栏目。 */
-export function PublicProfile({ profile, currentUserUuid, following, users, graphs, actions, expressionItems, actionItems, paperExpressions, personalActions, graphItems, homeActions, homeGraphs, problems = [], highlightItems, highlightActions, highlightGraphs, highlightsLoading = false, citationNetwork, citationNetworkLoading = false, homeActionsLoading = false, active, remote = false, activityTabRequest, tab, onTabChange, submittedQueries, onSearchSubmit, expressionSort, onExpressionSortChange, problemSort, onProblemSortChange, actionSort, onActionSortChange, graphSort, onGraphSortChange, totals, expressionsLoading, actionsLoading, problemsLoading, problemsLoaded, graphsLoading, graphsLoaded, tabErrors, onRetryTab, hasMore, loadingMore, onLoadMore, stats, onCreateGraph, onSetUserFollow, onOpenGraph, onOpenNode, onOpenProblem }: {
+export function PublicProfile({ profile, currentUserUuid, following, users, graphs, actions, expressionItems, actionItems, paperExpressions, personalActions, graphItems, homeActions, homeGraphs, problems = [], highlightItems, highlightActions, highlightGraphs, highlightsLoading = false, citationNetwork, citationNetworkLoading = false, homeActionsLoading = false, skills = [], skillsLoading = false, active, remote = false, activityTabRequest, tab, onTabChange, submittedQueries, onSearchSubmit, expressionSort, onExpressionSortChange, problemSort, onProblemSortChange, actionSort, onActionSortChange, graphSort, onGraphSortChange, totals, expressionsLoading, actionsLoading, problemsLoading, problemsLoaded, graphsLoading, graphsLoaded, tabErrors, onRetryTab, hasMore, loadingMore, onLoadMore, stats, onCreateGraph, onSetUserFollow, onOpenGraph, onOpenNode, onOpenProblem }: {
   profile: UserProfile; currentUserUuid: string; following: boolean; users: UserProfile[]
   graphs: Graph[]; actions: ActionNode[]
   expressionItems?: ActionNode[]; actionItems?: ActionNode[]; graphItems?: Graph[]
@@ -43,6 +45,8 @@ export function PublicProfile({ profile, currentUserUuid, following, users, grap
   citationNetwork?: ProfileCitationNetworkData
   citationNetworkLoading?: boolean
   homeActionsLoading?: boolean
+  skills?: UserSkillView[]
+  skillsLoading?: boolean
   active?: boolean
   remote?: boolean
   activityTabRequest?: ComponentProps<typeof ActivityFeed>['tabRequest']
@@ -102,10 +106,11 @@ export function PublicProfile({ profile, currentUserUuid, following, users, grap
         ),
       )
   const hasCitations = (citationNetwork?.peers?.length ?? 0) > 0
+  const hasSkills = skills.length > 0
   const hasTimeline = getProfileActivity(effectiveHomeActions, profile.uuid).length > 0
-  const homePending = Boolean(highlightsLoading || citationNetworkLoading || homeActionsLoading)
-  const visitorHomeLoading = !self && homePending && !hasHighlights && !hasCitations && !hasTimeline
-  const visitorHomeEmpty = !self && !homePending && !hasHighlights && !hasCitations && !hasTimeline
+  const homePending = Boolean(highlightsLoading || citationNetworkLoading || homeActionsLoading || skillsLoading)
+  const visitorHomeLoading = !self && homePending && !hasHighlights && !hasCitations && !hasSkills && !hasTimeline
+  const visitorHomeEmpty = !self && !homePending && !hasHighlights && !hasCitations && !hasSkills && !hasTimeline
   const avatar = <Avatar profile={profile} size="xlarge" shape="circle" />
   return (
     <section className="flex min-h-0 flex-1 flex-col overflow-y-clip max-[800px]:h-auto max-[800px]:overflow-visible">
@@ -182,6 +187,10 @@ export function PublicProfile({ profile, currentUserUuid, following, users, grap
               self={self}
               network={citationNetwork}
               loading={citationNetworkLoading}
+            />
+            <ProfileSkillsSection
+              skills={skills}
+              currentUserUuid={currentUserUuid}
             />
             <ProfileHome
               userUuid={profile.uuid}

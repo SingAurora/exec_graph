@@ -18,6 +18,7 @@ import (
 	appnotification "github.com/singaurora/exec-graph/backend/internal/application/notification"
 	apppersonalaction "github.com/singaurora/exec-graph/backend/internal/application/personalaction"
 	appproblem "github.com/singaurora/exec-graph/backend/internal/application/problem"
+	appskill "github.com/singaurora/exec-graph/backend/internal/application/skill"
 	"github.com/singaurora/exec-graph/backend/internal/http/endpoint/common"
 	"github.com/singaurora/exec-graph/backend/internal/shared/constants"
 	"github.com/singaurora/exec-graph/backend/internal/shared/fault"
@@ -42,6 +43,7 @@ type Handler struct {
 	problems      *appproblem.Service
 	media         *appmedia.Service
 	notifications *appnotification.Service
+	skills        *appskill.Service
 }
 
 // New 组装 MCP HTTP 适配器。
@@ -56,6 +58,7 @@ func New(
 	problems *appproblem.Service,
 	media *appmedia.Service,
 	notifications *appnotification.Service,
+	skills *appskill.Service,
 ) *Handler {
 	return &Handler{
 		tokens:        tokens,
@@ -68,6 +71,7 @@ func New(
 		problems:      problems,
 		media:         media,
 		notifications: notifications,
+		skills:        skills,
 	}
 }
 

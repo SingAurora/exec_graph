@@ -21,7 +21,7 @@
 | :--- | :--- | :--- | :---: | :--- | :--- |
 | 引文图 | 引文图 | `Waypoints` | 32 字 / 简介 512 字 | `application/graph` / `graphs` | `entities/graph`, `widgets/graph-detail` |
 | 问题 | 问题 | `Target` | 64 字 / 规则 2048 字 | `application/problem` / `graph_problems` | `entities/problem`, `widgets/problem-detail` |
-| 观点 | 观点 | `Lightbulb` | 64 字 / 正文 8192 字 | `application/expression` / `expressions` | `entities/expression`, `widgets/expression-composer` |
+| 观点 | 观点 | `Lightbulb` | 64 字 / 正文 16384 字 | `application/expression` / `expressions` | `entities/expression`, `widgets/expression-composer` |
 | 行动 | 行动 | `Footprints` | 64 字 / 正文 8192 字 / 9 图 | `application/personalaction` / `actions` | `entities/personal-action`, `widgets/personal-action-*` |
 | 引用/活跃 | 引用 / 最近活跃 | `Link2` / `Clock` | 引用理由 256 字 | `expression_citations` / `catalogue` | `widgets/citation-list`, `widgets/profile` |
 

@@ -35,12 +35,19 @@ export type McpDraftImagePreview = {
   altText?: string
 }
 
+export type McpDraftUsedSkill = {
+  name: string
+  summary?: string
+  content?: string
+}
+
 export type McpDraftActionPreview = {
   actionUuid?: string
   version?: number
   title: string
   markdown: string
   images: McpDraftImagePreview[]
+  usedSkills?: McpDraftUsedSkill[]
 }
 
 export type McpDraftCitationPreview = {

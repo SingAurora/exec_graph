@@ -26,16 +26,19 @@ func newFakeRepo() *fakeRepo {
 	}
 }
 
-func (f *fakeRepo) Create(_ context.Context, record Record, images []ImageInput) (Record, error) {
+func (f *fakeRepo) Create(_ context.Context, record Record, images []ImageInput, skills []UsedSkillInput) (Record, error) {
 	record.Images = make([]ImageView, 0, len(images))
 	for _, img := range images {
 		record.Images = append(record.Images, ImageView{AssetUUID: img.AssetUUID, URL: img.ExternalURL, Alt: img.AltText})
+	}
+	for _, s := range skills {
+		record.Skills = append(record.Skills, SkillRefView{SkillUUID: id.New(), Name: s.Name, Summary: s.Summary})
 	}
 	f.items[record.UUID] = record
 	return record, nil
 }
 
-func (f *fakeRepo) Update(_ context.Context, actionUUID, authorUUID, title, markdown string, expectedVersion uint32, _ []ImageInput) (Record, error) {
+func (f *fakeRepo) Update(_ context.Context, actionUUID, authorUUID, title, markdown string, expectedVersion uint32, _ []ImageInput, skills []UsedSkillInput) (Record, error) {
 	rec, ok := f.items[actionUUID]
 	if !ok || f.deleted[actionUUID] {
 		return Record{}, fault.New(fault.NotFound, "行动不存在")
@@ -48,6 +51,12 @@ func (f *fakeRepo) Update(_ context.Context, actionUUID, authorUUID, title, mark
 	}
 	rec.Title = title
 	rec.Markdown = markdown
+	if skills != nil {
+		rec.Skills = nil
+		for _, s := range skills {
+			rec.Skills = append(rec.Skills, SkillRefView{SkillUUID: id.New(), Name: s.Name, Summary: s.Summary})
+		}
+	}
 	rec.Version++
 	rec.UpdatedAt = time.Now()
 	f.items[actionUUID] = rec
