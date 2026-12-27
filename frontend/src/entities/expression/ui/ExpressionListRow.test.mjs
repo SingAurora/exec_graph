@@ -70,4 +70,28 @@ describe('ExpressionListRow graph & problem ordering', () => {
     expect(html).not.toContain('次被引用')
     expect(html).not.toContain('条行动依据')
   })
+
+  test('renders up to three deduplicated thumbnails from markdown and html-widget blocks with +N badge', () => {
+    const img1 = '/api/commands/media/file?assetUuid=11111111-1111-4111-8111-111111111111'
+    const img2 = '/api/commands/media/file?assetUuid=22222222-2222-4222-8222-222222222222'
+    const img3 = '/api/commands/media/file?assetUuid=33333333-3333-4333-8333-333333333333'
+    const img4 = '/api/commands/media/file?assetUuid=44444444-4444-4444-8444-444444444444'
+    const html = renderRow({
+      markdown: [
+        '对比说明',
+        '',
+        '```html-widget',
+        `<img src="${img1}" /><img src="${img2}" /><script>const a = "${img1}"; const b = "${img3}"</script>`,
+        '```',
+        '',
+        `![实拍四](${img4})`,
+      ].join('\n'),
+    })
+
+    expect(html).toContain(`${img1}&amp;variant=preview`)
+    expect(html).toContain(`${img2}&amp;variant=preview`)
+    expect(html).toContain(`${img3}&amp;variant=preview`)
+    expect(html).not.toContain(`${img4}&amp;variant=preview`)
+    expect(html).toContain('+1')
+  })
 })

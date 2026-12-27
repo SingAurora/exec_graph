@@ -9,7 +9,7 @@ import {
   type PublishMcpDraftResult,
 } from '../../entities/mcp/api/mcp'
 import { formatFullPublicationTime, formatPublicationTime } from '../../shared/lib/date'
-import { getMarkdownImages } from '../../shared/lib/document-images'
+import { getDocumentPreviewImages } from '../../shared/lib/document-images'
 import { getMarkdownSummary } from '../../shared/lib/markdownSummary'
 import type { PostImage } from '../../shared/model/content'
 import { ListEmptyState } from '../../shared/ui/empty-state/EmptyState'
@@ -61,7 +61,7 @@ export function McpDraftsPanel({ userUuid, active = true, selectedDraftUuid, onS
       }))
     }
     if (item.markdown) {
-      return getMarkdownImages(item.markdown)
+      return getDocumentPreviewImages(item.markdown)
     }
     return []
   }
@@ -116,7 +116,7 @@ export function McpDraftsPanel({ userUuid, active = true, selectedDraftUuid, onS
                     </p>
                   )}
 
-                  <RecordThumbnails images={images} privateMedia={!isExpression} />
+                  <RecordThumbnails images={images} privateMedia />
 
                   <footer className="mt-2.5 flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs leading-5 text-muted">
                     <span className="rounded bg-soft px-1.5 py-0.5 text-[11px] text-muted">

@@ -5,8 +5,10 @@ import { GraphContextLink } from '../../graph/ui/GraphContextLink'
 import { ProfilePreview } from '../../profile/ui/ProfilePreview'
 import { Avatar } from '../../../shared/ui/Avatar'
 import { HighlightedText } from '../../../shared/ui/HighlightedText'
+import { RecordThumbnails } from '../../../shared/ui/RecordThumbnails'
 import { Tooltip } from '../../../shared/ui/tooltip/Tooltip'
 import { formatFullPublicationTime, formatPublicationTime } from '../../../shared/lib/date'
+import { getDocumentPreviewImages } from '../../../shared/lib/document-images'
 import { getMarkdownSummary } from '../../../shared/lib/markdownSummary'
 import { getSearchExcerpt } from '../../../shared/lib/search'
 
@@ -35,6 +37,7 @@ export function ExpressionListRow({
   const authorName = expression.author?.name || expression.authorUuid
   const summary = getMarkdownSummary(expression.markdown)
   const excerpt = searchQuery ? getSearchExcerpt(summary, searchQuery) : summary
+  const previewImages = getDocumentPreviewImages(expression.markdown)
   const profileHint = expression.author ? {
     uuid: expression.author.uuid,
     name: expression.author.name,
@@ -79,6 +82,8 @@ export function ExpressionListRow({
         <p className={`${expression.title ? 'mt-1.5' : 'mt-2.5'} line-clamp-3 text-sm leading-[1.85] text-copy transition-colors group-hover:text-ink`}>
           <HighlightedText text={excerpt} query={searchQuery} />
         </p>
+
+        <RecordThumbnails images={previewImages} />
 
         {showGraphLink && onOpenGraph && expression.problem && (
           <div className="mt-2.5 flex items-center text-xs leading-5 text-muted">
