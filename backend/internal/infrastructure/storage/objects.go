@@ -21,8 +21,11 @@ import (
 
 // Objects 对明确的演示键读取内嵌资源，对真实上传键使用云存储；两者互不回退。
 type Objects struct {
-	client *cos.Client
-	prefix string
+	client  *cos.Client
+	prefix  string
+	cache   *byteCache
+	flights flightGroup
+	fetcher func(context.Context, string) ([]byte, error)
 }
 
 // Disabled 显式关闭云端写入，仅提供已有演示键读取。
@@ -37,7 +40,10 @@ func New(c config.ObjectStorage, credentials config.Credentials) (*Objects, erro
 	if path.Clean(prefix) != prefix || strings.ContainsAny(prefix, "\\?#%") || strings.HasPrefix(prefix, "demo/") || strings.Contains(prefix, "..") {
 		return nil, fmt.Errorf("storage.media_prefix 不合法")
 	}
-	out := &Objects{prefix: prefix + "/"}
+	out := &Objects{
+		prefix: prefix + "/",
+		cache:  newByteCache(constants.MediaCacheMaxBytes, constants.MediaCacheMaxItemBytes),
+	}
 	if !c.Enabled {
 		return out, nil
 	}
@@ -80,7 +86,7 @@ func (s *Objects) managed(key string) bool {
 }
 
 func (s *Objects) check(key string) error {
-	if s.client == nil {
+	if s.client == nil && s.fetcher == nil {
 		return fault.New(fault.Unavailable, "对象存储暂未启用")
 	}
 	if !s.managed(key) {
@@ -89,22 +95,52 @@ func (s *Objects) check(key string) error {
 	return nil
 }
 
-// Put 将已识别的图片写入私有存储对象，不设置公开读 ACL。
+// Put 将已识别的图片写入私有存储对象，不设置公开读 ACL，并按容量策略预热热图缓存。
 func (s *Objects) Put(ctx context.Context, key, mime string, body []byte) error {
+	if s.client == nil {
+		return fault.New(fault.Unavailable, "对象存储暂未启用")
+	}
 	if err := s.check(key); err != nil {
 		return err
 	}
 	_, err := s.client.Object.Put(ctx, key, bytes.NewReader(body), &cos.ObjectPutOptions{ObjectPutHeaderOptions: &cos.ObjectPutHeaderOptions{ContentType: mime, ContentLength: int64(len(body)), CacheControl: "private, no-store"}})
+	if err == nil && s.cache != nil {
+		s.cache.Set(key, append([]byte(nil), body...))
+	}
 	return err
 }
 
-// Read 读取已授权对象；云存储异常直接上抛，不读取任何替代图片。
+// Read 读取已授权对象；优先命中进程热图缓存，未命中时合并并发回源，云存储异常直接上抛。
 func (s *Objects) Read(ctx context.Context, key string) ([]byte, error) {
 	if strings.HasPrefix(key, "demo/v1/") {
 		return (demomedia.Files{}).Read(ctx, key)
 	}
 	if err := s.check(key); err != nil {
 		return nil, err
+	}
+	if cached, ok := s.cache.Get(key); ok {
+		return cached, nil
+	}
+	return s.flights.Do(ctx, key, func() ([]byte, error) {
+		if cached, ok := s.cache.Get(key); ok {
+			return cached, nil
+		}
+		fetchCtx, cancel := context.WithTimeout(context.Background(), constants.MediaOperationTimeout)
+		defer cancel()
+		body, err := s.fetchRemote(fetchCtx, key)
+		if err != nil {
+			return nil, err
+		}
+		if s.cache != nil {
+			s.cache.Set(key, body)
+		}
+		return body, nil
+	})
+}
+
+func (s *Objects) fetchRemote(ctx context.Context, key string) ([]byte, error) {
+	if s.fetcher != nil {
+		return s.fetcher(ctx, key)
 	}
 	response, err := s.client.Object.Get(ctx, key, nil)
 	if err != nil {
@@ -121,11 +157,17 @@ func (s *Objects) Read(ctx context.Context, key string) ([]byte, error) {
 	return body, nil
 }
 
-// Delete 仅允许删除本版本 UUID 上传对象；不存在的对象由存储服务按幂等删除处理。
+// Delete 仅允许删除本版本 UUID 上传对象；同步驱逐热图缓存，不存在的对象由存储服务按幂等删除处理。
 func (s *Objects) Delete(ctx context.Context, key string) error {
+	if s.client == nil {
+		return fault.New(fault.Unavailable, "对象存储暂未启用")
+	}
 	if err := s.check(key); err != nil {
 		return err
 	}
 	_, err := s.client.Object.Delete(ctx, key)
+	if err == nil && s.cache != nil {
+		s.cache.Delete(key)
+	}
 	return err
 }

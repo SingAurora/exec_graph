@@ -27,4 +27,20 @@ const (
 	ImagePreviewJPEGQuality = 82
 	// ImagePreviewMinBytes 低于该字节数且尺寸未超限的小图直接返回原图，避免无意义重压缩。
 	ImagePreviewMinBytes = 120 << 10
+	// MediaCacheMaxBytes 限制服务端热图内存缓存总容量。
+	MediaCacheMaxBytes = 64 << 20
+	// MediaCacheMaxItemBytes 限制进入热图缓存的单张图片上限，避免少数巨图挤出常用图片。
+	MediaCacheMaxItemBytes = 4 << 20
+	// MediaReadRateWindow 限制单 IP 短期图片读取统计窗口。
+	MediaReadRateWindow = time.Minute
+	// MediaReadMinuteLimit 限制单 IP 每分钟允许读取图片的次数。
+	MediaReadMinuteLimit = 120
+	// MediaReadHourWindow 限制单 IP 长期图片读取统计窗口。
+	MediaReadHourWindow = time.Hour
+	// MediaReadHourLimit 限制单 IP 每小时允许读取图片的次数。
+	MediaReadHourLimit = 1500
+	// PublicMediaCacheControl 为不可变的已发布公开图片启用长期强缓存。
+	PublicMediaCacheControl = "public, max-age=31536000, immutable"
+	// PrivateMediaCacheControl 为未发布草稿图片仅启用本人浏览器短缓存。
+	PrivateMediaCacheControl = "private, max-age=3600, immutable"
 )

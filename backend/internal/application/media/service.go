@@ -99,48 +99,95 @@ func (s *Service) Retain(ctx context.Context, actor identity.Actor, input Retain
 
 // File 读取原图，未保存的图片只允许上传者读取；被公开内容引用后允许公开读取。
 func (s *Service) File(ctx context.Context, uuid, viewer string) ([]byte, string, error) {
-	body, mime, _, err := s.FileVariant(ctx, uuid, viewer, "")
-	return body, mime, err
+	out, err := s.FileWithMeta(ctx, uuid, viewer, "", "")
+	return out.Body, out.MIMEType, err
 }
 
 // FileVariant 读取指定图片变体（空或 original 返回原图，preview 返回压缩预览图并对存量老图惰性补齐）。
 func (s *Service) FileVariant(ctx context.Context, uuid, viewer, variant string) ([]byte, string, bool, error) {
+	out, err := s.FileWithMeta(ctx, uuid, viewer, variant, "")
+	return out.Body, out.MIMEType, out.Public, err
+}
+
+// FileWithMeta 读取指定变体并支持按变体区分的 ETag 与 If-None-Match 条件缓存（命中 304 时不穿透读取对象存储）。
+func (s *Service) FileWithMeta(ctx context.Context, uuid, viewer, variant, ifNoneMatch string) (FileResponse, error) {
 	if !id.Valid(uuid) {
-		return nil, "", false, fault.New(fault.Invalid, "图片标识不合法")
+		return FileResponse{}, fault.New(fault.Invalid, "图片标识不合法")
 	}
 	variant = strings.TrimSpace(variant)
 	if variant != "" && variant != "original" && variant != "preview" {
-		return nil, "", false, fault.New(fault.Invalid, "图片变体参数不合法")
+		return FileResponse{}, fault.New(fault.Invalid, "图片变体参数不合法")
 	}
 	file, err := s.store.File(ctx, uuid)
 	if err != nil {
-		return nil, "", false, err
+		return FileResponse{}, err
 	}
 	if !file.Public && file.OwnerID != viewer {
-		return nil, "", false, fault.New(fault.NotFound, "图片不存在")
+		return FileResponse{}, fault.New(fault.NotFound, "图片不存在")
+	}
+	etag := variantETag(file.ETag, variant)
+	if etag != "" && etagMatches(ifNoneMatch, etag) {
+		return FileResponse{
+			MIMEType:    file.MIMEType,
+			ETag:        etag,
+			Public:      file.Public,
+			NotModified: true,
+		}, nil
 	}
 	if variant == "preview" {
 		isDemo := strings.HasPrefix(file.ObjectKey, "demo/v1/")
 		previewKey := PreviewKey(file.ObjectKey)
 		if !isDemo && previewKey != "" {
 			if previewBody, err := s.objects.Read(ctx, previewKey); err == nil && len(previewBody) > 0 {
-				return previewBody, "image/jpeg", file.Public, nil
+				return FileResponse{Body: previewBody, MIMEType: "image/jpeg", ETag: etag, Public: file.Public}, nil
 			}
 		}
 		origBody, err := s.objects.Read(ctx, file.ObjectKey)
 		if err != nil {
-			return nil, "", false, err
+			return FileResponse{}, err
 		}
 		if previewBody, ok := buildPreview(origBody); ok {
 			if !isDemo && previewKey != "" {
 				_ = s.objects.Put(ctx, previewKey, "image/jpeg", previewBody)
 			}
-			return previewBody, "image/jpeg", file.Public, nil
+			return FileResponse{Body: previewBody, MIMEType: "image/jpeg", ETag: etag, Public: file.Public}, nil
 		}
-		return origBody, file.MIMEType, file.Public, nil
+		return FileResponse{Body: origBody, MIMEType: file.MIMEType, ETag: etag, Public: file.Public}, nil
 	}
 	body, err := s.objects.Read(ctx, file.ObjectKey)
-	return body, file.MIMEType, file.Public, err
+	if err != nil {
+		return FileResponse{}, err
+	}
+	return FileResponse{Body: body, MIMEType: file.MIMEType, ETag: etag, Public: file.Public}, nil
+}
+
+func variantETag(base, variant string) string {
+	if base == "" || variant != "preview" {
+		return base
+	}
+	if len(base) >= 2 && base[0] == '"' && base[len(base)-1] == '"' {
+		return base[:len(base)-1] + `-preview"`
+	}
+	return base + "-preview"
+}
+
+func etagMatches(headerValue, etag string) bool {
+	if strings.TrimSpace(headerValue) == "" || etag == "" {
+		return false
+	}
+	for _, raw := range strings.Split(headerValue, ",") {
+		tag := strings.TrimSpace(raw)
+		if tag == "*" {
+			return true
+		}
+		if strings.HasPrefix(tag, "W/") {
+			tag = strings.TrimSpace(tag[2:])
+		}
+		if tag == etag {
+			return true
+		}
+	}
+	return false
 }
 
 // Prune 认领后执行可重复的云端删除（同步清理原图与预览图），成功才标记 deleted；失败或进程退出后仍可重试。

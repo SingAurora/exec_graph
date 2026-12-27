@@ -3,6 +3,7 @@ package media
 
 import (
 	"context"
+	"encoding/hex"
 	"errors"
 	"sort"
 	"time"
@@ -101,7 +102,11 @@ func (r *Repository) File(ctx context.Context, uuid string) (app.File, error) {
 	if asset.MIMEType == nil {
 		return app.File{}, fault.New(fault.Unavailable, "图片元信息不完整")
 	}
-	return app.File{ObjectKey: asset.ObjectKey, MIMEType: *asset.MIMEType, OwnerID: asset.OwnerUUID, Public: public}, nil
+	etag := `"` + asset.UUID + `"`
+	if len(asset.SHA256) > 0 {
+		etag = `"` + hex.EncodeToString(asset.SHA256) + `"`
+	}
+	return app.File{ObjectKey: asset.ObjectKey, MIMEType: *asset.MIMEType, OwnerID: asset.OwnerUUID, Public: public, ETag: etag}, nil
 }
 
 // InspectAttachment 返回单个资产的绑定归属与公开状态，供跨内容自动拷贝判断使用。

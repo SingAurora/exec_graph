@@ -108,6 +108,11 @@ func HTTP(deps *Dependencies, logger *slog.Logger) http.Handler {
 	mcpTokenService := appmcp.NewTokenService(mcppersist.New(deps.DB))
 	mcpDraftService := appmcp.NewDraftService(mcppersist.NewDraftRepository(deps.DB), catalogueService, personalActionService, expressionService, problemService, mediaService)
 	seoService := appseo.New(seopersist.New(deps.DB), catalogueService, expressionService, problemService, personalActionService)
+	var mediaLimiter httpmedia.RateLimiter
+	if deps.Sessions != nil {
+		mediaLimiter = deps.Sessions
+	}
+	mediaGuard := httpmedia.NewReadGuard(mediaLimiter, deps.Config.App.AllowedOrigins, logger)
 	return router.New(
 		httpidentity.New(identityService),
 		httpcatalogue.New(catalogueService, identityService, ready),
@@ -118,7 +123,7 @@ func HTTP(deps *Dependencies, logger *slog.Logger) http.Handler {
 		httpproblem.New(problemService, identityService),
 		httpprofile.New(appprofile.New(profile.New(deps.DB)), identityService),
 		httpfollowing.New(appfollowing.New(following.New(deps.DB)), identityService),
-		httpmedia.New(mediaService, identityService),
+		httpmedia.New(mediaService, identityService, mediaGuard),
 		httpaccount.New(appaccount.New(account.New(deps.DB, identityRepository), deps.Sessions, sender, security.Passwords{}, identityService, codeTTL), identityService),
 		httpnotification.New(notificationService, identityService),
 		httpskill.New(skillService, identityService),

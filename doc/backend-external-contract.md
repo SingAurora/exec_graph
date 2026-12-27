@@ -30,6 +30,7 @@
 - 返回 `{assetUuid, url, mimeType, byteSize, width, height, retainUntil}`。浏览器只向业务提交 `assetUuid`；对象键及存储凭据不公开。
 - POST `/media/retain`：token，JSON `{assetUuids: UUID[]}`，返回 `{assetUuids, retainUntil}`。只续期本人已就绪图片；空数组不续期任何文件。
 - GET `/media/file?assetUuid=UUID`：未保存图片只允许上传者读取；存在公开业务引用后可匿名读取。成功返回图片二进制，失败仍返回标准 JSON 错误。
+  - **读取防刷与缓存**：端点校验 `Referer`（允许空 Referer、同站与配置白名单站点，外站盗链返回 `403`）；按客户端 IP 通过 Redis 限制读取频次（默认每分钟 120 次、每小时 1500 次，超限返回 `429` 与 `Retry-After`）；已发布公开图片返回 `ETag`（`variant=preview` 使用独立变体指纹）与 `Cache-Control: public, max-age=31536000, immutable`（命中 `If-None-Match` 直接返回 `304`，不穿透读取对象存储），未发布草稿图返回 `private, max-age=3600, immutable`；对象存储层内置 `64 MiB` 热图 LRU 内存缓存（单图上限 `4 MiB`）与同对象键并发回源合并，删除对象时同步驱逐缓存。
 
 上传先登记 pending，事务外上传对象，再标记 ready。新文件保留一天；草稿显式续期后保留七天，前端恢复草稿时续期，打开期间每十二小时再续期。资料图片在保存时上传；个人行动配图上传后将资产 UUID 随内容自动同步到云端草稿，单条行动最多 9 张。清除草稿或关闭页面不会立即删除远端对象。
 

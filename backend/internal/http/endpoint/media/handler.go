@@ -4,7 +4,9 @@ package media
 import (
 	"context"
 	"io"
+	"math"
 	"net/http"
+	"strconv"
 
 	"github.com/gin-gonic/gin"
 	"github.com/singaurora/exec-graph/backend/internal/application/identity"
@@ -14,14 +16,17 @@ import (
 	"github.com/singaurora/exec-graph/backend/internal/shared/fault"
 )
 
-// Handler 接收已装配的资产与认证服务。
+// Handler 接收已装配的资产、认证服务与读取防护器。
 type Handler struct {
 	service *app.Service
 	auth    *identity.Service
+	guard   *ReadGuard
 }
 
 // New 创建图片端点。
-func New(service *app.Service, auth *identity.Service) *Handler { return &Handler{service, auth} }
+func New(service *app.Service, auth *identity.Service, guard *ReadGuard) *Handler {
+	return &Handler{service: service, auth: auth, guard: guard}
+}
 
 // Upload 在读取文件前校验会话，并限制完整 multipart 请求容量。
 func (h *Handler) Upload(c *gin.Context) {
@@ -68,8 +73,21 @@ func (h *Handler) Upload(c *gin.Context) {
 // Retain 是草稿显式续期入口，使用统一 JSON 和认证边界。
 func (h *Handler) Retain(c *gin.Context) { common.Mutation(c, h.auth, h.service.Retain) }
 
-// File 未保存资源只向上传者返回，已发布配图允许匿名读取；支持 variant=preview 返回压缩预览图。
+// File 未保存资源只向上传者返回，已发布配图允许匿名读取；支持 variant=preview 返回压缩预览图与读取防刷/304 缓存。
 func (h *Handler) File(c *gin.Context) {
+	if h.guard != nil && !h.guard.CheckReferer(c.GetHeader("Referer"), c.Request.Host) {
+		common.Fail(c, fault.New(fault.Forbidden, "不允许跨站直接引用本站图片"))
+		return
+	}
+	if h.guard != nil {
+		if retryAfter, err := h.guard.CheckRate(c.Request.Context(), c.ClientIP()); err != nil {
+			if seconds := int(math.Ceil(retryAfter.Seconds())); seconds > 0 {
+				c.Header("Retry-After", strconv.Itoa(seconds))
+			}
+			common.Fail(c, err)
+			return
+		}
+	}
 	uuid, variant, err := parseFileQuery(c)
 	if err != nil {
 		common.Fail(c, err)
@@ -84,18 +102,26 @@ func (h *Handler) File(c *gin.Context) {
 		}
 		viewer = session.User.ID
 	}
-	body, mime, public, err := h.service.FileVariant(c.Request.Context(), uuid, viewer, variant)
+	out, err := h.service.FileWithMeta(c.Request.Context(), uuid, viewer, variant, c.GetHeader("If-None-Match"))
 	if err != nil {
 		common.Fail(c, err)
 		return
 	}
 	c.Header("X-Content-Type-Options", "nosniff")
-	if public {
-		c.Header("Cache-Control", "public, max-age=31536000, immutable")
-	} else {
-		c.Header("Cache-Control", "private, max-age=3600, immutable")
+	if out.ETag != "" {
+		c.Header("ETag", out.ETag)
 	}
-	c.Data(http.StatusOK, mime, body)
+	if out.Public {
+		c.Header("Cache-Control", constants.PublicMediaCacheControl)
+	} else {
+		c.Header("Cache-Control", constants.PrivateMediaCacheControl)
+		c.Header("Vary", "Authorization, Cookie")
+	}
+	if out.NotModified {
+		c.Status(http.StatusNotModified)
+		return
+	}
+	c.Data(http.StatusOK, out.MIMEType, out.Body)
 }
 
 func parseFileQuery(c *gin.Context) (string, string, error) {

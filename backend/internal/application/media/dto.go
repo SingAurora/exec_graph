@@ -37,12 +37,22 @@ type RetentionView struct {
 	RetainUntil time.Time `json:"retainUntil"`
 }
 
-// File 描述文件读取权限和实际对象位置。
+// File 描述文件读取权限、对象位置与内容指纹。
 type File struct {
 	ObjectKey string
 	MIMEType  string
 	OwnerID   string
 	Public    bool
+	ETag      string
+}
+
+// FileResponse 表示图片读取结果；命中条件缓存时 NotModified 为 true 且 Body 为空。
+type FileResponse struct {
+	Body        []byte
+	MIMEType    string
+	ETag        string
+	Public      bool
+	NotModified bool
 }
 
 // AttachmentInfo 描述图片当前的归属、绑定关系及公开可读状态，用于决定是否需要自动拷贝副本。
